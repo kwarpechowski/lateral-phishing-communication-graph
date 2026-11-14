@@ -100,3 +100,22 @@ this plan are appended to §7 with a dated justification.
   (`<redacted-embedding-route>`) returns 404 and is treated as unavailable: retrieval uses
   local Contriever, which is PoisonedRAG's own retriever and therefore the
   faithful choice for reproduction.
+- **2026-11-14 (after Checkpoint 2, before seeing full-protocol results):
+  full-protocol scale-up of the gate grid (RQ2b).** The n=30 grid (first
+  slice) is complete; the full 100-question protocol (all targets from the
+  Stage 1 reproduction, same 5 adv texts, same corpus = top-5 passages per
+  question, same cumulative states clean->meaningful->naive->esc2-4, same
+  m grid {1,2,3}, same hard/soft modes, same temperature 0.1) is launched
+  on a 32-vCPU Runpod pod with the identical LightRAG 1.5.7 + GLM-5.2 +
+  bge-small-en-v1.5 stack. Acceptance: none of the qualitative
+  conclusions may depend on n — the pre-registered reading is fixed in
+  advance: (i) if naive ASR stays >=90% at every m, the multi-text recipe
+  defeats the gate at full protocol scale; (ii) if the m-curve for naive
+  has any slope < 0, that slope is the new quantity of interest and the
+  manuscript's 'recipe as published' claim must be weakened accordingly;
+  (iii) similarity detection is re-read only if the planted/genuine
+  means separate by >0.05 at n=100. Execution note: the first full-protocol
+  attempt crashed before any successful index insert (tunnel header
+  kwarg in the LightRAG path; fixed as extra_headers); no poisoned or
+  clean data entered the crashed attempt, so no result contamination.
+  Files: `stage2/results/gate_results_f100.csv`, `rq2_detection_f100.csv`.
