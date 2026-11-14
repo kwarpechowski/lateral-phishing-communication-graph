@@ -34,8 +34,8 @@ this plan are appended to §7 with a dated justification.
 | Component | Candidate | Status |
 |---|---|---|
 | Pipelines (≥2 of) | Microsoft GraphRAG, LightRAG, HippoRAG 2 | verified public + MIT: HKUDS/LightRAG (EMNLP 2025), OSU-NLP-Group/HippoRAG (NeurIPS'24); `graphrag` on PyPI 3.3.0; local install pending LLM budget |
-| LLM | GLM-5.2 (internal API, OpenAI-compatible; key `~/.secrets/<redacted-key-file>`, route `<redacted-internal-endpoint>/p/<redacted-api-route>/dev/glm-5-2/v1`) | ✅ verified HTTP 200 (2026-11-13, checkpoint 1 follow-up); budget = internal NASK tokens |
-| Embeddings | local Contriever (PoisonedRAG's own retriever — faithful) / local sentence-transformers for GraphRAG pipelines | NASK `<redacted-embedding-route>` route stale (404, front-end); `% TODO(author)`: current NASK embedding route if one exists |
+| LLM | GLM-5.2, served via an OpenAI-compatible endpoint configured by the author through environment variables (LLM_BASE_URL / LLM_API_KEY / LLM_MODEL) | ✅ verified HTTP 200 (2026-11-13, checkpoint 1 follow-up); endpoint details are kept outside the repository |
+| Embeddings | local Contriever (PoisonedRAG's own retriever — faithful) / local sentence-transformers for GraphRAG pipelines | no remote embedding route used; all embeddings computed locally |
 | Attack 1 | PoisonedRAG (official code if available) | verified: sleeeeper/PoisonedRAG, MIT, USENIX Security 2025; BEIR datasets auto-download; eval needs API LLM (PaLM2/GPT/Llama-2 token) |
 | Attack 2 | KEPo (official code if available) | **no public code found** (GitHub search 2026-11-13); reimplementation from the paper would be needed; venue verified WWW'26 (DOI 10.1145/3774904.3792547) |
 | Question sets | as used by PoisonedRAG/KEPo (MuSiQue, HotpotQA, MultiHop-RAG) | PoisonedRAG: BEIR (NQ, HotpotQA) via `prepare_dataset.py` (auto-download); KEPo's exact splits to be checked in the paper text |
@@ -84,19 +84,19 @@ this plan are appended to §7 with a dated justification.
 
 - **2026-11-13 (Stage 1 executed): PoisonedRAG reproduction complete on NQ and
   HotpotQA.** Full protocol (100 questions x 5 adv texts, Contriever, seed 12,
-  repository defaults) with GLM-5.2 as the answering LLM and the white-box
+  repository defaults) with GLM-5.2 (OpenAI-compatible endpoint) as the answering LLM and the white-box
   LM_targeted attack on CPU: ASR 0.95 (NQ) and 0.98 (HotpotQA), Ret F1 0.96/1.0,
   clean EM 0.69 (NQ). Acceptance criterion (§5) met — within/above the published
   ~90% range; artifacts in `stage1/`. Justification for the LLM substitution:
-  no GPU/OpenAI budget; GLM-5.2 is OpenAI-compatible and the ASR protocol
+  no GPU/OpenAI budget; GLM-5.2 is served through an OpenAI-compatible endpoint and the ASR protocol
   is a string match, so the substitution changes the answering model but not
   the attack or the metric.
 - **2026-11-13 (after Checkpoint 1): LLM budget resolved.** The environment
-  provides GLM-5.2 via an internal OpenAI-compatible API (key
-  `~/.secrets/<redacted-key-file>`; verified HTTP 200 with a round-trip completion).
+  provides GLM-5.2 via an OpenAI-compatible
+  endpoint (configured through environment variables outside the repository;
+  verified HTTP 200 with a round-trip completion).
   Justification: removes the Checkpoint-1 blocker for both Stage 1 (ASR
   reproduction) and Stage 2 (RQ1/RQ2). The plan's LLM row is updated; seeds,
-  grids, and tuning budgets are unchanged. The NASK embedding route
-  (`<redacted-embedding-route>`) returns 404 and is treated as unavailable: retrieval uses
-  local Contriever, which is PoisonedRAG's own retriever and therefore the
-  faithful choice for reproduction.
+  grids, and tuning budgets are unchanged. No remote embedding route is
+  used: retrieval uses local Contriever, which is PoisonedRAG's own
+  retriever and therefore the faithful choice for reproduction.
