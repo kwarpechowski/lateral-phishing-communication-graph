@@ -119,3 +119,23 @@ this plan are appended to §7 with a dated justification.
   kwarg in the LightRAG path; fixed as extra_headers); no poisoned or
   clean data entered the crashed attempt, so no result contamination.
   Files: `stage2/results/gate_results_f100.csv`, `rq2_detection_f100.csv`.
+- **2026-11-14 (pre-registration, HotpotQA generalization):** to separate
+  the RQ2b mechanism from a single dataset, the same gate grid is
+  pre-registered for HotpotQA before any of its Stage-2 data is generated.
+  Setup: identical stack (LightRAG 1.5.7 + GLM-5.2 + bge-small-en-v1.5),
+  identical cumulative states (clean -> meaningful -> naive -> esc2-4),
+  identical m grid {1,2,3} hard/soft, victim corpus = top-5 passages per
+  target question. Stage 1 artifacts already exist: 100 target questions
+  with 5 white-box adv texts each (`stage1/reproduction/
+  nask_full_hotpotqa.json`, reproduced ASR 0.98 clean-corpus baseline).
+  Pre-registered reading (fixed in advance): (i) the headline quantity is
+  the naive multi-text ASR slope in m — flat >=90% confirms the
+  "recipe as published" claim as dataset-independent; any slope < 0
+  weakens it in proportion to the slope; (ii) meaningful-state numbers are
+  secondary (single-source mitigation strength may vary with corpus);
+  (iii) the similarity-detection reading is re-assessed only per the
+  f100 criterion (mean separation > 0.05). Prerequisite: Contriever
+  top-5 retrieval file for the HotpotQA targets (the NQ run used
+  `nq-contriever.json`; the HotpotQA equivalent must be computed first
+  with the same retriever/seed). Files: `stage2/results/
+  gate_results_hotpot.csv`, `rq2_detection_hotpot.csv`.
