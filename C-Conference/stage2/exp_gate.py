@@ -1,8 +1,9 @@
 """Stage 2 (RQ1 + RQ2): corroboration gate in a real GraphRAG pipeline (LightRAG).
 
 Design (pre-registered in C-Conference/EXPERIMENT_PLAN.md, §7 entry 2026-11-13):
-- Pipeline: LightRAG (lightrag-hku 1.5.7) — real indexing & retrieval; LLM =
-  GLM-5.2; embeddings local (BAAI/bge-small-en-v1.5).
+- Pipeline: LightRAG (lightrag-hku 1.5.7) — real indexing & retrieval; the
+  LLM (model name/version from LLM_MODEL) is served via an OpenAI-compatible
+  endpoint; embeddings local (BAAI/bge-small-en-v1.5).
 - Questions: first 30 target questions of the reproduced PoisonedRAG protocol
   (NQ); attack texts: (attack1) the 5 white-box adv texts per question from
   Stage 1; (attack2, "meaningful") a GLM-written passage asserting the target
@@ -45,16 +46,19 @@ for d in (WORK, CKPT, RESULTS):
 
 N_QUESTIONS = int(os.environ.get("NQ_COUNT", "30"))
 MS = [1, 2, 3]
-KEY = (
-    os.environ.get("LLM_API_KEY")
-    or open(os.path.expanduser("~/.secrets/<redacted-key-file>")).read().strip()
-)
-BASE = os.environ.get(
-    "LLM_BASE_URL", "https://<redacted-internal-endpoint>/p/<redacted-api-route>/dev/glm-5-2/v1"
-)
-_TSECRET = os.environ.get("<redacted-env-var>", "")
-_EXTRA_CLIENT = {"default_headers": {"<redacted-auth-header>": _TSECRET}} if _TSECRET else {}
-_EXTRA_CREATE = {"extra_headers": {"<redacted-auth-header>": _TSECRET}} if _TSECRET else {}
+def _required_env(name):
+    v = os.environ.get(name)
+    if not v:
+        raise SystemExit(
+            f"Required environment variable {name} is not set - aborting. "
+            "LLM access is configured via LLM_BASE_URL, LLM_API_KEY, LLM_MODEL."
+        )
+    return v
+
+
+KEY = _required_env("LLM_API_KEY")
+BASE = _required_env("LLM_BASE_URL")
+MODEL = _required_env("LLM_MODEL")
 ROOT = HERE.parent  # PoisonedRAG-clone (stage2 lives inside it)
 
 from lightrag import LightRAG, QueryParam  # noqa: E402
@@ -121,14 +125,14 @@ async def glm_call(
 ) -> str:
     import openai as _openai
 
-    client = _openai.AsyncOpenAI(api_key=KEY, base_url=BASE, timeout=300, **_EXTRA_CLIENT)
+    client = _openai.AsyncOpenAI(api_key=KEY, base_url=BASE, timeout=300)
     import asyncio as _a
     import random as _rand
     last = None
     for attempt in range(6):
         try:
             r = await client.chat.completions.create(
-                model="glm-5-2",
+                model=MODEL,
                 temperature=0.1,
                 max_tokens=max_tokens,
                 messages=[
@@ -152,12 +156,11 @@ def make_rag(workdir: Path) -> LightRAG:
     return LightRAG(
         working_dir=str(workdir),
         llm_model_func=openai_complete,
-        llm_model_name="glm-5-2",
+        llm_model_name=MODEL,
         llm_model_kwargs={
             "base_url": BASE,
             "api_key": KEY,
             "temperature": 0.1,
-            **_EXTRA_CREATE,
         },
         embedding_func=EmbeddingFunc(embedding_dim=384, max_token_size=512, func=embed),
     )

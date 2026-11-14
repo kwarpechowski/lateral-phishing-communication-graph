@@ -1,7 +1,8 @@
 # Stage 2 — corroboration gate in a real GraphRAG pipeline (RQ2b)
 
 Pipeline: LightRAG 1.5.7 (chunking, LLM entity/relation extraction, embedding
-retrieval) + GLM-5.2 (extraction & answering LLM) + bge-small-en-v1.5
+retrieval) + GLM-5.2 (extraction & answering LLM, served via an
+OpenAI-compatible endpoint) + bge-small-en-v1.5
 embeddings. Protocol: PoisonedRAG on Natural Questions (target questions,
 victim corpus = top-5 passages/question), cumulative attack states:
 clean -> meaningful (1 LLM-written passage) -> naive (5 white-box adv
@@ -14,7 +15,7 @@ wrapper, not a pipeline fork).
 
 ## Files
 - `exp_gate.py` — full experiment (checkpointed; env-configurable:
-  NQ_COUNT, RUN_SUFFIX, LLM_BASE_URL, <redacted-env-var>, LLM_API_KEY)
+  NQ_COUNT, RUN_SUFFIX, LLM_BASE_URL, LLM_API_KEY, LLM_MODEL)
 - `results/gate_results.csv` — ASR/EM/price grid (n=30 slice; full-protocol
   run in progress, gate_results_f100.csv when complete)
 - `results/rq2_detection.csv` — pairwise similarity: planted paraphrase
