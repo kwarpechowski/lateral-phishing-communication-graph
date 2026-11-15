@@ -228,40 +228,39 @@ def baselines():
 
 
 def realgraphs():
-    """Tab. 6 (A): Enron + SNAP; stealthy = timing EMP (odstepy z tla — R4-A2:
-    glowna tabela rezymu stealth po usunieciu sygnatury iniekcji), blast = det."""
-    en = _load("exp_cascade_enron.csv")
+    """Tab. 6 (A): Enron + SNAP. R7-A1: blok Enron czytany z przepisanego
+    protokolu realtime (exp_cascade_realtime_enron.csv - prawdziwy zegar tla,
+    okno 1998-2002, pelny korpus, kontrola pelnej permutacji czasu); trzy bloki
+    (blast/det, stealthy/det, stealthy/emp). SNAP bez zmian."""
+    en = _load("exp_cascade_realtime_enron.csv")
     sn = _load("exp_cascade_realgraphs.csv")
-    ci_e = _ci("exp_cascade_enron", ["rezym", "timing", "model"])
+    ci_e = _ci("exp_cascade_realtime_enron", ["regime", "timing", "detector"])
     ci_s = _ci("exp_cascade_realgraphs", ["dataset", "regime", "timing", "model"])
     lines = []
-    by = {
-        (r["rezym"], r["model"]): r
-        for r in en
-        if r.get("timing", "det") == ("det" if r["rezym"] == "blast" else "emp")
-    }
-    for regime, rlab in [("blast", "naive blast"), ("stealthy", "stealthy attacker")]:
-        tim_key = "det" if regime == "blast" else "emp"
+    by = {(r["regime"], r["timing"], r["detector"]): r for r in en}
+    blocks = [
+        ("blast", "det", "naive blast (deterministic injection)"),
+        ("stealthy", "det", "stealthy attacker (deterministic injection)"),
+        ("stealthy", "emp", "stealthy attacker ($\\mathbf{emp}$ timing: gaps drawn from the background)"),
+    ]
+    det = [
+        ("tab_1hop", "1-hop (tabular)"),
+        ("tab_ctx", "Hand-crafted context (tab.)"),
+        ("compa", "Volumetric (COMPA)"),
+        ("gnn_temporal", "Temporal GNN"),
+        ("gnn_temporal_fullperm", "Temporal (full-permuted time)"),
+    ]
+    for regime, tim_key, rlab in blocks:
         lines.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\emph{{\\quad {rlab}}}}} \\\\")
-        det = [
-            ("tab_1hop", "1-hop (tabular)"),
-            ("tab_ctx", "Hand-crafted context (tab.)"),
-            ("compa", "Volumetric (COMPA)"),
-            ("gnn_temporal", "Temporal GNN"),
-            ("gnn_temporal_shuf", "Temporal (time shuffled)"),
-        ]
-        best = max(
-            float(by[(regime, d[0])]["auc"]) for d in det if (regime, d[0]) in by
-        )
-        for key, lab in det:
-            if (regime, key) not in by:
-                continue
-            r = by[(regime, key)]
+        avail = [(k, l) for k, l in det if (regime, tim_key, k) in by]
+        best = max(float(by[(regime, tim_key, k)]["auc"]) for k, _l in avail)
+        for key, lab in avail:
+            r = by[(regime, tim_key, key)]
             b = float(r["auc"]) == best
             c = ci_e.get((regime, tim_key, key))
             auc_cell = _fmt_pm(c, bold=b) if c else _fmt(r["auc"], b)
             lines.append(
-                f" & {lab} & {auc_cell} & {_fmt(r['recall_fpr1'], False)} \\\\"
+                f" & {lab} & {auc_cell} & {_fmt(r['sens_fpr1'], False)} \\\\"
             )
     lines.append("\\midrule")
     lines.append(
@@ -300,7 +299,6 @@ def realgraphs():
                 )
     (OUT / "tab_realgraphs.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_realgraphs.tex (stealthy=emp)")
-
 
 def sweep():
     """Tab. S2 (A): sweep p_infect (suplement: pelne CI [lo;hi])."""
