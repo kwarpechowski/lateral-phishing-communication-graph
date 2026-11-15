@@ -3,7 +3,9 @@
 Powtarza matched-design eksperyment kaskady na publicznych, anonimizowanych grafach komunikacji
 ze SNAP (zero badan na ludziach): email-Eu-core (realny e-mail instytucji) i CollegeMsg (realne
 wiadomosci). Realna TOPOLOGIA + wstrzykniete kaskady + matched benign (jak kotwica Enron).
-Detektory: reczny kontekst, COMPA (wolumenowy), temporalny GNN, kontrola shuffle.
+Detektory: reczny kontekst, COMPA (wolumenowy), temporalny GNN + kontrola PELNEJ
+permutacji czasu (zachowuje multizbior czasow i ko-wystepowanie w kubelkach, niszczy
+porzadek; R7-A3: dla WSZYSTKICH detektorow glownych — tab_ctx_fullperm, gnn_temporal_fullperm).
 
 Wyjscie: results/exp_cascade_realgraphs.csv
 """
@@ -214,12 +216,20 @@ def run(nbr, seed, stealth_k, timing="det"):
         return roc_auc_score(y[te], s), _recall_at_fpr(y[te], s)
 
     out["gnn_temporal"] = train_temporal(_event_batches(events, idx))
-    shuf = rng.integers(0, T_BUCKETS, size=len(events))
+    # R7-A3: pelna permutacja czasu (multizbior czasow zachowany, porzadek zniszczony)
+    perm = rng.permutation(len(events))
     ev_s = [
-        (events[i][0], events[i][1], int(shuf[i]), events[i][3])
+        (events[i][0], events[i][1], int(events[perm[i]][2]), events[i][3])
         for i in range(len(events))
     ]
-    out["gnn_temporal_shuf"] = train_temporal(_event_batches(ev_s, idx))
+    recv_bs, sent_bs = _index_traffic(ev_s)
+    X1s, Xcs, _ys = _features(ev_s, nbr, recv_bs, sent_bs, seed)
+    cs = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
+        Xcs[tr], y[tr]
+    )
+    ss = cs.predict_proba(Xcs[te])[:, 1]
+    out["tab_ctx_fullperm"] = (roc_auc_score(y[te], ss), _recall_at_fpr(y[te], ss))
+    out["gnn_temporal_fullperm"] = train_temporal(_event_batches(ev_s, idx))
     ks, kp, probe = _timing_stats(events)
     return out, n, len(events), int(y.sum()), ks, probe
 
