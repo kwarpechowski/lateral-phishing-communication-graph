@@ -111,7 +111,7 @@ such a graph exists --- for defense, for notes, or for retrieval --- two
 attack directions open. First, the graph is the \emph{attacker's map}:
 everything an OSINT harvest finds \cite{edwards2017panning} is a query away,
 and language models industrialize the production of plausible traces
-\cite{bethany2024evaluating,brown2025web}. Second, the graph is a
+\cite{heiding2024evaluating,brown2025web}. Second, the graph is a
 \emph{target}: if retrieval or detection trusts its edges, whoever can add
 edges steers the decision --- the knowledge-corruption insight of PoisonedRAG
 \cite{zou2024poisonedrag,zhong2023poisoning}, the poisoning attacks on KG
@@ -214,7 +214,7 @@ deleting and injecting facts misroutes link prediction
 stealthy \cite{you2023mass}. Graph-level attacks on GNNs
 \cite{sun2019adversarial,zugner2018adversarial,zugner2019adversarial}
 show that a few added edges flip node classifications, with certified
-robustness bounds quantifying the price \cite{zugner2021certified}.
+robustness bounds quantifying the price \cite{zugner2019certifiable}.
 Once a poisoned edge is \emph{retrieved}, indirect prompt injection
 turns it into an instruction for the LLM \cite{greshake2023not} --- the
 GraphRAG attack chain our RQ2 isolates at its retrieval stage. We
@@ -235,8 +235,9 @@ names rollback corpora \cite{schmelzeisen2022wikidated} as the natural
 next step.
 
 \textbf{Defenses and the injection layer.} VeriCypher \cite{gusarov2025veritycypher}
-verifies GraphRAG answers via text-to-Cypher --- the nearest published
-defense; our consistency gate differs in that it requires \emph{independent
+answers questions over labeled property graphs by generating Cypher
+queries and executing them at runtime --- the nearest published relative;
+our consistency gate differs in that it requires \emph{independent
 multi-layer corroboration}, not a re-derivation from the (possibly poisoned)
 graph itself. Injection into graph databases is the classical surface
 \cite{ron2015nosql}. On the evaluation side we inherit the leak-aware
@@ -417,9 +418,8 @@ processed the way production systems process it: chunked, embedded, and
 poisoning experiment on a real GraphRAG stack and apply the gate
 post-retrieval, as a deployable wrapper rather than a fork of the pipeline.
 
-\textbf{Setup.} LightRAG 1.5.7 \cite{han2025graphrag} with GLM-5.2
-(served via an OpenAI-compatible endpoint) as the extraction and
-answering LLM and bge-small-en-v1.5 embeddings; corpus: the
+\textbf{Setup.} LightRAG 1.5.7 \cite{gu2024lightrag} with GLM-5.2 as the
+extraction and answering LLM and bge-small-en-v1.5 embeddings; corpus: the
 PoisonedRAG protocol on Natural Questions \cite{zou2024poisonedrag},
 30 target questions, victim corpus of the top-5 passages per question (150
 documents). Attack states are cumulative insertions: \emph{clean};

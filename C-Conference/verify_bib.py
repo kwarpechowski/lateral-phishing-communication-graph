@@ -8,7 +8,7 @@ Checks (rule: no fabricated bibliography):
      Crossref API for DOIs, arXiv export API for arXiv ids;
   4. uncited bib entries are reported for removal.
 
-Network failures are reported as UNVERIFIED (not as errors).
+Network failures are reported as errors (non-zero exit).
 Output: verify_bib_report.md + exit code (0 = clean, 1 = issues found).
 
 Pure stdlib; deterministic; run from repo root or C-Conference/.
@@ -264,7 +264,11 @@ def main() -> int:
             continue
         meta = crossref_meta(doi) if doi else arxiv_meta(arxiv_m.group(1))
         if meta is None:
-            lines.append(f"| `{key}` | {ident} | ? | ? | network/unverified |")
+            lines.append(
+                f"| `{key}` | {ident} | ? | ? | **network error - verification "
+                "failed** |"
+            )
+            issues += 1
             continue
         if "error" in meta:
             lines.append(f"| `{key}` | {ident} | ? | ? | **not found at source** |")
