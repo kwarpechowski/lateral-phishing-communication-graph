@@ -147,6 +147,7 @@ def parse_enron():
         }), encoding="utf-8")
         print(f"[rt-enron] cached parse -> {cache}", flush=True)
     sent = {s: v for s, v in sent.items() if len(v) >= MIN_SENT}
+    print(f"[rt-enron] senders after MIN_SENT: {len(sent)}, events: {sum(len(v) for v in sent.values())}", flush=True)
     nbr_full = defaultdict(set)
     for s, v in sent.items():
         for r, _b in v:
@@ -158,6 +159,7 @@ def parse_enron():
     nbr = {a: ns for a, ns in nbr.items() if ns}
     core = set(nbr)
     sent = {s: [(r, b) for (r, b) in v if r in core] for s in sent if s in core}
+    print(f"[rt-enron] senders in core: {len(sent)}, events after restriction: {sum(len(v) for v in sent.values())}", flush=True)
     sent = {s: v for s, v in sent.items() if len(v) >= MIN_SENT}
     n_events = sum(len(v) for v in sent.values())
     n_buckets = int((WIN_END - WIN_START).total_seconds() // BUCKET_SECONDS)
