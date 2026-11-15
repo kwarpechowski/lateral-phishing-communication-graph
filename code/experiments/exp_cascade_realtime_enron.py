@@ -242,10 +242,16 @@ def _events(
                 for u, tu in frontier:
                     tg = sorted(nbr.get(u, ()))
                     rng.shuffle(tg)
-                    pool = pools.get(u, glob_pool)
-                    gaps = [0] + [
-                        pool[int(rng.integers(len(pool)))] for _ in range(stealth_k)
-                    ]
+                    if timing == "det":
+                        # deterministyczny harmonogram: rowne odstepy
+                        # (jeden wysyl na kolejny kubelek)
+                        gaps = [0] + [1] * stealth_k
+                    else:
+                        # emp: odstepy z wlasnego rozkladu tla nadawcy
+                        pool = pools.get(u, glob_pool)
+                        gaps = [0] + [
+                            pool[int(rng.integers(len(pool)))] for _ in range(stealth_k)
+                        ]
                     cum = np.cumsum(gaps)
                     sent_n = 0
                     for v in tg:
