@@ -103,23 +103,20 @@ def parse_enron():
         n_files += 1
         try:
             msg = email.message_from_bytes(f.read_bytes())
+            frm = str(msg.get("From") or "").strip().lower()
+            to = str(msg.get("To") or "") + "," + str(msg.get("Cc") or "")
+            date = msg.get("Date")
+            if not frm or "@" not in frm or not date:
+                continue
+            b = _true_bucket(parsedate_to_datetime(str(date)))
+            if b < 0:
+                n_dropped += 1
+                continue
+            for r in [x.strip().lower() for x in to.split(",") if "@" in x]:
+                if r != frm:
+                    sent[frm].append((r, b))
         except Exception:
             continue
-        frm = (msg.get("From") or "").strip().lower()
-        to = (msg.get("To") or "") + "," + (msg.get("Cc") or "")
-        date = msg.get("Date")
-        if not frm or "@" not in frm or not date:
-            continue
-        try:
-            b = _true_bucket(parsedate_to_datetime(date))
-        except Exception:
-            continue
-        if b < 0:
-            n_dropped += 1
-            continue
-        for r in [x.strip().lower() for x in to.split(",") if "@" in x]:
-            if r != frm:
-                sent[frm].append((r, b))
     sent = {s: v for s, v in sent.items() if len(v) >= MIN_SENT}
     nbr_full = defaultdict(set)
     for s, v in sent.items():
