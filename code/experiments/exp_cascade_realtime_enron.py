@@ -93,30 +93,59 @@ def _true_bucket(dt) -> int:
     return int((dt - WIN_START).total_seconds() // BUCKET_SECONDS)
 
 
+def _parse_one(f):
+    """Parse a single maildir file -> list[(frm, r, bucket)]; -1 bucket = outside window."""
+    try:
+        msg = email.message_from_bytes(f.read_bytes())
+        frm = str(msg.get("From") or "").strip().lower()
+        to = str(msg.get("To") or "") + "," + str(msg.get("Cc") or "")
+        date = msg.get("Date")
+        if not frm or "@" not in frm or not date:
+            return []
+        b = _true_bucket(parsedate_to_datetime(str(date)))
+        if b < 0:
+            return [(frm, None, -1)]
+        return [(frm, r.strip().lower(), b) for r in to.split(",") if "@" in r and r.strip().lower() != frm]
+    except Exception:
+        return []
+
+
 def parse_enron():
-    """Real contact graph + TRUE-time events from the trimmed maildir stream."""
-    sent = defaultdict(list)
-    n_files = n_dropped = 0
-    for f in ENRON.rglob("*"):
-        if not f.is_file():
-            continue
-        n_files += 1
-        try:
-            msg = email.message_from_bytes(f.read_bytes())
-            frm = str(msg.get("From") or "").strip().lower()
-            to = str(msg.get("To") or "") + "," + str(msg.get("Cc") or "")
-            date = msg.get("Date")
-            if not frm or "@" not in frm or not date:
-                continue
-            b = _true_bucket(parsedate_to_datetime(str(date)))
-            if b < 0:
-                n_dropped += 1
-                continue
-            for r in [x.strip().lower() for x in to.split(",") if "@" in x]:
-                if r != frm:
-                    sent[frm].append((r, b))
-        except Exception:
-            continue
+    """Real contact graph + TRUE-time events from the trimmed maildir stream.
+
+    Threaded pass over the maildir (single-threaded parsing of 500k files
+    takes hours on Windows); the parsed stream is cached to JSON next to
+    the maildir so restarts are instant."""
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+
+    cache = ENRON.parent / "enron_realtime_parse.json"
+    if cache.exists():
+        blob = json.loads(cache.read_text(encoding="utf-8"))
+        sent = defaultdict(list)
+        for s, rs in blob["sent"].items():
+            sent[s] = [(r, b) for r, b in rs]
+        n_files = blob["n_files"]
+        n_dropped = blob["n_dropped"]
+        print(f"[rt-enron] cache hit {cache} (files={n_files}, dropped={n_dropped})", flush=True)
+    else:
+        paths = [f for f in ENRON.rglob("*") if f.is_file()]
+        n_files = len(paths)
+        n_dropped = 0
+        sent = defaultdict(list)
+        print(f"[rt-enron] threaded parse of {n_files} files...", flush=True)
+        with ThreadPoolExecutor(max_workers=24) as ex:
+            for out in ex.map(_parse_one, paths, chunksize=256):
+                for frm, r, b in out:
+                    if b == -1:
+                        n_dropped += 1
+                    else:
+                        sent[frm].append((r, b))
+        cache.write_text(json.dumps({
+            "sent": {s: v for s, v in sent.items()},
+            "n_files": n_files, "n_dropped": n_dropped,
+        }), encoding="utf-8")
+        print(f"[rt-enron] cached parse -> {cache}", flush=True)
     sent = {s: v for s, v in sent.items() if len(v) >= MIN_SENT}
     nbr_full = defaultdict(set)
     for s, v in sent.items():
