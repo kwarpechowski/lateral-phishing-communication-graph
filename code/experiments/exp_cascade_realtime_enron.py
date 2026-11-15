@@ -158,7 +158,7 @@ def parse_enron():
     nbr = {a: (nbr_full[a] & core) for a in core}
     nbr = {a: ns for a, ns in nbr.items() if ns}
     core = set(nbr)
-    sent = {s: [(r, b) for (r, b) in v if r in core] for s in sent if s in core}
+    sent = {s: [(r, b) for (r, b) in vv if r in core] for s, vv in sent.items() if s in core}
     print(f"[rt-enron] senders in core: {len(sent)}, events after restriction: {sum(len(v) for v in sent.values())}", flush=True)
     sent = {s: v for s, v in sent.items() if len(v) >= MIN_SENT}
     n_events = sum(len(v) for v in sent.values())
