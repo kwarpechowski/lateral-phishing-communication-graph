@@ -149,3 +149,45 @@ zgodnie z pamięcią modelu temporalnego. Szczegóły: komentarze `% ZMIANA` w p
 
 Korpus Enron jest publiczny (Klimt & Yang, 2004); nie jest dołączony do repozytorium
 ze względu na rozmiar — wystarczy wypakować oryginalny maildir i wskazać ścieżkę.
+
+
+## R7-A1/A2: protokół real-time na Enronie (przepisany od zera)
+
+Oryginalny kod R5, który wyprodukował Tab. 6, nigdy nie trafił do repozytorium; ponadto
+jego oś czasu była artefaktem (47 043 kubelki z per-message bucketingu, 1 042 wiadomości
+poza oknem, nieprzyciete zegary 1980-2044). Skrypt `code/experiments/exp_cascade_realtime_enron.py`
+został napisany od nowa (PROVENANCE w docstringu) i liczy:
+
+- kubelki 6-godzinne na **prawdziwym zegarze tla**, okno przyciete do 1998-2002
+  (517 401 plikow maildira, 1 042 odrzucone poza oknem, rdzen 1 975 wezlow,
+  1 665 811 realnych zdarzen, 7 304 kubelki osi),
+- starty kaskad proporcjonalne do gestosci tla, benign = probka realnych zdarzen
+  w realnych czasach (matched design),
+- warianty blast / stealthy-det (po jednym wysylu na kolejny kubelek) / stealthy-emp
+  (odstepy z wlasnego rozkladu tla nadawcy),
+- detektory 1-hop / context / COMPA / temporal GNN + **kontrola pelnej permutacji czasu**
+  (zachowuje multizbior czasow i ko-wystepowanie, niszczy porzadek),
+- 8 ziaren; dodatkowo KS na odstepach i probe temporalny per seed.
+
+Uruchomienie (sekwencyjne, caly grid):
+
+```bash
+ENRON_MAILDIR=/sciezka/do/maildir python code/experiments/exp_cascade_realtime_enron.py
+```
+
+Szybciej (równolegle, np. 32 rdzenie; merge na końcu):
+
+```bash
+for S in 0 1 2 3 4 5 6 7; do
+  ENRON_MAILDIR=/sciezka/do/maildir TORCH_THREADS=4     python code/experiments/exp_cascade_realtime_enron.py --seed $S &
+done; wait
+python code/experiments/exp_cascade_realtime_enron.py --merge
+```
+
+Wyniki (md5): `results/exp_cascade_realtime_enron.csv` =
+`5b93dccdf8a714a6beb0b3359cd8b50d`, `..._perseed.csv` =
+`66e647c44d4b2ac3c0547d6c909745dc`. Regeneracja bloku (a) Tab. 6 w publikacji A:
+`python code/analysis/boot_ci.py && python code/analysis/gen_tables.py`
+(fragment `code/gen_tables/tab_realgraphs.tex`; blok SNAP (b) czeka na R7-A3).
+Parsowanie maildira cache'uje sie obok danych (`enron_realtime_parse.json`,
+poza repozytorium), wiec restarty nie parsuja drugi raz.
