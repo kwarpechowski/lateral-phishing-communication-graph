@@ -419,64 +419,6 @@ def run(
 
 
 def main():
-    if not ENRON.exists():
-        print(f"[rt-enron] brak maildira {ENRON}")
-        return
-    t0 = time.time()
-    print("[rt-enron] parsowanie maildira (TRUE clock, trimmed window)...", flush=True)
-    nbr, sent, n_buckets = parse_enron()
-    dens = _background_density(sent, n_buckets)
-    pools, glob_pool = _gap_pools(sent)
-    print(f"[rt-enron] active buckets: {int((dens > 0).sum())}/{n_buckets}", flush=True)
-    only = None
-    if "--rezym" in sys.argv:
-        only = sys.argv[sys.argv.index("--rezym") + 1]
-    one_seed = None
-    if "--seed" in sys.argv:
-        one_seed = int(sys.argv[sys.argv.index("--seed") + 1])
-        torch.set_num_threads(int(os.environ.get("TORCH_THREADS", "4")))
-    variants = [("blast", None, "det"), ("stealthy", 2, "det"), ("stealthy", 2, "emp")]
-    agg, perseed = {}, []
-    seeds = [one_seed] if one_seed is not None else SEEDS
-    for regime, sk, timing in variants:
-        if only and regime != only:
-            continue
-        print(f"=== [rt-enron] {regime}/{timing} ===", flush=True)
-        for seed in seeds:
-            res, nn_, ne, na, ef_, ks, probe = run(
-                nbr,
-                sent,
-                dens,
-                pools,
-                glob_pool,
-                n_buckets,
-                seed,
-                stealth_k=sk,
-                timing=timing,
-            )
-            for k, (a, r) in res.items():
-                agg.setdefault((regime, timing, k), {"auc": [], "r1": []})
-                agg[(regime, timing, k)]["auc"].append(a)
-                agg[(regime, timing, k)]["r1"].append(r)
-                perseed.append(
-                    [
-                        regime,
-                        timing,
-                        seed,
-                        k,
-                        round(a, 4),
-                        round(r, 4),
-                        round(ef_, 4),
-                        round(ks, 3),
-                        round(probe, 3),
-                    ]
-                )
-            print(
-                f"  [{regime}/{timing}] seed={seed} nodes={nn_} ev={ne} att={na} "
-                f"emptyBg={ef_:.3f} KS={ks:.2f} probe={probe:.2f} "
-                + " | ".join(f"{k}={v[0]:.3f}/{v[1]:.3f}" for k, v in res.items()),
-                flush=True,
-            )
     if "--merge" in sys.argv:
         # tryb --merge: zlacz pliki seed* -> standardowe CSV (perseed + agregat)
         files = sorted(RESULTS.glob("exp_cascade_realtime_enron_seed*.csv"))
@@ -537,6 +479,67 @@ def main():
             flush=True,
         )
         return
+
+
+    if not ENRON.exists():
+        print(f"[rt-enron] brak maildira {ENRON}")
+        return
+    t0 = time.time()
+    print("[rt-enron] parsowanie maildira (TRUE clock, trimmed window)...", flush=True)
+    nbr, sent, n_buckets = parse_enron()
+    dens = _background_density(sent, n_buckets)
+    pools, glob_pool = _gap_pools(sent)
+    print(f"[rt-enron] active buckets: {int((dens > 0).sum())}/{n_buckets}", flush=True)
+    only = None
+    if "--rezym" in sys.argv:
+        only = sys.argv[sys.argv.index("--rezym") + 1]
+    one_seed = None
+    if "--seed" in sys.argv:
+        one_seed = int(sys.argv[sys.argv.index("--seed") + 1])
+        torch.set_num_threads(int(os.environ.get("TORCH_THREADS", "4")))
+    variants = [("blast", None, "det"), ("stealthy", 2, "det"), ("stealthy", 2, "emp")]
+    agg, perseed = {}, []
+    seeds = [one_seed] if one_seed is not None else SEEDS
+    for regime, sk, timing in variants:
+        if only and regime != only:
+            continue
+        print(f"=== [rt-enron] {regime}/{timing} ===", flush=True)
+        for seed in seeds:
+            res, nn_, ne, na, ef_, ks, probe = run(
+                nbr,
+                sent,
+                dens,
+                pools,
+                glob_pool,
+                n_buckets,
+                seed,
+                stealth_k=sk,
+                timing=timing,
+            )
+            for k, (a, r) in res.items():
+                agg.setdefault((regime, timing, k), {"auc": [], "r1": []})
+                agg[(regime, timing, k)]["auc"].append(a)
+                agg[(regime, timing, k)]["r1"].append(r)
+                perseed.append(
+                    [
+                        regime,
+                        timing,
+                        seed,
+                        k,
+                        round(a, 4),
+                        round(r, 4),
+                        round(ef_, 4),
+                        round(ks, 3),
+                        round(probe, 3),
+                    ]
+                )
+            print(
+                f"  [{regime}/{timing}] seed={seed} nodes={nn_} ev={ne} att={na} "
+                f"emptyBg={ef_:.3f} KS={ks:.2f} probe={probe:.2f} "
+                + " | ".join(f"{k}={v[0]:.3f}/{v[1]:.3f}" for k, v in res.items()),
+                flush=True,
+            )
+
     RESULTS.mkdir(exist_ok=True)
     if one_seed is not None:
         # tryb --seed: zapis wierszy per-seed (sklada je --merge)
