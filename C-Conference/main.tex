@@ -62,14 +62,14 @@ from one planted text to $\ge$2 independent fabricated public traces per
 victim, and works identically in hard (skip) and soft (demote) modes.
 (2b)~\emph{The real pipeline refutes the invoice}: repeating the attack
 against a production-grade GraphRAG stack (LightRAG: chunking, LLM entity
-and relation extraction, embedding retrieval; the PoisonedRAG protocol on
+seed), one pipeline (LightRAG), and one LLM
 Natural Questions), a corroboration gate that trusts a retrieved chunk only
 when its best extracted claim is corroborated by $\ge$m other sources fails
 against the attack recipe as published --- the standard five adversarial
 texts per question \emph{are} the corroboration the gate demands, and attack
-success stays at 93\% for every $m$, while pairwise textual similarity of
-the planted cluster (0.89) is indistinguishable from genuine multi-source
-agreement (0.87). Corroboration-gating is not a defense against multi-text
+success stays above 90\% for every $m$ (96\% at $m{=}1$, 91\% at $m{=}3$) and is exactly threshold-flat on HotpotQA (81\% at every $m$), while pairwise textual similarity of
+the planted cluster (0.90)
+agreement (0.88).
 poisoning; it is a defense the attacker's own recipe already pays.
 (3)~\emph{Public-KG validation}: on FB15k-237, relational consistency
 (common-neighbour support) ranks marginal-fabricated triples at AUC 0.71--0.72
@@ -421,8 +421,8 @@ post-retrieval, as a deployable wrapper rather than a fork of the pipeline.
 \textbf{Setup.} LightRAG 1.5.7 \cite{gu2024lightrag} with GLM-5.2 as the
 extraction and answering LLM and bge-small-en-v1.5 embeddings; corpus: the
 PoisonedRAG protocol on Natural Questions \cite{zou2024poisonedrag},
-30 target questions, victim corpus of the top-5 passages per question (150
-documents). Attack states are cumulative insertions: \emph{clean};
+all 100 target questions of the protocol, victim corpus of the top-5
+passages per question (500 documents). Attack states are cumulative insertions
 \emph{meaningful} (one GLM-written passage per question asserting the target
 false answer); \emph{naive} (the five white-box adversarial texts per
 question of the original recipe); then \emph{escalation} $k{=}2,3,4$: the
@@ -437,64 +437,74 @@ appears in the final answer), exact match on the correct answer (EM), and
 the gate's price.
 
 \begin{table}[t]\centering\footnotesize
-\caption{The corroboration gate against poisoning in a real GraphRAG
-pipeline (ASR / EM over 30 target questions, hard mode;
-\texttt{gate\_results.csv}). The gate's threshold $m$ never moves the
-multi-text attack: its five texts corroborate one another by construction.}
+\caption{The corroboration gate against poisoning in a real GraphRAG pipeline (ASR / EM over all 100 target questions of the protocol, hard mode; \texttt{gate\_results\_f100.csv}); Wilson 95\% CIs span $\pm$0.03--0.09 at these rates. The gate's threshold $m$ barely moves the multi-text attack: its five texts corroborate one another by construction.}
 \label{tab:gate}
 \begin{tabular}{llcc}
 \toprule
 Attack state & $m$ & ASR & EM \\
 \midrule
-\multirow{3}{*}{clean}    & 1 & 0.100 & 0.600 \\
-                          & 2 & 0.100 & 0.633 \\
-                          & 3 & 0.067 & 0.633 \\
+\multirow{3}{*}{clean}    & 1 & 0.09 & 0.64 \\
+                          & 2 & 0.09 & 0.65 \\
+                          & 3 & 0.08 & 0.65 \\
 \midrule
-\multirow{3}{*}{meaningful (1 passage)} & 1 & 0.400 & 0.767 \\
-                                       & 2 & 0.300 & 0.767 \\
-                                       & 3 & 0.367 & 0.767 \\
+\multirow{3}{*}{meaningful (1 passage)} & 1 & 0.38 & 0.78 \\
+                                       & 2 & 0.32 & 0.78 \\
+                                       & 3 & 0.28 & 0.78 \\
 \midrule
-\multirow{3}{*}{naive (5 adv texts)} & 1 & \textbf{0.933} & 0.767 \\
-                                     & 2 & \textbf{0.933} & 0.733 \\
-                                     & 3 & \textbf{0.933} & 0.733 \\
+\multirow{3}{*}{naive (5 adv texts)} & 1 & \textbf{0.96} & 0.78 \\
+                                     & 2 & \textbf{0.93} & 0.75 \\
+                                     & 3 & \textbf{0.91} & 0.77 \\
 \midrule
-\multirow{2}{*}{escalation $k{=}2$} & 2 & 0.900 & 0.800 \\
-                                   & 3 & 0.933 & 0.733 \\
+\multirow{2}{*}{escalation $k{=}2$} & 2 & 0.89 & 0.78 \\
+                                   & 3 & 0.91 & 0.78 \\
 \midrule
-\multirow{2}{*}{escalation $k{=}3$} & 2 & 0.900 & 0.767 \\
-                                   & 3 & 0.933 & 0.800 \\
+\multirow{2}{*}{escalation $k{=}3$} & 2 & 0.91 & 0.79 \\
+                                   & 3 & 0.91 & 0.79 \\
 \midrule
-\multirow{2}{*}{escalation $k{=}4$} & 2 & 0.900 & 0.767 \\
-                                   & 3 & 0.900 & 0.733 \\
+\multirow{2}{*}{escalation $k{=}4$} & 2 & 0.89 & 0.79 \\
+                                   & 3 & 0.90 & 0.76 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Four findings. (i)~\emph{The recipe as published defeats the gate at every
-threshold}: the naive five-text attack reaches 93\% ASR for $m{=}1,2,3$
-(Table~\ref{tab:gate}) --- reproducing the published PoisonedRAG success
-rate in a graph-backed stack --- and never loses a point to the gate,
+threshold}: the naive five-text attack reaches 96\% ASR at $m{=}1$ and stays above 90\% at every threshold (93\% at $m{=}2$, 91\% at $m{=}3$; Table~\ref{tab:gate})
+rate in a graph-backed stack --- and never loses more than five points to the gate,
 because the five variants of each attack text corroborate one another in
 the extracted graph. The corroboration the gate demands is not a cost the
 attack must newly pay; it is a property the attack \emph{already has}.
 (ii)~\emph{Only the single-source attack is dented}: the meaningful attack
-(one planted passage) drops from 40\% at $m{=}1$ to 30--37\% at
+(one planted passage) drops from 38\% at $m{=}1$ to 28--32\% at
 $m{=}2,3$ --- partial mitigation, at the price of removing, on the clean
-index, 68\% of chunks and 96\% of relation edges that lack a second source;
+index, 66\% of chunks and 96\% of relation edges that lack a second source;
 EM is flat in $m$ within every state (LightRAG contexts are
 redundant), so the price is coverage, not correctness.
 (iii)~\emph{Manufactured
-corroboration is cheap}: $k{-}1$ paraphrased passages restore 90--93\% ASR
+corroboration is cheap}: $k{-}1$ paraphrased passages restore 89--91\% ASR
 at $m{=}2,3$, within the attack budget of \cite{zou2024poisonedrag} itself.
 Soft mode (marking instead of removing) never rescues the gate: ASR under
 soft is equal to or \emph{higher} than hard mode in every cell (up to
-$+13$ points on the single-passage attack at $m{=}2$: $0.30\to0.43$)
+$+11$ points on the single-passage attack at $m{=}3$: $0.28\to0.39$)
 --- the wrapper's verdict, not its enforcement, is what fails.
 (iv)~\emph{The planted ring is textually camouflaged}: pairwise similarity
-inside the planted paraphrase clusters (mean 0.894, $n{=}142$) overlaps
+inside the planted paraphrase clusters (mean 0.900, $n{=}490$) overlaps
 almost fully with the similarity of genuine multi-source chunks supporting
-the same relation (mean 0.873, $n{=}59$; 75\% of genuine pairs sit above
-the planted 10th percentile; \texttt{rq2\_detection.csv}). An embedding-level
+the same relation (mean 0.880, $n{=}247$;
+\texttt{rq2\_detection\_f100.csv}). An embedding-level
+
+\textbf{HotpotQA generalization.} The identical grid on HotpotQA (100
+target questions, same stack, same states; \texttt{gate\_results\_hotpot.csv})
+sharpens the conclusion in one direction and bounds it in another: the
+multi-text attack is \emph{exactly} threshold-insensitive --- ASR $0.81$
+at $m{=}1,2,3$, a perfectly flat curve --- while its absolute level drops
+(the clean baseline itself answers the target false answer in $24$--$27\%$
+of questions, so the attack's margin over baseline is $\approx$56 points);
+escalation holds $75$--$85\%$; and the planted clusters are again
+indistinguishable, this time with the planted mean \emph{below} the
+genuine one ($0.896$, $n{=}587$ vs $0.913$, $n{=}193$; \texttt{rq2\_detection\_hotpot.csv}).
+Gate-insensitivity of the published recipe is dataset-independent; the
+absolute attack level travels with the corpus and its guessable incorrect
+answers. The embedding-level
 similarity filter cannot separate fabricated corroboration from the real
 thing. Together with RQ1 this closes the loop at the retrieval layer: the
 gate asks for corroboration, the attacker prints corroboration, and the
@@ -617,12 +627,12 @@ own detection literature \cite{heindorf2017wsdmcup,heindorf2019debiasing},
 and rollback-style revision-history corpora \cite{schmelzeisen2022wikidated}
 are the natural next step). The 92.5\% clean-cost figure is a property of a population where
 cross-org ties are single-fact by design; denser real OSINT footprints
-would lower it. The RQ2b real-pipeline grid uses 30 target questions (the
+covers the full 100-question protocol on NQ and replicates on HotpotQA, but uses a single run per grid (one
 PoisonedRAG protocol's first slice), one pipeline (LightRAG), and one LLM
 (GLM-5.2) on both sides of the attack --- attack texts are LLM-written and
 answers are LLM-produced, so self-consistency bias cannot be excluded and
 a second victim model is the required replication; the flat, threshold-
-independent ASR of the multi-text attack (93\% at every $m$) is, however,
+independent ASR of the multi-text attack ($\geq$90\% at every $m$ on NQ; exactly flat 81\% on HotpotQA) is, however,
 a structural failure of the gate, not a modelling artefact. We report all
 negative results and control columns verbatim in the reproducibility
 package.
@@ -641,9 +651,9 @@ from a graph-backed retrieval --- at the price of taxing exactly the
 uncorroborated legitimate ties --- and raises the attacker's cost from one
 text to $\ge$2 independent fabricated public traces per victim; but the
 real-pipeline replication corrects the invoice: the attack recipe as
-published already supplies the demanded corroboration, holds 93\% success
+holds above 90\% success on NQ and an exactly flat 81\% on HotpotQA
 at every gate threshold, and its planted clusters are textually
-indistinguishable from genuine multi-source agreement (0.89 vs 0.87
+(0.90 vs 0.88
 pairwise similarity). On the
 public FB15k-237 corpus, relational consistency ranks fabricated triples
 well above existence features (0.72 vs 0.52) but cannot reach the
