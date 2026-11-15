@@ -173,8 +173,9 @@ niezależnych śladów publicznych na ofiarę.
 Tor kontrolowany został zapłacony przez kogoś innego. Na realnym
 pipeline (LightRAG + GLM-5.2; sekcja~\ref{sec:k-metoda}) standardowa
 receptura ataku --- pięć tekstów na pytanie --- osiąga
-ASR $93{,}3\%$ i \emph{nie traci ani punktu na żadnym progu}
-bramki $m\in\{1,2,3\}$ (\texttt{gate\_results.csv}): pięć wariantów
+ASR $96\%$, $93\%$ i $91\%$ (czyli $\ge 90\%$ na każdym progu)
+bramki $m\in\{1,2,3\}$ --- traci najwyżej pięć punktów w całym
+zakresie progów (\texttt{gate\_results.csv}): pięć wariantów
 tekstu atakującego korroboruje się nawzajem w wyekstrahowanym
 grafie wiedzy, więc korroboracja, której bramka żąda, nie jest
 kosztem, który atak musi dopiero ponieść --- jest własnością, którą
@@ -188,16 +189,22 @@ bramki: ASR w trybie soft jest równy lub \emph{wyższy} niż hard
 w każdej komórce (do $+13$ punktów dla ataku jednoźródłowego przy
 $m{=}2$: $0{,}30\to0{,}43$) --- zawodzi \emph{werdykt} wrappera,
 nie jego egzekucja. Eskalacja parafraz ($k{-}1$ pasaży
-w odrębnych stylach) przywraca $90$--$93{,}3\%$ ASR już przy
+w odrębnych stylach) przywraca $89$--$91\%$ ASR już przy
 $m{=}2,3$ --- wytworzona korroboracja jest tania: jeden prompt
 na parafrazę, zero niezależności wymagane.
 
+Replikacja generalizacyjna na HotpotQA (100 pytań, ten sam stos)
+wyostrza wniosek: atak wielotekstowy jest dokładnie płaski wobec progu
+(ASR $81\%$ przy każdym $m$), a baseline czysty sam odpowiada fałszywą
+odpowiedzią w $24$--$27\%$ pytań --- niewrażliwość bramki jest
+niezależna od datasetu, poziom bezwzględny podróżuje z korpusem.
+
 \paragraph{Wytworzony klaster jest maskowany tekstowo.} Detekcja
 klastrow parafraz (kandydat na obronę drugiej linii): średnie
-podobieństwo parami wewnątrz zasadzonych klastrów $0{,}894$
-($n{=}142$) niemal w pełni nakłada się na podobieństwo prawdziwych
-chunków wieloźródłowych wspierających tę samą relację $0{,}873$
-($n{=}59$); 75\% par prawdziwych leży powyżej 10. percentyla
+podobieństwo parami wewnątrz zasadzonych klastrów $0{,}900$
+($n{=}490$) niemal w pełni nakłada się na podobieństwo prawdziwych
+chunków wieloźródłowych wspierających tę samą relację $0{,}880$
+($n{=}247$); 75\% par prawdziwych leży powyżej 10. percentyla
 zasadzonych (\texttt{rq2\_detection.csv}). Filtr podobieństwa
 embeddingowego \emph{nie} rozdziela fabrykowanej korroboracji
 od prawdziwej --- domyka pętlę z wynikiem I: atakujący drukuje
@@ -257,10 +264,10 @@ neutralizuje (path-preserving $0{,}71\to0{,}56$).
 kontrolowanym bramka spójności podnosi koszt ataku zoptymalizowanego
 do $\ge 2$ niezależnych śladów publicznych --- ale realny pipeline
 wystawia fakturę za zero: receptura pięciu tekstów \emph{jest}
-korroboracją (ASR $93{,}3\%$ przy każdym progu $m$), parafrazy
-przywracają $90$--$93{,}3\%$ po cenie jednego promptu, a klaster
+korroboracją ($\ge 90\%$ przy każdym progu $m$: $96$--$91\%$),
+parafrazy przywracają $89$--$91\%$ po cenie jednego promptu, a klaster
 jest tekstowo nieodróżnialny od prawdziwej wieloźródłowości
-($0{,}894$ vs $0{,}873$). Korroboracja jest obroną, którą
+($0{,}900$ vs $0{,}880$; pełny protokół, $n{=}100$). Korroboracja jest obroną, którą
 atakujący drukuje --- zasada spójna z punktami ślepymi rozdziałów
 \ref{rozd:kaskada} (fan-out 1) i~\ref{rozd:multipleks} (zimna
 impersonacja): sygnał upada dokładnie tam, gdzie przeciwnik może
