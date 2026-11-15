@@ -359,9 +359,18 @@ def _timing_stats(events):
     return ks, float(p), probe
 
 
+_PROFILE = os.environ.get("RT_PROFILE", "") == "1"
+
+
+def _pt(stage, t0):
+    if _PROFILE:
+        print(f"  [prof] {stage}: {time.time() - t0:.1f}s", flush=True)
+
+
 def run(
     nbr, sent, dens, pools, glob_pool, n_buckets, seed, stealth_k=None, timing="det"
 ):
+    _t = time.time()
     events, n_att = _events(
         nbr, sent, dens, pools, glob_pool, n_buckets, seed, stealth_k, timing
     )
@@ -376,6 +385,8 @@ def run(
     rng = np.random.default_rng(seed)
     te_v = set(np.array(vics)[rng.permutation(len(vics))[: max(1, len(vics) // 3)]])
     te = np.array([e[1] in te_v for e in events])
+    _pt("events+features", _t)
+    _t = time.time()
     tr = ~te
     out = {}
     for name, X in (
@@ -388,6 +399,8 @@ def run(
         )
         s = c.predict_proba(X[te])[:, 1]
         out[name] = (roc_auc_score(y[te], s), _recall_at_fpr(y[te], s))
+    _pt("lgbm-3", _t)
+    _t = time.time()
     # kontrola FULL-PERMUTATION czasu (zachowuje multizbior czasow i ko-wystepowanie):
     perm = rng.permutation(len(events))
     ev_shuf = [
@@ -401,6 +414,8 @@ def run(
     ss = cs.predict_proba(Xcs[te])[:, 1]
     out["tab_ctx_fullperm"] = (roc_auc_score(y[te], ss), _recall_at_fpr(y[te], ss))
     # temporal GNN + kontrola tasowanego czasu
+    _pt("ctx-fullperm", _t)
+    _t = time.time()
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr)
     s_idx = torch.tensor([idx[e[0]] for e in events])
     v_idx = torch.tensor([idx[e[1]] for e in events])
@@ -414,7 +429,10 @@ def run(
     out["gnn_temporal_fullperm"] = _train_temporal(
         Xn, pb_s, n, ef, s_idx, v_idx, yt, tr_t, te_t, y, te, seed
     )
+    _pt("gnn-2", _t)
+    _t = time.time()
     ks, kp, probe = _timing_stats(events)
+    _pt("probe", _t)
     return out, n, len(events), n_att, empty_frac, ks, probe
 
 
