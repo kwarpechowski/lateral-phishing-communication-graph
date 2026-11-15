@@ -431,13 +431,18 @@ def main():
     only = None
     if "--rezym" in sys.argv:
         only = sys.argv[sys.argv.index("--rezym") + 1]
+    one_seed = None
+    if "--seed" in sys.argv:
+        one_seed = int(sys.argv[sys.argv.index("--seed") + 1])
+        torch.set_num_threads(int(os.environ.get("TORCH_THREADS", "4")))
     variants = [("blast", None, "det"), ("stealthy", 2, "det"), ("stealthy", 2, "emp")]
     agg, perseed = {}, []
+    seeds = [one_seed] if one_seed is not None else SEEDS
     for regime, sk, timing in variants:
         if only and regime != only:
             continue
         print(f"=== [rt-enron] {regime}/{timing} ===", flush=True)
-        for seed in SEEDS:
+        for seed in seeds:
             res, nn_, ne, na, ef_, ks, probe = run(
                 nbr,
                 sent,
@@ -472,7 +477,88 @@ def main():
                 + " | ".join(f"{k}={v[0]:.3f}/{v[1]:.3f}" for k, v in res.items()),
                 flush=True,
             )
+    if "--merge" in sys.argv:
+        # tryb --merge: zlacz pliki seed* -> standardowe CSV (perseed + agregat)
+        files = sorted(RESULTS.glob("exp_cascade_realtime_enron_seed*.csv"))
+        rows = []
+        for p in files:
+            with p.open(encoding="utf-8") as f:
+                rows.extend(list(csv.DictReader(f)))
+        if not rows:
+            print("[rt-enron] brak plikow seed*", flush=True)
+            return
+        with (RESULTS / "exp_cascade_realtime_enron_perseed.csv").open(
+            "w", newline=""
+        ) as f:
+            w = csv.writer(f)
+            w.writerow(
+                [
+                    "regime",
+                    "timing",
+                    "seed",
+                    "detector",
+                    "auc",
+                    "sens_fpr1",
+                    "attack_empty_bg",
+                    "ks_gaps",
+                    "probe",
+                ]
+            )
+            for r in rows:
+                w.writerow([
+                    r["regime"], r["timing"], r["seed"], r["detector"],
+                    r["auc"], r["sens_fpr1"],
+                    r.get("attack_empty_bg", ""), r.get("ks_gaps", ""),
+                    r.get("probe", ""),
+                ])
+        agg = {}
+        for r in rows:
+            k = (r["regime"], r["timing"], r["detector"])
+            agg.setdefault(k, {"auc": [], "r1": []})
+            agg[k]["auc"].append(float(r["auc"]))
+            agg[k]["r1"].append(float(r["sens_fpr1"]))
+        with (RESULTS / "exp_cascade_realtime_enron.csv").open("w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["regime", "timing", "detector", "auc", "sens_fpr1", "std_auc"])
+            for (regime, timing, det), v in sorted(agg.items()):
+                w.writerow(
+                    [
+                        regime,
+                        timing,
+                        det,
+                        round(float(np.mean(v["auc"])), 4),
+                        round(float(np.mean(v["r1"])), 4),
+                        round(float(np.std(v["auc"])), 4),
+                    ]
+                )
+        print(
+            f"[rt-enron] merge ok: {len(files)} plikow seed, "
+            f"{len(rows)} wierszy perseed",
+            flush=True,
+        )
+        return
     RESULTS.mkdir(exist_ok=True)
+    if one_seed is not None:
+        # tryb --seed: zapis wierszy per-seed (sklada je --merge)
+        out = RESULTS / f"exp_cascade_realtime_enron_seed{one_seed}.csv"
+        with out.open("w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(
+                [
+                    "regime",
+                    "timing",
+                    "seed",
+                    "detector",
+                    "auc",
+                    "sens_fpr1",
+                    "attack_empty_bg",
+                    "ks_gaps",
+                    "probe",
+                ]
+            )
+            w.writerows(perseed)
+        print(f"[rt-enron] seed {one_seed} done -> {out.name}", flush=True)
+        return
     suffix = f"_{only}" if only else ""
     with (RESULTS / f"exp_cascade_realtime_enron{suffix}.csv").open(
         "w", newline=""
