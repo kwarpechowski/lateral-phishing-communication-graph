@@ -20,7 +20,18 @@ CODE = Path(__file__).resolve().parents[1]
 RESULTS = CODE / "results"
 OUT = RESULTS / "ci"
 N_BOOT = 5000
-METRIC_CANDIDATES = ["auc", "value", "r1", "recall_fpr1", "sens", "recall_fpr1_mean"]
+METRIC_CANDIDATES = [
+    "auc",
+    "value",
+    "r1",
+    "recall_fpr1",
+    "sens_fpr1",
+    "sens",
+    "recall_fpr1_mean",
+]
+# kolumny diagnostyczne per-seed, ktore NIE sa kluczami grupy (R7-A1: sens_fpr1
+# stalo sie metryka, a attack_empty_bg/ks_gaps/probe to statystyki kontrolne)
+AUX_COLS = {"attack_empty_bg", "ks_gaps", "probe"}
 
 
 def _boot_ci(vals, seed=0):
@@ -42,7 +53,7 @@ def process(path: Path) -> str | None:
     metrics = [c for c in METRIC_CANDIDATES if c in cols]
     if not metrics:
         return f"  [skip] {path.name} (brak kolumny metryki z {METRIC_CANDIDATES})"
-    keys = [c for c in cols if c != "seed" and c not in METRIC_CANDIDATES]
+    keys = [c for c in cols if c != "seed" and c not in METRIC_CANDIDATES and c not in AUX_COLS]
     groups = {}
     for r in rows:
         k = tuple(r[c] for c in keys)
