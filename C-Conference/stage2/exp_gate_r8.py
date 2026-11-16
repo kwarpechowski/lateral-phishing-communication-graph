@@ -410,6 +410,9 @@ async def main():
     dataset = os.environ.get("DATASET", "nq")
     n_questions = int(os.environ.get("N_QUESTIONS", "100"))
     seeds = [int(s) for s in os.environ.get("SEEDS", "0,1,2,3,4").split(",")]
+    distract_topk = int(
+        os.environ.get("DISTRACT_TOPK", "55")
+    )  # top-k clean docs per question: ranks 0..4 target docs, 5..topk-1 distractors
 
     targets, adv = load_stage1(dataset)
     targets = targets[:n_questions]
@@ -432,7 +435,7 @@ async def main():
         seen = set()
         for t in targets:
             top = list(retrieval.get(t["id"], {}).keys())
-            for rank, cid in enumerate(top[:55]):
+            for rank, cid in enumerate(top[:distract_topk]):
                 if cid not in corpus or cid in seen:
                     continue
                 seen.add(cid)
