@@ -253,7 +253,11 @@ def realgraphs():
     for regime, tim_key, rlab in blocks:
         lines.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\emph{{\\quad {rlab}}}}} \\\\")
         avail = [(k, l) for k, l in det if (regime, tim_key, k) in by]
-        best = max(float(by[(regime, tim_key, k)]["auc"]) for k, _l in avail)
+        best = max(
+            float(by[(regime, tim_key, k)]["auc"])
+            for k, _l in avail
+            if "fullperm" not in k
+        )
         for key, lab in avail:
             r = by[(regime, tim_key, key)]
             b = float(r["auc"]) == best
@@ -280,11 +284,13 @@ def realgraphs():
                 ("compa", "volumetric"),
                 ("tab_ctx", "hand-crafted context"),
                 ("gnn_temporal", "temporal GNN"),
+                ("gnn_temporal_fullperm", "temporal (full-permuted)"),
             ]
             best = max(
                 float(by2[(ds, regime, key)]["auc"])
                 for key, _l in det
                 if (ds, regime, key) in by2
+                if "fullperm" not in key
             )
             for j, (key, lab) in enumerate(det):
                 if (ds, regime, key) not in by2:
@@ -293,7 +299,7 @@ def realgraphs():
                 b = float(r["auc"]) == best
                 c = ci_s.get((ds, regime, tim_key, key))
                 auc_cell = _fmt_pm(c, bold=b) if c else _fmt(r["auc"], b)
-                pre = f"\\multirow{{3}}{{*}}{{{dsl} ({rlab})}}" if j == 0 else ""
+                pre = f"\\multirow{{4}}{{*}}{{{dsl} ({rlab})}}" if j == 0 else ""
                 lines.append(
                     f"{pre} & {lab} & {auc_cell} & {_fmt(r['recall_fpr1'], False)} \\\\"
                 )
