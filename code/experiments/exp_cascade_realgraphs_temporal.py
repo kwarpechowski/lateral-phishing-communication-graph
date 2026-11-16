@@ -140,11 +140,71 @@ def _gap_pools(sent):
     return pools, (glob or [1])
 
 
-def _attacks(nbr, sent, dens, pools, glob, n_buckets, seed, stealth_k, timing):
-    """Density-sampled cascade starts on real core edges (matched design),
-    as in exp_cascade_realtime_enron._events (same hash-free numpy rng flow)."""
+def _past_contacts(sent):
+    """R8: sender -> (ndarray posortowanych kubełkow, odbiorcy wg kubełka)."""
+    hist = {}
+    for u, ev in sent.items():
+        ev_sorted = sorted(ev, key=lambda x: x[1])
+        hist[u] = (
+            np.array([b for _r, b in ev_sorted], dtype=np.int64),
+            [r for r, _b in ev_sorted],
+        )
+    return hist
+
+
+def _past_recipients(hist, u, b):
+    entry = hist.get(u)
+    if entry is None:
+        return []
+    bs, rs = entry
+    idx = int(np.searchsorted(bs, b, side="left"))
+    if idx == 0:
+        return []
+    out, seen = [], set()
+    for r in rs[:idx]:
+        if r not in seen:
+            seen.add(r)
+            out.append(r)
+    return out
+
+
+def _attack_diagnostics(attacks, sent, hist, week_buckets=28):
+    """R8: new_recipient_share (wysylki do nie-dawnych adresatow) i
+    inactive_sender_share (nosiciel bez realnej wysylki w poprz. tygodniu)."""
+    if not attacks:
+        return 0.0, 0.0
+    new_r, inactive = 0, 0
+    for u, v, b, _l in attacks:
+        past = set(_past_recipients(hist, u, b))
+        if v not in past:
+            new_r += 1
+        sends = [bb for _r, bb in sent.get(u, [])]
+        if not any(b - week_buckets <= bb <= b for bb in sends):
+            inactive += 1
+    n = len(attacks)
+    return new_r / n, inactive / n
+
+
+def _attacks(
+    nbr,
+    sent,
+    dens,
+    pools,
+    glob,
+    n_buckets,
+    seed,
+    stealth_k,
+    timing,
+    attack_mode="causal",
+):
+    """R8 (generator artifact fix): cele ataku TYLKO z przyczynowych kontaktow
+    nosiciela (odbiorcy, do ktorych pisal STRICTLY PRZED kubelkiem wysylki —
+    bez relacji z przyszlosci). attack_mode='adaptive': dodatkowo kazda
+    wysylka w kubelku, w ktorym nosiciel realnie byl aktywny (wlasne kubełki
+    nadawcy), odbiorcy przeszli w tym kubelku."""
     rng = np.random.default_rng(seed)
     senders = sorted(sent)
+    hist = _past_contacts(sent)
     p = dens.astype(np.float64)
     p = p / p.sum()
     max_span = MAX_HOPS + 40
@@ -157,6 +217,10 @@ def _attacks(nbr, sent, dens, pools, glob, n_buckets, seed, stealth_k, timing):
             if b < hi:
                 return b
 
+    def _active_buckets(u, lo):
+        bs = hist.get(u, (np.array([], dtype=np.int64), []))[0]
+        return bs[bs >= lo]
+
     for s0 in [senders[i] for i in rng.permutation(len(senders))[:N_CASCADES]]:
         t0 = sample_start()
         if stealth_k is None:  # blast
@@ -166,7 +230,7 @@ def _attacks(nbr, sent, dens, pools, glob, n_buckets, seed, stealth_k, timing):
                 nxt = []
                 bucket = t0 + hop
                 for u in frontier:
-                    tg = sorted(nbr.get(u, ()))
+                    tg = _past_recipients(hist, u, bucket)
                     rng.shuffle(tg)
                     for v in tg[:MAX_FANOUT]:
                         if v in infected:
@@ -184,7 +248,30 @@ def _attacks(nbr, sent, dens, pools, glob, n_buckets, seed, stealth_k, timing):
             for _hop in range(MAX_HOPS):
                 nxt = []
                 for u, tu in frontier:
-                    tg = sorted(nbr.get(u, ()))
+                    if attack_mode == "adaptive":
+                        act = _active_buckets(u, tu + 1)
+                        if len(act) == 0:
+                            continue
+                        picks = sorted(
+                            rng.choice(
+                                act, size=min(stealth_k, len(act)), replace=False
+                            )
+                        )
+                        for b in picks:
+                            # R8: jeden odbiorca na kubel aktywnosci nosiciela,
+                            # wylacznie z kontaktow PRZED tym kubelkiem
+                            tg = _past_recipients(hist, u, int(b))
+                            rng.shuffle(tg)
+                            for v in tg:
+                                if v in infected:
+                                    continue
+                                casc.append((u, v, int(b), 1))
+                                if rng.random() < P_INFECT:
+                                    infected.add(v)
+                                    nxt.append((v, int(b)))
+                                break
+                        continue
+                    tg = _past_recipients(hist, u, tu + 1)
                     rng.shuffle(tg)
                     if timing == "det":
                         gaps = [0] + [1] * stealth_k
@@ -213,10 +300,32 @@ def _attacks(nbr, sent, dens, pools, glob, n_buckets, seed, stealth_k, timing):
 
 
 def run_full(
-    nbr, sent, dens, pools, glob, n_buckets, seed, stealth_k=None, timing="det"
+    nbr,
+    sent,
+    dens,
+    pools,
+    glob,
+    n_buckets,
+    seed,
+    stealth_k=None,
+    timing="det",
+    attack_mode="causal",
 ):
     rng = np.random.default_rng(seed)
-    attacks = _attacks(nbr, sent, dens, pools, glob, n_buckets, seed, stealth_k, timing)
+    attacks = _attacks(
+        nbr,
+        sent,
+        dens,
+        pools,
+        glob,
+        n_buckets,
+        seed,
+        stealth_k,
+        timing,
+        attack_mode=attack_mode,
+    )
+    hist = _past_contacts(sent)
+    new_r, inact = _attack_diagnostics(attacks, sent, hist)
     all_real = [(s, r, b) for s, v in sent.items() for (r, b) in v]
     pick = rng.integers(0, len(all_real), size=BENIGN_RATIO * len(attacks))
     eval_real_keys = {(all_real[i][0], all_real[i][1], all_real[i][2]) for i in pick}
@@ -310,14 +419,14 @@ def run_full(
     empty_frac = _empty_background_fraction(attacks, dens)
     ks, _p, probe = _timing_stats([stream[i] for i in pos_sorted])
     bg_pb = float(dens.sum()) / max(1, n_buckets)
-    return out, len(attacks), len(stream), empty_frac, ks, probe, bg_pb
+    return out, len(attacks), len(stream), empty_frac, ks, probe, bg_pb, new_r, inact
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="college", choices=["college", "eu_temporal"])
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--rezym", default="blast", choices=["blast", "stealthy"])
+    ap.add_argument("--rezym", default="blast", choices=["blast", "stealthy", "adaptive"])
     ap.add_argument("--timing", default="det", choices=["det", "emp"])
     ap.add_argument("--merge", action="store_true")
     args = ap.parse_args()
@@ -329,13 +438,20 @@ def main():
     nbr, sent, n_buckets = parse_snap_temporal(FILES[args.dataset])
     dens = _density(sent, n_buckets)
     pools, glob = _gap_pools(sent)
-    stealth_k = None if args.rezym == "blast" else 2
-    out, n_att, n_stream, empty_frac, ks, probe, bg_pb = run_full(
-        nbr, sent, dens, pools, glob, n_buckets, args.seed, stealth_k, args.timing
+    attack_mode = "causal"
+    if args.rezym == "adaptive":  # R8: adaptacyjny nosiciel (wlasne kubełki + dawni adresaci)
+        stealth_k, timing, attack_mode = 2, "emp", "adaptive"
+    elif args.rezym == "blast":
+        stealth_k, timing = None, args.timing
+    else:
+        stealth_k, timing = 2, args.timing
+    out, n_att, n_stream, empty_frac, ks, probe, bg_pb, new_r, inact = run_full(
+        nbr, sent, dens, pools, glob, n_buckets, args.seed, stealth_k, timing,
+        attack_mode,
     )
     fname = RESULTS / (
         f"exp_cascade_realgraphs_temporal_{args.dataset}_"
-        f"{args.rezym}_{args.timing}_seed{args.seed}.csv"
+        f"{args.rezym}_{timing}_seed{args.seed}.csv"
     )
     with fname.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -354,6 +470,8 @@ def main():
                 "attack_empty_bg",
                 "ks_gaps",
                 "probe",
+                "new_recipient_share",
+                "inactive_sender_share",
             ]
         )
         for k, (auc, r1) in sorted(out.items()):
@@ -361,7 +479,7 @@ def main():
                 [
                     args.dataset,
                     args.rezym,
-                    args.timing,
+                    timing,
                     args.seed,
                     k,
                     round(float(auc), 4),
@@ -372,6 +490,8 @@ def main():
                     round(empty_frac, 4),
                     round(ks, 4),
                     round(probe, 4),
+                    round(new_r, 4),
+                    round(inact, 4),
                 ]
             )
     print(f"[rt-snap] -> {fname}", flush=True)

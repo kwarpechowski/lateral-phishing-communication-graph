@@ -56,8 +56,10 @@ RESULTS = CODE / "results"
 ENRON = Path(
     os.environ.get(
         "ENRON_MAILDIR",
-        str(Path(__file__).resolve().parents[3]
-             / "projects/personalized-phishing-defense/code/data/enron/maildir"),
+        str(
+            Path(__file__).resolve().parents[3]
+            / "projects/personalized-phishing-defense/code/data/enron/maildir"
+        ),
     )
 )
 
@@ -105,7 +107,11 @@ def _parse_one(f):
         b = _true_bucket(parsedate_to_datetime(str(date)))
         if b < 0:
             return [(frm, None, -1)]
-        return [(frm, r.strip().lower(), b) for r in to.split(",") if "@" in r and r.strip().lower() != frm]
+        return [
+            (frm, r.strip().lower(), b)
+            for r in to.split(",")
+            if "@" in r and r.strip().lower() != frm
+        ]
     except Exception:
         return []
 
@@ -127,7 +133,10 @@ def parse_enron():
             sent[s] = [(r, b) for r, b in rs]
         n_files = blob["n_files"]
         n_dropped = blob["n_dropped"]
-        print(f"[rt-enron] cache hit {cache} (files={n_files}, dropped={n_dropped})", flush=True)
+        print(
+            f"[rt-enron] cache hit {cache} (files={n_files}, dropped={n_dropped})",
+            flush=True,
+        )
     else:
         paths = [f for f in ENRON.rglob("*") if f.is_file()]
         n_files = len(paths)
@@ -141,13 +150,22 @@ def parse_enron():
                         n_dropped += 1
                     else:
                         sent[frm].append((r, b))
-        cache.write_text(json.dumps({
-            "sent": {s: v for s, v in sent.items()},
-            "n_files": n_files, "n_dropped": n_dropped,
-        }), encoding="utf-8")
+        cache.write_text(
+            json.dumps(
+                {
+                    "sent": {s: v for s, v in sent.items()},
+                    "n_files": n_files,
+                    "n_dropped": n_dropped,
+                }
+            ),
+            encoding="utf-8",
+        )
         print(f"[rt-enron] cached parse -> {cache}", flush=True)
     sent = {s: v for s, v in sent.items() if len(v) >= MIN_SENT}
-    print(f"[rt-enron] senders after MIN_SENT: {len(sent)}, events: {sum(len(v) for v in sent.values())}", flush=True)
+    print(
+        f"[rt-enron] senders after MIN_SENT: {len(sent)}, events: {sum(len(v) for v in sent.values())}",
+        flush=True,
+    )
     nbr_full = defaultdict(set)
     for s, v in sent.items():
         for r, _b in v:
@@ -158,8 +176,13 @@ def parse_enron():
     nbr = {a: (nbr_full[a] & core) for a in core}
     nbr = {a: ns for a, ns in nbr.items() if ns}
     core = set(nbr)
-    sent = {s: [(r, b) for (r, b) in vv if r in core] for s, vv in sent.items() if s in core}
-    print(f"[rt-enron] senders in core: {len(sent)}, events after restriction: {sum(len(v) for v in sent.values())}", flush=True)
+    sent = {
+        s: [(r, b) for (r, b) in vv if r in core] for s, vv in sent.items() if s in core
+    }
+    print(
+        f"[rt-enron] senders in core: {len(sent)}, events after restriction: {sum(len(v) for v in sent.values())}",
+        flush=True,
+    )
     sent = {s: v for s, v in sent.items() if len(v) >= MIN_SENT}
     n_events = sum(len(v) for v in sent.values())
     n_buckets = int((WIN_END - WIN_START).total_seconds() // BUCKET_SECONDS)
@@ -193,13 +216,60 @@ def _gap_pools(sent):
     return pools, (global_pool or [1])
 
 
+def _past_contacts(sent):
+    """R8: przygotowanie do przyczynowych kontaktow ataku.
+    sender -> (ndarray posortowanych kubełkow, lista odbiorcow wg kubełka).
+    past_recipients(u, b) = unikalni odbiorcy u z kubełkow STRICTLY < b."""
+    hist = {}
+    for u, ev in sent.items():
+        ev_sorted = sorted(ev, key=lambda x: x[1])
+        hist[u] = (
+            np.array([b for _r, b in ev_sorted], dtype=np.int64),
+            [r for r, _b in ev_sorted],
+        )
+    return hist
+
+
+def _past_recipients(hist, u, b):
+    entry = hist.get(u)
+    if entry is None:
+        return []
+    bs, rs = entry
+    idx = int(np.searchsorted(bs, b, side="left"))
+    if idx == 0:
+        return []
+    out, seen = [], set()
+    for r in rs[:idx]:
+        if r not in seen:
+            seen.add(r)
+            out.append(r)
+    return out
+
+
 def _events(
-    nbr, sent, dens, pools, glob_pool, n_buckets, seed, stealth_k=None, timing="det"
+    nbr,
+    sent,
+    dens,
+    pools,
+    glob_pool,
+    n_buckets,
+    seed,
+    stealth_k=None,
+    timing="det",
+    attack_mode="causal",
 ):
-    """Real benign (sampled, TRUE times) + injected cascades (density-sampled starts)."""
+    """Real benign (sampled, TRUE times) + injected cascades (density-sampled starts).
+
+    R8 (generator artifact fix): the attack targets are drawn ONLY from the
+    carrier's causal contacts — recipients the carrier actually wrote to
+    STRICTLY BEFORE the attack bucket (no future contacts). attack_mode:
+    * "causal" (default) - past-recipients targeting, emp/det schedule as before;
+    * "adaptive" - additionally every attack send lands in a bucket where the
+      carrier was historically active (its own real send buckets), and the
+      recipients are past contacts at that bucket."""
     rng = np.random.default_rng(seed)
     senders = sorted(sent)
-    edges_all = [(u, w) for u in nbr for w in nbr[u]]
+    hist = _past_contacts(sent)
     p = dens.astype(np.float64)
     p = p / p.sum()
 
@@ -209,6 +279,10 @@ def _events(
             b = int(rng.choice(n_buckets, p=p))
             if b < hi:
                 return b
+
+    def _active_buckets(u, lo):
+        bs = hist.get(u, (np.array([], dtype=np.int64), []))[0]
+        return bs[bs >= lo]
 
     max_span = MAX_HOPS + 40  # zapas na odstepy emp
     casc = []
@@ -222,7 +296,8 @@ def _events(
                 nxt = []
                 bucket = t0 + hop
                 for u in frontier:
-                    tg = sorted(nbr.get(u, ()))
+                    # R8: tylko przyczynowi adresaci (kontakty sprzed kubełka wysylki)
+                    tg = _past_recipients(hist, u, bucket)
                     rng.shuffle(tg)
                     for v in tg[:MAX_FANOUT]:
                         if v in infected:
@@ -234,17 +309,48 @@ def _events(
                 frontier = nxt
                 if not frontier:
                     break
-        else:  # STEALTHY: <=K wyslan/nosiciela, po jednym na kubel
+        else:  # STEALTHY: <=K wyslan/nosiciela
             infected = {s0}
             frontier = [(s0, t0)]
             for _hop in range(MAX_HOPS):
                 nxt = []
                 for u, tu in frontier:
-                    tg = sorted(nbr.get(u, ()))
+                    if attack_mode == "adaptive":
+                        # kazde wyslanie w kubelku, w ktorym nosiciel realnie
+                        # byl aktywny (wlasne kubełki nadawcy >= momentu infekcji)
+                        act = _active_buckets(u, tu + 1)
+                        if len(act) == 0:
+                            continue
+                        picks = rng.choice(
+                            act, size=min(stealth_k, len(act)), replace=False
+                        )
+                        tg_all = sorted(
+                            {
+                                v
+                                for b in picks
+                                for v in _past_recipients(hist, u, int(b))
+                            }
+                        )
+                        rng.shuffle(tg_all)
+                        sent_n = 0
+                        for v in tg_all:
+                            if v in infected or sent_n >= stealth_k:
+                                continue
+                            bucket = int(picks[sent_n % len(picks)])
+                            casc.append((u, v, bucket, 1))
+                            sent_n += 1
+                            if rng.random() < P_INFECT:
+                                infected.add(v)
+                                nxt.append((v, bucket))
+                        continue
+                    # R8: adresaci przyczynowi - kontakty nabyte DO momentu
+                    # infekcji (tu+1); konserwatywny podzbor kontaktow sprzed
+                    # kazdego z pozniejszych wyslan (wysylki sa w kubełkach >= tu)
+                    tg = _past_recipients(hist, u, tu + 1)
                     rng.shuffle(tg)
                     if timing == "det":
                         # deterministyczny harmonogram: rowne odstepy
-                        # (jeden wysyl na kolejny kubelek)
+                        # (jeden wysyl na kolejny kubel)
                         gaps = [0] + [1] * stealth_k
                     else:
                         # emp: odstepy z wlasnego rozkladu tla nadawcy
@@ -275,6 +381,32 @@ def _events(
     events = casc + benign
     rng.shuffle(events)
     return events, len(casc)
+
+
+def _attack_diagnostics(casc, sent, hist, week_buckets=28):
+    """R8: diagnostyki generatora ataku.
+    new_recipient_share: odsetek wysylan ataku do odbiorcow, do ktorych nosiciel
+    NIE pisal wczesniej (przed kubelkiem zdarzenia) - artefakt z r8 review;
+    inactive_sender_share: odsetek zdarzen ataku od nosicieli bez realnej
+    wysylki w poprzednim tygodniu (week_buckets kubełkow 6h)."""
+    if not casc:
+        return 0.0, 0.0
+    new_r, inactive = 0, 0
+    last_send = {}
+    for s, v in sent.items():
+        last_send[s] = max(b for _r, b in v)
+    first_send = {}
+    for s, v in sent.items():
+        first_send[s] = min(b for _r, b in v)
+    for u, v, b, _l in casc:
+        past = set(_past_recipients(hist, u, b))
+        if v not in past:
+            new_r += 1
+        sends = [bb for _r, bb in sent.get(u, [])]
+        if not any(b - week_buckets <= bb <= b for bb in sends):
+            inactive += 1
+    n = len(casc)
+    return new_r / n, inactive / n
 
 
 def _empty_background_fraction(casc, dens):
@@ -471,12 +603,19 @@ def main():
                 ]
             )
             for r in rows:
-                w.writerow([
-                    r["regime"], r["timing"], r["seed"], r["detector"],
-                    r["auc"], r["sens_fpr1"],
-                    r.get("attack_empty_bg", ""), r.get("ks_gaps", ""),
-                    r.get("probe", ""),
-                ])
+                w.writerow(
+                    [
+                        r["regime"],
+                        r["timing"],
+                        r["seed"],
+                        r["detector"],
+                        r["auc"],
+                        r["sens_fpr1"],
+                        r.get("attack_empty_bg", ""),
+                        r.get("ks_gaps", ""),
+                        r.get("probe", ""),
+                    ]
+                )
         agg = {}
         for r in rows:
             k = (r["regime"], r["timing"], r["detector"])
@@ -503,7 +642,6 @@ def main():
             flush=True,
         )
         return
-
 
     if not ENRON.exists():
         print(f"[rt-enron] brak maildira {ENRON}")

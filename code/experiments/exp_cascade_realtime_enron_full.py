@@ -204,15 +204,31 @@ def run_full(
     stealth_k=None,
     timing="det",
     benign_ratio=None,
+    attack_mode="causal",
 ):
     rng = np.random.default_rng(seed)
     br = benign_ratio or BENIGN_RATIO
 
-    # 1) attack events (density-sampled starts, matched design, as sampled)
+    # 1) attack events (density-sampled starts, matched design, as sampled;
+    #    R8: attack_mode=causal -> tylko przyczynowi adresaci nosiciela)
     att_events, n_att = _events(
-        nbr, sent, dens, pools, glob_pool, n_buckets, seed, stealth_k, timing
+        nbr,
+        sent,
+        dens,
+        pools,
+        glob_pool,
+        n_buckets,
+        seed,
+        stealth_k,
+        timing,
+        attack_mode=attack_mode,
     )
     attacks = [e for e in att_events if e[3] == 1]
+    # R8: diagnostyki generatora (przyczynowosc adresatow, aktywnosc nosicieli)
+    from exp_cascade_realtime_enron import _attack_diagnostics, _past_contacts
+
+    hist = _past_contacts(sent)
+    new_r_share, inactive_share = _attack_diagnostics(attacks, sent, hist)
 
     # 2) evaluation sample of real messages: BENIGN_RATIO x attacks
     all_real = [(s, r, b) for s, v in sent.items() for (r, b) in v]
@@ -295,7 +311,17 @@ def run_full(
     empty_frac = _empty_background_fraction(attacks, dens)
     ks, _p, probe = _timing_stats([stream[i] for i in pos_sorted])
     bg_per_bucket = float(dens.sum()) / max(1, n_buckets)
-    return out, n_att, len(stream), empty_frac, ks, probe, bg_per_bucket
+    return (
+        out,
+        n_att,
+        len(stream),
+        empty_frac,
+        ks,
+        probe,
+        bg_per_bucket,
+        new_r_share,
+        inactive_share,
+    )
 
 
 def _train_temporal_full(
@@ -382,7 +408,9 @@ def check_invariance(nbr, sent, dens, pools, glob_pool, n_buckets):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--rezym", default="blast", choices=["blast", "stealthy"])
+    ap.add_argument(
+        "--rezym", default="blast", choices=["blast", "stealthy", "adaptive"]
+    )
     ap.add_argument("--timing", default="det", choices=["det", "emp"])
     ap.add_argument("--benign-ratio", type=int, default=None)
     ap.add_argument("--check-invariance", action="store_true")
@@ -401,8 +429,14 @@ def main():
         check_invariance(nbr, sent, dens, pools, glob_pool, n_buckets)
         return
 
-    stealth_k = None if args.rezym == "blast" else 2
-    out, n_att, n_stream, empty_frac, ks, probe, bg_pb = run_full(
+    attack_mode = "causal"
+    if args.rezym == "adaptive":  # R8: atakujacy adaptacyjny
+        stealth_k, timing, attack_mode = 2, "emp", "adaptive"
+    elif args.rezym == "blast":
+        stealth_k, timing = None, args.timing
+    else:
+        stealth_k, timing = 2, args.timing
+    out, n_att, n_stream, empty_frac, ks, probe, bg_pb, new_r, inact = run_full(
         nbr,
         sent,
         dens,
@@ -411,10 +445,11 @@ def main():
         n_buckets,
         args.seed,
         stealth_k,
-        args.timing,
+        timing,
         args.benign_ratio,
+        attack_mode,
     )
-    sfx = f"{args.rezym}_{args.timing}_seed{args.seed}"
+    sfx = f"{args.rezym}_{timing}_seed{args.seed}"
     fname = RESULTS / f"exp_cascade_realtime_enron_full_{sfx}.csv"
     with fname.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -432,13 +467,15 @@ def main():
                 "attack_empty_bg",
                 "ks_gaps",
                 "probe",
+                "new_recipient_share",
+                "inactive_sender_share",
             ]
         )
         for k, (auc, r1) in sorted(out.items()):
             w.writerow(
                 [
                     args.rezym,
-                    args.timing,
+                    timing,
                     args.seed,
                     k,
                     round(float(auc), 4),
@@ -449,6 +486,8 @@ def main():
                     round(empty_frac, 4),
                     round(ks, 4),
                     round(probe, 4),
+                    round(new_r, 4),
+                    round(inact, 4),
                 ]
             )
     print(f"[rt-enron-full] -> {fname}", flush=True)
@@ -478,6 +517,8 @@ def merge():
         "attack_empty_bg",
         "ks_gaps",
         "probe",
+        "new_recipient_share",
+        "inactive_sender_share",
     ]
     with per.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
