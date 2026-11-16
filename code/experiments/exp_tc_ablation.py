@@ -85,7 +85,9 @@ def _permute_labels_test(rows):
     ]
     permuted = _in_rhythm_stream(rows2)
     ok = np.array_equal(
-        np.array(base, dtype=np.float64), np.array(permuted, dtype=np.float64)
+        np.array(base, dtype=np.float64),
+        np.array(permuted, dtype=np.float64),
+        equal_nan=True,
     )
     return ok, base
 
