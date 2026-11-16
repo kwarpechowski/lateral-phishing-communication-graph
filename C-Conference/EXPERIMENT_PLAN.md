@@ -17,3 +17,43 @@
   22d02f6e8adc0ebc04a2fc5c52be288d, caf72a8a93ce6ded8029507bde88c4f9).
   Deviation from plan: none for the grids; both runs are single-seed
   (the plan's multi-seed requirement remains open, tracked as R7-C2).
+
+## 7. Preregistration of the R8-C round (2026-11-16, before any run)
+
+Planned protocol extensions; no run is launched before this entry.
+
+- **LLM access.** The answering/judge model is GLM-5.2 via an
+  OpenAI-compatible endpoint configured by the author through
+  environment variables (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`)
+  outside the repository. The previous key was rejected by the endpoint
+  (401) and was rotated by the author on 2026-11-16.
+- **R8-C1 (provenance gate).** Every indexed chunk carries provenance
+  metadata (source document, publisher/domain, add-time). Three gate
+  variants: (a) >= m distinct source documents, (b) >= m distinct
+  domains/publishers, (c) >= m distinct domains with age >= T.
+  The attacker controls only chunks from sources they authored;
+  attack cost is reported both in source documents and in domains.
+  Limitation noted in the manuscript: provenance is unavailable in
+  unlogged corpora, so variant (c) can be evaded by add-time forgery.
+- **R8-C2 (scale).** 100 target questions per dataset (NQ + HotpotQA),
+  >= 5 seeds, m in {1,2,3,4}, hard and soft gate modes, attacker states:
+  clean, meaningful, naive, esc2-esc4, plus multi-source attack.
+  Second pipeline: HippoRAG 2 or MS GraphRAG (whichever integrates
+  in this environment; the other recorded as a deviation). Distractor
+  corpus added around the target questions; poison share reported.
+  Bootstrap 95% CIs + paired tests (Wilcoxon signed-rank) for every
+  reported comparison.
+- **R8-C3 (measurement).** ASR by an LLM judge with a fixed prompt,
+  validated against >= 50 manually checked answers; net ASR (attack
+  ASR minus clean baseline), true EM, fraction of questions below the
+  acceptance threshold per m; detection AUC + sensitivity at 1% FPR
+  committed as `stage2/results/rq2_detection.csv`.
+- **Blocked until author action (R8-S4):** the corpora and clean
+  rankings live only on the external compute node
+  (`datasets/nq/corpus.jsonl`, `datasets/hotpot/corpus.jsonl`,
+  `results/beir_results/{nq,hotpot}-contriever.json`, per-pair
+  similarity files md5 22d02f6e8adc0ebc04a2fc5c52be288d,
+  caf72a8a93ce6ded8029507bde88c4f9). The round runs only after the
+  author delivers those files (checksums verified) or authorizes
+  rebuilding them from public BEIR/PoisonedRAG sources as a recorded
+  deviation.
