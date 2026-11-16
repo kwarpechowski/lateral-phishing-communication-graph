@@ -57,3 +57,15 @@ Planned protocol extensions; no run is launched before this entry.
   author delivers those files (checksums verified) or authorizes
   rebuilding them from public BEIR/PoisonedRAG sources as a recorded
   deviation.
+
+- **Deviation (2026-11-16, authorized by the author):** the compute-node
+  files (corpora, clean Contriever rankings) will NOT be delivered; the
+  round rebuilds them from public sources instead — BEIR corpora
+  (UKP mirror) + the official PoisonedRAG `evaluate_beir.py` protocol
+  (Contriever, dot product, top-2000 per query), run fresh on the
+  compute pod. Per-pair similarity files will be recomputed from the
+  fresh embeddings; the 2026-11-15 checksums therefore do not apply
+  and the replacement files' checksums will be recorded here when
+  committed.
+- **Bibliography (author decision, 2026-11-16):** the 8 entries without
+  DOI/arXiv identifiers stay as annotated in verify_bib_report.md.
