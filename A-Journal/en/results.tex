@@ -378,89 +378,100 @@ with the definition of effectiveness (Sec.~\ref{sec:effectiveness}). The attack 
 injections under a matched design, so legitimate traffic and attack are edges with the same distribution of
 endpoints and degrees, distinguished only by their temporal pattern.
 
-Table~\ref{tab:realgraphs} reports both replications under the real-time protocol
-($6$-hour buckets over the true background clock, $8$~seeds on Enron, $10$ on each
-SNAP graph), with the volumetric detector evaluated on all three real graphs and
-the stealthy regime reported in both timing variants: \emph{det}, the deterministic
-injection schedule (one send per consecutive bucket), and \emph{emp} (empirical
-timing), where the attack's send gaps are drawn from the background's own gap
-distribution, removing the deterministic injection signature that a purely
-temporal probe otherwise reads. On the real Enron contacts graph ($1{,}975$-node
-core, $1{,}665{,}811$ real messages over a $7{,}304$-bucket five-year axis,
-leak-free; block~a) the regime contrast is sharp in the operating point, not only
-in AUC. Under the naive blast the hand-crafted context is near ceiling
-($0.99{\pm}0.00$, sensitivity $0.79$) with the volumetric detector next
-($0.91{\pm}0.00$, sensitivity $0.29$) and the temporal GNN behind
-($0.85{\pm}0.03$, sensitivity $0.13$) --- but the control row is the honest part:
-permuting the event times while keeping the co-occurrence structure drops the
-context features from $0.99$ to $0.75{\pm}0.01$, so a large share of the
-deterministic-timing advantage is temporal-order leakage, not content. Under the
-stealthy attacker the receiving-side signal wins at the operating point on every
-seed: sensitivity@1\%FPR $0.60$ (hand-crafted context) and $0.10$ (temporal
-GNN) against $0.000$ for volume, whose AUC ($0.74{\pm}0.02$) hides a completely
-dead alarm path. Under the empirical timing the injection signature is removed and
-the hand-crafted context pays for having read it: it falls
-$0.90\!\to\!0.79$ in AUC and its sensitivity@1\%FPR collapses four-fold
-($0.60\!\to\!0.15$), landing below the temporal GNN ($0.81{\pm}0.03$, sensitivity
-$0.13$), which is essentially untouched by the timing change ($0.80\!\to\!0.81$);
-volume stays at chance-adjacent AUC ($0.68{\pm}0.02$, sensitivity $0.000$). And ---
-honestly --- under \emph{emp} the time-permuted control is again statistically
-indistinguishable from the ordered model ($0.80{\pm}0.03$ vs $0.81{\pm}0.03$ for
-the temporal GNN; $0.70{\pm}0.02$ for the context control): what the learned
-memory reads once the injection signature is removed is the co-occurrence
-structure of the wave, not its ordering. On \texttt{email-Eu-core} \citep{paranjape2017motifs} and \texttt{CollegeMsg}
-\citep{panzarasa2009patterns} (\citep{leskovec2014snap}; block~b, $10$~seeds),
-regenerated from the committed protocol with the same controls, the contrast
-replicates with the same detector ordering: volume wins the naive blast
-($0.83{\pm}0.00$ on both graphs), and under the stealthy attacker with
-empirical timing the receiving side stays ahead of volume on both graphs
-(context/GNN $0.63{\pm}0.03$/$0.69{\pm}0.03$ and $0.62{\pm}0.02$/$0.69{\pm}0.02$
-vs $0.60{\pm}0.02$/$0.59{\pm}0.01$; sensitivity $0.06$ and $0.03$--$0.06$ vs
-$0.00$), with the temporal GNN now leading the receiving side on both graphs
-and its full-permuted-time control within a hundredth of the ordered AUC
-($0.71$ vs $0.69$; $0.68$ vs $0.68$). The \emph{det}$\to$\emph{emp} drop
-repeats on both (context $-0.208$ and $-0.189$ AUC, GNN $-0.134$ and
-$-0.141$). The regime inversion across timings is the
-publication-critical observation: a detector tuned and validated against the
-deterministic schedule (sensitivity $0.60$ on Enron) loses three-quarters of its
-operating point when the attack merely adopts the background's own gap
-distribution, while the temporal model --- whose permuted-time control sits
-within noise of its ordered AUC --- survives the same move. The predictivity probe
-is therefore positive in the regime-level sense of Sec.~\ref{sec:eval}, and the
-practical takeaway is not ``volume never works'' but ``volume fails exactly in
-the stealthy regime --- the threat model this paper is about --- and the
-hand-crafted context survives there only in its co-occurrence component, at a
-sensitivity that the empirical-timing attacker has already cut to a quarter.''
+% ZMIANA R8-A1/A2: pelna gestosc tla. Protokol: pelny obciety rdzen 1998-2002
+% (1.67M prawdziwych wiadomosci, ~7.3k kubelek 6-godz., 228 tla/kubelek vs ~3
+% w protokole sampled matched-core), SNAP z PRAWDZIWYMI znacznikami czasu.
+% Wynik: volume (COMPA) na suficach i dominuje WSZYSTKIE bloki na obu grafach —
+% hierarchia z protokolu sampled SIE ODWRACA pod pelna gestoscia. Sygnal
+% odbiorczy (ctx/GNN) 0.68-0.93, kontrole fullperm pokazuja czesciowy wyciek
+% porzadku (ctx 0.93->0.85 blast Enron; GNN eu 0.79 vs 0.78 fullperm —
+% ko-wystepowanie). lekcja metodologiczna: gestosc tla to wybor pierwszorzedny;
+% walidacja na rozrzedzonym tle moze odrzucic dzialajacy detektor.
+Table~\ref{tab:realgraphs} reports both replications under the full-density
+real-time protocol: the entire trimmed Enron window 1998--2002
+($1{,}672{,}430$ real messages, ${\approx}7{,}300$ six-hour buckets,
+${\approx}228$ background messages per bucket against ${\approx}3$ in the
+matched-core sampled protocol of the supplement), with every real message
+contributing to each detector's event-causal history, and both SNAP graphs
+regenerated with their \emph{true} event timestamps ($10$~seeds each;
+$8$ on Enron). The stealthy regime is reported in both timing variants:
+\emph{det}, the deterministic injection schedule, and \emph{emp}
+(empirical timing), where the attack's send gaps are drawn from the
+background's own gap distribution.
+
+On the full Enron stream (block~a) the volumetric detector is at the ceiling
+in every regime: AUC $0.99{\pm}0.00$ under the naive blast and
+$0.99{\pm}0.01$ under the stealthy attacker in \emph{both} timings, with the
+operating point to match --- sensitivity@1\%FPR $0.69$ (blast), $0.92$
+(stealthy, det) and $0.88$ (stealthy, emp). A low-volume mimic cannot hide
+against the natural per-account variance of a real high-density stream: in
+the full background, quiet attack accounts are the anomaly. The receiving
+side follows at a distance: the hand-crafted context reaches
+$0.93{\pm}0.00$ under the blast but $0.84{\pm}0.01$/$0.81{\pm}0.04$ in the
+stealthy blocks, and the temporal GNN sits at $0.83$--$0.85$ throughout
+with sensitivity $0.17$--$0.21$. The full-permuted-time controls again keep
+the reading honest: the context control falls from $0.93$ to
+$0.85{\pm}0.01$ under the blast (a real temporal-order component), the GNN
+control to $0.77$--$0.80$, and on \texttt{email-Eu-core} the ordered and
+permuted GNN are within a hundredth of each other ($0.79{\pm}0.02$ vs
+$0.78{\pm}0.02$; $0.74{\pm}0.04$ vs $0.73{\pm}0.05$) --- a substantial share
+of what the learned memory reads is co-occurrence structure, not ordering.
+
+The same ordering replicates on both true-timestamp SNAP graphs
+(block~b): the volumetric detector wins all four blocks
+($0.85{\pm}0.01$ and $0.94{\pm}0.00$ under the blast, sensitivity $0.18$ and
+$0.32$; $0.92{\pm}0.01$ under the stealthy attacker with empirical timing
+on both graphs), the hand-crafted context is its closest rival in the blast
+($0.84{\pm}0.01$ and $0.86{\pm}0.01$) but falls to $0.68$--$0.70$ in the
+stealthy blocks, and the temporal GNN never exceeds $0.79$ with its
+full-permuted control close behind throughout.
+
+The publication-critical observation is therefore the \emph{density}
+contrast, not a regime inversion: under the matched-core sampled protocol
+(${\approx}3$ background messages per bucket, supplementary
+Tab.~S\ref{stab:realgraphs-sampled}) the same volumetric detector lost its
+entire operating point in the stealthy regime (sensitivity $0.000$), and the
+receiving side looked like the only survivor; under the full-density stream
+that the real graph actually provides, the hierarchy inverts and volume
+dominates every regime while losing almost nothing to the empirical-timing
+move ($0.92\!\to\!0.88$). Background density is a first-order experimental
+design choice --- a detector validated only on a sparsified background can
+be wrongly rejected, and one validated only on a dense stream can be wrongly
+certified for the sparse core of a targeted campaign. The practical takeaway
+is not ``volume never works'' nor ``volume always works'', but that the
+volume signal scales with the background the attacker must hide in, while
+the learned temporal features --- robust but ceiling-free, and partly
+co-occurrence-driven under the permutation control --- do not.
 
 \begin{table}[pos=tbp]\centering
 \begin{tabular}{llcc}
 \toprule
 Graph (regime) & Detector & AUC & sensitivity@FPR$1\%$ \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{(a) Enron contacts graph, ${\approx}1{,}975$~accounts, matched design, $8$~seeds}} \\
+\multicolumn{4}{@{}l}{\emph{(a) Enron contacts graph, ${\approx}1{,}975$~accounts, full-density background, $8$~seeds}} \\
 \csname @@input\endcsname tables/tab_realgraphs
 \bottomrule
 \end{tabular}
-% ZMIANA R7-A1/A2: Enron przeliczony przepisanym protokolem realtime (prawdziwy zegar tla,
-% okno 1998-2002, pelny korpus, kontrola PELNEJ permutacji czasu). Na trzech grafach ten sam
-% kontrast rezymow: blast widzi burst (volume 0.91), stealth wygrywa sygnal odbiorczy
-% (sens 0.60/0.10 vs 0.000). Nowosc vs R5: temporal GNN jest ODPORNY na zmiane timing
-% det->emp (0.80->0.81, kontrola fullperm nierozroznialna), kontekst reczny placi
-% czterokrotny kolaps czulosci (0.60->0.15) — sygnatura czasow iniekcji czytana przez
-% cechy reczne, nie przez pamiec GNN.
-\caption{Replication on three real communication graphs under the real-time protocol
-(AUC / sensitivity@FPR$1\%$; \texttt{exp\_cascade\_realtime\_enron.csv} and
-\texttt{exp\_cascade\_realgraphs\_*.csv}). (a)~On Enron, the deterministic
-schedule puts the hand-crafted context near ceiling, but its full-permuted-time
-control drops to $0.75$, exposing order leakage; under the stealthy attacker volume
-loses its entire operating point (sensitivity $0.000$) while the receiving side
-holds $0.10$--$0.60$; under empirical timing the hand-crafted context loses
-three-quarters of its operating point while the temporal GNN is untouched, with
-the permuted-time control indistinguishable from the ordered model. (b)~The same contrast
-replicates on both SNAP graphs, regenerated from the committed protocol:
-volume wins the naive blast ($0.83$ on both), the receiving side stays ahead
-of volume in the stealthy regime under \emph{emp} timing with the temporal
-GNN leading and its full-permuted-time control within noise.}
+% ZMIANA R8-A1/A2: pelna gestosc tla — volume na suficach WSZYSTKICH blokow
+% na obu grafach (Enron 0.99, SNAP 0.85-0.94) z dominujacym punktem operacyjnym
+% (0.69-0.92 sens). Protokol sampled (suplement) odwrotnie zabil volume w
+% stealthy (sens 0.000) — gestosc tla to wybor pierwszorzedowy projektu
+% eksperymentu; kontrole fullperm uczciwie pokazuja udzial ko-wystepowania
+% w sygnale ctx/GNN.
+\caption{Replication on three real communication graphs under the
+full-density real-time protocol (AUC / sensitivity@FPR$1\%$;
+\texttt{exp\_cascade\_realtime\_enron\_full.csv} and
+\texttt{exp\_cascade\_realgraphs\_temporal.csv}). (a)~On Enron, every real
+message of the trimmed 1998--2002 window forms the detectors' background
+(${\approx}228$ messages per bucket against ${\approx}3$ in the sampled
+protocol): the volumetric detector is at the ceiling in every regime with the
+dominant operating point, while the receiving-side detectors trail at
+$0.81$--$0.93$ and their full-permuted-time controls expose the
+co-occurrence share of their signal. (b)~On both SNAP graphs with their true
+event timestamps the same ordering holds: volume wins all four blocks
+($0.85$--$0.94$). The matched-core sampled protocol, which made volume look
+dead in the stealthy regime, is retained in the supplement as the density
+contrast (Supplementary Tab.~S\ref{stab:realgraphs-sampled}).}
 \label{tab:realgraphs}
 \end{table}
 
@@ -543,21 +554,23 @@ The stealthy regimes of Tab.~\ref{tab:realgraphs} are evaluated under the empiri
 Tab.~\ref{tab:injection} shows why that control is necessary: injected times can carry an artifact, because
 the sends of a stealthy carrier arrive at deterministic, evenly spaced gaps that the background traffic
 never produces. A two-sample KS test confirms the signature on all three real graphs (statistics
-$0.70$--$0.76$ on the deterministic variant), and a purely temporal probe---a LightGBM over nothing but
+$0.70$--$0.76$ on the deterministic variant, matched-core protocol), and a purely temporal probe---a LightGBM over nothing but
 inter-send gaps, their regularity, and sender activity, with no graph feature at all---reaches AUC
 $0.70$--$0.75$ there: much of the apparent margin rides on \emph{when} the injections
 happen, not on the receiving-side wave. With the attack send times drawn from the background's empirical
-gap distribution (the \emph{empirical} rows, and the stealthy block of Tab.~\ref{tab:realgraphs}) the
-KS distance collapses to $0.13$--$0.24$ and the probe to $0.56$--$0.62$, and the hierarchy changes---
-the learned temporal GNN keeps a margin over volume on all three graphs ($0.69$--$0.77$ vs
-$0.59$--$0.67$, with disjoint bootstrap intervals), while the hand-crafted features fall back to the
-volumetric level ($0.62$--$0.71$). Two synthetic-harness controls extend this: the same replacement in
+gap distribution the KS distance collapses to $0.13$--$0.24$ and the probe to $0.56$--$0.62$. In the
+matched-core sampled protocol the learned temporal GNN then kept a margin over volume on all three
+graphs ($0.69$--$0.77$ vs $0.59$--$0.67$, disjoint bootstrap intervals); under the
+full-density stream of Tab.~\ref{tab:realgraphs} that margin inverts --- the volumetric detector
+dominates every regime --- so the margin itself is a property of background density rather than
+a robust advantage of the learned model. Two synthetic-harness controls extend this: the same replacement in
 both harnesses of Tabs.~\ref{tab:stealth}--\ref{tab:baselines} leaves the temporal-vs-volume contrast
 intact at every stealth level (paired Wilcoxon on the headline point: $+0.113$ AUC, $\delta{=}0.99$),
-confirming that the contrast is a property of the attack model and not of the injection schedule. The
-honest claim of T1 on real graphs is thus narrower than the raw table suggests: the
-receiving-side signal survives an attack that paces like the background, but only the learned memory
-reads it; the hand-crafted context was reading the injection. A residual timing-marginal persists on
+confirming that the contrast is a property of the attack model and not of the injection schedule.
+The honest claim of T1 on real graphs is thus bounded on both sides: the
+receiving-side signal survives an attack that paces like the background, but on the sparsified
+background only the learned memory reads it, and on the full-density stream volume wins outright.
+A residual timing-marginal persists on
 Enron (probe $0.62$; single-feature analysis attributes it to the sender's inter-send gap
 statistics, single-feature AUC up to $0.72$), and adding the probe's features to the temporal GNN's
 input changes its AUC by less than $0.01$---the model already reads what the probe reads.

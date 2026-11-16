@@ -228,10 +228,101 @@ def baselines():
 
 
 def realgraphs():
-    """Tab. 6 (A): Enron + SNAP. R7-A1: blok Enron czytany z przepisanego
-    protokolu realtime (exp_cascade_realtime_enron.csv - prawdziwy zegar tla,
-    okno 1998-2002, pelny korpus, kontrola pelnej permutacji czasu); trzy bloki
-    (blast/det, stealthy/det, stealthy/emp). SNAP bez zmian."""
+    """Tab. 6 (A): Enron + SNAP, R8: PELNA GESTOSC TLA.
+    (a) Enron: exp_cascade_realtime_enron_full.csv - pelny rdzen 1998-2002
+    (~228 tla/kubelek vs ~3 w protokole sampled), 8 seedow, 3 bloki
+    (blast/det, stealthy/det, stealthy/emp) + kontrole fullperm (GNN i ctx).
+    (b) SNAP z PRAWDZIWYM zegarem: exp_cascade_realgraphs_temporal.csv
+    (CollegeMsg + email-Eu-core-temporal, 10 seedow, blast/det +
+    stealthy/emp). Protokol sampled (stare exp_cascade_realgraphs.csv)
+    pozostaje w suplemencie jako kontekst gestosci."""
+    en = _load("exp_cascade_realtime_enron_full.csv")
+    sn = _load("exp_cascade_realgraphs_temporal.csv")
+    ci_e = _ci("exp_cascade_realtime_enron_full", ["regime", "timing", "detector"])
+    ci_s = _ci(
+        "exp_cascade_realgraphs_temporal", ["dataset", "regime", "timing", "detector"]
+    )
+    lines = []
+    by = {(r["regime"], r["timing"], r["detector"]): r for r in en}
+    blocks = [
+        ("blast", "det", "naive blast (deterministic injection)"),
+        ("stealthy", "det", "stealthy attacker (deterministic injection)"),
+        (
+            "stealthy",
+            "emp",
+            "stealthy attacker ($\\mathbf{emp}$ timing: gaps drawn from the background)",
+        ),
+    ]
+    det = [
+        ("tab_1hop", "1-hop (tabular)"),
+        ("tab_ctx", "Hand-crafted context (tab.)"),
+        ("tab_ctx_fullperm", "Context (full-permuted time)"),
+        ("compa", "Volumetric (COMPA)"),
+        ("gnn_temporal", "Temporal GNN"),
+        ("gnn_temporal_fullperm", "Temporal (full-permuted time)"),
+    ]
+    for regime, tim_key, rlab in blocks:
+        lines.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\emph{{\\quad {rlab}}}}} \\\\")
+        avail = [(k, l) for k, l in det if (regime, tim_key, k) in by]
+        best = max(
+            float(by[(regime, tim_key, k)]["auc"])
+            for k, _l in avail
+            if "fullperm" not in k
+        )
+        for key, lab in avail:
+            r = by[(regime, tim_key, key)]
+            b = float(r["auc"]) == best
+            c = ci_e.get((regime, tim_key, key))
+            auc_cell = _fmt_pm(c, bold=b) if c else _fmt(r["auc"], b)
+            lines.append(f" & {lab} & {auc_cell} & {_fmt(r['sens_fpr1'], False)} \\\\")
+    lines.append("\\midrule")
+    lines.append(
+        "\\multicolumn{4}{@{}l}{\\emph{(b) SNAP graphs with true event timestamps, "
+        "naive blast vs stealthy attacker ($\\mathbf{emp}$ timing), $10$~seeds}} \\\\"
+    )
+    DS = [
+        ("college", "\\texttt{CollegeMsg}"),
+        ("eu_temporal", "\\texttt{email-Eu-core} (temporal)"),
+    ]
+    by2 = {(r["dataset"], r["regime"], r["timing"], r["detector"]): r for r in sn}
+    for ds, dsl in DS:
+        for regime, rlab in [("blast", "blast"), ("stealthy", "stealthy")]:
+            tim_key = "det" if regime == "blast" else "emp"
+            detb = [
+                ("compa", "volumetric"),
+                ("tab_ctx", "hand-crafted context"),
+                ("tab_ctx_fullperm", "context (full-permuted)"),
+                ("gnn_temporal", "temporal GNN"),
+                ("gnn_temporal_fullperm", "temporal (full-permuted)"),
+            ]
+            avail = [(k, l) for k, l in detb if (ds, regime, tim_key, k) in by2]
+            best = max(
+                float(by2[(ds, regime, tim_key, k)]["auc"])
+                for k, _l in avail
+                if "fullperm" not in k
+            )
+            for j, (key, lab) in enumerate(avail):
+                r = by2[(ds, regime, tim_key, key)]
+                b = float(r["auc"]) == best
+                c = ci_s.get((ds, regime, tim_key, key))
+                auc_cell = _fmt_pm(c, bold=b) if c else _fmt(r["auc"], b)
+                pre = (
+                    f"\\multirow{{{len(avail)}}}{{*}}{{{dsl} ({rlab})}}"
+                    if j == 0
+                    else ""
+                )
+                lines.append(
+                    f"{pre} & {lab} & {auc_cell} & {_fmt(r['sens_fpr1'], False)} \\\\"
+                )
+    (OUT / "tab_realgraphs.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("ok: tab_realgraphs.tex (full-density Enron + true-timestamp SNAP)")
+
+
+def realgraphs_sampled():
+    """Suplement (A): protokol SAMPLED (matched-core, ~3 tla/kubelek) —
+    Enron z exp_cascade_realtime_enron.csv + SNAP syntetyczny-czas z
+    exp_cascade_realgraphs.csv. Utrzymany jako kontekst gestosci dla
+    Tab. 6 (R8-A1/A2: pelna gestosc odwraca hierarchie)."""
     en = _load("exp_cascade_realtime_enron.csv")
     sn = _load("exp_cascade_realgraphs.csv")
     ci_e = _ci("exp_cascade_realtime_enron", ["regime", "timing", "detector"])
@@ -241,7 +332,7 @@ def realgraphs():
     blocks = [
         ("blast", "det", "naive blast (deterministic injection)"),
         ("stealthy", "det", "stealthy attacker (deterministic injection)"),
-        ("stealthy", "emp", "stealthy attacker ($\\mathbf{emp}$ timing: gaps drawn from the background)"),
+        ("stealthy", "emp", "stealthy attacker ($\\mathbf{emp}$ timing)"),
     ]
     det = [
         ("tab_1hop", "1-hop (tabular)"),
@@ -263,13 +354,11 @@ def realgraphs():
             b = float(r["auc"]) == best
             c = ci_e.get((regime, tim_key, key))
             auc_cell = _fmt_pm(c, bold=b) if c else _fmt(r["auc"], b)
-            lines.append(
-                f" & {lab} & {auc_cell} & {_fmt(r['sens_fpr1'], False)} \\\\"
-            )
+            lines.append(f" & {lab} & {auc_cell} & {_fmt(r['sens_fpr1'], False)} \\\\")
     lines.append("\\midrule")
     lines.append(
-        "\\multicolumn{4}{@{}l}{\\emph{(b) SNAP graphs, naive blast vs "
-        "stealthy attacker ($\\mathbf{emp}$ timing), $10$~seeds}} \\\\"
+        "\\multicolumn{4}{@{}l}{\\emph{SNAP graphs, synthetic timing"
+        " ($\\mathbf{emp}$ for stealthy), $10$~seeds}} \\\\"
     )
     by2 = {
         (r["dataset"], r["regime"], r["model"]): r
@@ -280,31 +369,34 @@ def realgraphs():
         dsl = f"\\texttt{{{ds}}}" if ds != "CollegeMsg" else "\\texttt{CollegeMsg}"
         for regime, rlab in [("blast", "blast"), ("stealthy", "stealthy")]:
             tim_key = "det" if regime == "blast" else "emp"
-            det = [
+            detb = [
                 ("compa", "volumetric"),
                 ("tab_ctx", "hand-crafted context"),
                 ("gnn_temporal", "temporal GNN"),
                 ("gnn_temporal_fullperm", "temporal (full-permuted)"),
             ]
+            avail = [(k, l) for k, l in detb if (ds, regime, k) in by2]
             best = max(
-                float(by2[(ds, regime, key)]["auc"])
-                for key, _l in det
-                if (ds, regime, key) in by2
-                if "fullperm" not in key
+                float(by2[(ds, regime, k)]["auc"])
+                for k, _l in avail
+                if "fullperm" not in k
             )
-            for j, (key, lab) in enumerate(det):
-                if (ds, regime, key) not in by2:
-                    continue
+            for j, (key, lab) in enumerate(avail):
                 r = by2[(ds, regime, key)]
                 b = float(r["auc"]) == best
                 c = ci_s.get((ds, regime, tim_key, key))
                 auc_cell = _fmt_pm(c, bold=b) if c else _fmt(r["auc"], b)
-                pre = f"\\multirow{{4}}{{*}}{{{dsl} ({rlab})}}" if j == 0 else ""
+                pre = (
+                    f"\\multirow{{{len(avail)}}}{{*}}{{{dsl} ({rlab})}}"
+                    if j == 0
+                    else ""
+                )
                 lines.append(
                     f"{pre} & {lab} & {auc_cell} & {_fmt(r['recall_fpr1'], False)} \\\\"
                 )
-    (OUT / "tab_realgraphs.tex").write_text("\n".join(lines), encoding="utf-8")
-    print("ok: tab_realgraphs.tex (stealthy=emp)")
+    (OUT / "tab_realgraphs_sampled.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("ok: tab_realgraphs_sampled.tex (matched-core protocol, supplement)")
+
 
 def sweep():
     """Tab. S2 (A): sweep p_infect (suplement: pelne CI [lo;hi])."""
@@ -374,11 +466,13 @@ def enronsplit():
         fa = by.get("full_auc", {})
         fr = by.get("full_r1", {})
         # R8-B3: srednia wprost z committed CSV; CI tylko gdy plik _ci.csv istnieje
-        ca = _fmt_pm(ci.get((mode, "temporal_auc"))) if ci else _fmt(
-            ta.get("mean", "--"))
+        ca = (
+            _fmt_pm(ci.get((mode, "temporal_auc")))
+            if ci
+            else _fmt(ta.get("mean", "--"))
+        )
         cr = _fmt(tr.get("mean", "--"))
-        fa_c = _fmt_pm(ci.get((mode, "full_auc"))) if ci else _fmt(
-            fa.get("mean", "--"))
+        fa_c = _fmt_pm(ci.get((mode, "full_auc"))) if ci else _fmt(fa.get("mean", "--"))
         fr_c = _fmt(fr.get("mean", "--"))
         lines.append(f"{lab} & {ca} & {cr} & {fa_c} & {fr_c} \\\\")
     (OUT / "tab_enronsplit.tex").write_text("\n".join(lines), encoding="utf-8")
@@ -508,6 +602,7 @@ if __name__ == "__main__":
     stealth()
     baselines()
     realgraphs()
+    realgraphs_sampled()
     sweep()
     labelnoise()
     enronsplit()

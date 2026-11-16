@@ -89,8 +89,9 @@ Wszystkie liczby w artykułach pochodzą wprost z plików `code/results/*.csv`.
 | A: label noise (Tab. S4) | `exp_cb_stealth.py labelnoise` | `cb_labelnoise.csv` |
 | A: sweep p_inf (Tab. S2) | `exp_cascade_sweep.py` | `exp_cascade_sweep.csv` |
 | A: walidacja indukcyjna (Tab. S3) | `exp_cascade.py org [scaleN=…]` | `exp_cascade_org*.csv` |
-| A: Enron (Tab. 4a) | `exp_cascade_enron.py` | `exp_cascade_enron.csv` |
-| A: SNAP (Tab. 4b) | `exp_cascade_realgraphs.py` | `exp_cascade_realgraphs.csv` |
+| A: Enron pełna gęstość (Tab. 6a) | `exp_cascade_realtime_enron_full.py` | `exp_cascade_realtime_enron_full.csv` |
+| A: SNAP z prawdziwym zegarem (Tab. 6b) | `exp_cascade_realgraphs_temporal.py` | `exp_cascade_realgraphs_temporal.csv` |
+| A: protokół sampled (suplement S4) | `exp_cascade_realtime_enron.py`, `exp_cascade_realgraphs.py` | `exp_cascade_realtime_enron.csv`, `exp_cascade_realgraphs.csv` |
 | A: kontrasty statystyczne | `cascadebench.experiments.headline_ci` | `cb_headline_ci.csv`, `cb_headline_contrasts.csv` |
 | B: multiplex vs contacts (Tab. inv1) | `exp_multiplex.py` | `exp_multiplex.csv` |
 | B: ablacja warstw | `exp_extended.py` | `exp_ablation.csv` |

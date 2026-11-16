@@ -9,6 +9,7 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{amsmath}
+\usepackage{multirow}
 \graphicspath{{figures/}}
 
 \renewcommand{\thetable}{S\arabic{table}}
@@ -120,23 +121,54 @@ hand-crafted context at every scale; the volumetric baseline (not plotted) trans
 \clearpage
 \section*{S4. Replication on real topologies}
 
+% ZMIANA R8-A1/A2: glowna tabela real-graphs (Tab. 6) uzywa teraz pelnej
+% gestosci tla (Enron full + SNAP z prawdziwym zegarem). Ten blok zachowuje
+% protokol SAMPLED (matched-core, ~3 tla/kubelek; Enron z obciarzonego rdzenia,
+% SNAP z czasem syntetycznym) jako kontrast gestosci — figura i tabela ponizej
+% sa z tego samego protokolu (exp_cascade_realtime_enron.csv /
+% exp_cascade_realgraphs.csv).
+\begin{table}[h]\centering\small
+\begin{tabular}{llcc}
+\toprule
+Graph (regime) & Detector & AUC & sensitivity@FPR$1\%$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{(a) Enron, matched-core sampled background (${\approx}3$~msgs/bucket), $8$~seeds}} \\
+\csname @@input\endcsname tables/tab_realgraphs_sampled
+\bottomrule
+\end{tabular}
+\caption{The matched-core sampled-background protocol, retained as the density
+contrast to the full-density Tab.~6 of the main text
+(\texttt{exp\_cascade\_realtime\_enron.csv},
+\texttt{exp\_cascade\_realgraphs.csv}). Under this sparsified background the
+volumetric detector loses its entire operating point in the stealthy regime
+(sensitivity $0.000$) and the receiving side appears to be the only survivor
+--- the hierarchy that the full-density stream in Tab.~6 inverts. Background
+density, not detector design, is what separates the two readings.}
+\label{stab:realgraphs-sampled}
+\end{table}
+
 \begin{figure}[h]\centering
 \includegraphics[width=\linewidth]{fig_cascade_realgraphs.pdf}
-\caption{Two real topologies (\texttt{email-Eu-core}, \texttt{CollegeMsg}). The volumetric detector wins the
+\caption{Two real topologies (\texttt{email-Eu-core}, \texttt{CollegeMsg}) under the sampled-background
+protocol. The volumetric detector wins the
 naive blast (its event-causal counters see the burst) and collapses under the stealthy attack---shown
-with attack gaps drawn from the background, as in the main table---where the
-temporal GNN (blue) stays ahead. Values as in block~(b) of the real-graph table of the main text.}
+with attack gaps drawn from the background---where the
+temporal GNN (blue) stays ahead. Values as in the sampled
+Tab.~S\ref{stab:realgraphs-sampled} (synthetic timing; the full-density
+replication with true event timestamps is Tab.~6 of the main text).}
 \label{sfig:realgraphs}
 \end{figure}
 
 \begin{figure}[h]\centering
 \includegraphics[width=\linewidth]{fig_cascade_enron.pdf}
 \caption{The cascade invariant on Enron, in both regimes, with the volumetric detector included (values
-as in block~(a) of the real-graph table
-of the main text): under the naive blast the volumetric detector wins ($0.87$) with the receiving-side
+as in block~(a) of the sampled real-graph
+Tab.~S\ref{stab:realgraphs-sampled}): under the naive blast the volumetric detector wins ($0.87$) with the receiving-side
 hierarchy behind it; under the stealthy attacker, with attack gaps drawn from the background, the
 receiving-side signal wins ($0.77$ temporal GNN) while volume stays at $0.67$ and the hand-crafted
-context falls back to the volumetric level ($0.71$).}
+context falls back to the volumetric level ($0.71$). Under the full-density
+background of the main-text Tab.~6 this ordering inverts: volume is at the
+ceiling in every regime.}
 \label{sfig:enroncasc}
 \end{figure}
 
