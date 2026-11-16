@@ -72,6 +72,63 @@ from exp_cascade_realtime_enron import (  # noqa: E402
 WINDOW = 2  # causal feature window in buckets (as in the sampled protocol)
 
 
+class TemporalGNNFull(TemporalGNN):
+    """Memory-safe forward for the FULL-density stream (same semantics as
+    TemporalGNN: sequential per-bucket memory updates, classification with the
+    pre-update state, full BPTT through the memory chain).
+
+    Differences vs the base forward, purely to bound the autograd graph:
+    - logits accumulated in a python list and written once with index_copy
+      (the base clones the full logits vector per batch: O(batches x N));
+    - the per-bucket message aggregation builds only the rows of touched
+      receivers (the base allocates an [n x dim] zeros tensor per batch);
+    - chunks of 512 co-temporal events per batch (the base uses 64; within a
+      bucket the split order was arbitrary anyway, and the memory updates
+      per chunk are identical).
+    """
+
+    CHUNK = 512
+
+    def forward(self, Xn, batches, n, edge_feat, s_all, v_all):
+        M = torch.relu(self.proj(Xn))
+        out = []
+        for _b, sb, vb, gidx in batches:
+            if len(gidx) == 0:
+                continue
+            e = torch.cat(
+                [
+                    M[s_all[gidx]],
+                    M[v_all[gidx]],
+                    M[s_all[gidx]] * M[v_all[gidx]],
+                    edge_feat[gidx],
+                ],
+                dim=1,
+            )
+            out.append((gidx, self.clf(e).squeeze(1)))
+            msg = torch.relu(self.msg(M[sb]))
+            rec, inv = torch.unique(vb, return_inverse=True)
+            agg = torch.zeros(len(rec), msg.shape[1]).index_add_(0, inv, msg)
+            cnt = (
+                torch.zeros(len(rec))
+                .index_add_(0, inv, torch.ones(len(vb)))
+                .clamp(min=1)
+                .unsqueeze(1)
+            )
+            agg = agg / cnt
+            rows = self.upd(agg, M[rec])
+            M = M.index_copy(0, rec, rows)
+        logits = torch.zeros(len(s_all))
+        if out:
+            gidx = torch.cat([torch.as_tensor(g, dtype=torch.long) for g, _ in out])
+            vals = torch.cat([v for _, v in out])
+            logits = logits.index_copy(0, gidx, vals)
+        return logits
+
+
+def _per_bucket_full(events, idx, chunk=512):
+    return _per_bucket(events, idx, chunk=chunk)
+
+
 def _hop_features_all(stream, nbr):
     """History-free 1-hop features for EVERY stream event (GNN edge input)."""
     X = np.empty((len(stream), 3), dtype=np.float32)
@@ -220,7 +277,7 @@ def run_full(
     ef_all = torch.tensor(_hop_features_all(stream, nbr), dtype=torch.float32)
     s_idx = torch.tensor([idx[e[0]] for e in stream])
     v_idx = torch.tensor([idx[e[1]] for e in stream])
-    pb = _per_bucket(stream, idx)
+    pb = _per_bucket_full(stream, idx)
     yt = torch.tensor(y)
     lab_pos = torch.tensor(pos_sorted)
     tr_t = torch.tensor(tr)
@@ -229,7 +286,7 @@ def run_full(
         Xn, pb, n, ef_all, s_idx, v_idx, yt, tr_t, te_t, lab_pos, y, te, seed
     )
     out["gnn_temporal"] = (gnn_auc, gnn_r)
-    pb_s = _per_bucket(ev_shuf, idx)
+    pb_s = _per_bucket_full(ev_shuf, idx)
     gnn_auc_s, gnn_r_s = _train_temporal_full(
         Xn, pb_s, n, ef_all, s_idx, v_idx, yt, tr_t, te_t, lab_pos, y, te, seed
     )
@@ -247,7 +304,7 @@ def _train_temporal_full(
     """Temporal GNN trained on the FULL stream; BCE loss and metrics only on
     the labeled evaluation positions."""
     torch.manual_seed(seed)
-    m = TemporalGNN(Xn.shape[1], ef.shape[1])
+    m = TemporalGNNFull(Xn.shape[1], ef.shape[1])
     opt = torch.optim.Adam(m.parameters(), lr=0.01, weight_decay=5e-4)
     lossf = torch.nn.BCEWithLogitsLoss()
     tr_lab = lab_pos[tr_t]

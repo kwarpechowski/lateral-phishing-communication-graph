@@ -265,26 +265,30 @@ def fig_enron_curve():
 
 
 def fig_enron_audit():
+    # R8-B2: dwie krzywe — rytm estymowany z PELNEJ historii nadawcy vs
+    # z wczesnych 60% historii (model pelny; zrodlo exp_enron_leak_audit.csv)
     df = pd.read_csv(RESULTS / "exp_enron_leak_audit.csv")
     rates = sorted(df["off_hours_rate"].unique())
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.7))
-    for m, c, lab in [
-        ("full", "#1f77b4", "full multiplex"),
-        ("tc_only", "#ff7f0e", "time only"),
+    for rh, c, ls, lab in [
+        ("full", "#1f77b4", "-", "rhythm from full history"),
+        ("early", "#ff7f0e", "--", "rhythm from early 60% history"),
     ]:
-        d = df[df.model == m].set_index("off_hours_rate")
+        d = df[(df.model == "full") & (df.rhythm == rh)].set_index("off_hours_rate")
         a1.plot(
             [r * 100 for r in rates],
             [d.loc[r, "auc"] for r in rates],
-            "o-",
+            "o",
             c=c,
+            linestyle=ls,
             label=lab,
         )
         a2.plot(
             [r * 100 for r in rates],
             [d.loc[r, "recall_fpr1"] for r in rates],
-            "o-",
+            "o",
             c=c,
+            linestyle=ls,
             label=lab,
         )
     a1.set_ylabel("AUC")
@@ -299,7 +303,7 @@ def fig_enron_audit():
     fig.tight_layout()
     fig.savefig(FIG / "fig_enron_audit.pdf")
     plt.close(fig)
-    print("[fig] fig_enron_audit.pdf")
+    print("[fig] fig_enron_audit.pdf (R8-B2: dwie krzywe rytmu)")
 
 
 def main():

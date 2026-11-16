@@ -53,14 +53,50 @@ def _recall_at_fpr(y, s, t=FPR):
     return float(tpr[m].max()) if m.any() else 0.0
 
 
-def _score(adj, rows, twins, seed, layer_subset, use_temporal):
+def _in_rhythm_stream(rows):
+    """R8-B1: in_rhythm BEZ ETYKIET - historia nadawcy to jego wiadomosci ze
+    strumienia STARCIE przed zdarzeniem (porzadek (kubelek, pozycja)), bez
+    wzgleddu na etykieta. Estymator empiryczny: in_rhythm = 1.0, jesli
+    zdarzenie wypada w kubelku, w ktorym nadawca juz wczesniej pisal;
+    0.0, jesli ma historie, ale w tym kubelku jeszcze nie pisal;
+    NaN, jesli nadawca nie ma ZADNEJ wczesniejszej wiadomosci."""
+    order = sorted(range(len(rows)), key=lambda i: (rows[i][4], i))
+    seen: dict = {}
+    out = [None] * len(rows)
+    for i in order:
+        s, b = rows[i][0], rows[i][4]
+        hist = seen.get(s)
+        if hist is None:
+            out[i] = float("nan")
+        else:
+            out[i] = 1.0 if b in hist else 0.0
+        seen.setdefault(s, set()).add(b)
+    return out
+
+
+def _permute_labels_test(rows):
+    """R8-B1 test: macierz cech identyczna po permutacji etykiet."""
+    import copy as _copy
+
+    base = _in_rhythm_stream(rows)
+    idx = np.random.default_rng(7).permutation(len(rows))
+    rows2 = [
+        (r[0], r[1], rows[idx[k]][2], r[3], r[4], r[5]) for k, r in enumerate(rows)
+    ]
+    permuted = _in_rhythm_stream(rows2)
+    ok = np.array_equal(
+        np.array(base, dtype=np.float64), np.array(permuted, dtype=np.float64)
+    )
+    return ok, base
+
+
+def _score(adj, rows, twins, seed, layer_subset, use_temporal, rhythm=None):
     """Jak exp_extended._eval (split po ofiarach, LGBM).
 
-    R4-B3: in_rhythm = NaN (brakujaca) dla nadawcow BEZ HISTORII w danych
-    organizacji (nadawcy, ktorzy nie wystepuja jako nadawcy zadnego zdarzenia
-    benign — organizacja nie ma z czego estymowac rytmu). LGBM obsluguje NaN
-    natywnie; wczesniej tacy nadawcy dostawali hard-coded 0 (ataki byly z
-    definicji off-rhythm), co bylo artefaktem dostepnosci danych."""
+    R8-B1: in_rhythm liczone z historii nadawcy w strumieniu (etykietowo
+    slepe, patrz _in_rhythm_stream) — w tym maska NaN: nadawca bez zadnej
+    wczesniejszej wiadomosci, a nie 'nadawca bez zdarzen benign' (R4-B3
+    uzywalo etykiet do tej maski)."""
     y = np.array([r[2] for r in rows])
     vic = [r[1] for r in rows]
     order = sorted(set(vic))
@@ -73,22 +109,19 @@ def _score(adj, rows, twins, seed, layer_subset, use_temporal):
     )
     te = np.array([x in te_v for x in vic])
     tr = ~te
-    from graph.build_temporal_overlay import is_consistent
-
-    # R4-B3: nadawcy z historia = nadawcy zdarzen benign obserwowanych przez organizacje
-    seen_senders = {r[0] for r in rows if r[2] == 0}
+    # R8-B1: etykietowo slepa historia (NaN dla nadawcow bez zadnej wczesniejszej
+    # wiadomosci w strumieniu); rhythm podawane z zewnatrz, bo nie zalezy od splitu
+    if use_temporal and rhythm is None:
+        rhythm = _in_rhythm_stream(rows)
     X = []
-    for s, v, _l, _a, b, fab in rows:
+    for i, (s, v, _l, _a, b, fab) in enumerate(rows):
         per = [
             1.0 if (s in adj[L].get(v, set()) or L == fab) else 0.0
             for L in layer_subset
         ]
         feat = per + [sum(per)]
         if use_temporal:
-            if s in seen_senders:
-                feat.append(1.0 if is_consistent(s, b, seed) else 0.0)
-            else:
-                feat.append(float("nan"))  # brak historii -> cecha brakujaca
+            feat.append(float(rhythm[i]))
         X.append(feat)
     X = np.array(X, np.float32)
     clf = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
@@ -107,16 +140,25 @@ def main():
     ]
     acc = {name: {"auc": [], "r1": []} for name, _ls, _ut in configs}
     perseed = []
+    perm_ok_all = True
     for seed in SEEDS:
         adj, names, rows, twins = _prepare(seed, 0.5, 0.0, real=True)
+        # R8-B1: test permutacji etykiet (macierz cech musi byc identyczna)
+        ok, rhythm = _permute_labels_test(rows)
+        perm_ok_all = perm_ok_all and ok
         for name, ls, ut in configs:
-            s, yte = _score(adj, rows, twins, seed, ls, ut)
+            s, yte = _score(adj, rows, twins, seed, ls, ut, rhythm=rhythm)
             a = roc_auc_score(yte, s)
             r = _recall_at_fpr(yte, s)
             acc[name]["auc"].append(a)
             acc[name]["r1"].append(r)
             perseed.append([name, seed, round(a, 4), round(r, 4)])
-        print(f"  seed {seed} done", flush=True)
+        print(f"  seed {seed} done (perm-test {'PASS' if ok else 'FAIL'})", flush=True)
+    print(
+        f"[tc-ablation] test permutacji etykiet: "
+        f"{'PASS na wszystkich seedach' if perm_ok_all else 'FAIL'}",
+        flush=True,
+    )
 
     out = RESULTS / "exp_tc_ablation.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
