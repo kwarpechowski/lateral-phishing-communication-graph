@@ -33,7 +33,7 @@ from urllib.parse import urlparse
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent.parent  # C-Conference
+ROOT = HERE.parent  # C-Conference
 STAGE1 = ROOT / "stage1" / "reproduction"
 RESULTS = HERE / "results"
 WORK = HERE / "r8_work"
