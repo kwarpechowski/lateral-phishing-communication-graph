@@ -31,8 +31,12 @@ import numpy as np
 from lightgbm import LGBMClassifier
 from sklearn.metrics import roc_auc_score, roc_curve
 
+import os
 ENRON = Path(
-    "../../projects/personalized-phishing-defense/code/data/enron/maildir"
+    os.environ.get(
+        "ENRON_MAILDIR",
+        "../../projects/personalized-phishing-defense/code/data/enron/maildir",
+    )
 ).resolve()
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 MAX_USERS = 60
@@ -158,41 +162,13 @@ def _recall_at_fpr(y, s, t=FPR):
 
 
 def _events(eval_msgs, active_rhythm, contact, seed, off_rate=0.0):
-    """Zdarzenia ewaluacyjne WYLACZNIE z poznego okna; rytm z `active_rhythm` (early albo full).
+    """R8-B3: jedno zrodlo zdarzen (exp_enron_events.events_offhours).
+    eval_msgs: sender -> [(r, bucket)] z pozneho okna; active_rhythm jawny."""
+    from exp_enron_events import events_offhours
 
-    off_rate: frakcja benign przeniesiona POZA rytm (realny ruch off-hours) -- gdy >0, laczymy
-    DRUGA kontrole wycieku (off-hours) z podzialem czasowym jednoczesnie."""
-    senders = sorted(eval_msgs)
-    rows = []
-    for s in senders:
-        act = sorted(active_rhythm.get(s, set())) or list(range(N_BUCKETS))
-        off_bkts = sorted(set(range(N_BUCKETS)) - set(act)) or act
-        late = eval_msgs[s]
-        recips = [r for r, _b, _e in late]
-        non_contacts = [x for x in senders if x != s and x not in contact.get(s, set())]
-        for i, (r, b, _e) in enumerate(late):
-            h = _h(str(seed), s, str(i))
-            t = h % 4
-
-            def benign_bucket(bb, hh):
-                if off_rate and (hh // 13) % 100 < off_rate * 100:
-                    return off_bkts[hh % len(off_bkts)]  # legalny ruch off-hours
-                return bb
-
-            if t == 0:  # benign: realna pozna wiadomosc
-                rows.append((s, r, 0, benign_bucket(b, h)))
-            elif t == 1:  # przejecie: znany odbiorca, 25% mimikry
-                bb = (
-                    off_bkts[h % len(off_bkts)]
-                    if (h // 5) % 100 >= 25
-                    else act[h % len(act)]
-                )
-                rows.append((s, r, 1, bb))
-            elif t == 2 and non_contacts:  # off-graph
-                rows.append((non_contacts[h % len(non_contacts)], r, 1, b))
-            else:  # benign: inny realny odbiorca
-                rows.append((s, recips[h % len(recips)], 0, benign_bucket(b, h)))
-    return rows
+    msgs = {s: [(r, b) for r, b, _e in v] for s, v in eval_msgs.items()}
+    return events_offhours(msgs, active_rhythm, contact, seed, off_rate,
+                           N_BUCKETS)
 
 
 def _feat(rows, contact, corecip, domain, active_rhythm, full):
@@ -292,7 +268,7 @@ def main():
                 contact_early,
                 corecip_early,
             ),  # warstwy I rytm z wczesnych 60%
-            ("split+oh", active_early, OFF, contact_early, corecip_early),
+            ("split_oh", active_early, OFF, contact_early, corecip_early),
         ):
             rows = _events(eval_msgs, rhythm, contact, seed, orate)
             for k, v in _eval(
@@ -304,7 +280,7 @@ def main():
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["mode", "metric", "mean", "n_seeds"])
-        for mode in ("leaky", "split", "split+oh"):
+        for mode in ("leaky", "split", "split_oh"):
             for k, v in acc[mode].items():
                 w.writerow([mode, k, round(float(np.mean(v)), 4), len(v)])
     out_ps = RESULTS / "exp_enron_temporal_split_perseed.csv"
@@ -315,7 +291,7 @@ def main():
     print(
         f"[split] Enron, rytm z calej historii (leaky) vs podzial czasowy (split) vs +off-hours:"
     )
-    for mode in ("leaky", "split", "split+oh"):
+    for mode in ("leaky", "split", "split_oh"):
         a = {k: float(np.mean(v)) for k, v in acc[mode].items()}
         print(
             f"  [{mode:9s}] temporal AUC={a['temporal_auc']:.3f} R@1%={a['temporal_r1']:.3f} | "

@@ -78,17 +78,31 @@ def _adj(layers: dict) -> dict:
 
 
 def _events(
-    twins, contact_nbr, osint_union, osint_layers, seed, fabrication_rate, fab_pool=None
+    twins,
+    contact_nbr,
+    osint_union,
+    osint_layers,
+    seed,
+    fabrication_rate,
+    fab_pool=None,
+    fab_profiles=None,
 ):
     """Yield (sender, victim, label, stype, fab_layer) with realistic two-sided noise.
 
     stype: known / new_osint / new_cold (benign) ; bec_off / bec_fab (attack).
-    fab_layer: for bec_fab, the OSINT footprint the attacker planted (tuple of layers,
-    sampled from the empirical distribution of genuine traces of legit new-OSINT
-    senders — R4-B2: ta sama mieszanka warstw i liczba krawedzi; None w trybie legacy
-    = pojedyncza warstwa)."""
+
+    R8-B4: fab_profiles — falszerz losuje CALY profil PRAWDZIWEGO legalnego
+    nowego nadawcy (złodzona tozsamosc): marker ("PROFILE", t, v') oznacza, ze
+    atakujacy s kradnie kompletny footprint OSINT nadawcy t i uderza w ofiare
+    v' pokryta przez ten profil (naturalny wybor ofiary, nie dopasowany pod
+    wykrywalnosc). Planting w run() sadza CALY profil (wszystkie krawedzie t)
+    jako krawedzie s; feature widzi pelna spojnosc skradzionej tozsamosci.
+    fab_pool (R4-B2, mieszanka sladow) zostaje jako fallback przy braku
+    profili; krzywa 0-100% raportowana surowo, bez dopasowywania pod
+    monotonicznosc."""
     rows = []
     tw = list(twins)
+    prof_keys = sorted(fab_profiles) if fab_profiles else []
     for v in tw:
         c = sorted(contact_nbr.get(v, set()))
         o_only = sorted(osint_union.get(v, set()) - contact_nbr.get(v, set()) - {v})
@@ -116,9 +130,15 @@ def _events(
                     continue
                 s = off[h % len(off)]
                 if (h // 5) % 100 < int(fabrication_rate * 100) and osint_layers:
-                    if fab_pool:
-                        # R4-B2: slad z rozkladu sladow PRAWDZIWYCH legalnych nowych
-                        # nadawcow (mieszanka warstw + liczba krawedzi jak u legalnych)
+                    if prof_keys:
+                        # R8-B4: caly profil prawdziwego legalnego nowego nadawcy
+                        t = prof_keys[h % len(prof_keys)]
+                        prof = fab_profiles[t]
+                        vs = sorted(prof)
+                        vp = vs[(h // 7) % len(vs)]  # ofiara pokryta profilem
+                        rows.append((s, vp, 1, "bec_fab", ("PROFILE", t, vp)))
+                    elif fab_pool:
+                        # fallback R4-B2: slad z rozkladu sladow prawdziwych
                         rows.append((s, v, 1, "bec_fab", fab_pool[h % len(fab_pool)]))
                     else:
                         rows.append(
@@ -209,11 +229,21 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
         # uczciwym tle w tym samym seedzie
         benign_probe = _events(twins, contact_nbr, osint_union, osint_layers, seed, 0.0)
         fab_pool = []
+        fab_profiles = {}  # R8-B4: pelne profile prawdziwych legalnych nowych nadawcow
+        new_sender_ids = set()
         for s, v, lab, st, _f in benign_probe:
             if lab == 0 and st == "new_osint":
+                new_sender_ids.add(s)
                 tr = tuple(L for L in osint_layers if s in adj[L].get(v, set()))
                 if tr:
                     fab_pool.append(tr)
+        for t in new_sender_ids:  # kompletny footprint OSINT takiego nadawcy
+            prof = {}
+            for L in osint_layers:
+                for w in adj[L].get(t, set()):
+                    prof.setdefault(w, []).append(L)
+            if prof:
+                fab_profiles[t] = {w: tuple(sorted(Ls)) for w, Ls in prof.items()}
         rows = _events(
             twins,
             contact_nbr,
@@ -222,6 +252,7 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
             seed,
             fabrication_rate,
             fab_pool=fab_pool or None,
+            fab_profiles=fab_profiles or None,
         )
         if not rows:
             continue
@@ -231,7 +262,17 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
         if fabrication_rate > 0:
             adj = {L: {t: set(nb) for t, nb in a.items()} for L, a in adj.items()}
             for s, v, _lab, _st, fab in rows:
-                if fab:
+                if not fab:
+                    continue
+                if isinstance(fab, tuple) and fab and fab[0] == "PROFILE":
+                    # R8-B4: sadzimy CALY skradziony profil (wszystkie krawedzie t)
+                    _tag, t, _vp = fab
+                    for w, Ls in fab_profiles.get(t, {}).items():
+                        if w == s:
+                            continue
+                        for L in Ls:
+                            adj[L].setdefault(w, set()).add(s)
+                else:
                     for L in fab:
                         adj[L].setdefault(v, set()).add(s)
         rows_feat = [(s, v, y_, st_, None) for s, v, y_, st_, _f in rows]

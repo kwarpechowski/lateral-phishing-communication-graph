@@ -373,10 +373,13 @@ def enronsplit():
         tr = by.get("temporal_r1", {})
         fa = by.get("full_auc", {})
         fr = by.get("full_r1", {})
-        ca = _fmt_pm(ci.get((mode, "temporal_auc")))
-        cr = _fmt(by.get("temporal_r1", {}).get("mean", "--"))
-        fa_c = _fmt_pm(ci.get((mode, "full_auc")))
-        fr_c = _fmt(by.get("full_r1", {}).get("mean", "--"))
+        # R8-B3: srednia wprost z committed CSV; CI tylko gdy plik _ci.csv istnieje
+        ca = _fmt_pm(ci.get((mode, "temporal_auc"))) if ci else _fmt(
+            ta.get("mean", "--"))
+        cr = _fmt(tr.get("mean", "--"))
+        fa_c = _fmt_pm(ci.get((mode, "full_auc"))) if ci else _fmt(
+            fa.get("mean", "--"))
+        fr_c = _fmt(fr.get("mean", "--"))
         lines.append(f"{lab} & {ca} & {cr} & {fa_c} & {fr_c} \\\\")
     (OUT / "tab_enronsplit.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_enronsplit.tex")
