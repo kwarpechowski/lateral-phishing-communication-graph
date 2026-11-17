@@ -80,3 +80,19 @@ Planned protocol extensions; no run is launched before this entry.
   `/v1/embeddings`), so both pipelines share LLM and embedding semantics.
   The proxy and workspace config carry no credentials in the repository
   (API key via environment / .env outside git).
+
+- **Pipeline-2 protocol (2026-11-17, pre-registered before any pipeline-2
+  run).** States: clean, naive (the stage-1 PoisonedRAG adv texts), and
+  esc4ms (the gate-aware multi-domain attack) --- three separate GraphRAG
+  indexes; the remaining intermediate states (meaningful, esc2-4) are
+  pipeline-1-only, recorded as a cost deviation. Corpus: the same filtered
+  NQ corpus, reduced to the top-5 clean documents per target question
+  (~500 documents; poison share reported) --- the full 5500-document
+  corpus of pipeline 1 is recorded as too expensive for three separate
+  GraphRAG indexes under the shared endpoint. Retrieval: local search;
+  the gate operates on the built context (context-window text) with the
+  same provenance registry (content-prefix -> doc/domain/batch), the same
+  three variants (docs/domains/domains_age), m in {1..4} hard mode. The
+  answering LLM and judge are the same fixed prompts as pipeline 1
+  (imported from exp_gate_r8), so ASR is comparable across pipelines.
+  Seeds: seed 0 first; more seeds as endpoint budget allows.
