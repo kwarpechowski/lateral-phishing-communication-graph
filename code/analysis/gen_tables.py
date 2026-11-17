@@ -252,6 +252,11 @@ def realgraphs():
             "emp",
             "stealthy attacker ($\\mathbf{emp}$ timing: gaps drawn from the background)",
         ),
+        (
+            "adaptive",
+            "emp",
+            "\\textbf{adaptive attacker} ($\\mathbf{emp}$ timing, own active buckets, past recipients only)",
+        ),
     ]
     det = [
         ("tab_1hop", "1-hop (tabular)"),
@@ -286,7 +291,11 @@ def realgraphs():
     ]
     by2 = {(r["dataset"], r["regime"], r["timing"], r["detector"]): r for r in sn}
     for ds, dsl in DS:
-        for regime, rlab in [("blast", "blast"), ("stealthy", "stealthy")]:
+        for regime, rlab in [
+            ("blast", "blast"),
+            ("stealthy", "stealthy"),
+            ("adaptive", "adaptive"),
+        ]:
             tim_key = "det" if regime == "blast" else "emp"
             detb = [
                 ("compa", "volumetric"),
@@ -332,7 +341,11 @@ def realgraphs_sampled():
     blocks = [
         ("blast", "det", "naive blast (deterministic injection)"),
         ("stealthy", "det", "stealthy attacker (deterministic injection)"),
-        ("stealthy", "emp", "stealthy attacker ($\\mathbf{emp}$ timing)"),
+        (
+            "stealthy",
+            "emp",
+            "stealthy attacker ($\\mathbf{emp}$ timing: gaps drawn from the background)",
+        ),
     ]
     det = [
         ("tab_1hop", "1-hop (tabular)"),

@@ -39,6 +39,8 @@ AUX_COLS = {
     "n_attack",
     "n_stream",
     "bg_msgs_per_bucket",
+    "new_recipient_share",
+    "inactive_sender_share",
 }
 
 

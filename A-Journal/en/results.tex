@@ -394,37 +394,64 @@ ${\approx}228$ background messages per bucket against ${\approx}3$ in the
 matched-core sampled protocol of the supplement), with every real message
 contributing to each detector's event-causal history, and both SNAP graphs
 regenerated with their \emph{true} event timestamps ($10$~seeds each;
-$8$ on Enron). The stealthy regime is reported in both timing variants:
+$8$ on Enron). Attack targets are drawn \emph{causally}: a compromised
+account can only write to recipients it contacted strictly before the send
+(no future contacts; the pre-fix generator sent $58$--$64\%$ of attack mail
+to never-contacted recipients), and the \emph{adaptive} variant additionally
+restricts the carrier to its own historically active buckets (the pre-fix
+generator drew ${\approx}1/3$ of attack sends from week-inactive accounts).
+The stealthy regime is reported in both timing variants:
 \emph{det}, the deterministic injection schedule, and \emph{emp}
 (empirical timing), where the attack's send gaps are drawn from the
 background's own gap distribution.
 
+% ZMIANA R8-A5 (po review autora): fix generatora ataku — cele TYLKO z kontaktow
+% przyczynowych (odbiorcy, do ktorych nosiciel pisal PRZED kubelkiem wysylki;
+% bylo 58-64% wysylan do nie-dawnych adresatow, relacje z przyszlosci) + nowy
+% rezym ADAPTIVE (wlasne aktywne kubelki + tylko dawni adresaci; bylo ~1/3
+% wysylan od nosicieli bezczynnych od tygodnia). Wszystkie liczby przeliczone.
 On the full Enron stream (block~a) the volumetric detector is at the ceiling
-in every regime: AUC $0.99{\pm}0.00$ under the naive blast and
-$0.99{\pm}0.01$ under the stealthy attacker in \emph{both} timings, with the
-operating point to match --- sensitivity@1\%FPR $0.69$ (blast), $0.92$
-(stealthy, det) and $0.88$ (stealthy, emp). A low-volume mimic cannot hide
-against the natural per-account variance of a real high-density stream: in
-the full background, quiet attack accounts are the anomaly. The receiving
-side follows at a distance: the hand-crafted context reaches
-$0.93{\pm}0.00$ under the blast but $0.84{\pm}0.01$/$0.81{\pm}0.04$ in the
-stealthy blocks, and the temporal GNN sits at $0.83$--$0.85$ throughout
-with sensitivity $0.17$--$0.21$. The full-permuted-time controls again keep
-the reading honest: the context control falls from $0.93$ to
-$0.85{\pm}0.01$ under the blast (a real temporal-order component), the GNN
-control to $0.77$--$0.80$, and on \texttt{email-Eu-core} the ordered and
-permuted GNN are within a hundredth of each other ($0.79{\pm}0.02$ vs
-$0.78{\pm}0.02$; $0.74{\pm}0.04$ vs $0.73{\pm}0.05$) --- a substantial share
-of what the learned memory reads is co-occurrence structure, not ordering.
+against the naive and the plain stealthy attacker: AUC $0.98{\pm}0.00$ under
+the blast and $0.98{\pm}0.01$/$0.99{\pm}0.01$ under the stealthy attacker in
+both timings, with the operating point to match --- sensitivity@1\%FPR
+$0.52$ (blast), $0.85$ (stealthy, det) and $0.81$ (stealthy, emp). A
+low-volume mimic cannot hide against the natural per-account variance of a
+real high-density stream: in the full background, quiet attack accounts are
+the anomaly. The receiving side follows at a distance: the hand-crafted
+context reaches $0.94{\pm}0.00$ under the blast but $0.79{\pm}0.05$ /
+$0.79{\pm}0.02$ in the stealthy blocks, and the temporal GNN sits at
+$0.79$--$0.84$ throughout. The full-permuted-time controls again keep the
+reading honest: the context control falls from $0.94$ to $0.88{\pm}0.01$
+under the blast (a real temporal-order component), and the GNN control to
+$0.77$--$0.79$ --- a substantial share of what the learned memory reads is
+co-occurrence structure, not ordering.
 
-The same ordering replicates on both true-timestamp SNAP graphs
-(block~b): the volumetric detector wins all four blocks
-($0.85{\pm}0.01$ and $0.94{\pm}0.00$ under the blast, sensitivity $0.18$ and
-$0.32$; $0.92{\pm}0.01$ under the stealthy attacker with empirical timing
-on both graphs), the hand-crafted context is its closest rival in the blast
-($0.84{\pm}0.01$ and $0.86{\pm}0.01$) but falls to $0.68$--$0.70$ in the
-stealthy blocks, and the temporal GNN never exceeds $0.79$ with its
-full-permuted control close behind throughout.
+The \emph{adaptive attacker} row is the honest boundary of that headline.
+When the compromised account additionally restricts itself to its own
+historically active buckets and its own past recipients only --- the
+strongest behavioral mimicry available inside the causal-contact fix --- the
+volumetric detector falls from $0.99$ to $0.86{\pm}0.03$ and its
+sensitivity@1\%FPR drops four-fold ($0.81\!\to\!0.20$); the hand-crafted
+context ($0.73{\pm}0.03$) and the temporal GNN ($0.75{\pm}0.08$) do not
+close the gap. The same pattern holds on both SNAP graphs (block~b,
+adaptive rows): volume keeps the lead ($0.82{\pm}0.03$ on
+\texttt{CollegeMsg}, $0.87{\pm}0.02$ on \texttt{email-Eu-core}, sensitivity
+$0.12$/$0.17$) but at a visibly reduced margin over the plain stealthy
+regime ($0.92{\pm}0.01$ and $0.92{\pm}0.01$ on both graphs; blast $0.87$ and
+$0.92{\pm}0.00$). Against a rhythm-aware insider, volume degrades from
+ceiling to useful-but-fallible, and no detector in the panel recovers the
+lost operating point.
+
+Two further details of the SNAP blocks deserve honesty. First, on
+\texttt{CollegeMsg} under the naive blast the temporal GNN is the only
+detector that beats volume on a real graph ($0.90{\pm}0.02$ vs
+$0.87{\pm}0.00$) --- and its full-permuted control collapses to
+$0.66{\pm}0.01$, so that advantage is genuinely temporal-order signal, not
+co-occurrence; the receiving-side story of the synthetic harness does
+replicate in this one regime. Second, on \texttt{email-Eu-core} the ordered
+and permuted GNN are within noise of each other in the stealthy blocks
+($0.67$ vs $0.70$; $0.67$ vs $0.72$) --- there the learned memory reads
+co-occurrence, not order.
 
 The publication-critical observation is therefore the \emph{density}
 contrast, not a regime inversion: under the matched-core sampled protocol
@@ -433,15 +460,18 @@ Tab.~S\ref{stab:realgraphs-sampled}) the same volumetric detector lost its
 entire operating point in the stealthy regime (sensitivity $0.000$), and the
 receiving side looked like the only survivor; under the full-density stream
 that the real graph actually provides, the hierarchy inverts and volume
-dominates every regime while losing almost nothing to the empirical-timing
-move ($0.92\!\to\!0.88$). Background density is a first-order experimental
-design choice --- a detector validated only on a sparsified background can
-be wrongly rejected, and one validated only on a dense stream can be wrongly
-certified for the sparse core of a targeted campaign. The practical takeaway
-is not ``volume never works'' nor ``volume always works'', but that the
-volume signal scales with the background the attacker must hide in, while
-the learned temporal features --- robust but ceiling-free, and partly
-co-occurrence-driven under the permutation control --- do not.
+dominates the plain stealthy regimes at both timings. Background density is
+a first-order experimental design choice --- a detector validated only on a
+sparsified background can be wrongly rejected, and one validated only on a
+dense stream can be wrongly certified for the sparse core of a targeted
+campaign. The practical takeaway is three-fold: volume scales with the
+background the attacker must hide in; the adaptive attacker --- who paces
+inside his own rhythm and writes only to his own past contacts --- cuts
+volume's AUC by ${\approx}0.13$ and its operating point four-fold while
+staying detectable, not invisible; and the learned temporal features are
+robust but ceiling-free, partly co-occurrence-driven, and win a real-graph
+regime only where the attack's timing is genuinely ordered
+(\texttt{CollegeMsg} blast).
 
 \begin{table}[pos=tbp]\centering
 \begin{tabular}{llcc}
@@ -452,26 +482,30 @@ Graph (regime) & Detector & AUC & sensitivity@FPR$1\%$ \\
 \csname @@input\endcsname tables/tab_realgraphs
 \bottomrule
 \end{tabular}
-% ZMIANA R8-A1/A2: pelna gestosc tla — volume na suficach WSZYSTKICH blokow
-% na obu grafach (Enron 0.99, SNAP 0.85-0.94) z dominujacym punktem operacyjnym
-% (0.69-0.92 sens). Protokol sampled (suplement) odwrotnie zabil volume w
-% stealthy (sens 0.000) — gestosc tla to wybor pierwszorzedowy projektu
-% eksperymentu; kontrole fullperm uczciwie pokazuja udzial ko-wystepowania
-% w sygnale ctx/GNN.
+% ZMIANA R8-A1/A2/A5: pelna gestosc tla + kontakty przyczynowe + rezym adaptive.
+% volume dominuje zwyklego atakujacego we wszystkich blokach (0.86-0.99);
+% ADAPTIVE (wlasne kubelki + dawni adresaci) scina go do 0.82-0.87 i 4x czulosc;
+% college blast: GNN 0.90 > COMPA 0.87 z fullperm 0.66 — jedyny realny wygrany
+% rezym sygnalu porzadku. lekcja gestosci bez zmian.
 \caption{Replication on three real communication graphs under the
-full-density real-time protocol (AUC / sensitivity@FPR$1\%$;
+full-density real-time protocol with causally targeted attacks
+(AUC / sensitivity@FPR$1\%$;
 \texttt{exp\_cascade\_realtime\_enron\_full.csv} and
 \texttt{exp\_cascade\_realgraphs\_temporal.csv}). (a)~On Enron, every real
 message of the trimmed 1998--2002 window forms the detectors' background
 (${\approx}228$ messages per bucket against ${\approx}3$ in the sampled
-protocol): the volumetric detector is at the ceiling in every regime with the
-dominant operating point, while the receiving-side detectors trail at
-$0.81$--$0.93$ and their full-permuted-time controls expose the
-co-occurrence share of their signal. (b)~On both SNAP graphs with their true
-event timestamps the same ordering holds: volume wins all four blocks
-($0.85$--$0.94$). The matched-core sampled protocol, which made volume look
-dead in the stealthy regime, is retained in the supplement as the density
-contrast (Supplementary Tab.~S\ref{stab:realgraphs-sampled}).}
+protocol): the volumetric detector is at the ceiling against the naive and
+plain stealthy attacker ($0.98$--$0.99$, sensitivity up to $0.85$), while the
+receiving-side detectors trail at $0.73$--$0.94$ and their full-permuted-time
+controls expose the co-occurrence share of their signal; the \emph{adaptive}
+attacker --- writing only in his own active buckets to his own past
+recipients --- cuts volume to $0.86{\pm}0.03$ and its sensitivity four-fold.
+(b)~On both SNAP graphs with their true event timestamps volume keeps the
+lead in every block ($0.82$--$0.92$), with the temporal GNN the only
+real-graph winner of a block (CollegeMsg blast, $0.90$, order-driven under
+the permutation control). The matched-core sampled protocol, which made
+volume look dead in the stealthy regime, is retained in the supplement as
+the density contrast (Supplementary Tab.~S\ref{stab:realgraphs-sampled}).}
 \label{tab:realgraphs}
 \end{table}
 
