@@ -195,7 +195,12 @@ ufności $w_L$ (równ.~\eqref{eq:m-coverage}), liczba krawędzi
 
 Tabela~\ref{tab:m-inv1} testuje niezmiennik na dwóch przypadkach
 z rysunku~\ref{fig:m-casestudy}. Fuzja warstw wiedzy domenowej
-z rytmem podnosi AUC z $0{,}70$ (same kontakty) do $0{,}88$, podczas
+z rytmem podnosi AUC z $0{,}70$ (same kontakty) do $0{,}88$ --- pod
+rytmem \emph{prawdziwym} z generatora, wyrocznią dostępną wyłącznie
+w danych syntetycznych; pod rytmem estymowanym z własnej historii
+nadawcy (protokół R8, sekcja~\ref{sec:m-osint}) pełny model sięga
+$0{,}70$--$0{,}71$, i to jest poziom osiągalny dla wdrożenia ---
+podczas
 gdy kontrola tasowania spada do losowego ($0{,}51$): przewaga
 pochodzi ze struktury warstw i rytmu, nie z pojemności cech.
 Najbardziej uderzająca jest strona fałszywych alarmów: detektor
@@ -245,13 +250,17 @@ nie w czułości (recall).
 
 \paragraph{Ablacja: co niesie sygnał.}
 Rysunek~\ref{fig:m-ablation} pokazuje, skąd sygnał pochodzi --- i to
-jest uczciwy rdzeń sprawdzania mechanizmu. Każda warstwa OSINT
-dokłada marże (kontakty $0{,}57\to$ multiplex statyczny $0{,}66$),
-ale cecha spójności czasowej dominuje: jej usunięcie cofa AUC
-do $0{,}66$, dodanie --- prowadzi do $0{,}86$
-(\texttt{exp\_ablation.csv}). Analiza per zagrożenie
+jest uczciwy rdzeń sprawdzania mechanizmu. Pod rytmem
+\emph{estymowanym} z historii nadawcy (protokół R8) każda warstwa
+OSINT dokłada marże (kontakty $0{,}57\to$ multiplex statyczny
+$0{,}66$), a cecha spójności czasowej dokładka końcowy margines
+($\to0{,}71$; \texttt{exp\_ablation.csv}) --- pod rytmem
+\emph{prawdziwym} z generatora ta sama krzywa kończyła się na
+$0{,}86$ z rytem w roli dominanta ($0{,}66\to0{,}86$): różnica to
+udział wyroczni, a liczba uczciwa dla wdrożenia to ta pierwsza.
+Analiza per zagrożenie
 (\texttt{exp\_layer\_by\_threat.csv};
-rysunek~\ref{fig:m-bythreat}) potwierdza rozdział ról: dla nowych
+rysunek~\ref{fig:m-bythreat}; rótytm z generatora) potwierdza rozdział ról: dla nowych
 nadawców sygnał niesie OSINT (sam OSINT $0{,}77$, sam czas $0{,}50$),
 dla przejęć --- odwrotnie (sam czas $0{,}87$, sam OSINT $0{,}50$):
 każda rodzina warstw jest krytyczna dla własnego trybu awarii.
@@ -263,9 +272,12 @@ nadawcach.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.9\textwidth]{fig_ablation.pdf}
-\caption{Kumulatywna ablacja warstw (\texttt{exp\_ablation.csv}):
-osiem warstw OSINT dokłada mało ponad kontakty ($0{,}57\to0{,}66$),
-cecha spójności czasowej niesie resztę sygnału ($\to0{,}86$).}
+\caption{Kumulatywna ablacja warstw pod rytmem estymowanym z
+historii nadawcy (protokół R8; \texttt{exp\_ablation.csv}):
+osiem warstw OSINT dokłada ponad kontakty ($0{,}57\to0{,}66$),
+cecha spójności czasowej dokładka końcowy margines
+($\to0{,}71$); pod rytmem z generatora krzywa kończyła się na
+$0{,}86$ --- udział wyroczni.}
 \label{fig:m-ablation}
 \end{figure}
 
@@ -288,16 +300,21 @@ konsystencji czasowej. Wyniki (\texttt{exp\_osint\_shuffle.csv},
 \texttt{exp\_tc\_split.csv}):
 
 \begin{itemize}
-\item pełny multipleks $0{,}857$ [CI $0{,}852$--$0{,}863$]; bez OSINT
-(kontakty+rytm) $0{,}826$; z tasowanym OSINT $0{,}821$; z tasowanym
-wszystkim $0{,}503$. Wniosek: zysk niosą kontakty i rytm, a OSINT
-dokłada $\sim\!0{,}03$ AUC --- i tasowanie tylko OSINT ten margines
-zabiera;
+\item pod rytmem estymowanym z historii nadawcy (protokół R8): pełny
+multipleks $0{,}702$ [CI $0{,}697$--$0{,}707$]; bez OSINT
+(kontakty+rytm) $0{,}622$; z tasowanym OSINT $0{,}616$; z tasowanym
+wszystkim $0{,}579$. Wniosek: OSINT dokłada $\sim\!0{,}08$ AUC ponad
+parę kontakty+rytm --- \emph{więcej} niż $\sim\!0{,}03$ pod rytmem z
+generatora, bo wyrocznia rytmu wchłaniała udział sygnału, którego
+rytm estymowany nie pokrywa --- i tasowanie tylko OSINT ten
+margines zabiera;
 \item na plasterku \emph{znany nadawca} multipleks nic nie zmienia
 ($0{,}79\approx0{,}79$); na plasterku \emph{w rytmie} (atak
 w mimikrii) $0{,}58\to0{,}64$; na plasterku \emph{nowy nadawca}
 $0{,}81\to0{,}90$ (czułość@1\% $0{,}11$) --- a tasowanie OSINT
 cofa oba plasterki, więc jest to przyczynowy wkład OSINT;
+(wartości plasterkowe przetrwały przejście na rytm estymowany
+niemal bez zmian);
 \item wartość metody leży jednak po stronie fałszywych alarmów:
 detekcja zimnej impersonacji pozostaje słaba (czułość $0{,}04$
 przy FPR~1\%); OSINT służy do \emph{unieważniania} legalnych

@@ -456,6 +456,14 @@ $20\%$  & $0{,}57$ & $\mathbf{0{,}63}$ & $0{,}61$ & $0{,}59$ \\
 \section{Wyniki: walidacja na realnych grafach komunikacji}
 \label{sec:k-realne}
 
+% ZMIANA R8-A1/A2/A5: pelna gestosc tla (pelny obciety rdzen Enrona 1998-2002,
+% 1.67M wiadomosci, ~228 tla/kubelek vs ~3 w protokole sampled), SNAP z prawdziwymi
+% znacznikami czasu (10 ziaren), generator ataku NAPRAWIONY po review autora:
+% adresaci TYLKO przyczynowi (kontakty sprzed kubelka wysylki; bylo 58-64% wysylan
+% do nie-dawnych adresatow, relacje z przyszlosci), nowy rezym ADAPTIVE (wlasne
+% aktywne kubelki + tylko dawni adresaci; bylo ~1/3 wysylan od nosicieli bezczynnych
+% od tygodnia). Liczby z exp_cascade_realtime_enron_full.csv i
+% exp_cascade_realgraphs_temporal.csv.
 Realne grafy (Enron \citep{klimt2004enron}, dwa grafy SNAP:
 \texttt{email-Eu-core} \citep{paranjape2017motifs} i
 \texttt{CollegeMsg} \citep{panzarasa2009patterns}) służą walidacji
@@ -463,96 +471,143 @@ mechanizmu tam, gdzie struktura i rytmy są prawdziwe. Etykiety ataku
 to kontrolowane iniekcje pod projektem dopasowanym: legalny ruch
 i atak mają ten sam rozkład końców i stopni, różnią się wyłącznie
 wzorcem czasowym --- więc różnice wyników są przypisywalne dynamice.
-Sonda predyktywności sprawdza dwie rzeczy: czy jakościowa
-hierarchia detektorów odtwarza się na każdej topologii, i czy
-kontrast główny (sygnał odbiorczy vs wolumetryczny) zachowuje
-kierunek.
+Protokół R8 dodaje trzy elementy uczciwości. \emph{Pełna gęstość tła}:
+na Enronie każdy prawdziwy wpis z obciętego okna 1998--2002
+($1{,}67$M wiadomości, ${\approx}228$ wiadomości tła na kubełek
+sześciogodzinny wobec ${\approx}3$ w protokole matched-core)
+wchodzi w przyczynowo-zdarzeniową historię każdego detektora.
+\emph{Prawdziwy zegar SNAP}: oba grafy odtwarzane z ich własnych
+znaczników czasu (10 ziaren). \emph{Adresaci przyczynowi}: przejęte
+konto pisze wyłącznie do odbiorców, do których pisało ściśle przed
+kubelkiem wysyłki (poprzedni generator kierował 58--64\% wysyłek do
+nigdy niekontaktowanych odbiorców, w tym relacje z przyszłości);
+reżim \emph{adaptacyjny} dodatkowo ogranicza nosiciela do jego
+własnych historycznie aktywnych kubełków (poprzedni generator brał
+${\approx}1/3$ wysyłek od kont bezczynnych od tygodnia).
 
-\paragraph{Enron ($\sim\!1970$ kont, 8 ziaren).}
-Tabela~\ref{tab:k-enron}, blok (a): w reżimie blast hierarchia
-z grafu studyjnego odtwarza się --- 1-hop $0{,}65$, ręczny kontekst
-$0{,}74$, COMPA $0{,}87$ (czułość $0{,}19$), temporalny $0{,}80$,
-a tasowanie czasu sprowadza temporalny do poziomu ręcznego
-kontekstu ($0{,}74$). W reżimie skrytym --- blok (b) --- COMPA
-załamuje się (AUC $0{,}69$, czułość $0{,}000$), podczas gdy
-sygnał odbiorczy trzyma: temporalny $0{,}85$ (czułość $0{,}22$),
-ręczny kontekst $0{,}87$ (czułość $0{,}21$). Pod timingiem
-empirycznym (odstępy z prawdziwych nadawców, tw.~\ref{thm:injection})
-temporalny utrzymuje marżę $0{,}77$ nad poziomem wolumetrycznym.
-Zgodnie ze stwierdzeniem~\ref{prop:withinbucket} asymetria
-mechanizmu jest mierzalna bezpośrednio (\texttt{exp\_blast\_inversion.csv}):
-na Enronie odsetek zdarzeń ataku, których fala otoczenia przypada
-ściśle w przeszłych kubełkach, wynosi $0{,}21$--$0{,}25$, podczas
-gdy $0{,}58$--$0{,}64$ ofiar jest trafionych wielokrotnie \emph{w tym
-samym kubełku} --- dokładnie ta asymetria jest mechanizmem inwersji
-blast: detektory odbiorcze przegrywają tam, gdzie
-wewnątrzkubełkowe liczniki wolumetryczne wygrywają.
+\paragraph{Enron ($\sim\!1970$ kont, 8 ziaren, pełna gęstość).}
+Przeciw naiwnemu blastowi i zwykłemu atakującemu skrytemu detektor
+wolumetryczny jest na suficie: AUC $0{,}98{\pm}0{,}00$ (blast,
+czułość $0{,}52$), $0{,}98{\pm}0{,}01$ (skryty, det, czułość
+$0{,}85$) i $0{,}99{\pm}0{,}01$ (skryty, emp, czułość $0{,}81$).
+Sygnał odbiorczy podąża w dystansie: ręczny kontekst
+$0{,}94{\pm}0{,}00$ w blast, $0{,}79$ w blokach skrytych, temporalny
+$0{,}79$--$0{,}84$; kontrole pełnej permutacji czasu ścinają kontekst
+z $0{,}94$ do $0{,}88$ (realny komponent porządku) i GNN do
+$0{,}77$--$0{,}79$ --- znaczna część tego, co czyta wyuczona pamięć,
+to ko-występowanie, nie porządek.
+
+\paragraph{Adaptacyjny insider --- uczciwa granica.}
+Gdy przejęte konto dodatkowo pisze tylko we własnych aktywnych
+kubełkach i tylko do własnych dawnych adresatów, wolumetryczny
+spada z $0{,}99$ do $0{,}86{\pm}0{,}03$, a jego czułość@1\%
+czterokrotnie ($0{,}81\!\to\!0{,}20$); ręczny kontekst
+($0{,}73{\pm}0{,}03$) ani temporalny ($0{,}75{\pm}0{,}08$) nie
+zamykają luki. Ten sam wzór na obu grafach SNAP (bloki adaptacyjne):
+wolumetryczny prowadzi ($0{,}82{\pm}0{,}03$ na
+\texttt{CollegeMsg}, $0{,}87{\pm}0{,}02$ na
+\texttt{email-Eu-core}, czułości $0{,}12$/$0{,}17$), ale o wyraźnie
+zmniejszoną marżę nad zwykłym reżimem skrytym ($0{,}92$ na obu).
+Przeciw rytm-świadomemu insiderowi wolumetria degraduje z suficu do
+użytecznej-ale-zawodnej, i żaden detektor panelu nie odzyskuje
+straconego punktu operacyjnego.
+
+\paragraph{SNAP (10 ziaren, prawdziwy zegar).}
+Na \texttt{CollegeMsg} pod naiwnym blastem temporalny GNN jest
+jedynym detektorem, który pobija wolumetryczny na grafie realnym
+($0{,}90{\pm}0{,}02$ wobec $0{,}87{\pm}0{,}00$) --- a jego kontrola
+pełnej permutacji zapada się do $0{,}66{\pm}0{,}01$, więc ta
+przewaga jest autentycznie sygnałem porządku czasowego, nie
+ko-występowaniem; historia odbiorcza harnessu syntetycznego
+replikuje się w tym jednym reżimie. Na \texttt{email-Eu-core}
+uporządkowany i permutowany GNN są nierozróżnialne w blokach
+skrytych ($0{,}67$ wobec $0{,}70$; $0{,}67$ wobec $0{,}72$) --- tam
+pamięć czyta ko-występowanie. Przeciw zwykłemu atakującemu skrytemu
+wolumetryczny wygrywa na obu grafach ($0{,}92{\pm}0{,}01$ i
+$0{,}92{\pm}0{,}01$; blast $0{,}87$ i $0{,}92{\pm}0{,}00$), ręczny
+kontekst jest najbliższym rywalem w blast ($0{,}85$/$0{,}86$), ale
+spada do $0{,}68$--$0{,}70$ w blokach skrytych.
+
+\paragraph{Lekcja gęstości (kontrast z protokołem matched-core).}
+Pod protokołem matched-core (${\approx}3$ wiadomości tła na kubełek;
+tabele w aneksie) ten sam detektor wolumetryczny tracił cały punkt
+operacyjny w reżimie skrytym (czułość $0{,}000$) i sygnał
+odbiorczy wyglądał na jedynego ocalałego; pod pełną gęstością, jaką
+realny strumień faktycznie zapewnia, hierarchia się odwraca:
+wolumetria dominuje wszystkie reżimy zwykłego atakującego.
+Gęstość tła to wybór projektowy pierwszej kolejności --- detektor
+walidowany wyłącznie na rozrzedzonym tle może zostać błędnie
+odrzucony, a walidowany wyłącznie na gęstym strumieniu błędnie
+certyfikowany do rzadkiego rdzenia kampanii celowanej. Praktyczny
+wniosek jest trójczłonowy: sygnał wolumetryczny skaluje się z tłem,
+w którym atakujący musi się ukrywać; atakujący adaptacyjny
+ścina jego AUC o ${\approx}0{,}13$ i punkt operacyjny czterokrotnie,
+pozostając wykrywalnym, nie niewidzialnym; a wyuczone cechy
+temporalne są robustne, lecz bez suficu, częściowo
+ko-występowaniowe i wygrywają reżim realny tylko tam, gdzie czas
+ataku jest autentycznie uporządkowany (blast \texttt{CollegeMsg}).
 
 \begin{table}[htbp]\centering\small
 \begin{tabular}{llcc}
 \toprule
 Reżim & Detektor & AUC & czułość@1\% \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{(a) blast --- kaskada naiwna, projekt dopasowany, 8 ziaren}} \\
-blast & 1-hop (tabular)          & $0{,}65$ & $0{,}019$ \\
-      & Ręczny kontekst (tab.)    & $0{,}74$ & $0{,}031$ \\
-      & COMPA (wolumetryczny)     & $\mathbf{0{,}87}$ & $\mathbf{0{,}192}$ \\
-      & GNN temporalny            & $0{,}80$ & $0{,}054$ \\
-      & GNN temporalny (tasowany)& $0{,}74$ & $0{,}048$ \\
+\multicolumn{4}{@{}l}{\emph{(a) blast --- kaskada naiwna, pełna gęstość tła, 8 ziaren}} \\
+ & 1-hop (tabular)          & $0{,}85$ & $0{,}07$ \\
+      & Ręczny kontekst (tab.)    & $0{,}94$ & $0{,}23$ \\
+      & Kontekst (pełna permutacja) & $0{,}88$ & $0{,}12$ \\
+      & COMPA (wolumetryczny)     & $\mathbf{0{,}98}$ & $\mathbf{0{,}52}$ \\
+      & GNN temporalny            & $0{,}84$ & $0{,}08$ \\
+      & GNN temporalny (permut.) & $0{,}77$ & $0{,}05$ \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{(b) stealthy --- atakujący skryty, 8 ziaren}} \\
-stealthy & 1-hop (tabular)        & $0{,}61$ & $0{,}019$ \\
-      & Ręczny kontekst (tab.)    & $\mathbf{0{,}87}$ & $\mathbf{0{,}213}$ \\
-      & COMPA (wolumetryczny)     & $0{,}69$ & $0{,}000$ \\
-      & \textbf{GNN temporalny}   & $0{,}85$ & $0{,}215$ \\
-      & GNN temporalny (tasowany) & $0{,}76$ & $0{,}081$ \\
+\multicolumn{4}{@{}l}{\emph{(b) stealthy det --- atakujący skryty, 8 ziaren}} \\
+      & 1-hop (tabular)           & $0{,}70$ & $0{,}10$ \\
+      & Ręczny kontekst (tab.)    & $0{,}79$ & $0{,}16$ \\
+      & COMPA (wolumetryczny)     & $\mathbf{0{,}98}$ & $\mathbf{0{,}85}$ \\
+      & GNN temporalny            & $0{,}82$ & $0{,}05$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{(c) stealthy emp --- odstępy z tła, 8 ziaren}} \\
+      & 1-hop (tabular)           & $0{,}74$ & $0{,}07$ \\
+      & Ręczny kontekst (tab.)    & $0{,}79$ & $0{,}24$ \\
+      & COMPA (wolumetryczny)     & $\mathbf{0{,}99}$ & $\mathbf{0{,}81}$ \\
+      & GNN temporalny            & $0{,}79$ & $0{,}05$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{(d) adaptive --- własne kubełki, tylko dawni adresaci, 8 ziaren}} \\
+      & 1-hop (tabular)           & $0{,}68$ & $0{,}06$ \\
+      & Ręczny kontekst (tab.)    & $0{,}73$ & $0{,}12$ \\
+      & \textbf{COMPA (wolumetryczny)} & $\mathbf{0{,}86}$ & $\mathbf{0{,}20}$ \\
+      & GNN temporalny            & $0{,}75$ & $0{,}07$ \\
 \bottomrule
 \end{tabular}
-\caption{Replikacja na realnym grafie kontaktów Enron
-($\sim\!1970$ kont; \texttt{exp\_cascade\_enron.csv}). (a)~W blast
-hierarchia studyjna odtwarza się, a tasowanie czasu sprowadza model
-temporalny do poziomu cech ręcznych. (b)~Pod atakiem skrytym
-wolumetryczny traci cały sygnał operacyjny (czułość $0{,}000$),
-a sygnał odbiorczy trzyma czułość $\approx0{,}21$.}
+\caption{Replikacja na realnym grafie kontaktów Enron w protokole
+pełnej gęstości ($\sim\!1970$ kont, pełny obcięty rdzeń 1998--2002,
+${\approx}228$ wiadomości tła na kubełek, adresaci przyczynowi;
+\texttt{exp\_cascade\_realtime\_enron\_full.csv}). Przeciw zwykłemu
+atakującemu wolumetryczny jest na suficu w każdym reżimie;
+reżim adaptacyjny ścina go do $0{,}86$ i czterokrotnie obniża punkt
+operacyjny --- to uczciwa granica panelu detektorów.}
 \label{tab:k-enron}
 \end{table}
 
-\paragraph{SNAP (3 ziarna).}
-Tabela~\ref{tab:k-snap}: przejście reżimowe replikuje się w kierunku
-na obu grafach. Przeciw naiwnemu blastowi wygrywa detektor
-wolumetryczny ($0{,}83$ na obu grafach; jego
-przyczynowo-zdarzeniowe liczniki widzą burst, którego oknom
-strictly-past detektorów odbiorczych brakuje na rzadkiej
-topologii --- CollegeMsg ma klastrowanie $0{,}14$ wobec $0{,}45$
-\texttt{email-Eu-core}), podczas gdy temporalny osiąga $0{,}63$.
-Przeciw atakującemu skrytemu wolumetryczny spada ($0{,}66$/$0{,}63$),
-a sygnał odbiorczy trzyma przewagę: temporalny $0{,}81$/$0{,}82$,
-ręczny kontekst $0{,}86$/$0{,}83$ (czułości $0{,}08$--$0{,}12$ przy
-$0{,}00$ wolumetrycznego). Sonda predyktywności jest więc
-pozytywna w sensie reżimowym: na każdym z trzech realnych grafów
-wolumetryczny wygrywa blast i załamuje się pod skrytością,
-a sygnał odbiorczy trzyma się wyżej --- przenoszalny jest kontrast
-reżimowy, nie pełny ranking detektorów. Przy 3--8 ziarnach na graf
-test per-graf Wilcoxona nie osiąga konwencjonalnej istotności
-(dwustronne $p\ge0{,}25$ przy $n{=}3$), więc replikacje realne
-czytamy jako potwierdzenia kierunkowe.
-
 \begin{table}[htbp]\centering\small
-\begin{tabular}{llccc}
+\begin{tabular}{llcc}
 \toprule
 Graf (reżim) & Detektor & AUC & czułość@1\% \\
 \midrule
-\texttt{email-Eu-core} (blast) & COMPA / temporalny & $\mathbf{0{,}83}$ / $0{,}63$ & $\mathbf{0{,}121}$ / $0{,}021$ \\
-\texttt{email-Eu-core} (skryty) & COMPA / temporalny & $0{,}66$ / $\mathbf{0{,}81}$ & $0{,}002$ / $\mathbf{0{,}075}$ \\
-\texttt{CollegeMsg} (blast) & COMPA / temporalny & $\mathbf{0{,}83}$ / $0{,}64$ & $\mathbf{0{,}112}$ / $0{,}027$ \\
-\texttt{CollegeMsg} (skryty) & COMPA / temporalny & $0{,}63$ / $\mathbf{0{,}82}$ & $0{,}005$ / $\mathbf{0{,}109}$ \\
+\texttt{CollegeMsg} (blast) & COMPA / temporalny & $0{,}87$ / $\mathbf{0{,}90}$ & $0{,}11$ / $\mathbf{0{,}18}$ \\
+\texttt{CollegeMsg} (skryty emp) & COMPA / temporalny & $\mathbf{0{,}92}$ / $0{,}71$ & $\mathbf{0{,}22}$ / $0{,}04$ \\
+\texttt{CollegeMsg} (adaptacyjny) & COMPA / temporalny & $\mathbf{0{,}82}$ / $0{,}77$ & $\mathbf{0{,}12}$ / $0{,}05$ \\
+\texttt{email-Eu-core} (blast) & COMPA / temporalny & $\mathbf{0{,}92}$ / $0{,}71$ & $\mathbf{0{,}29}$ / $0{,}03$ \\
+\texttt{email-Eu-core} (skryty emp) & COMPA / temporalny & $\mathbf{0{,}92}$ / $0{,}67$ & $\mathbf{0{,}24}$ / $0{,}08$ \\
+\texttt{email-Eu-core} (adaptacyjny) & COMPA / temporalny & $\mathbf{0{,}87}$ / $0{,}64$ & $\mathbf{0{,}17}$ / $0{,}04$ \\
 \bottomrule
 \end{tabular}
-\caption{Replikacja reżimowa na dwóch grafach SNAP (3 ziarna;
-\texttt{exp\_cascade\_realgraphs.csv}): wolumetryczny wygrywa
-naiwny blast i załamuje się pod atakiem skrytym; sygnał odbiorczy
-temporalnego zachowuje przewagę w reżimie skrytym na obu
-topologiach (czułości: patrz tekst; ręczny kontekst $0{,}86$/$0{,}83$).}
+\caption{Replikacja na dwóch grafach SNAP z prawdziwymi znacznikami
+czasu (10 ziaren; \texttt{exp\_cascade\_realgraphs\_temporal.csv}):
+wolumetryczny wygrywa wszystkie bloki oprócz blastu
+\texttt{CollegeMsg}, gdzie temporalny GNN prowadzi
+($0{,}90$, kontrola permutacji $0{,}66$ --- sygnał porządku);
+reżim adaptacyjny ścina marżę wolumetrycznego na obu grafach.}
 \label{tab:k-snap}
 \end{table}
 
