@@ -405,22 +405,23 @@ comparison matters. Fusing the
 domain-knowledge layers with the rhythm lifts AUC from $0.70$ (contacts only) to $0.87$ under that
 true-rhythm oracle; under the estimated rhythm the full model of the same event mix reaches
 $0.70$ [$0.697$--$0.707$] (details below), while the
-% ZMIANA: nowa kontrola — tasowanie tylko warstw OSINT, osobno dla kazdej warstwy,
-% kontakty i rytm nietkniete. Powod: stara kontrola tasowala nadawce i ofiare razem,
-% niszczac wszystko naraz, wiec jej spadek do 0.51 niczego nie dowodzil. Nowe wyniki:
-% pelny model 0.86, OSINT potasowany 0.82, samo kontakty+rytm 0.83 — czyli wkad OSINT
-% to ~0.03 AUC, a reszta zysku to para kontakty+rytm.
-layer/rhythm shuffle control drops to random ($0.51$), so the advantage stems from the actual layer and
+% ZMIANA R8-B6: kontrola OSINT przeliczona na rytm ESTYMOWANY z historii nadawcy
+% (etykietowo-slepy). Nowe wyniki (exp_osint_shuffle.csv): pelny model 0.702
+% [0.697-0.707], OSINT potasowany 0.616 [0.609-0.624], samo kontakty+rytm 0.622
+% [0.614-0.630] — wkad OSINT ponad kontakty+rytm to ~0.08 AUC (pod rytmem z generatora
+% bylo ~0.03, bo rytm-oracle dominowal); kontrola pelnego tasowania spada do 0.579.
+layer/rhythm shuffle control drops to random ($0.58$ under the estimated rhythm), so the advantage stems from the actual layer and
 rhythm structure, not from feature capacity. Because this control shuffles every feature, including contacts
 and rhythm, it does not by itself isolate the contribution of cross-layer \emph{consistency}; we therefore
 added a targeted control that permutes the OSINT layer memberships independently per layer (preserving each
-layer's margins) while leaving contacts and rhythm intact: the full model reaches $0.86$, the
-OSINT-shuffled variant $0.82$, and a contacts$+$rhythm-only variant $0.83$ ($20$~seeds each; bootstrap
-$95\%$ CIs are within $\pm0.005$ of each of these; all three inherit the generator's true rhythm, so
-read the margins as relative shares of the oracle-rhythm model rather than as absolute levels). Under this
-event mix, then, the joint OSINT contribution beyond contacts$+$rhythm is about $0.03$ AUC: the bulk of the
-headline gain over contacts-only comes from the contacts$+$rhythm pair, and the OSINT layers add a small but
-consistent margin---which the per-threat analysis below shows is concentrated in the external-impersonation
+layer's margins) while leaving contacts and rhythm intact: under the history-estimated rhythm
+(\texttt{exp\_osint\_shuffle.csv}) the full model reaches $0.702$ [$0.697$--$0.707$], the
+OSINT-shuffled variant $0.616$ [$0.609$--$0.624$], and a contacts$+$rhythm-only variant $0.622$
+[$0.614$--$0.630$] ($20$~seeds each). Under this
+event mix, then, the joint OSINT contribution beyond contacts$+$rhythm is about $0.08$ AUC --- larger
+than the $\approx0.03$ the same control reported under the generator's true rhythm, because the
+oracle rhythm bit used to absorb a share of the signal that the estimated rhythm cannot; the
+per-threat analysis below shows the OSINT margin is concentrated in the external-impersonation
 channel, where contacts and rhythm are structurally blind.
 % ZMIANA: nowy eksperyment tc-split (po recenzji zewnetrznej). Powod: globalne AUC nie
 % mowi, KTORE zdarzenia korzystaja na multipleksie. Plaster po plastrze: przy znanych
@@ -428,13 +429,16 @@ channel, where contacts and rhythm are structurally blind.
 % na plasterku 'w rytmie' (0.58 -> 0.64, najtrudniejszy: atak mimicry) i 'nowy nadawca'
 % (0.81 -> 0.90). Tasowanie OSINT cofa oba plasterki do poziomu kontakty+rytm (0.57/0.81),
 % wiec to jest przyczynowy wkad OSINT, a nie dodatkowa pojemnosc cech.
-The slice-level breakdown (\texttt{exp\_tc\_split.csv}) locates this margin precisely: on the
+The slice-level breakdown (\texttt{exp\_tc\_split.csv}, rerun under the history-estimated rhythm,
+R8 protocol) locates this margin precisely: on the
 known-sender slice---events where the sender is a contact of the victim---the multiplex changes nothing
 ($0.79$ vs $0.79$ for contacts$+$rhythm); on the hardest slice, in-rhythm events (where an attacker mimics
-the rhythm), it lifts AUC from $0.58$ to $0.64$; and on the new-sender slice it lifts $0.81$ to $0.90$
+the sender's own estimated rhythm), it lifts AUC from $0.58$ to $0.64$; and on the new-sender slice it
+lifts $0.81$ to $0.90$
 (sensitivity@FPR$1\%$ $0.07\!\to\!0.11$). The OSINT shuffle reverts both gains to the contacts$+$rhythm level
 ($0.57$ and $0.81$), so the margin is a causal OSINT contribution, not feature capacity, and it works
-exactly where contacts and rhythm are structurally blind.
+exactly where contacts and rhythm are structurally blind --- the slice-level margins survive the
+estimated-rhythm protocol essentially unchanged.
 % ZMIANA (B2, recenzja wewnetrzna r2): rozdzielenie pojedynczego bitu tc na JAWNE dwie
 % cechy known_sender (kontakty) i in_rhythm (rytm) + ablacja kazdej osobno i obu razem.
 % Powod: czytelnik nie mogl odroznic 'sender known' od bitu rytmu. Ablacja (20 ziaren,
@@ -512,21 +516,24 @@ fabricating BEC attackers, $14$~events per victim); $0.98$ at $\rho{=}0$ in Tab.
 three structural layers only, with attacks touching none of them. The lesson is that the contacts-only floor
 is a property of the benign new-sender mix, which is why every table states its configuration.
 Forward selection and leave-one-out
-analysis confirm it: the rhythm bit alone reaches $0.80$ [$0.80$--$0.81$] of the full model's $0.86$
-[$0.85$--$0.86$] (leave-one-out
-drop $0.21$), while the hierarchy, domain, and co-activity layers are essentially redundant ($\le0.002$)%
----both figures computed under the generator's true rhythm; the history-estimated equivalent of the
-rhythm share is $0.59$ of the $0.70$ model (the label-blind ablation above).
+analysis confirm it, rerun under the history-estimated rhythm (\texttt{exp\_layer\_selection.csv},
+R8 protocol): the temporal feature is selected first ($0.63$ before any layer) and its leave-one-out
+drop is $0.048$ --- the largest single-feature contribution in the estimated-rhythm model
+($0.70$ with all layers), while the hierarchy, domain, and co-activity layers remain essentially
+redundant (leave-one-out $\le 0.002$). Under the generator's true rhythm the same procedure made the
+rhythm bit dominate ($0.80$ of the full $0.86$, leave-one-out drop $0.21$); the difference between the
+two is the oracle share, and the honest, deployment-relevant number is the estimated one.
 Together with the per-threat analysis below, this means that much of the AUC gain comes from the
 compromised-account channel, where the rhythm is decisive; for external impersonation the gain of the
 multiplex lies in removing false alarms on legitimate new senders.
 
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{fig_ablation.pdf}
-\caption{Cumulative layer ablation under the generator's true rhythm: the eight OSINT layers add little
-on top of contacts ($0.57\!\to\!0.65$) and the temporal-consistency feature carries the bulk of the signal
-($\to\!0.86$). Under the history-estimated rhythm the endpoints are lower (rhythm alone $0.59$, full
-model $0.70$; Tab.-level detail in the label-blind ablation).}
+\caption{Cumulative layer ablation under the history-estimated rhythm (R8 protocol): the OSINT
+layers add on top of contacts ($0.57\!\to\!0.66$) and the temporal-consistency feature adds the final
+margin on top of the static multiplex ($\to\!0.71$). Under the generator's true rhythm the same
+cumulative curve ended at $0.86$ with the temporal feature dominating ($0.65\!\to\!0.86$) --- the
+oracle share of the signal.}
 \label{fig:ablation}
 \end{figure}
 
