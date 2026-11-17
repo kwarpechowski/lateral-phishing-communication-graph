@@ -69,3 +69,14 @@ Planned protocol extensions; no run is launched before this entry.
   committed.
 - **Bibliography (author decision, 2026-11-16):** the 8 entries without
   DOI/arXiv identifiers stay as annotated in verify_bib_report.md.
+
+- **Second pipeline (2026-11-17, R8-C2 execution): Microsoft GraphRAG**
+  (PyPI `graphrag` 3.x) is the second pipeline. HippoRAG 2 is not published
+  on PyPI (GitHub-only install with heavy pinned dependencies) --- recorded
+  as the deviation from the "HippoRAG 2 or MS GraphRAG" pre-registration.
+  GraphRAG runs against the same GLM-5.2 endpoint (through a local
+  OpenAI-compatible proxy, `stage2/local_embeddings_server.py`) and the
+  same BAAI/bge-small-en-v1.5 encoder as the LightRAG gate (local
+  `/v1/embeddings`), so both pipelines share LLM and embedding semantics.
+  The proxy and workspace config carry no credentials in the repository
+  (API key via environment / .env outside git).
