@@ -98,17 +98,21 @@ def _events(task, seed, twins, cn, ou):
     return rows
 
 
-def _auc(adj, rows, twins, seed, graph_layers, temporal):
+def _auc(adj, rows, twins, seed, graph_layers, temporal, rhythm=None):
     y = np.array([r[2] for r in rows]); vic = [r[1] for r in rows]
     order = sorted(set(vic))
     te_v = set(np.array(order)[np.random.default_rng(seed).permutation(len(order))[:max(1, len(order)//3)]])
     te = np.array([x in te_v for x in vic]); tr = ~te
     X = []
-    for s, v, _l, b in rows:
+    for i, (s, v, _l, b) in enumerate(rows):
         per = [1.0 if s in adj[L].get(v, set()) else 0.0 for L in graph_layers]
         feat = per + [sum(per)]
         if temporal:
-            feat.append(1.0 if is_consistent(s, b, seed) else 0.0)
+            # R8-B6: rytm estymowany z historii nadawcy (etykietowo-slepy)
+            if rhythm is not None:
+                feat.append(float(rhythm[i]))
+            else:
+                feat.append(1.0 if is_consistent(s, b, seed) else 0.0)
         X.append(feat)
     X = np.array(X, np.float32)
     clf = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=150, verbose=-1).fit(X[tr], y[tr])
@@ -122,12 +126,15 @@ def group_ablation(task):
     for seed in SEEDS:
         adj, twins, cn, ou = _prep(seed)
         rows = _events(task, seed, twins, cn, ou)
-        acc["full"].append(_auc(adj, rows, twins, seed, full, True))
-        acc["bez_OSINT"].append(_auc(adj, rows, twins, seed, ["contact"], True))
+        # R8-B6: rytm estymowany z historii (etykietowo-slepy)
+        from exp_tc_ablation import _in_rhythm_stream
+        rhythm = _in_rhythm_stream(rows)
+        acc["full"].append(_auc(adj, rows, twins, seed, full, True, rhythm=rhythm))
+        acc["bez_OSINT"].append(_auc(adj, rows, twins, seed, ["contact"], True, rhythm=rhythm))
         acc["bez_czasu"].append(_auc(adj, rows, twins, seed, full, False))
-        acc["bez_kontaktow"].append(_auc(adj, rows, twins, seed, OSINT, True))
+        acc["bez_kontaktow"].append(_auc(adj, rows, twins, seed, OSINT, True, rhythm=rhythm))
         acc["tylko_OSINT"].append(_auc(adj, rows, twins, seed, OSINT, False))
-        acc["tylko_czas"].append(_auc(adj, rows, twins, seed, [], True))
+        acc["tylko_czas"].append(_auc(adj, rows, twins, seed, [], True, rhythm=rhythm))
     return {k: float(np.mean(v)) for k, v in acc.items()}
 
 

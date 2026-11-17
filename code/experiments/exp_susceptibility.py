@@ -164,11 +164,14 @@ def run(seed, sen_map):
     tr = ~te
 
     # full (fused) feature set only — the deployable detector
+    # R8-B6: rytm estymowany z historii nadawcy (etykietowo-slepy)
+    from exp_tc_ablation import _in_rhythm_stream
+    rhythm = _in_rhythm_stream(rows)
     Xf = []
-    for s, v, _l, _a, b in rows:
+    for i, (s, v, _l, _a, b) in enumerate(rows):
         per = [1.0 if s in adj[L].get(v, set()) else 0.0 for L in names]
         cov = sum(per[1:])
-        tcon = 1.0 if is_consistent(s, b, seed) else 0.0
+        tcon = float(rhythm[i])
         Xf.append(per + [cov, tcon])
     Xf = np.array(Xf, np.float32)
 

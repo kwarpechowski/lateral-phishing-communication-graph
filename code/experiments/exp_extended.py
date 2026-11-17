@@ -263,6 +263,8 @@ def sweep_fab():
     grid = [0.0, 0.1, 0.2, 0.3, 0.5]
     out = RESULTS / "exp_sweep_fab.csv"
     osint = ["osint_mailing_list", "osint_oss_project", "osint_affiliation"]
+    from exp_tc_ablation import _in_rhythm_stream  # R8-B6: rytm estymowany
+
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["fabrication", "full_auc", "shuffled_auc"])
@@ -270,9 +272,19 @@ def sweep_fab():
             full, shuf = [], []
             for seed in SEEDS:
                 adj, names, rows, twins = _prepare(seed, 0.5, fab)
-                a, _ = _eval(adj, rows, twins, seed, ["contact"] + osint, True)
+                rhythm = _in_rhythm_stream(rows)
+                a, _ = _eval(
+                    adj, rows, twins, seed, ["contact"] + osint, True, rhythm=rhythm
+                )
                 a_s, _ = _eval(
-                    adj, rows, twins, seed, ["contact"] + osint, True, shuffle=True
+                    adj,
+                    rows,
+                    twins,
+                    seed,
+                    ["contact"] + osint,
+                    True,
+                    shuffle=True,
+                    rhythm=rhythm,
                 )
                 full.append(a)
                 shuf.append(a_s)
