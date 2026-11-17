@@ -68,7 +68,7 @@ split and $0.01$ (AUC $0.77$) once a realistic fraction of legitimate mail is of
 residual sensitivity of the multiplex at that harshest operating point is at the level of a random
 screen of the alert budget. A
 detector-relative susceptibility metric shows the attack channel, not the victim's rank, drives
-exposure ($\mathrm{Susc}\approx0.96$ for cold impersonation at every seniority level), and graph and
+exposure ($\mathrm{Susc}{=}1.00$ for cold impersonation at every seniority level), and graph and
 content fail on different attacks, fusing to near the better of the two in each regime. The OSINT
 layers remain synthetic: this validates a mechanism and an evaluation practice, not the detection of
 real intrusions.
@@ -542,9 +542,11 @@ Two controls bound this reading. First, the near-identity of the structural laye
 one domain per company; rewiring contacts across companies with the decorrelation knob (Tab.~\ref{tab:topo})
 drops the Jaccard to $0.39$ and raises the independent contribution of the structural layers to $0.25$ AUC, so
 the ``effectively 3--4 layers'' finding is a property of the compact population, not of the multiplex method.
-Second, the layers play distinct roles by threat (Fig.~\ref{fig:bythreat}): for new senders the signal is
-carried by OSINT (alone $0.77$) and time is useless ($0.50$), while for compromises the reverse holds (time
-$0.87$, OSINT $0.50$), so each family is critical for its own failure mode. Multiplex$+$rhythm
+Second, the layers play distinct roles by threat (Fig.~\ref{fig:bythreat}, rerun under the
+history-estimated rhythm): for new senders the signal is
+carried by OSINT (alone $0.77$) and time is useless ($0.51$), while for compromises the reverse holds ---
+the estimated rhythm alone reaches $0.64$ and the static layers add nothing ($0.50$;
+under the generator's true rhythm the same channel read $0.87$) --- so each family is critical for its own failure mode, and the compromise channel is, under honest rhythm estimation, almost entirely the rhythm. Multiplex$+$rhythm
 % ZMIANA: rozstrzygnieto pozorna sprzecznosc rankingow. Powod: kolumna 'contacts' w
 % sweepie zawiera tez bit rytmu (stad 0.83-0.90 > 0.65), a w ablacji 'contacts' jest
 % bez rytmu (0.57 < 0.65). Bez tej uwagi tabele przeczyly samym sobie.
@@ -669,19 +671,25 @@ advantage rises with the off-hours fraction.}
 
 \subsection{Detector-relative susceptibility}
 \label{sec:susc}
-Table~\ref{tab:susc} breaks the misses of the fusion detector down by attack channel and by seniority. The
-channel, not the seniority, drives susceptibility. Cold impersonation leaves $\mathrm{Susc}\approx0.96$ at
+% ZMIANA R8-B7: przeliczone pod rytmem estymowanym z historii nadawcy (tcon
+% label-blind). Czulosci spadly (compromised 0.145 -> 0.044), Susc podniosla sie
+% (cold 1.000, compromised 0.956); kolejnosc seniority zachowana (executive
+% najbardziej narażony 0.985) ale luka executive-junior skurczyla sie 0.084 -> ~0.01
+% i traci istotnosc. "Kanal domin.range" i "seniority nie kupuje ochrony" trzymaja sie.
+Table~\ref{tab:susc} breaks the misses of the fusion detector down by attack channel and by seniority,
+under the history-estimated rhythm (R8 protocol). The
+channel, not the seniority, drives susceptibility. Cold impersonation leaves
+$\mathrm{Susc}=1.000$ at
 every level, because no layer covers a sender from off-graph, and this sets a structural floor under the
-targeted tail. A compromised account is less dangerous ($0.855$ vs $0.962$), since a known contact off-rhythm
-is a sharp, low-FP conjunction. Within the lateral channel we observe, but do not claim as a finding, an
-ordering that runs against the intuition that a richer graph embedding protects: executives, richest in
-domain-knowledge layers, are the \emph{most} exposed ($\mathrm{Susc}=0.924$), while the mid- and junior-level
-roles are the least exposed ($0.838$--$0.840$); the executive--junior gap is significant within the model
-(junior$-$executive sensitivity $+0.084$, bootstrap 95\% CI $[0.062, 0.109]$). A plausible reading is that a
-richly embedded victim has many legitimate off-rhythm and cross-layer contacts, which widens the space in which
-an attack looks consistent. The reason we do not claim it is construction: the generator ties layer richness
-to seniority, so the direction of the ordering follows partly from that coupling, and it should be
-stress-tested under alternative assignments before any generalization. What is robust, and what we do claim,
+targeted tail. A compromised account is less dangerous ($0.956$ vs $1.000$), since a known contact
+off-rhythm is a sharp, low-FP conjunction --- though under the estimated rhythm the margin is compressed
+(the same comparison read $0.855$ vs $0.962$ under the generator's true rhythm). Within the lateral
+channel the seniority ordering runs against the intuition that a richer graph embedding protects ---
+executives, richest in domain-knowledge layers, are the most exposed
+($\mathrm{Susc}=0.985$) --- but under the estimated rhythm the executive--junior gap
+compresses to ${\approx}0.01$ ($0.985$ vs $0.973$) and loses the significance it had
+under the oracle rhythm ($+0.084$); the honest reading is that \emph{no} seniority buys protection
+($\mathrm{Susc}\ge0.97$ everywhere). What is robust, and what we do claim,
 is that the channel dominates rank, and that seniority does not buy protection. The operating point used
 throughout is a \emph{single global threshold} on the fused score (the top-$1\%$ quantile over all
 evaluation events); a per-group threshold, calibrated on each channel--seniority group separately, changes
@@ -689,7 +697,8 @@ the sensitivities by at most $0.03$ and no ordering (exp\_susc per-group rows), 
 not depend on the calibration choice.
 
 \begin{table}[t]\centering\scriptsize\setlength{\tabcolsep}{3pt}
-\caption{Detector-relative susceptibility measured by the fusion detector ($20$~seeds, FPR$=1\%$; 95\% bootstrap
+\caption{Detector-relative susceptibility measured by the fusion detector under the
+history-estimated rhythm ($20$~seeds, FPR$=1\%$; 95\% bootstrap
 CIs over seeds): the attack channel, not the victim's rank, drives exposure.}
 \label{tab:susc}
 \begin{tabular}{llcc}
@@ -697,20 +706,14 @@ CIs over seeds): the attack channel, not the victim's rank, drives exposure.}
 Dimension & Group & sens.@1\% [95\% CI] & $\mathrm{Susc}$ \\
 \midrule
 \multirow{2}{*}{Channel}
-  & External impers.\ (cold BEC) & $0.038$ [$0.00$, $0.115$] & $\mathbf{0.962}$ \\
-  & Compromised acct (lateral)   & $0.145$ [$0.123$, $0.168$] & $0.855$ \\
+  & External impers.\ (cold BEC) & $0.000$ [$0.000$, $0.000$] & $\mathbf{1.000}$ \\
+  & Compromised acct (lateral)   & $0.044$ [$0.035$, $0.055$] & $0.956$ \\
 \midrule
 \multirow{4}{*}{\shortstack[l]{Seniority\\(lateral)}}
-  & Executive & $\mathbf{0.076}$ [$0.050$, $0.106$] & $\mathbf{0.924}$ \\
-  & Senior                   & $0.135$ [$0.098$, $0.173$] & $0.865$ \\
-  & Mid-level & $0.162$ [$0.135$, $0.190$] & $0.838$ \\
-  & Junior                   & $0.160$ [$0.131$, $0.190$] & $0.840$ \\
-\midrule
-\multirow{4}{*}{\shortstack[l]{Seniority\\(cold BEC)}}
-  & Executive & $0.038$ [$0.000$, $0.114$] & $0.962$ \\
-  & Senior                   & $0.040$ [$0.000$, $0.120$] & $0.960$ \\
-  & Mid-level & $0.042$ [$0.000$, $0.125$] & $0.958$ \\
-  & Junior                   & $0.035$ [$0.000$, $0.105$] & $0.965$ \\
+  & Executive & $0.015$ [$0.008$, $0.023$] & $\mathbf{0.985}$ \\
+  & Senior                   & $0.022$ [$0.013$, $0.032$] & $0.978$ \\
+  & Mid-level & $0.025$ [$0.017$, $0.033$] & $0.975$ \\
+  & Junior                   & $0.027$ [$0.019$, $0.038$] & $0.973$ \\
 \bottomrule
 \end{tabular}
 \end{table}

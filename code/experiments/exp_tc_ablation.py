@@ -53,18 +53,20 @@ def _recall_at_fpr(y, s, t=FPR):
     return float(tpr[m].max()) if m.any() else 0.0
 
 
-def _in_rhythm_stream(rows):
+def _in_rhythm_stream(rows, bucket_idx=4):
     """R8-B1: in_rhythm BEZ ETYKIET - historia nadawcy to jego wiadomosci ze
     strumienia STARCIE przed zdarzeniem (porzadek (kubelek, pozycja)), bez
     wzgleddu na etykieta. Estymator empiryczny: in_rhythm = 1.0, jesli
     zdarzenie wypada w kubelku, w ktorym nadawca juz wczesniej pisal;
     0.0, jesli ma historie, ale w tym kubelku jeszcze nie pisal;
-    NaN, jesli nadawca nie ma ZADNEJ wczesniejszej wiadomosci."""
-    order = sorted(range(len(rows)), key=lambda i: (rows[i][4], i))
+    NaN, jesli nadawca nie ma ZADNEJ wczesniejszej wiadomosci.
+    bucket_idx: pozycja kubelka w krotce (4 w _prepare, 3 w
+    exp_layer_by_threat)."""
+    order = sorted(range(len(rows)), key=lambda i: (rows[i][bucket_idx], i))
     seen: dict = {}
     out = [None] * len(rows)
     for i in order:
-        s, b = rows[i][0], rows[i][4]
+        s, b = rows[i][0], rows[i][bucket_idx]
         hist = seen.get(s)
         if hist is None:
             out[i] = float("nan")

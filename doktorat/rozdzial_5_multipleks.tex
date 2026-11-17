@@ -260,9 +260,14 @@ $0{,}86$ z rytem w roli dominanta ($0{,}66\to0{,}86$): różnica to
 udział wyroczni, a liczba uczciwa dla wdrożenia to ta pierwsza.
 Analiza per zagrożenie
 (\texttt{exp\_layer\_by\_threat.csv};
-rysunek~\ref{fig:m-bythreat}; rótytm z generatora) potwierdza rozdział ról: dla nowych
-nadawców sygnał niesie OSINT (sam OSINT $0{,}77$, sam czas $0{,}50$),
-dla przejęć --- odwrotnie (sam czas $0{,}87$, sam OSINT $0{,}50$):
+rysunek~\ref{fig:m-bythreat}; przeliczone pod rytmem estymowanym,
+protokół R8) potwierdza rozdział ról: dla nowych
+nadawców sygnał niesie OSINT (sam OSINT $0{,}77$, sam czas
+$0{,}51$), dla przejęć --- odwrotnie, z zastrzeżeniem poziomu: sam
+rytm estymowany $0{,}64$, warstwy statyczne $0{,}50$ (pod rytmem
+z generatora ten sam kanał czytał $0{,}87$) ---
+kanał przejęć jest pod uczciwą estymacją rytmu niemal wyłącznie
+rytmem:
 każda rodzina warstw jest krytyczna dla własnego trybu awarii.
 Razem z tc-split (sekcja~\ref{sec:m-osint}) oznacza to, że większa
 część zysku AUC pochodzi z kanału przejętych kont, gdzie rytm jest
@@ -441,24 +446,23 @@ off-hours (paczka reprodukcyjna).}
 
 Tabela~\ref{tab:m-susc} rozkłada chybienia detektora fuzji
 (czułość@FPR$1\%$, 20 ziaren, bootstrapowe 95\% CI) per kanał
-ataku i starszeństwo ofiar. \emph{Kanał, nie ranga, napędza
+ataku i starszeństwo ofiar, pod rytmem estymowanym z historii
+nadawcy (protokół R8). \emph{Kanał, nie ranga, napędza
 narażenie}: zimna impersonacja zewnętrzna zostawia strukturalną
-podłogę $\mathrm{Susc}\approx0{,}96$ na \emph{każdym} poziomie ---
+podłogę $\mathrm{Susc}=1{,}00$ na \emph{każdym} poziomie ---
 bo żadna warstwa nie pokrywa nadawcy spoza grafu; przejęte konto
-jest mniej groźne ($0{,}855$), bo znany kontakt poza rytmem to
-ostre, nisko-FP sprzężenie. W kanale lateral obserwujemy ---
-ale nie ogłaszamy jako odkrycia --- porządek odwrotny wobec
-intuicji, że bogatsze osadzenie w grafie chroni: executive,
-najbogatsi w warstwach wiedzy domenowej, są \emph{najbardziej}
-narażeni ($\mathrm{Susc}=0{,}924$), juniorzy i mid-level
-najmniej ($0{,}840$/$0{,}838$). Plauzybilne wyjaśnienie: bogato
-osadzona ofiara ma dużo legalnej poczty poza rytmem i dużo
-kontaktów międzywarstwowych, co poszerza przestrzeń, w której
-atak wygląda na spójny. Powód ostrożności jest konstrukcyjny:
-generator wiąże bogactwo warstw ze starszeństwem, więc kierunek
-porządku części wynika z tego sprzężenia i wymaga testu pod
-alternatywnymi przypisami. Tym, co twarde, jest: kanał dominuje
-rangę, a starszeństwo nie kupuje ochrony.
+jest mniej groźne ($0{,}956$), bo znany kontakt poza rytmem to
+ostre, nisko-FP sprzężenie --- choć pod rytmem estymowanym marża
+jest ściśnięta (pod rytmem z generatora: $0{,}855$ wobec
+$0{,}962$). W kanale lateral porządek seniority biegnie wbrew
+intuicji, że bogatsze osadzenie w grafie chroni: executive są
+\emph{najbardziej} narażeni ($\mathrm{Susc}=0{,}985$) --- ale
+pod rytmem estymowanym luka executive--junior kurczy się do
+${\approx}0{,}01$ ($0{,}985$ wobec $0{,}973$) i traci
+istotność, którą miała pod rytem z generatora ($+0{,}084$);
+uczciwy odczyt: \emph{żadne} starszeństwo nie kupuje ochrony
+($\mathrm{Susc}\ge0{,}97$ wszędzie). Tym, co twarde, jest:
+kanał dominuje rangę, a starszeństwo nie kupuje ochrony.
 
 \begin{table}[htbp]\centering\small
 \begin{tabular}{llcc}
@@ -466,20 +470,14 @@ rangę, a starszeństwo nie kupuje ochrony.
 Wymiar & Grupa & cz.@1\% & $\mathrm{Susc}$ \\
 \midrule
 \multirow{2}{*}{Kanał}
- & Impersonacja zewn. (zimne BEC) & $0{,}038$ & $\mathbf{0{,}962}$ \\
- & Przejęte konto (lateral)       & $0{,}145$ & $0{,}855$ \\
+ & Impersonacja zewn. (zimne BEC) & $0{,}000$ & $\mathbf{1{,}000}$ \\
+ & Przejęte konto (lateral)       & $0{,}044$ & $0{,}956$ \\
 \midrule
 \multirow{4}{*}{Starszeństwo (lateral)}
- & Executive & $\mathbf{0{,}076}$ & $\mathbf{0{,}924}$ \\
- & Senior    & $0{,}135$ & $0{,}865$ \\
- & Mid-level & $0{,}162$ & $0{,}838$ \\
- & Junior    & $0{,}160$ & $0{,}840$ \\
-\midrule
-\multirow{4}{*}{Starszeństwo (zimne BEC)}
- & Executive & $0{,}038$ & $0{,}962$ \\
- & Senior    & $0{,}040$ & $0{,}960$ \\
- & Mid-level & $0{,}042$ & $0{,}958$ \\
- & Junior    & $0{,}035$ & $0{,}965$ \\
+ & Executive & $0{,}015$ & $\mathbf{0{,}985}$ \\
+ & Senior    & $0{,}022$ & $0{,}978$ \\
+ & Mid-level & $0{,}025$ & $0{,}975$ \\
+ & Junior    & $0{,}027$ & $0{,}973$ \\
 \bottomrule
 \end{tabular}
 \caption{Narażenie detektorowo-relatywne detektora fuzji

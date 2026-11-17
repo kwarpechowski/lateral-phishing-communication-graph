@@ -128,7 +128,7 @@ def group_ablation(task):
         rows = _events(task, seed, twins, cn, ou)
         # R8-B6: rytm estymowany z historii (etykietowo-slepy)
         from exp_tc_ablation import _in_rhythm_stream
-        rhythm = _in_rhythm_stream(rows)
+        rhythm = _in_rhythm_stream(rows, bucket_idx=3)
         acc["full"].append(_auc(adj, rows, twins, seed, full, True, rhythm=rhythm))
         acc["bez_OSINT"].append(_auc(adj, rows, twins, seed, ["contact"], True, rhythm=rhythm))
         acc["bez_czasu"].append(_auc(adj, rows, twins, seed, full, False))
