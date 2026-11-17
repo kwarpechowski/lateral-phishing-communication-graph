@@ -42,12 +42,13 @@ def _augment(adj, twins, seed):
     return adj
 
 
-def _eval_state(per_seed, graph_layers, temporal):
+def _eval_state(per_seed, graph_layers, temporal, rhythms=None):
     """Srednie AUC po ziarnach dla stanu (zbior warstw grafowych, flaga temporal)."""
     aucs = []
     for seed, (adj, rows, twins) in per_seed.items():
         subset = graph_layers if graph_layers else ["contact"]
-        a, _r = _eval(adj, rows, twins, seed, subset, temporal)
+        a, _r = _eval(adj, rows, twins, seed, subset, temporal,
+                      rhythm=rhythms.get(seed) if (temporal and rhythms) else None)
         aucs.append(a)
     return float(np.mean(aucs))
 
@@ -55,11 +56,16 @@ def _eval_state(per_seed, graph_layers, temporal):
 def main():
     # przygotuj dane raz na ziarno
     per_seed = {}
+    rhythms = {}
     candidates = None
     for seed in SEEDS:
         adj, names, rows, twins = _prepare(seed, 0.5, 0.0, real=True)   # realne warstwy z c3-c8
         adj = _augment(adj, twins, seed)
         per_seed[seed] = (adj, rows, twins)
+        # R8-B5: rytm estymowany z historii (etykietowo-slepy)
+        from exp_tc_ablation import _in_rhythm_stream
+
+        rhythms[seed] = _in_rhythm_stream(rows)
         if candidates is None:
             candidates = [k for k in adj] + [TEMPORAL]   # wszystkie warstwy grafowe + temporal
 
@@ -71,9 +77,9 @@ def main():
         best, best_auc = None, -1.0
         for c in remaining:
             if c == TEMPORAL:
-                auc = _eval_state(per_seed, selected_graph, True)
+                auc = _eval_state(per_seed, selected_graph, True, rhythms=rhythms)
             else:
-                auc = _eval_state(per_seed, selected_graph + [c], temporal_on)
+                auc = _eval_state(per_seed, selected_graph + [c], temporal_on, rhythms=rhythms)
             if auc > best_auc:
                 best, best_auc = c, auc
         order.append((best, round(best_auc, 4)))
@@ -86,11 +92,11 @@ def main():
 
     # --- leave-one-out z pelnego zestawu ---
     full_graph = [c for c in candidates if c != TEMPORAL]
-    full_auc = _eval_state(per_seed, full_graph, True)
+    full_auc = _eval_state(per_seed, full_graph, True, rhythms=rhythms)
     loo = []
     for c in candidates:
         if c == TEMPORAL:
-            auc = _eval_state(per_seed, full_graph, False)
+            auc = _eval_state(per_seed, full_graph, False, rhythms=rhythms)
         else:
             auc = _eval_state(per_seed, [x for x in full_graph if x != c], True)
         loo.append((c, round(full_auc - auc, 4)))

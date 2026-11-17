@@ -41,6 +41,7 @@ sys.argv = [sys.argv[0]]  # wyczysc argv przed importem exp_extended
 
 from exp_extended import REAL_OSINT, _prepare, _self_rows  # noqa: E402
 from exp_osint_shuffle import _permute_osint  # noqa: E402
+from exp_tc_ablation import _in_rhythm_stream  # noqa: E402
 from graph.build_temporal_overlay import is_consistent  # noqa: E402
 
 
@@ -71,17 +72,22 @@ def _recall_at_fpr(y, s, t=0.01):
     return float(tp[ok[-1]] / n_pos) if len(ok) else 0.0
 
 
-def _slices(rows, contact_nbr, seed):
+def _slices(rows, contact_nbr, seed, rhythm=None):
     """Maski podzbiorow: (nazwa, maska). known/in_rhythm/new sa niespojne w parach ale
     moga sie przecinac (known AND in_rhythm) — to celowe: plaster 'in-rhythm' zawiera tez
-    znane kontakty piszace w rytmie."""
+    znane kontakty piszace w rytmie.
+    R8-B5: plaster in-rhythm wg rytmu ESTYMOWANEGO z historii nadawcy (etykietowo-
+    slepy; NaN = brak historii => poza plastrem), nie generatora."""
     known, inr, new = [], [], []
-    for s, v, _l, st, b, _f in rows:
+    for i, (s, v, _l, st, b, _f) in enumerate(rows):
         is_known = (
             (s in contact_nbr.get(v, set())) or (st == "known") or (st == "compromised")
         )
         known.append(is_known)
-        inr.append(bool(is_consistent(s, b, seed)))
+        if rhythm is not None:
+            inr.append(rhythm[i] == 1.0)
+        else:
+            inr.append(bool(is_consistent(s, b, seed)))
         new.append(not is_known)
     return {
         "known-sender": np.array(known),
@@ -90,7 +96,7 @@ def _slices(rows, contact_nbr, seed):
     }
 
 
-def run_config(seed, adj, rows, twins, layer_subset, use_temporal=True):
+def run_config(seed, adj, rows, twins, layer_subset, use_temporal=True, rhythm=None):
     """Trenuj na calym train-split; zwroc score + y + slice-maski na test-split."""
     wrong = None  # bez shuffle tu
     y = np.array([r[2] for r in rows])
@@ -113,7 +119,8 @@ def run_config(seed, adj, rows, twins, layer_subset, use_temporal=True):
         ]
         feat = per + [sum(per)]
         if use_temporal:
-            feat.append(1.0 if is_consistent(s, b, seed) else 0.0)
+            # R8-B5: rytm estymowany z historii (NaN dopuszczalne w LGBM)
+            feat.append(float(rhythm[i]) if rhythm is not None else (1.0 if is_consistent(s, b, seed) else 0.0))
         X.append(feat)
     X = np.array(X, np.float32)
     clf = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
@@ -121,7 +128,7 @@ def run_config(seed, adj, rows, twins, layer_subset, use_temporal=True):
     )
     sc = clf.predict_proba(X[te])[:, 1]
     contact_nbr = adj["contact"]
-    sl = {k: v[te] for k, v in _slices(rows, contact_nbr, seed).items()}
+    sl = {k: v[te] for k, v in _slices(rows, contact_nbr, seed, rhythm=rhythm).items()}
     return y[te], sc, sl
 
 
@@ -141,6 +148,7 @@ def main():
     perseed = []
     for seed in SEEDS:
         adj, names, rows, twins = _prepare(seed, p_cross=0.2, real=True)
+        rhythm = _in_rhythm_stream(rows)  # R8-B5: rytm estymowany, nie z generatora
         osint_layers = [L for L in names if L != "contact"]
         adj_shuf = _permute_osint(adj, osint_layers, twins, seed)
         variants = {
@@ -149,7 +157,7 @@ def main():
             "multiplex+rytm (osint-shuf)": (adj_shuf, names),
         }
         for cname, (a, subset) in variants.items():
-            yte, sc, sl = run_config(seed, a, rows, twins, subset, use_temporal=True)
+            yte, sc, sl = run_config(seed, a, rows, twins, subset, use_temporal=True, rhythm=rhythm)
             subsets = {"all": np.ones(len(yte), bool), **sl}
             for sname, m in subsets.items():
                 if (yte[m] == 0).all() or (yte[m] == 1).all():

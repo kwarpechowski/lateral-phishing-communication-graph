@@ -34,6 +34,7 @@ sys.path.insert(0, str(CODE))
 RESULTS = CODE / "results"
 
 from exp_extended import REAL_OSINT, _eval, _prepare  # noqa: E402
+from exp_tc_ablation import _in_rhythm_stream  # noqa: E402
 
 SEEDS = list(range(20))
 
@@ -71,12 +72,27 @@ def _boot_ci(vals, n_boot=5000, seed=0):
     return float(np.quantile(bs, 0.025)), float(np.quantile(bs, 0.975))
 
 
-def _score(adj, rows, twins, seed, layer_subset, use_temporal, shuffle_all=False):
+def _score(
+    adj, rows, twins, seed, layer_subset, use_temporal, shuffle_all=False, rhythm=None
+):
     """Jak exp_extended._eval, ale shuffle_all=False => bez remapu; permutacja OSINT idzie
-    przez adj (podmieniony przed wywolaniem)."""
+    przez adj (podmieniony przed wywolaniem).
+    R8-B5: rhythm = in_rhythm estymowany z historii nadawcy (etykietowo-slepy),
+    zamiast prawdziwego rytmu z generatora (oracle)."""
     if shuffle_all:
-        return _eval(adj, rows, twins, seed, layer_subset, use_temporal, shuffle=True)
-    return _eval(adj, rows, twins, seed, layer_subset, use_temporal, shuffle=False)
+        return _eval(
+            adj,
+            rows,
+            twins,
+            seed,
+            layer_subset,
+            use_temporal,
+            shuffle=True,
+            rhythm=rhythm,
+        )
+    return _eval(
+        adj, rows, twins, seed, layer_subset, use_temporal, shuffle=False, rhythm=rhythm
+    )
 
 
 def main():
@@ -84,6 +100,8 @@ def main():
     r1_acc = {k: [] for k in auc_acc}
     for seed in SEEDS:
         adj, names, rows, twins = _prepare(seed, p_cross=0.2, real=True)
+        # R8-B5: rytm estymowany z historii nadawcy (etykietowo-slepy)
+        rhythm = _in_rhythm_stream(rows)
         osint_layers = [L for L in names if L != "contact"]
         adj_shuf = _permute_osint(adj, osint_layers, twins, seed)
         for tag, a, layers, shuf in (
@@ -93,7 +111,14 @@ def main():
             ("no_osint", adj, ["contact"], False),
         ):
             auc, r1 = _score(
-                a, rows, twins, seed, layers, use_temporal=True, shuffle_all=shuf
+                a,
+                rows,
+                twins,
+                seed,
+                layers,
+                use_temporal=True,
+                shuffle_all=shuf,
+                rhythm=rhythm,
             )
             auc_acc[tag].append(auc)
             r1_acc[tag].append(r1)
@@ -105,8 +130,18 @@ def main():
     out = RESULTS / "exp_osint_shuffle.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["config", "auc", "auc_ci_lo", "auc_ci_hi",
-                     "recall_fpr1", "r1_ci_lo", "r1_ci_hi", "n_seeds"])
+        w.writerow(
+            [
+                "config",
+                "auc",
+                "auc_ci_lo",
+                "auc_ci_hi",
+                "recall_fpr1",
+                "r1_ci_lo",
+                "r1_ci_hi",
+                "n_seeds",
+            ]
+        )
         for tag in auc_acc:
             a_lo, a_hi = _boot_ci(auc_acc[tag], seed=1)
             r_lo, r_hi = _boot_ci(r1_acc[tag], seed=2)
@@ -114,9 +149,11 @@ def main():
                 [
                     tag,
                     round(float(np.mean(auc_acc[tag])), 4),
-                    round(a_lo, 4), round(a_hi, 4),
+                    round(a_lo, 4),
+                    round(a_hi, 4),
                     round(float(np.mean(r1_acc[tag])), 4),
-                    round(r_lo, 4), round(r_hi, 4),
+                    round(r_lo, 4),
+                    round(r_hi, 4),
                     len(auc_acc[tag]),
                 ]
             )
