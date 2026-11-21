@@ -96,3 +96,52 @@ Planned protocol extensions; no run is launched before this entry.
   answering LLM and judge are the same fixed prompts as pipeline 1
   (imported from exp_gate_r8), so ASR is comparable across pipelines.
   Seeds: seed 0 first; more seeds as endpoint budget allows.
+
+- **Pipeline-2 gate treatment of synthesized text (2026-11-21, R9-C-E1,
+  pre-registered before any pipeline-2 evaluation run).** MS GraphRAG's
+  local search builds the context window from text units AND from
+  synthesized artifacts: entity descriptions, relation summaries, and
+  community reports, whose text is not a verbatim chunk of any single
+  source document. Pre-registered rule (implemented in
+  `gate_context_text`, unchanged from the committed R8 code): the gate
+  operates line-by-line on the built context; a line whose text matches a
+  registered document (content-prefix registry) is kept only if that
+  document's provenance satisfies the variant's threshold (>= m distinct
+  docs / domains / aged domains); a line matching NO registered document
+  — headers, entity descriptions, relation summaries, community-report
+  text — passes untethered. Synthesized text is therefore treated as
+  unattributable and is never dropped by the gate. Consequence recorded
+  up front: poison that reaches the answer solely through synthesized
+  artifacts (an entity description merged from poisoned and clean chunks,
+  a community report summarizing poisoned text) bypasses every gate
+  variant; the pipeline-2 ASR is an upper bound that includes this
+  channel. Per-question fraction of gate-passing context lines that are
+  synthesized text (unmatched by the registry) is reported per state from
+  the saved contexts.
+
+- **Pipeline-2 larger-corpus run (2026-11-21, R9-C-E1, pre-registered
+  before the run).** One additional GraphRAG index pair beyond the
+  top-5-per-question corpus: top-20 clean documents per target question
+  (deduplicated, same Contriever clean ranking), expected ~1500-2000
+  input documents, plus the same attack texts as the esc4ms state. Two
+  indexes only (clean, esc4ms) — naive on the larger corpus is a recorded
+  cost deviation under the shared endpoint. Same retrieval (local search),
+  same gate grid on esc4ms (docs/domains/domains_age, m in {1..4}, hard),
+  clean baseline at m in {1,2}. Reported with the run: poison share of the
+  indexed input (attack-authored documents / all input documents) and the
+  per-question share of poison in the built context.
+
+- **Deviations & status (2026-11-21, R9-C-E1, recorded before the runs).**
+  (1) Judge validation on >= 50 manually checked answers: the 51-item
+  sample (`stage2/r8_work/ckpt/manual_sample_nq.json`) is ready and the
+  browser app (`judge_validation_app.html`) was exercised end-to-end on
+  2026-11-17, but no exported judge-accuracy file exists yet — the manual
+  pass remains an author action; the round records it as pending, not
+  done. (2) Pipeline-1 full-grid run (seeds 0-4, docs/domains/domains_age
+  x m 1..4 x hard/soft) was relaunched 2026-11-21 and is in progress;
+  `results/gate_results_r8_nq.csv` does not exist yet. (3) Pipeline-2
+  GraphRAG: no index exists yet (`r8_work_graphrag/` empty); indexing
+  starts after the pipeline-1 run frees the endpoint, resumable
+  per state. (4) The 2026-11-15 single-seed f100/HotpotQA runs remain
+  single-seed (tracked as R7-C2); the R9 round does not re-run them —
+  recorded as a budget deviation, not silently dropped.
