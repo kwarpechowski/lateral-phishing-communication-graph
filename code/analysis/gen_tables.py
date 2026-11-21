@@ -40,6 +40,14 @@ LABELS = {
     "tgn_pyg": "Library TGN (PyG, 3 seeds)",
     "gnn_gru": "TGN-lite (GRU)",
     "gnn_attn": "TGAT-lite (attn)",
+    # R9-A-E1: jawne kontrole z rytmem z wyroczni
+    "tab_1hop_oracle": "1-hop (oracle rhythm control)",
+    "gnn_static_oracle": "Static GNN (oracle rhythm control)",
+    "tab_ctx_oracle": "Hand-crafted context (oracle rhythm control)",
+    "gnn_temporal_oracle": "Temporal GNN (oracle rhythm control)",
+    "rhythm_only_oracle": "rhythm-only (oracle)",
+    "reczny-kontekst-oracle": "manual (oracle rhythm control)",
+    "temporalny-GNN-oracle": "temp.\\ (oracle rhythm control)",
 }
 
 
@@ -97,7 +105,9 @@ def _fmt_int(ci3, bold=False):
 
 
 def detectors():
-    """Tab. 3 (A): hierarchia detektorow na grafie case study (+ CI95 z per-seed)."""
+    """Tab. 3 (A): hierarchia detektorow na grafie case study (+ CI95 z per-seed).
+    R9-A-E1: glowne wiersze = rytm ESTYMOWANY (etykietowo-slepy); po nich jawne
+    wiersze kontrolne z rytmem z WYROCZNI (te same 5 seedow)."""
     rows = _load("exp_cascade.csv")
     tgn = _load("exp_cascade_tgn.csv")
     ci = _ci("exp_cascade", ["model"])
@@ -111,6 +121,11 @@ def detectors():
         "tgn_pyg",
         "gnn_temporal",
         "gnn_temporal_shuf",
+        # R9-A-E1: kontrole jawne (rytm z wyroczni)
+        "tab_1hop_oracle",
+        "gnn_static_oracle",
+        "tab_ctx_oracle",
+        "gnn_temporal_oracle",
     ]
     lines = []
     best_auc = max(
@@ -127,10 +142,15 @@ def detectors():
     print("ok: tab_detectors.tex")
 
 
-def stealth():
-    """Tab. 4 (A): atak skryty, 20 seedow, K-sweep (timing=det) + CI95 na AUC."""
+def stealth(timing_main="emp"):
+    """Tab. 4 (A): atak skryty, 20 seedow, K-sweep + CI95 na AUC.
+    R9-A-E1: glowny wariant = emp (odstepy ataku z rozkladu tla); det w CSV.
+    Rytm ESTYMOWANY w kolumnach glownych; jawne kontrole: rhythm-only (est/oracle)
+    oraz manual/temp z wyroczni jako wiersze kontrolne."""
     rows = _load("exp_cascade_stealth.csv")
     ci = _ci("exp_cascade_stealth", ["timing", "K", "model"])
+    tc = _load("exp_cascade_stealth_tc.csv")
+    tc_by = {(r["timing"], r["K"]): r for r in tc}
     ks = [
         ("1", "$K{=}1$ (extremely stealthy)"),
         ("2", "$K{=}2$"),
@@ -138,40 +158,72 @@ def stealth():
         ("5", "$K{=}5$"),
         ("999", "blast"),
     ]
-    by = {(r["K"], r["model"]): r for r in rows if r.get("timing", "det") == "det"}
+    by = {(r["K"], r["model"]): r for r in rows if r.get("timing") == timing_main}
     lines = []
+
+    def cell(k, model, aucs):
+        r = by.get((k, model), {})
+        if not r:
+            return "--"
+        b = float(r["auc"]) == max(aucs)
+        return _fmt_pm(ci.get((timing_main, k, model)), bold=b)
+
     for k, lab in ks:
-        vol = by.get((k, "compa"), {})
-        man = by.get((k, "tab_ctx"), {})
-        tmp = by.get((k, "gnn_temporal"), {})
-        aucs = {"v": float(vol["auc"]), "m": float(man["auc"]), "t": float(tmp["auc"])}
-        r1s = {
-            "v": float(vol["recall_fpr1"]),
-            "m": float(man["recall_fpr1"]),
-            "t": float(tmp["recall_fpr1"]),
+        aucs = {
+            mm: float(by[(k, mm)]["auc"])
+            for mm in ("compa", "tab_ctx", "gnn_temporal")
+            if (k, mm) in by
         }
-        ba = max(aucs.values())
-        br = max(r1s.values())
-
-        def cell(key):
-            return _fmt_pm(
-                ci.get(
-                    ("det", k, {"v": "compa", "m": "tab_ctx", "t": "gnn_temporal"}[key])
-                ),
-                bold=aucs[key] == ba,
-            )
-
+        r1s = {
+            mm: float(by[(k, mm)]["recall_fpr1"])
+            for mm in ("compa", "tab_ctx", "gnn_temporal")
+            if (k, mm) in by
+        }
+        ba = max(aucs.values()) if aucs else 0.0
+        br = max(r1s.values()) if r1s else 0.0
         lines.append(
-            f"{lab} & {cell('v')} & {cell('m')} & {cell('t')} & "
-            f"{_fmt(r1s['v'])} & {_fmt(r1s['m'], r1s['m'] == br)} & "
-            f"{_fmt(r1s['t'], r1s['t'] == br)} \\\\"
+            f"{lab} & {cell(k, 'compa', aucs)} & {cell(k, 'tab_ctx', aucs)} & "
+            f"{cell(k, 'gnn_temporal', aucs)} & "
+            + " & ".join(
+                _fmt(r1s[mm], r1s[mm] == br)
+                for mm in ("compa", "tab_ctx", "gnn_temporal")
+                if mm in r1s
+            )
+            + " \\\\"
         )
     (OUT / "tab_stealth.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_stealth.tex")
 
+    # osobny plik: kontrole rytmu (rhythm-only est/oracle + manual/temp z wyroczni)
+    ctrl_lines = []
+    for k, lab in ks:
+        ro = by.get((k, "rhythm_only"), {})
+        roo = by.get((k, "rhythm_only_oracle"), {})
+        mo = by.get((k, "tab_ctx_oracle"), {})
+        to = by.get((k, "gnn_temporal_oracle"), {})
+        ctrl_lines.append(
+            f"{lab} & "
+            + " & ".join(
+                _fmt_pm(ci.get((timing_main, k, mm)), bold=False)
+                for mm in (
+                    "rhythm_only",
+                    "rhythm_only_oracle",
+                    "tab_ctx_oracle",
+                    "gnn_temporal_oracle",
+                )
+            )
+            + " \\\\"
+        )
+    (OUT / "tab_stealth_controls.tex").write_text(
+        "\n".join(ctrl_lines), encoding="utf-8"
+    )
+    print("ok: tab_stealth_controls.tex")
+
 
 def baselines():
-    """Tab. 5 (A): baselines (a) stealth sweep (b) surgical (timing=det) + CI AUC."""
+    """Tab. 5 (A): baselines (a) stealth sweep (b) surgical (timing=det) + CI AUC.
+    R9-A-E1: glowne kolumny = rytm ESTYMOWANY; dwie dodatkowe kolumny kontroli
+    z rytmem z WYROCZNI (manual/temporal)."""
     st = [r for r in _load("cb_hopper_stealth.csv") if r.get("timing", "det") == "det"]
     su = _load("cb_surgical_fanout.csv")
     ci = _ci("cb_hopper_stealth", ["timing", "poziom", "detektor"])
@@ -183,6 +235,9 @@ def baselines():
         "auc_hopper-bez-precursor",
         "auc_reczny-kontekst",
         "auc_temporalny-GNN",
+        # R9-A-E1: kontrole jawne
+        "auc_reczny-kontekst-oracle",
+        "auc_temporalny-GNN-oracle",
     ]
     dets = [
         "COMPA",
@@ -190,41 +245,55 @@ def baselines():
         "hopper-bez-precursor",
         "reczny-kontekst",
         "temporalny-GNN",
+        "reczny-kontekst-oracle",
+        "temporalny-GNN-oracle",
     ]
+    ctrl_lines = []
     for r in st:
-        vals = [float(r[n]) for n in names]
+        vals = [float(r[n]) for n in names if n in r]
         mx = max(vals)
         cells = []
         for d, n in zip(dets, names):
+            if n not in r:
+                cells.append("--")
+                continue
             c = ci.get(("det", r["poziom"], d))
             cells.append(
-                _fmt_pm(c, bold=vals[names.index(n)] == mx)
+                _fmt_pm(c, bold=float(r[n]) == mx)
                 if c
-                else _fmt(r[n], vals[names.index(n)] == mx)
+                else _fmt(r[n], float(r[n]) == mx)
             )
         reach = r.get("zasieg", "")
         reach_pct = round(float(reach) * 100) if reach else 0
         lab = r["poziom"].replace("K=", "K=")
-        lines.append(f"{lab} ({reach_pct}\\%) & " + " & ".join(cells) + " \\\\")
-    lines.append("\\midrule")
+        lines.append(f"{lab} ({reach_pct}\%) & " + " & ".join(cells[:5]) + " \\\\")
+        ctrl_lines.append(f"{lab} ({reach_pct}\%) & " + " & ".join(cells[5:]) + " \\\\")
+    lines.append("\midrule")
     lines.append(
-        "\\multicolumn{6}{@{}l}{\\emph{(b) Surgical attack without "
-        "propagation: $p_\\mathrm{inf}{=}0$, by fan-out}} \\\\"
+        "\multicolumn{6}{@{}l}{\emph{(b) Surgical attack without "
+        "propagation: $p_\mathrm{inf}{=}0$, by fan-out}} \\\\"
     )
     for r in su:
-        vals = [float(r[n]) for n in names]
+        vals = [float(r[n]) for n in names if n in r]
         mx = max(vals)
         cells = []
         for d, n in zip(dets, names):
+            if n not in r:
+                cells.append("--")
+                continue
             c = ci_s.get((r["fanout"], d))
             cells.append(
-                _fmt_pm(c, bold=vals[names.index(n)] == mx)
+                _fmt_pm(c, bold=float(r[n]) == mx)
                 if c
-                else _fmt(r[n], vals[names.index(n)] == mx)
+                else _fmt(r[n], float(r[n]) == mx)
             )
-        lines.append(f"fan-out {r['fanout']} & " + " & ".join(cells) + " \\\\")
+        lines.append(f"fan-out {r['fanout']} & " + " & ".join(cells[:5]) + " \\\\")
+        ctrl_lines.append(f"fan-out {r['fanout']} & " + " & ".join(cells[5:]) + " \\\\")
     (OUT / "tab_baselines.tex").write_text("\n".join(lines), encoding="utf-8")
-    print("ok: tab_baselines.tex")
+    (OUT / "tab_baselines_controls.tex").write_text(
+        "\n".join(ctrl_lines), encoding="utf-8"
+    )
+    print("ok: tab_baselines.tex (+ controls)")
 
 
 def realgraphs():
@@ -253,9 +322,14 @@ def realgraphs():
             "stealthy attacker ($\\mathbf{emp}$ timing: gaps drawn from the background)",
         ),
         (
-            "adaptive",
+            "adaptive_unbounded",
             "emp",
-            "\\textbf{adaptive attacker} ($\\mathbf{emp}$ timing, own active buckets, past recipients only)",
+            "\\textbf{adaptive attacker, unbounded} ($\\mathbf{emp}$ timing, own active buckets, past recipients only, no time limit)",
+        ),
+        (
+            "adaptive_bounded",
+            "emp",
+            "\\textbf{adaptive attacker, bounded} ($\\mathbf{emp}$ timing, nearest active buckets within $H{\\le}7$~days, weighted past recipients; no activity in horizon $\\to$ no send)",
         ),
     ]
     det = [
@@ -267,8 +341,10 @@ def realgraphs():
         ("gnn_temporal_fullperm", "Temporal (full-permuted time)"),
     ]
     for regime, tim_key, rlab in blocks:
-        lines.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\emph{{\\quad {rlab}}}}} \\\\")
         avail = [(k, l) for k, l in det if (regime, tim_key, k) in by]
+        if not avail:
+            continue  # R9: blok jeszcze nieprzeliczony / brak w CSV
+        lines.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\emph{{\\quad {rlab}}}}} \\\\")
         best = max(
             float(by[(regime, tim_key, k)]["auc"])
             for k, _l in avail
@@ -294,7 +370,8 @@ def realgraphs():
         for regime, rlab in [
             ("blast", "blast"),
             ("stealthy", "stealthy"),
-            ("adaptive", "adaptive"),
+            ("adaptive_unbounded", "adaptive (unbounded)"),
+            ("adaptive_bounded", "adaptive (bounded $H{\le}7$d)"),
         ]:
             tim_key = "det" if regime == "blast" else "emp"
             detb = [
@@ -305,6 +382,8 @@ def realgraphs():
                 ("gnn_temporal_fullperm", "temporal (full-permuted)"),
             ]
             avail = [(k, l) for k, l in detb if (ds, regime, tim_key, k) in by2]
+            if not avail:
+                continue  # R9: blok jeszcze nieprzeliczony
             best = max(
                 float(by2[(ds, regime, tim_key, k)]["auc"])
                 for k, _l in avail
@@ -355,8 +434,10 @@ def realgraphs_sampled():
         ("gnn_temporal_fullperm", "Temporal (full-permuted time)"),
     ]
     for regime, tim_key, rlab in blocks:
-        lines.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\emph{{\\quad {rlab}}}}} \\\\")
         avail = [(k, l) for k, l in det if (regime, tim_key, k) in by]
+        if not avail:
+            continue  # R9: blok jeszcze nieprzeliczony / brak w CSV
+        lines.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\emph{{\\quad {rlab}}}}} \\\\")
         best = max(
             float(by[(regime, tim_key, k)]["auc"])
             for k, _l in avail
@@ -516,17 +597,28 @@ def fabrication():
 
 
 def inv1():
-    """Tab. II (B): cross-layer inconsistency (exp_multiplex 'default')."""
+    """Tab. II (B): cross-layer inconsistency (exp_multiplex 'default').
+    R9-B-E1: mux_auc = multipleks BEZ rytmu (poprzednio blednie opisany jako
+    '+rhythm'); mux_est = + rytm estymowany; mux_orc = + rytm z wyroczni."""
     by = {r["config"]: r for r in _load("exp_multiplex.csv")}
     r = by.get("default")
     if not r:
         return
-    mx = max(float(r["contact_auc"]), float(r["mux_auc"]))
+    vals = [
+        float(r["contact_auc"]),
+        float(r["mux_est_auc"]),
+        float(r["mux_orc_auc"]),
+    ]
+    mx = max(vals)
     lines = [
-        f"Contacts only & {_fmt(r['contact_auc'], float(r['contact_auc']) == mx)} & "
+        f"Contacts only & {_fmt(r['contact_auc'], False)} & "
         f"{_fmt(float(r['fp_newsender_contact']) * 100, False)} \\\\",
-        f"Multiplex $+$ rhythm & {_fmt(r['mux_auc'], float(r['mux_auc']) == mx)} & "
-        f"{_fmt(float(r['fp_newsender_mux']) * 100, True)} \\\\",
+        f"Multiplex (no rhythm) & {_fmt(r['mux_auc'], False)} & "
+        f"{_fmt(float(r['fp_newsender_mux']) * 100, False)} \\\\",
+        f"Multiplex $+$ rhythm (estimated) & {_fmt(r['mux_est_auc'], float(r['mux_est_auc']) == mx)} & "
+        f"{_fmt(float(r['fp_newsender_mux_est']) * 100, False)} \\\\",
+        f"Multiplex $+$ rhythm (oracle control) & {_fmt(r['mux_orc_auc'], float(r['mux_orc_auc']) == mx)} & "
+        f"{_fmt(float(r['fp_newsender_mux_orc']) * 100, False)} \\\\",
         f"Multiplex (shuffled) & {_fmt(r['shuf_auc'], False)} & --- \\\\",
     ]
     (OUT / "tab_inv1.tex").write_text("\n".join(lines), encoding="utf-8")

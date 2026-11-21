@@ -41,6 +41,12 @@ AUX_COLS = {
     "bg_msgs_per_bucket",
     "new_recipient_share",
     "inactive_sender_share",
+    # R9-A-E2: diagnostyczne statystyki opoznienia adaptacyjnego
+    "delay_n_sends",
+    "delay_median_days",
+    "delay_p90_days",
+    "delay_max_days",
+    "silent_carriers_frac",
 }
 
 

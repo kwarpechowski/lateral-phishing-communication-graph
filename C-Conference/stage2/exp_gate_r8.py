@@ -648,8 +648,11 @@ async def main():
                     save_ckpt(f"manual_sample{suffix}.json", manual_sample)
 
         # ---------- detection (per-pair similarity of multi-chunk edges) ----------
-        det_rows_seed = []
-        for edge, (docs, doms) in edge_detail.items():
+        _det_prev = load_ckpt(f"det_rows_s{seed}{suffix}.json", None)
+        det_rows_seed = list(_det_prev) if _det_prev is not None else []
+        if _det_prev is not None:
+            print(f"[s{seed}] detection rows already checkpointed -> skip", flush=True)
+        for edge, (docs, doms) in [] if _det_prev is not None else edge_detail.items():
             if len(docs) < 2:
                 continue
             texts = [

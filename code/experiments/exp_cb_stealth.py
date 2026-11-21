@@ -104,7 +104,114 @@ def _timing_stats(events, t_buckets):
     return ks, float(p), probe
 
 
+def _block(timing, level, strat):
+    """R9: jeden blok (timing, poziom) stealth sweepu — do partial CSV."""
+    g = load("synthetic:600")
+    acc = {n: {"auc": [], "r1": []} for n in NAMES}
+    infe = []
+    ks_l, pr_l = [], []
+    perseed = []
+    for s in range(SEEDS):
+        sc = build_scenario(g, strat, s, off_hours=OFF_HOURS)
+        infe.append(sc.infected_frac)
+        ev = evaluate(sc, [d() for d in PANEL], s)
+        for n in NAMES:
+            acc[n]["auc"].append(ev[n]["auc"])
+            acc[n]["r1"].append(ev[n]["recall@0.01"])
+            perseed.append(
+                [timing, level, s, n,
+                 round(ev[n]["auc"], 4), round(ev[n]["recall@0.01"], 4)]
+            )
+        ks, _kp, probe = _timing_stats(sc.events, g.n_buckets)
+        ks_l.append(ks)
+        pr_l.append(probe)
+    row = (
+        [timing, level, round(float(np.mean(infe)), 3)]
+        + [round(float(np.mean(acc[n]["auc"])), 4) for n in NAMES]
+        + [round(float(np.mean(acc[n]["r1"])), 4) for n in NAMES]
+    )
+    timing_row = [
+        timing, level,
+        round(float(np.nanmean(ks_l)), 4),
+        round(float(np.mean(pr_l)), 4),
+    ]
+    print(
+        f"  [{timing}] {level} (zasieg {np.mean(infe):.2f}): "
+        + " ".join(f"{n}={np.mean(acc[n]['auc']):.3f}" for n in NAMES)
+        + f" | KS={np.nanmean(ks_l):.2f} probe={np.mean(pr_l):.2f}",
+        flush=True,
+    )
+    return row, timing_row, perseed
+
+
 def stealth_sweep():
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--worker", default=None,
+                    help="R9: 'timing,level' — np. 'det,K=2' / 'emp,blast'")
+    ap.add_argument("--merge", action="store_true")
+    args = ap.parse_args()
+
+    if args.worker:
+        timing, level = args.worker.split(",", 1)
+        strat = (
+            CascadeStrategy(fanout=8, spread=1, timing=timing)
+            if level == "blast"
+            else _strat(int(level.split("=")[1]), timing)
+        )
+        row, timing_row, perseed = _block(timing, level, strat)
+        part = RESULTS / f"cb_hopper_stealth_part_{timing}_{level.replace('=', '')}.csv"
+        with part.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["kind", "timing", "poziom"] + NAMES)
+            w.writerow(["res"] + row)
+            w.writerow(["timing_stats"] + timing_row)
+            for r in perseed:
+                w.writerow(["perseed"] + r)
+        print(f"[cb-stealth-worker] -> {part}", flush=True)
+        return
+
+    if args.merge:
+        import glob
+
+        parts = sorted(glob.glob(str(RESULTS / "cb_hopper_stealth_part_*.csv")))
+        rows, timing_rows, perseed = [], [], []
+        for p in parts:
+            with open(p, encoding="utf-8") as f:
+                for r in csv.reader(f):
+                    if not r:
+                        continue
+                    if r[0] == "res":
+                        rows.append(r[1:])
+                    elif r[0] == "timing_stats":
+                        timing_rows.append(r[1:])
+                    elif r[0] == "perseed":
+                        perseed.append(r[1:])
+        out = RESULTS / "cb_hopper_stealth.csv"
+        with out.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(
+                ["timing", "poziom", "zasieg"]
+                + [f"auc_{n}" for n in NAMES]
+                + [f"r1_{n}" for n in NAMES]
+            )
+            w.writerows(rows)
+        print(f"[cb-stealth-merge] {len(parts)} parts -> {out}")
+        out_t = RESULTS / "cb_hopper_stealth_timing.csv"
+        with out_t.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["timing", "poziom", "ks_mean", "probe_auc"])
+            w.writerows(timing_rows)
+        print(f"[cb-stealth-merge] timing -> {out_t}")
+        out_ps = RESULTS / "cb_hopper_stealth_perseed.csv"
+        with out_ps.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["timing", "poziom", "seed", "detektor", "auc", "r1"])
+            w.writerows(perseed)
+        print(f"[cb-stealth-merge] perseed -> {out_ps}")
+        return
+
     g = load("synthetic:600")
     rows = []
     perseed = []

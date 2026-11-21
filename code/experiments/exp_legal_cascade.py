@@ -40,7 +40,7 @@ RESULTS = CODE / "results"
 
 sys.argv = [sys.argv[0]]  # wyczysc argv przed importem exp_cascade (SPLIT/SCALE_N)
 
-from exp_cascade import (
+from exp_cascade import (_torch_safe, 
     T_BUCKETS,
     N_CASCADES,
     MAX_HOPS,
@@ -226,7 +226,7 @@ def run_seed(seed, with_legal, legal_hard=False, stealth=False):
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr)
     s_idx = torch.tensor([idx[e[0]] for e in events])
     v_idx = torch.tensor([idx[e[1]] for e in events])
-    ef = torch.tensor(XC._torch_safe(X1), dtype=torch.float32)
+    ef = torch.tensor(_torch_safe(X1), dtype=torch.float32)
     yt = torch.tensor(ya)
     tr_t = torch.tensor(tr)
     te_t = torch.tensor(te)

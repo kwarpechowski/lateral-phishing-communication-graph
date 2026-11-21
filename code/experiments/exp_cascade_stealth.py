@@ -253,95 +253,176 @@ def _eval(seed, K, timing="det"):
     return out, int(y.sum()), len(y), (oa, ob, oea, oeb, nha, nhb), ks, kp, probe
 
 
+def _run_block(timing, K):
+    """R9: jeden blok (timing, K) — wszystkie seedy; wyniki do partial CSV."""
+    acc = {}
+    na = nt = 0
+    tc_acc = {
+        k: []
+        for k in (
+            "off_att_oracle",
+            "off_ben_oracle",
+            "off_att_est",
+            "off_ben_est",
+            "no_hist_att",
+            "no_hist_ben",
+        )
+    }
+    ks_l, pr_l = [], []
+    perseed_block = []
+    for seed in SEEDS:
+        res, na, nt, tcs, ks, kp, probe = _eval(seed, K, timing)
+        for kk, vv in zip(
+            (
+                "off_att_oracle",
+                "off_ben_oracle",
+                "off_att_est",
+                "off_ben_est",
+                "no_hist_att",
+                "no_hist_ben",
+            ),
+            tcs,
+        ):
+            tc_acc[kk].append(vv)
+        ks_l.append(ks)
+        pr_l.append(probe)
+        for k, (a, r) in res.items():
+            perseed_block.append([timing, K, seed, k, round(a, 4), round(r, 4)])
+            acc.setdefault(k, {"a": [], "r": []})
+            acc[k]["a"].append(a)
+            acc[k]["r"].append(r)
+    rows = [
+        [
+            timing,
+            K,
+            k,
+            round(float(np.mean(v["a"])), 4),
+            round(float(np.mean(v["r"])), 4),
+        ]
+        for k, v in acc.items()
+    ]
+    tc_row = [timing, K] + [
+        round(float(np.mean(tc_acc[k])), 4)
+        for k in (
+            "off_att_oracle",
+            "off_ben_oracle",
+            "off_att_est",
+            "off_ben_est",
+            "no_hist_att",
+            "no_hist_ben",
+        )
+    ]
+    timing_row = [
+        timing,
+        K,
+        round(float(np.nanmean(ks_l)), 4),
+        round(float(np.mean(pr_l)), 4),
+    ]
+    return rows, tc_row, timing_row, perseed_block, na, nt
+
+
 def main():
-    torch.set_num_threads(4)
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--worker",
+        default=None,
+        help="R9: 'timing,K' — liczy jeden blok do partial CSV",
+    )
+    ap.add_argument(
+        "--merge",
+        action="store_true",
+        help="R9: scala partial CSV do standardowych plikow",
+    )
+    args = ap.parse_args()
+    torch.set_num_threads(2)
+
+    if args.worker:
+        timing, K = args.worker.split(",")
+        K = int(K)
+        rows, tc_row, timing_row, perseed_block, na, nt = _run_block(timing, K)
+        part = RESULTS / f"exp_cascade_stealth_part_{timing}_{K}.csv"
+        with part.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["kind", "timing", "K", "model", "auc", "recall_fpr1"])
+            for r in rows:
+                w.writerow(["res"] + r)
+            w.writerow(["tc"] + tc_row)
+            w.writerow(["timing_stats"] + timing_row)
+            for r in perseed_block:
+                w.writerow(["perseed"] + r)
+        lab = "blast" if K == 999 else f"K={K}"
+        print(f"  [worker {timing}/{lab}] ataki~{na}/{nt} -> {part}", flush=True)
+        return
+
+    if args.merge:
+        import glob
+
+        parts = sorted(glob.glob(str(RESULTS / "exp_cascade_stealth_part_*.csv")))
+        rows, tc_rows, timing_rows, perseed = [], [], [], []
+        for p in parts:
+            with open(p, encoding="utf-8") as f:
+                for r in csv.reader(f):
+                    if not r:
+                        continue
+                    if r[0] == "res":
+                        rows.append(r[1:6])
+                    elif r[0] == "tc":
+                        tc_rows.append(r[1:8])
+                    elif r[0] == "timing_stats":
+                        timing_rows.append(r[1:5])
+                    elif r[0] == "perseed":
+                        perseed.append(r[1:7])
+        out = RESULTS / "exp_cascade_stealth.csv"
+        with out.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["timing", "K", "model", "auc", "recall_fpr1"])
+            w.writerows(rows)
+        out_tc = RESULTS / "exp_cascade_stealth_tc.csv"
+        with out_tc.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(
+                [
+                    "timing",
+                    "K",
+                    "off_rhythm_attacks",
+                    "off_rhythm_benign",
+                    "off_rhythm_attacks_est",
+                    "off_rhythm_benign_est",
+                    "no_history_attacks",
+                    "no_history_benign",
+                ]
+            )
+            w.writerows(tc_rows)
+        out_t = RESULTS / "exp_cascade_stealth_timing.csv"
+        with out_t.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["timing", "K", "ks_mean", "probe_auc"])
+            w.writerows(timing_rows)
+        out_ps = RESULTS / "exp_cascade_stealth_perseed.csv"
+        with out_ps.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["timing", "K", "seed", "model", "auc", "recall_fpr1"])
+            w.writerows(perseed)
+        print(f"[stealth-merge] {len(parts)} parts -> {out} (+tc/timing/perseed)")
+        return
+
     rows = []
     tc_rows = []
     perseed = []
     timing_rows = []
-    for timing in ("det", "emp"):  # R4-A1: kontrola sygnatury iniekcji w harnessie
+    for timing in ("det", "emp"):
         for K in K_GRID:
-            acc = {}
-            na = nt = 0
-            tc_acc = {
-                k: []
-                for k in (
-                    "off_att_oracle",
-                    "off_ben_oracle",
-                    "off_att_est",
-                    "off_ben_est",
-                    "no_hist_att",
-                    "no_hist_ben",
-                )
-            }
-            ks_l, pr_l = [], []
-            for seed in SEEDS:
-                res, na, nt, tcs, ks, kp, probe = _eval(seed, K, timing)
-                for kk, vv in zip(
-                    (
-                        "off_att_oracle",
-                        "off_ben_oracle",
-                        "off_att_est",
-                        "off_ben_est",
-                        "no_hist_att",
-                        "no_hist_ben",
-                    ),
-                    tcs,
-                ):
-                    tc_acc[kk].append(vv)
-                ks_l.append(ks)
-                pr_l.append(probe)
-                for k, (a, r) in res.items():
-                    perseed.append([timing, K, seed, k, round(a, 4), round(r, 4)])
-                for k, (a, r) in res.items():
-                    acc.setdefault(k, {"a": [], "r": []})
-                    acc[k]["a"].append(a)
-                    acc[k]["r"].append(r)
-            for k, v in acc.items():
-                rows.append(
-                    [
-                        timing,
-                        K,
-                        k,
-                        round(float(np.mean(v["a"])), 4),
-                        round(float(np.mean(v["r"])), 4),
-                    ]
-                )
-            timing_rows.append(
-                [
-                    timing,
-                    K,
-                    round(float(np.nanmean(ks_l)), 4),
-                    float(
-                        np.nanmean([p for p in ks_l if p == p])
-                        if ks_l
-                        else float("nan")
-                    ),
-                    round(float(np.mean(pr_l)), 4),
-                ]
-            )
-            tc_rows.append(
-                [timing, K]
-                + [
-                    round(float(np.mean(tc_acc[k])), 4)
-                    for k in (
-                        "off_att_oracle",
-                        "off_ben_oracle",
-                        "off_att_est",
-                        "off_ben_est",
-                        "no_hist_att",
-                        "no_hist_ben",
-                    )
-                ]
-            )
+            rows_b, tc_row, timing_row, perseed_block, na, nt = _run_block(timing, K)
+            rows.extend(rows_b)
+            tc_rows.append(tc_row)
+            timing_rows.append(timing_row)
+            perseed.extend(perseed_block)
             lab = "blast" if K == 999 else f"K={K}"
             print(
                 f"  [{timing}] {lab} (ataki~{na}/{nt}): "
-                + " | ".join(
-                    f"{k} auc={np.mean(v['a']):.3f} r1={np.mean(v['r']):.3f}"
-                    for k, v in acc.items()
-                )
-                + f" | KS={np.nanmean(ks_l):.2f} probe={np.mean(pr_l):.2f}",
+                + " | ".join(f"{r[2]} auc={r[3]:.3f} r1={r[4]:.3f}" for r in rows_b),
                 flush=True,
             )
     out = RESULTS / "exp_cascade_stealth.csv"
@@ -368,7 +449,7 @@ def main():
     out_t = RESULTS / "exp_cascade_stealth_timing.csv"
     with out_t.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["timing", "K", "ks_mean", "ks_p_mean", "probe_auc"])
+        w.writerow(["timing", "K", "ks_mean", "probe_auc"])
         w.writerows(timing_rows)
     print(
         f"\n[stealth] -> {out}\n[stealth-tc] -> {out_tc}\n[stealth-timing] -> {out_t}"
