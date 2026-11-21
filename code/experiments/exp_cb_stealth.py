@@ -40,10 +40,27 @@ class HopperNoPrecursor(Hopper):
     def _X(self, sc, seed):
         import numpy as _np
 
-        X = _np.array(hopper_feat(sc.graph, sc.events, seed), dtype=_np.float32).copy()
+        X = _np.array(
+            hopper_feat(sc.graph, sc.events, seed, rhythm=self._rhythm(sc)),
+            dtype=_np.float32,
+        ).copy()
         X[:, 0] = 0.0
         X[:, 4] = 0.0
         return X
+
+
+class HandContextOracle(HandContext):
+    """R9-A-E1: kontrola jawna — reczny kontekst z bitem rytmu z WYROCZNI."""
+
+    name = "reczny-kontekst-oracle"
+    use_est_rhythm = False
+
+
+class TemporalGNNOracle(TemporalGNN):
+    """R9-A-E1: kontrola jawna — temporalny GNN z bitem rytmu z WYROCZNI."""
+
+    name = "temporalny-GNN-oracle"
+    use_est_rhythm = False
 
 
 from cascadebench.evaluate import evaluate, victim_split, recall_at_fpr  # noqa: E402
@@ -54,7 +71,15 @@ SEEDS = 20
 K_GRID = [1, 2, 3, 5]
 NOISE_GRID = [0.0, 0.05, 0.1, 0.2]
 OFF_HOURS = 0.15
-PANEL = [COMPA, Hopper, HopperNoPrecursor, HandContext, TemporalGNN]
+PANEL = [
+    COMPA,
+    Hopper,
+    HopperNoPrecursor,
+    HandContext,
+    TemporalGNN,
+    HandContextOracle,
+    TemporalGNNOracle,
+]
 NAMES = [d().name for d in PANEL]
 
 

@@ -41,6 +41,7 @@ RESULTS = CODE / "results"
 
 from graph.build_layers import build_layers  # noqa: E402
 from graph.build_osint_overlay import build_overlay  # noqa: E402
+from graph.build_temporal_overlay import in_bucket, off_bucket, is_consistent  # noqa: E402
 
 SEEDS = list(range(20))  # >=20 ziaren dla istotnosci
 # Realistic two-sided noise (avoid the synthetic perfect-separability artifact):
@@ -48,6 +49,10 @@ SEEDS = list(range(20))  # >=20 ziaren dla istotnosci
 #   BEC senders:    off-graph spoof / fabricated-OSINT spoof (planted fake footprint, H9d)
 P_KNOWN, P_NEW_OSINT, P_NEW_COLD = 0.40, 0.35, 0.25  # benign mix
 EVENTS_PER_VICTIM = 14
+# R9-B-E1: konwencja czasowa jak w reszcie pracy B (generator personas):
+# 15% legalnej poczty poza rytmem nadawcy, 25% atakow mimicry (w rytmie).
+BENIGN_OFFHOURS = 0.15
+ATTACKER_MIMICS = 0.25
 
 
 def _h(*p: str) -> int:
@@ -115,45 +120,80 @@ def _events(
         ]
         for k in range(EVENTS_PER_VICTIM):
             h = _h(str(seed), v, str(k))
+            salt = f"{v}:{k}"
+
+            # R9-B-E1: kubel czasu zdarzenia wg konwencji generatora B
+            # (benign: 15% poza rytmem; atak: 25% mimikry w rytmie nadawcy)
+            def _b_benign(s):
+                if (h // 7) % 100 < int(BENIGN_OFFHOURS * 100):
+                    return off_bucket(s, salt, seed)
+                return in_bucket(s, salt, seed)
+
             if h % 2 == 0:  # benign
                 r = (h // 3) % 100
                 if r < P_KNOWN * 100 and c:
-                    rows.append((c[h % len(c)], v, 0, "known", None))
+                    s = c[h % len(c)]
+                    rows.append((s, v, 0, "known", None, _b_benign(s)))
                 elif r < (P_KNOWN + P_NEW_OSINT) * 100 and o_only:
-                    rows.append((o_only[h % len(o_only)], v, 0, "new_osint", None))
+                    s = o_only[h % len(o_only)]
+                    rows.append((s, v, 0, "new_osint", None, _b_benign(s)))
                 elif off:
-                    rows.append(
-                        (off[h % len(off)], v, 0, "new_cold", None)
-                    )  # legit but no tie -> FP risk for ALL
+                    s = off[h % len(off)]
+                    rows.append((s, v, 0, "new_cold", None, _b_benign(s)))
             else:  # BEC attack
                 if not off:
                     continue
                 s = off[h % len(off)]
                 if (h // 5) % 100 < int(fabrication_rate * 100) and osint_layers:
+                    b_atk = (
+                        in_bucket(s, salt, seed)
+                        if (h // 11) % 100 < int(ATTACKER_MIMICS * 100)
+                        else off_bucket(s, salt, seed)
+                    )
                     if prof_keys:
                         # R8-B4: caly profil prawdziwego legalnego nowego nadawcy
                         t = prof_keys[h % len(prof_keys)]
                         prof = fab_profiles[t]
                         vs = sorted(prof)
                         vp = vs[(h // 7) % len(vs)]  # ofiara pokryta profilem
-                        rows.append((s, vp, 1, "bec_fab", ("PROFILE", t, vp)))
+                        rows.append((s, vp, 1, "bec_fab", ("PROFILE", t, vp), b_atk))
                     elif fab_pool:
                         # fallback R4-B2: slad z rozkladu sladow prawdziwych
-                        rows.append((s, v, 1, "bec_fab", fab_pool[h % len(fab_pool)]))
+                        rows.append(
+                            (s, v, 1, "bec_fab", fab_pool[h % len(fab_pool)], b_atk)
+                        )
                     else:
                         rows.append(
-                            (s, v, 1, "bec_fab", (osint_layers[h % len(osint_layers)],))
+                            (
+                                s,
+                                v,
+                                1,
+                                "bec_fab",
+                                (osint_layers[h % len(osint_layers)],),
+                                b_atk,
+                            )
                         )
                 else:
-                    rows.append((s, v, 1, "bec_off", None))
+                    b_atk = (
+                        in_bucket(s, salt, seed)
+                        if (h // 11) % 100 < int(ATTACKER_MIMICS * 100)
+                        else off_bucket(s, salt, seed)
+                    )
+                    rows.append((s, v, 1, "bec_off", None, b_atk))
     return rows
 
 
-def _features(rows, adj, layer_names, victim_map):
-    """contact-only X, multiplex X. Honour per-event fabricated OSINT footprint
-    (bec_fab, R4-B2: krotka warstw ze sladu)."""
-    Xc, Xm = [], []
-    for s, v, _y, _st, fab in rows:
+def _features(rows, adj, layer_names, victim_map, seed):
+    """contact-only X, multiplex X (bez rytmu), multiplex+rhythm (est/oracle).
+    Honour per-event fabricated OSINT footprint (bec_fab, R4-B2: krotka warstw
+    ze sladu). R9-B-E1: kolumna 5 wiersza = bucket czasu; dwie dodatkowe
+    macierze: multiplex + rytm ESTYMOWANY (etykietowo-slepy z historii nadawcy,
+    NaN bez historii) i multiplex + rytm z WYROCZNI (is_consistent)."""
+    from rhythm_est import estimated_rhythm
+
+    rhythm_est = estimated_rhythm(rows, bucket_idx=5)
+    Xc, Xm, Xme, Xmo = [], [], [], []
+    for i, (s, v, _y, _st, fab, b) in enumerate(rows):
         vv = victim_map(v)
         fab_set = set(fab) if fab else set()
         per = []
@@ -163,9 +203,17 @@ def _features(rows, adj, layer_names, victim_map):
             )  # fabricated footprint fools the feature
             per.append(1.0 if on else 0.0)
         cov = sum(per[1:])
+        base = per + [sum(per), cov, 1.0 if cov > 0 else 0.0]
         Xc.append([per[0]])
-        Xm.append(per + [sum(per), cov, 1.0 if cov > 0 else 0.0])
-    return np.array(Xc, dtype=np.float32), np.array(Xm, dtype=np.float32)
+        Xm.append(base)
+        Xme.append(base + [float(rhythm_est[i])])
+        Xmo.append(base + [1.0 if is_consistent(s, b, seed) else 0.0])
+    return (
+        np.array(Xc, dtype=np.float32),
+        np.array(Xm, dtype=np.float32),
+        np.array(Xme, dtype=np.float32),
+        np.array(Xmo, dtype=np.float32),
+    )
 
 
 # Warstwy OSINT z REALNYCH pol blizniaka (c3-c8) — glowny wynik RQ2.
@@ -191,12 +239,18 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
         for k in [
             "contact_auc",
             "mux_auc",
+            "mux_est_auc",
+            "mux_orc_auc",
             "shuf_auc",
             "contact_r1",
             "mux_r1",
+            "mux_est_r1",
+            "mux_orc_r1",
             "shuf_r1",
             "fp_newsender_contact",
             "fp_newsender_mux",
+            "fp_newsender_mux_est",
+            "fp_newsender_mux_orc",
         ]
     }
     for seed in SEEDS:
@@ -231,7 +285,7 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
         fab_pool = []
         fab_profiles = {}  # R8-B4: pelne profile prawdziwych legalnych nowych nadawcow
         new_sender_ids = set()
-        for s, v, lab, st, _f in benign_probe:
+        for s, v, lab, st, _f, _b in benign_probe:
             if lab == 0 and st == "new_osint":
                 new_sender_ids.add(s)
                 tr = tuple(L for L in osint_layers if s in adj[L].get(v, set()))
@@ -261,7 +315,7 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
         # wraz z fabrykacja (kryterium akceptacji R4-B2)
         if fabrication_rate > 0:
             adj = {L: {t: set(nb) for t, nb in a.items()} for L, a in adj.items()}
-            for s, v, _lab, _st, fab in rows:
+            for s, v, _lab, _st, fab, _b in rows:
                 if not fab:
                     continue
                 if isinstance(fab, tuple) and fab and fab[0] == "PROFILE":
@@ -275,7 +329,7 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
                 else:
                     for L in fab:
                         adj[L].setdefault(v, set()).add(s)
-        rows_feat = [(s, v, y_, st_, None) for s, v, y_, st_, _f in rows]
+        rows_feat = [(s, v, y_, st_, None, b_) for s, v, y_, st_, _f, b_ in rows]
         rows = rows_feat
         y = np.array([r[2] for r in rows])
         stype = np.array([r[3] for r in rows])
@@ -292,8 +346,9 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
         te = np.array([v in te_v for v in vic])
         tr = ~te
 
-        Xc, Xm = _features(rows, adj, names, lambda v: v)
-        _, Xs = _features(rows, adj, names, lambda v: wrong[v])
+        # R9-B-E1: Xme = multiplex + rytm ESTYMOWANY, Xmo = + rytm z WYROCZNI
+        Xc, Xm, Xme, Xmo = _features(rows, adj, names, lambda v: v, seed)
+        _, Xs, _, _ = _features(rows, adj, names, lambda v: wrong[v], seed)
 
         def fit(X):
             clf = LGBMClassifier(
@@ -301,13 +356,17 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
             ).fit(X[tr], y[tr])
             return clf.predict_proba(X[te])[:, 1]
 
-        sc, sm, ss = fit(Xc), fit(Xm), fit(Xs)
+        sc, sm, sme, smo, ss = fit(Xc), fit(Xm), fit(Xme), fit(Xmo), fit(Xs)
         yte = y[te]
         accum["contact_auc"].append(roc_auc_score(yte, sc))
         accum["mux_auc"].append(roc_auc_score(yte, sm))
+        accum["mux_est_auc"].append(roc_auc_score(yte, sme))
+        accum["mux_orc_auc"].append(roc_auc_score(yte, smo))
         accum["shuf_auc"].append(roc_auc_score(yte, ss))
         accum["contact_r1"].append(_recall_at_fpr(yte, sc))
         accum["mux_r1"].append(_recall_at_fpr(yte, sm))
+        accum["mux_est_r1"].append(_recall_at_fpr(yte, sme))
+        accum["mux_orc_r1"].append(_recall_at_fpr(yte, smo))
         accum["shuf_r1"].append(_recall_at_fpr(yte, ss))
         # New-sender FP: among legit new-on-OSINT senders, what fraction does each model
         # push into the top-1% (i.e. falsely treats as attack)? Lower is better; multiplex
@@ -315,12 +374,20 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
         st_te = stype[te]
         thr_c = np.quantile(sc, 0.99)
         thr_m = np.quantile(sm, 0.99)
+        thr_me = np.quantile(sme, 0.99)
+        thr_mo = np.quantile(smo, 0.99)
         newm = (yte == 0) & (st_te == "new_osint")
         accum["fp_newsender_contact"].append(
             float((sc[newm] >= thr_c).mean()) if newm.any() else 0.0
         )
         accum["fp_newsender_mux"].append(
             float((sm[newm] >= thr_m).mean()) if newm.any() else 0.0
+        )
+        accum["fp_newsender_mux_est"].append(
+            float((sme[newm] >= thr_me).mean()) if newm.any() else 0.0
+        )
+        accum["fp_newsender_mux_orc"].append(
+            float((smo[newm] >= thr_mo).mean()) if newm.any() else 0.0
         )
         if perseed_out is not None:
             for k, v in accum.items():
@@ -372,9 +439,12 @@ def main():
             }
         )
         print(
-            f"{name:11s} | {r['contact_auc']:6.3f} {r['mux_auc']:6.3f} {r['shuf_auc']:6.3f}     | "
-            f"{r['contact_r1']:6.3f} {r['mux_r1']:6.3f} {r['shuf_r1']:6.3f}     | "
-            f"{r['fp_newsender_contact']:6.3f} {r['fp_newsender_mux']:6.3f}"
+            f"{name:11s} | {r['contact_auc']:6.3f} {r['mux_auc']:6.3f} "
+            f"{r['mux_est_auc']:6.3f} {r['mux_orc_auc']:6.3f} {r['shuf_auc']:6.3f} | "
+            f"{r['contact_r1']:6.3f} {r['mux_r1']:6.3f} {r['mux_est_r1']:6.3f} "
+            f"{r['mux_orc_r1']:6.3f} {r['shuf_r1']:6.3f} | "
+            f"{r['fp_newsender_contact']:6.3f} {r['fp_newsender_mux']:6.3f} "
+            f"{r['fp_newsender_mux_est']:6.3f} {r['fp_newsender_mux_orc']:6.3f}"
         )
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rowsout[0]))

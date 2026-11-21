@@ -21,9 +21,16 @@ EPOCHS = 100
 
 class Detector:
     name = "base"
+    # R9-A-E1: est = rytm estymowany etykietowo-slepo (glowny); False = bit z
+    # wyroczni (in_rhythm z generatora) — jawna kontrola
+    use_est_rhythm = True
+
+    def _rhythm(self, sc):
+        r = getattr(sc, "rhythm_est", None) if self.use_est_rhythm else None
+        return r if r else None  # puste (np. Scenario z shuffle_time) -> oracle
 
     def fit_score(
-        self, sc: Scenario, tr: np.ndarray, te: np.ndarray, seed: int
+        self, sc: Scenario, train_mask: np.ndarray, test_mask: np.ndarray, seed: int
     ) -> np.ndarray:
         raise NotImplementedError
 
@@ -35,9 +42,9 @@ class _LGBMDetector(Detector):
     def fit_score(self, sc, tr, te, seed):
         X = self._X(sc, seed)
         y = np.array([e[3] for e in sc.events], dtype=np.float32)
-        clf = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
-            X[tr], y[tr]
-        )
+        clf = LGBMClassifier(
+            n_jobs=1, random_state=42, n_estimators=200, verbose=-1
+        ).fit(X[tr], y[tr])
         return clf.predict_proba(X[te])[:, 1]
 
 
@@ -45,7 +52,7 @@ class OneHop(_LGBMDetector):
     name = "1-hop"
 
     def _X(self, sc, seed):
-        return F.onehop(sc.graph, sc.events, seed)
+        return F.onehop(sc.graph, sc.events, seed, rhythm=self._rhythm(sc))
 
 
 class COMPA(_LGBMDetector):
@@ -59,7 +66,7 @@ class HandContext(_LGBMDetector):
     name = "reczny-kontekst"
 
     def _X(self, sc, seed):
-        return F.context(sc.graph, sc.events, seed)
+        return F.context(sc.graph, sc.events, seed, rhythm=self._rhythm(sc))
 
 
 class Hopper(_LGBMDetector):
@@ -69,7 +76,7 @@ class Hopper(_LGBMDetector):
     name = "hopper"
 
     def _X(self, sc, seed):
-        return F.hopper(sc.graph, sc.events, seed)
+        return F.hopper(sc.graph, sc.events, seed, rhythm=self._rhythm(sc))
 
 
 class _TorchDetector(Detector):
@@ -77,10 +84,15 @@ class _TorchDetector(Detector):
         g = sc.graph
         n = len(g)
         idx = g.index
-        X1 = F.onehop(g, sc.events, seed)
+        X1 = F.onehop(g, sc.events, seed, rhythm=self._rhythm(sc))
         Xn = F.node_features(g, sc.events, train_mask=tr)
         s_idx = torch.tensor([idx[e[0]] for e in sc.events])
         v_idx = torch.tensor([idx[e[1]] for e in sc.events])
+        # R9-A-E1: torch nie toleruje NaN — rytm estymowany bez historii
+        # imputowany neutralnie (0.5); LGBM widzi NaN
+        X1 = X1.copy()
+        if self.use_est_rhythm:
+            X1[:, 1] = np.nan_to_num(X1[:, 1], nan=0.5)
         ef = torch.tensor(X1, dtype=torch.float32)
         y = torch.tensor([e[3] for e in sc.events], dtype=torch.float32)
         return g, n, Xn, s_idx, v_idx, ef, y
@@ -150,7 +162,7 @@ class AnomalyForest(Detector):
     def fit_score(self, sc, tr, te, seed):
         from sklearn.ensemble import IsolationForest
 
-        X = F.context(sc.graph, sc.events, seed)
+        X = F.context(sc.graph, sc.events, seed, rhythm=self._rhythm(sc))
         y = np.array([e[3] for e in sc.events])
         ben_tr = tr & (y == 0)
         clf = IsolationForest(random_state=42, n_estimators=150, contamination="auto")

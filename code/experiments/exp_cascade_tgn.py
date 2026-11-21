@@ -96,7 +96,7 @@ def _events_tensors(seed):
     y = torch.tensor([float(e[3]) for e in events])
     recv_b, sent_b = _index_traffic(events)
     X1, Xc, _y = _features(events, nbr, recv_b, sent_b, seed)
-    msg = torch.tensor(X1, dtype=torch.float32)  # raw message = cechy 1-hop
+    import exp_cascade as _XC; msg = torch.tensor(_XC._torch_safe(X1), dtype=torch.float32)  # raw message = cechy 1-hop
     vics = sorted({e[1] for e in events})
     rng = np.random.default_rng(seed)
     te_v = set(np.array(vics)[rng.permutation(len(vics))[: max(1, len(vics) // 3)]])
@@ -191,7 +191,7 @@ def run_seed(seed):
     # nasza TGN-lite
     torch.manual_seed(seed)
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=trm)
-    ef = torch.tensor(X1, dtype=torch.float32)
+    ef = torch.tensor(_XC._torch_safe(X1), dtype=torch.float32)
     m = TemporalGNN(Xn.shape[1], X1.shape[1])
     pb = XC._event_batches_local(events, idx)  # przyczynowosc zdarzeniowa (fix A1)
     opt = torch.optim.Adam(m.parameters(), lr=0.01, weight_decay=5e-4)

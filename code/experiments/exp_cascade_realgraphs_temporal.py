@@ -168,6 +168,20 @@ def _past_recipients(hist, u, b):
     return out
 
 
+def _past_recipient_counts(hist, u, b):
+    """R9-A-E2: dawni adresaci nosiciela z liczbami wiadomości STRICTLY przed
+    kubelkiem b (wagi losowania adresatów wariantu adaptive_bounded)."""
+    entry = hist.get(u)
+    if entry is None:
+        return {}
+    bs, rs = entry
+    idx = int(np.searchsorted(bs, b, side="left"))
+    cnt: dict = {}
+    for r in rs[:idx]:
+        cnt[r] = cnt.get(r, 0) + 1
+    return cnt
+
+
 def _attack_diagnostics(attacks, sent, hist, week_buckets=28):
     """R8: new_recipient_share (wysylki do nie-dawnych adresatow) i
     inactive_sender_share (nosiciel bez realnej wysylki w poprz. tygodniu)."""
@@ -196,12 +210,24 @@ def _attacks(
     stealth_k,
     timing,
     attack_mode="causal",
+    horizon=28,
+    delays=None,
+    stats=None,
 ):
     """R8 (generator artifact fix): cele ataku TYLKO z przyczynowych kontaktow
     nosiciela (odbiorcy, do ktorych pisal STRICTLY PRZED kubelkiem wysylki —
-    bez relacji z przyszlosci). attack_mode='adaptive': dodatkowo kazda
-    wysylka w kubelku, w ktorym nosiciel realnie byl aktywny (wlasne kubełki
-    nadawcy), odbiorcy przeszli w tym kubelku."""
+    bez relacji z przyszlosci). attack_mode:
+    * 'causal' — adresaci przyczynowi, harmonogram det/emp;
+    * 'adaptive'/'adaptive_unbounded' — dodatkowo kazda wysylka w kubelku, w
+      ktorym nosiciel realnie byl aktywny (wlasne kubełki nadawcy, bez limitu
+      czasu od otrzymania wiadomosci), odbiorcy przeszli;
+    * 'adaptive_bounded' (R9-A-E2) — nosiciel wysyla w swoich NAJBLIZSZYCH
+      stealth_k aktywnych kubełkach po otrzymaniu wiadomosci, w horyzoncie
+      <= horizon kubełkow (domyslnie 28 = 7 dni); jesli w horyzoncie nie ma
+      zadnej aktywnosci — NIE wysyla; adresaci losowani sposrod dawnych
+      kontaktow z waga proporcjonalna do liczby wczesniejszych wiadomosci.
+    delays (opcjonalna lista) zbiera opoznienia otrzymanie->wysylka (kubełki)
+    wszystkich zdarzen ataku wariantow adaptacyjnych."""
     rng = np.random.default_rng(seed)
     senders = sorted(sent)
     hist = _past_contacts(sent)
@@ -248,7 +274,33 @@ def _attacks(
             for _hop in range(MAX_HOPS):
                 nxt = []
                 for u, tu in frontier:
-                    if attack_mode == "adaptive":
+                    if stats is not None:
+                        stats["carriers"] = stats.get("carriers", 0) + 1
+                    if attack_mode == "adaptive_bounded":
+                        # R9-A-E2: najblizsze aktywne kubełki w horyzoncie
+                        act = _active_buckets(u, tu + 1)
+                        act = act[act <= tu + horizon]
+                        if len(act) == 0:
+                            if stats is not None:
+                                stats["silent"] = stats.get("silent", 0) + 1
+                            continue  # brak aktywnosci w horyzoncie — nie wysyla
+                        picks = sorted(act[:stealth_k])
+                        for b in picks:
+                            # adresat wazony liczba wczesniejszych wiadomosci
+                            cnt = _past_recipient_counts(hist, u, int(b))
+                            cand = [r for r in cnt if r not in infected]
+                            if not cand:
+                                continue
+                            w = np.array([cnt[r] for r in cand], dtype=float)
+                            v = cand[int(rng.choice(len(cand), p=w / w.sum()))]
+                            casc.append((u, v, int(b), 1))
+                            if delays is not None:
+                                delays.append(int(b) - tu)
+                            if rng.random() < P_INFECT:
+                                infected.add(v)
+                                nxt.append((v, int(b)))
+                        continue
+                    if attack_mode in ("adaptive", "adaptive_unbounded"):
                         act = _active_buckets(u, tu + 1)
                         if len(act) == 0:
                             continue
@@ -266,6 +318,8 @@ def _attacks(
                                 if v in infected:
                                     continue
                                 casc.append((u, v, int(b), 1))
+                                if delays is not None:
+                                    delays.append(int(b) - tu)
                                 if rng.random() < P_INFECT:
                                     infected.add(v)
                                     nxt.append((v, int(b)))
@@ -310,8 +364,11 @@ def run_full(
     stealth_k=None,
     timing="det",
     attack_mode="causal",
+    horizon=28,
 ):
     rng = np.random.default_rng(seed)
+    delays = []  # R9-A-E2: opoznienia otrzymanie->wysylka (kubełki 6h)
+    a_stats: dict = {}
     attacks = _attacks(
         nbr,
         sent,
@@ -323,6 +380,9 @@ def run_full(
         stealth_k,
         timing,
         attack_mode=attack_mode,
+        horizon=horizon,
+        delays=delays,
+        stats=a_stats,
     )
     hist = _past_contacts(sent)
     new_r, inact = _attack_diagnostics(attacks, sent, hist)
@@ -419,15 +479,58 @@ def run_full(
     empty_frac = _empty_background_fraction(attacks, dens)
     ks, _p, probe = _timing_stats([stream[i] for i in pos_sorted])
     bg_pb = float(dens.sum()) / max(1, n_buckets)
-    return out, len(attacks), len(stream), empty_frac, ks, probe, bg_pb, new_r, inact
+    delay_days = np.array(delays, dtype=float) * 6.0 / 24.0
+    delay_stats = {
+        "n_sends": len(delay_days),
+        "delay_median_days": float(np.median(delay_days))
+        if len(delay_days)
+        else float("nan"),
+        "delay_p90_days": float(np.quantile(delay_days, 0.9))
+        if len(delay_days)
+        else float("nan"),
+        "delay_max_days": float(delay_days.max()) if len(delay_days) else float("nan"),
+        "silent_carriers_frac": (
+            a_stats.get("silent", 0) / max(1, a_stats.get("carriers", 0))
+            if a_stats.get("carriers")
+            else float("nan")
+        ),
+    }
+    return (
+        out,
+        len(attacks),
+        len(stream),
+        empty_frac,
+        ks,
+        probe,
+        bg_pb,
+        new_r,
+        inact,
+        delay_stats,
+    )
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="college", choices=["college", "eu_temporal"])
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--rezym", default="blast", choices=["blast", "stealthy", "adaptive"])
+    ap.add_argument(
+        "--rezym",
+        default="blast",
+        choices=[
+            "blast",
+            "stealthy",
+            "adaptive",
+            "adaptive_unbounded",
+            "adaptive_bounded",
+        ],
+    )
     ap.add_argument("--timing", default="det", choices=["det", "emp"])
+    ap.add_argument(
+        "--horizon",
+        type=int,
+        default=28,
+        help="R9-A-E2: horyzont adaptive_bounded (kubelki 6h)",
+    )
     ap.add_argument("--merge", action="store_true")
     args = ap.parse_args()
 
@@ -439,15 +542,46 @@ def main():
     dens = _density(sent, n_buckets)
     pools, glob = _gap_pools(sent)
     attack_mode = "causal"
-    if args.rezym == "adaptive":  # R8: adaptacyjny nosiciel (wlasne kubełki + dawni adresaci)
-        stealth_k, timing, attack_mode = 2, "emp", "adaptive"
+    horizon = 28
+    if args.rezym in (
+        "adaptive",
+        "adaptive_unbounded",
+    ):  # R8: bez limitu czasu od otrzymania
+        stealth_k, timing, attack_mode = 2, "emp", "adaptive_unbounded"
+    elif args.rezym == "adaptive_bounded":  # R9-A-E2: horyzont <= 7 dni
+        stealth_k, timing, attack_mode, horizon = (
+            2,
+            "emp",
+            "adaptive_bounded",
+            args.horizon,
+        )
     elif args.rezym == "blast":
         stealth_k, timing = None, args.timing
     else:
         stealth_k, timing = 2, args.timing
-    out, n_att, n_stream, empty_frac, ks, probe, bg_pb, new_r, inact = run_full(
-        nbr, sent, dens, pools, glob, n_buckets, args.seed, stealth_k, timing,
+    (
+        out,
+        n_att,
+        n_stream,
+        empty_frac,
+        ks,
+        probe,
+        bg_pb,
+        new_r,
+        inact,
+        dstat,
+    ) = run_full(
+        nbr,
+        sent,
+        dens,
+        pools,
+        glob,
+        n_buckets,
+        args.seed,
+        stealth_k,
+        timing,
         attack_mode,
+        horizon=horizon,
     )
     fname = RESULTS / (
         f"exp_cascade_realgraphs_temporal_{args.dataset}_"
@@ -472,6 +606,11 @@ def main():
                 "probe",
                 "new_recipient_share",
                 "inactive_sender_share",
+                "delay_n_sends",
+                "delay_median_days",
+                "delay_p90_days",
+                "delay_max_days",
+                "silent_carriers_frac",
             ]
         )
         for k, (auc, r1) in sorted(out.items()):
@@ -492,6 +631,11 @@ def main():
                     round(probe, 4),
                     round(new_r, 4),
                     round(inact, 4),
+                    dstat["n_sends"],
+                    round(dstat["delay_median_days"], 2),
+                    round(dstat["delay_p90_days"], 2),
+                    round(dstat["delay_max_days"], 2),
+                    round(dstat["silent_carriers_frac"], 4),
                 ]
             )
     print(f"[rt-snap] -> {fname}", flush=True)

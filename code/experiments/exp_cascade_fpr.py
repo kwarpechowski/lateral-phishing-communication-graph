@@ -69,7 +69,7 @@ def _one(seed, regime):
         scores[tag] = c.predict_proba(X[te])[:, 1]
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr)
     s_idx = torch.tensor([idx[e[0]] for e in events]); v_idx = torch.tensor([idx[e[1]] for e in events])
-    ef = torch.tensor(X1, dtype=torch.float32); yt = torch.tensor(y); tr_t = torch.tensor(tr)
+    ef = torch.tensor(XC._torch_safe(X1), dtype=torch.float32); yt = torch.tensor(y); tr_t = torch.tensor(tr)
     pb = _event_batches(events, idx)
     m = TemporalGNN(Xn.shape[1], X1.shape[1])
     opt = torch.optim.Adam(m.parameters(), lr=0.01, weight_decay=5e-4); lf = nn.BCEWithLogitsLoss()

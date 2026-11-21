@@ -139,7 +139,10 @@ def _eval_point(seed):
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr)
     s_idx = torch.tensor([idx[e[0]] for e in events])
     v_idx = torch.tensor([idx[e[1]] for e in events])
-    ef = torch.tensor(X1, dtype=torch.float32)
+    # R9-A-E1: rytm estymowany (NaN w kolumnie rytmu) — torch: imputacja 0.5
+    X1_t = np.array(X1, np.float32)
+    X1_t[:, 1] = np.nan_to_num(X1_t[:, 1], nan=0.5)
+    ef = torch.tensor(X1_t, dtype=torch.float32)
     yt = torch.tensor(y)
     tr_t = torch.tensor(tr)
     te_t = torch.tensor(te)

@@ -622,7 +622,19 @@ def headline_ci(
     from .stats import mean_ci, paired_wilcoxon, cliffs_delta, min_two_sided_wilcoxon_p
 
     g = load(graph)
-    names = [d.name for d in get_panel()]
+    # R9-A-E1: panel glowny (rytm estymowany) + kontrole jawne z wyroczni
+    from .detect import HandContext, TemporalGNN
+
+    class _CtxOracle(HandContext):
+        name = "reczny-kontekst-oracle"
+        use_est_rhythm = False
+
+    class _TgnOracle(TemporalGNN):
+        name = "temporalny-GNN-oracle"
+        use_est_rhythm = False
+
+    panel = get_panel() + [_CtxOracle(), _TgnOracle()]
+    names = [d.name for d in panel]
     regimes = {
         "skryty": CascadeStrategy(fanout=2, spread=8, mimicry=0.3, timing=timing),
         "naiwny": CascadeStrategy(fanout=8, spread=1, timing=timing),
@@ -635,9 +647,7 @@ def headline_ci(
     for rname, strat in regimes.items():
         sm = {n: [] for n in names}
         for s in range(seeds):
-            ev = evaluate(
-                build_scenario(g, strat, s, off_hours=off_hours), get_panel(), s
-            )
+            ev = evaluate(build_scenario(g, strat, s, off_hours=off_hours), panel, s)
             for n in names:
                 sm[n].append(float(ev[n]["auc"]))
         perdet[rname] = sm

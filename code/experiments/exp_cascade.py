@@ -38,6 +38,7 @@ RESULTS = CODE / "results"
 
 from graph.build_layers import build_layers  # noqa: E402
 from graph.build_temporal_overlay import in_bucket, is_consistent  # noqa: E402
+from rhythm_est import estimated_rhythm, permutation_invariance  # noqa: E402
 
 SEEDS = list(range(5))
 T_BUCKETS = 28  # kroki czasowe (jak rytm w P1)
@@ -161,8 +162,14 @@ def _index_traffic(events):
     return recv_by_bucket, sent_by_bucket
 
 
-def _features(events, nbr, recv_by_bucket, sent_by_bucket, seed):
+def _features(events, nbr, recv_by_bucket, sent_by_bucket, seed, rhythm_mode="est"):
     """Zwraca X_1hop, X_ctx (1hop + kontekst kaskady), y.
+
+    R9-A-E1: rhythm_mode="est" (glowny) — bit rytmu estymowany etykietowo-slepo
+    z historii nadawcy w strumieniu (rhythm_est.estimated_rhythm; NaN przy
+    braku historii, jak _in_rhythm_stream w pracy B). rhythm_mode="oracle" —
+    poprzedni bit is_consistent (prawdziwy rytm z generatora) jako JAWNY
+    wiersz kontrolny.
 
     PRZYCZYNOWOSC ZDARZENIOWA (fix po recenzji wewnetrznej): zdarzenie e widzi wylacznie
     zdarzenia o scisle wczesniejszym znaczniku czasu t(e) = (kubelek, pozycja na liscie
@@ -179,13 +186,18 @@ def _features(events, nbr, recv_by_bucket, sent_by_bucket, seed):
     )  # kubelek -> odbiorcy (prefix, wypelniany przy przejsciu)
     sent_b: dict = defaultdict(set)  # kubelek -> nadawcy (prefix)
     order = sorted(range(n), key=lambda i: (events[i][2], i))
+    # R9-A-E1: estymat rytmu liczony raz, w porzadku strumienia (etykietowo-slepy)
+    rhythm = estimated_rhythm(events) if rhythm_mode == "est" else None
     for i in order:
         s, v, b, lab = events[i]
         cs = nbr.get(v, set())
         deg_v, deg_s = len(cs), len(nbr.get(s, set()))
         # --- cechy 1-hop (lokalnie atak wyglada normalnie) ---
         f_s_in_contacts = 1.0 if s in cs else 0.0
-        f_rhythm = 1.0 if is_consistent(s, b, seed) else 0.0
+        if rhythm_mode == "est":
+            f_rhythm = rhythm[i]  # 1.0 / 0.0 / NaN (brak historii)
+        else:
+            f_rhythm = 1.0 if is_consistent(s, b, seed) else 0.0
         f1 = [f_s_in_contacts, f_rhythm, float(deg_v), float(deg_s)]
         # --- kontekst kaskady (OBSERWOWALNY: burst sasiadow + swiezosc nadawcy) ---
         # okno PRZESZLE zdarzeniowe: kompletne kubełki [b-W, b-1] + prefix biezacego b
@@ -203,6 +215,14 @@ def _features(events, nbr, recv_by_bucket, sent_by_bucket, seed):
         recv_b[b].add(v)
         sent_b[b].add(s)
     return (np.array(X1, np.float32), np.array(Xc, np.float32), np.array(y, np.float32))
+
+
+def _torch_safe(X1):
+    """R9-A-E1: kopia cech 1-hop dla torch — NaN rytmu estymowanego (brak historii)
+    imputowany neutralnie na 0.5 (torch nie toleruje NaN; LGBM dostaje NaN)."""
+    X = np.array(X1, np.float32)
+    X[:, 1] = np.nan_to_num(X[:, 1], nan=0.5)
+    return X
 
 
 # --- featuralny GNN po grafie kontaktow (uczy sie agregowac kontekst) ---
@@ -329,7 +349,9 @@ def _event_batches_local(events, idx, chunk=64):
 def run_seed(seed):
     twins, nbr, events = _simulate(seed)
     recv_b, sent_b = _index_traffic(events)
-    X1, Xc, y = _features(events, nbr, recv_b, sent_b, seed)
+    # R9-A-E1: dwie wersje cech — rytm ESTYMOWANY (glowny) i z WYROCZNI (kontrola)
+    X1, Xc, y = _features(events, nbr, recv_b, sent_b, seed, rhythm_mode="est")
+    X1o, Xco_, _y = _features(events, nbr, recv_b, sent_b, seed, rhythm_mode="oracle")
     idx = {t: i for i, t in enumerate(twins)}
     n = len(twins)
 
@@ -350,21 +372,24 @@ def run_seed(seed):
         tr = ~te
 
     out = {}
-    # 1-hop tabelaryczny
-    c1 = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
-        X1[tr], y[tr]
-    )
-    s1 = c1.predict_proba(X1[te])[:, 1]
-    out["tab_1hop"] = (roc_auc_score(y[te], s1), _recall_at_fpr(y[te], s1))
+    # 1-hop tabelaryczny (est = glowny; oracle = kontrola)
+    for tag, X in (("tab_1hop", X1), ("tab_1hop_oracle", X1o)):
+        c1 = LGBMClassifier(
+            n_jobs=1, random_state=42, n_estimators=200, verbose=-1
+        ).fit(X[tr], y[tr])
+        s1 = c1.predict_proba(X[te])[:, 1]
+        out[tag] = (roc_auc_score(y[te], s1), _recall_at_fpr(y[te], s1))
     # kontekst-sasiedztwa tabelaryczny
-    cc = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
-        Xc[tr], y[tr]
-    )
-    sc = cc.predict_proba(Xc[te])[:, 1]
-    out["tab_ctx"] = (roc_auc_score(y[te], sc), _recall_at_fpr(y[te], sc))
+    for tag, X in (("tab_ctx", Xc), ("tab_ctx_oracle", Xco_)):
+        cc = LGBMClassifier(
+            n_jobs=1, random_state=42, n_estimators=200, verbose=-1
+        ).fit(X[tr], y[tr])
+        sc = cc.predict_proba(X[te])[:, 1]
+        out[tag] = (roc_auc_score(y[te], sc), _recall_at_fpr(y[te], sc))
     # A3 (recenzja wewnetrzna r2): detektor wolumetryczny COMPA w tym samym
     # przebiegu (przyczynowosc zdarzeniowa) — dla tabeli hierarchii detektorow
     from exp_cascade_sweep import _compa_features as _cf
+
     Xco = _cf(events)
     cv = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
         Xco[tr], y[tr]
@@ -374,45 +399,58 @@ def run_seed(seed):
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr)
     s_idx = torch.tensor([idx[e[0]] for e in events])
     v_idx = torch.tensor([idx[e[1]] for e in events])
+    # R9-A-E1: torch nie toleruje NaN w cechach krawedzi — rytm estymowany z brakiem
+    # historii imputowany na 0.5 (neutralnie, jako odrębna kategoria; LGBM dostaje NaN)
+    X1_t = np.array(X1, np.float32)
+    X1_t[:, 1] = np.nan_to_num(X1_t[:, 1], nan=0.5)
     ef = torch.tensor(
-        X1, dtype=torch.float32
+        X1_t, dtype=torch.float32
     )  # cechy krawedzi = 1-hop (bez kontekstu recznego)
+    efo = torch.tensor(X1o, dtype=torch.float32)  # kontrola: rytm z wyroczni
     yt = torch.tensor(y)
     tr_t = torch.tensor(tr)
     te_t = torch.tensor(te)
     lossf = nn.BCEWithLogitsLoss()
     # statyczny GNN tylko przy malej skali (gesta macierz A) -- przy SCALE_N pomijany
     if SCALE_N is None:
-        A = _norm_adj(nbr, idx, n)
-        model = CascadeGNN(Xn.shape[1], X1.shape[1])
-        opt = torch.optim.Adam(model.parameters(), lr=0.01, weight_decay=5e-4)
-        for _ in range(EPOCHS):
-            model.train()
-            opt.zero_grad()
-            loss = lossf(model(A, Xn, s_idx, v_idx, ef)[tr_t], yt[tr_t])
-            loss.backward()
-            opt.step()
-        model.eval()
-        with torch.no_grad():
-            sg = torch.sigmoid(model(A, Xn, s_idx, v_idx, ef))[te_t].numpy()
-        out["gnn_static"] = (roc_auc_score(y[te], sg), _recall_at_fpr(y[te], sg))
+        for tag, _ef in (("gnn_static", ef), ("gnn_static_oracle", efo)):
+            A = _norm_adj(nbr, idx, n)
+            model = CascadeGNN(Xn.shape[1], X1.shape[1])
+            opt = torch.optim.Adam(model.parameters(), lr=0.01, weight_decay=5e-4)
+            for _ in range(EPOCHS):
+                model.train()
+                opt.zero_grad()
+                loss = lossf(model(A, Xn, s_idx, v_idx, _ef)[tr_t], yt[tr_t])
+                loss.backward()
+                opt.step()
+            model.eval()
+            with torch.no_grad():
+                sg = torch.sigmoid(model(A, Xn, s_idx, v_idx, _ef))[te_t].numpy()
+            out[tag] = (roc_auc_score(y[te], sg), _recall_at_fpr(y[te], sg))
 
     # --- Temporalny GNN: pamiec aktualizowana per mini-batch zdarzen w porzadku
     #     czasowym (kubelek, pozycja na liscie) — przyczynowosc zdarzeniowa ---
-    tmodel = TemporalGNN(Xn.shape[1], X1.shape[1])
+    def _train_tgn(_ef, _batches, epochs):
+        tmodel = TemporalGNN(Xn.shape[1], X1.shape[1])
+        topt = torch.optim.Adam(tmodel.parameters(), lr=0.01, weight_decay=5e-4)
+        for _ in range(epochs):
+            tmodel.train()
+            topt.zero_grad()
+            logit = tmodel(Xn, _batches, n, _ef, s_idx, v_idx)
+            loss = lossf(logit[tr_t], yt[tr_t])
+            loss.backward()
+            topt.step()
+        tmodel.eval()
+        with torch.no_grad():
+            return torch.sigmoid(tmodel(Xn, _batches, n, _ef, s_idx, v_idx))[
+                te_t
+            ].numpy()
+
     batches = _event_batches_local(events, idx)
-    topt = torch.optim.Adam(tmodel.parameters(), lr=0.01, weight_decay=5e-4)
-    for _ in range(80 if SCALE_N else 120):
-        tmodel.train()
-        topt.zero_grad()
-        logit = tmodel(Xn, batches, n, ef, s_idx, v_idx)
-        loss = lossf(logit[tr_t], yt[tr_t])
-        loss.backward()
-        topt.step()
-    tmodel.eval()
-    with torch.no_grad():
-        st = torch.sigmoid(tmodel(Xn, batches, n, ef, s_idx, v_idx))[te_t].numpy()
+    st = _train_tgn(ef, batches, 80 if SCALE_N else 120)
     out["gnn_temporal"] = (roc_auc_score(y[te], st), _recall_at_fpr(y[te], st))
+    sto = _train_tgn(efo, batches, 80 if SCALE_N else 120)
+    out["gnn_temporal_oracle"] = (roc_auc_score(y[te], sto), _recall_at_fpr(y[te], sto))
 
     if (
         SCALE_N is not None
@@ -425,22 +463,18 @@ def run_seed(seed):
     # bucketow) niszczy strukture kaskady -> przewaga temporalnego GNN musi zniknac ---
     rngs = np.random.default_rng(1000 + seed)
     shuf_b = rngs.integers(0, T_BUCKETS, size=len(events))
-    ev_shuf = [(events[i][0], events[i][1], int(shuf_b[i]), events[i][3])
-               for i in range(len(events))]
+    ev_shuf = [
+        (events[i][0], events[i][1], int(shuf_b[i]), events[i][3])
+        for i in range(len(events))
+    ]
     pb_shuf = _event_batches_local(ev_shuf, idx)
-    tmodel2 = TemporalGNN(Xn.shape[1], X1.shape[1])
-    topt2 = torch.optim.Adam(tmodel2.parameters(), lr=0.01, weight_decay=5e-4)
-    for _ in range(120):
-        tmodel2.train()
-        topt2.zero_grad()
-        logit = tmodel2(Xn, pb_shuf, n, ef, s_idx, v_idx)
-        loss = lossf(logit[tr_t], yt[tr_t])
-        loss.backward()
-        topt2.step()
-    tmodel2.eval()
-    with torch.no_grad():
-        ss = torch.sigmoid(tmodel2(Xn, pb_shuf, n, ef, s_idx, v_idx))[te_t].numpy()
+    ss = _train_tgn(ef, pb_shuf, 120)
     out["gnn_temporal_shuf"] = (roc_auc_score(y[te], ss), _recall_at_fpr(y[te], ss))
+    sso = _train_tgn(efo, pb_shuf, 120)
+    out["gnn_temporal_shuf_oracle"] = (
+        roc_auc_score(y[te], sso),
+        _recall_at_fpr(y[te], sso),
+    )
 
     n_att = int(y.sum())
     n_tot = len(y)
@@ -451,6 +485,28 @@ def main():
     agg = {}
     perseed = []
     seeds = SEEDS[:3] if SCALE_N else SEEDS
+    # R9-A-E1: test etykietowo-sleposci rytmu estymowanego — macierz cech
+    # (kolumna rytmu) identyczna po permutacji etykiet zdarzen
+    inv_ok = []
+    for seed in seeds:
+        twins, nbr = _contact_graph()
+        _, _, events = _simulate(seed)
+        inv_ok.append(permutation_invariance(events))
+        line_pre = (
+            f"  [rhythm-invariance] seed={seed}: {'PASS' if inv_ok[-1] else 'FAIL'}"
+        )
+        print(line_pre, flush=True)
+    inv_out = RESULTS / ("exp_cascade_rhythm_invariance.csv")
+    tag0 = f"_scale{SCALE_N}" if SCALE_N else ""
+    tag0 += "_org" if SPLIT == "org" else ""
+    if tag0:
+        inv_out = RESULTS / f"exp_cascade{tag0}_rhythm_invariance.csv"
+    with inv_out.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["seed", "label_permutation_invariance"])
+        for seed, ok in zip(seeds, inv_ok):
+            w.writerow([seed, int(ok)])
+    print(f"[rhythm-invariance] {sum(inv_ok)}/{len(inv_ok)} PASS -> {inv_out}")
     for seed in seeds:
         res, na, nt = run_seed(seed)
         for k, (a, r) in res.items():
@@ -484,7 +540,19 @@ def main():
         w.writerow(["seed", "model", "auc", "recall_fpr1"])
         w.writerows(perseed)
     print(f"[cascade-perseed] -> {out_ps}")
-    for k in ["tab_1hop", "tab_ctx", "gnn_static", "gnn_temporal", "gnn_temporal_shuf"]:
+    for k in [
+        "tab_1hop",
+        "tab_1hop_oracle",
+        "tab_ctx",
+        "tab_ctx_oracle",
+        "compa",
+        "gnn_static",
+        "gnn_static_oracle",
+        "gnn_temporal",
+        "gnn_temporal_oracle",
+        "gnn_temporal_shuf",
+        "gnn_temporal_shuf_oracle",
+    ]:
         if k in agg:
             print(
                 f"  {k}: AUC={np.mean(agg[k]['auc']):.3f}  Recall@FPR1%={np.mean(agg[k]['r1']):.3f}"

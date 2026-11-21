@@ -25,14 +25,21 @@ def index_traffic(events):
     return recv, sent
 
 
-def onehop(graph: Graph, events: List, seed: int) -> np.ndarray:
+def onehop(graph: Graph, events: List, seed: int, rhythm=None) -> np.ndarray:
+    """R9-A-E1: rhythm = prekomputowany estymat (lista 1.0/0.0/NaN per zdarzenie,
+    etykietowo-slepy) — jesli podany, zastepuje bit z wyroczni (in_rhythm).
+    None = stary bit z wyroczni (kontrola)."""
     X = []
-    for s, v, b, _l in events:
+    for i, (s, v, b, _l) in enumerate(events):
         cs = graph.neighbors(v)
+        if rhythm is not None:
+            fr = rhythm[i]
+        else:
+            fr = 1.0 if in_rhythm(graph, s, b, seed) else 0.0
         X.append(
             [
                 1.0 if s in cs else 0.0,
-                1.0 if in_rhythm(graph, s, b, seed) else 0.0,
+                fr,
                 float(len(cs)),
                 float(len(graph.neighbors(s))),
             ]
@@ -47,27 +54,34 @@ def _time_order(events: List) -> List[int]:
     return sorted(range(len(events)), key=lambda i: (events[i][2], i))
 
 
-def context(graph: Graph, events: List, seed: int) -> np.ndarray:
+def context(graph: Graph, events: List, seed: int, rhythm=None) -> np.ndarray:
     """Cechy kontekstu kaskady. PRZYCZYNOWOSC ZDARZENIOWA (fix po recenzji wewnetrznej):
     zdarzenie e widzi wylacznie zdarzenia o scisle wczesniejszym znaczniku czasu t(e) =
     (kubelek, pozycja na liscie) — czyli wczesniejsze kubełki ORAZ wczesniejsze zdarzenia
     TEGO samego kubełka (w porzadku strumienia). Poprzednia wersja dzielila po kubełkach
     (<= b-1), przez co detektor odbiorczy nie widzial fali budujacej sie w biezacym
-    kubełku — asymetria faworyzowala liczniki wolumetryczne pod blastem."""
+    kubełku — asymetria faworyzowala liczniki wolumetryczne pod blastem.
+
+    R9-A-E1: rhythm = prekomputowany estymat (etykietowo-slepy) zamiast bitu
+    z wyroczni; None = wyrocznia (kontrola)."""
     W = WINDOW
     n = len(events)
     X = [None] * n
     recv_b: dict = defaultdict(
         set
     )  # kubelek -> zbior odbiorcow (wypelniany przy przejsciu)
-    sent_b: dict = defaultdict(set)  # kubelek -> zbior nadawcow
+    sent_b: dict = defaultdict(set)  # kubelek -> nadawcy
     for i in _time_order(events):
         s, v, b, _l = events[i]
         cs = graph.neighbors(v)
         deg_v = max(1, len(cs))
+        if rhythm is not None:
+            fr = rhythm[i]
+        else:
+            fr = 1.0 if in_rhythm(graph, s, b, seed) else 0.0
         f1 = [
             1.0 if s in cs else 0.0,
-            1.0 if in_rhythm(graph, s, b, seed) else 0.0,
+            fr,
             float(len(cs)),
             float(len(graph.neighbors(s))),
         ]
@@ -142,7 +156,7 @@ def compa(events: List) -> np.ndarray:
     return np.asarray(X, np.float32)
 
 
-def hopper(graph: Graph, events: List, seed: int) -> np.ndarray:
+def hopper(graph: Graph, events: List, seed: int, rhythm=None) -> np.ndarray:
     """Cechy w duchu Hoppera (Ho i in. 2021): detekcja \\emph{sciezki ruchu}. Zdarzenie podejrzane,
     gdy nadawca byl niedawno OSIAGNIETY (precursor przyczynowy --- czesc lancucha), RUSZA z~rozmachem
     do RZADKIEGO odbiorcy i~BEZ benign wyjasnienia (poza rytmem). Adaptacja do danych graf+czas ---
@@ -152,7 +166,11 @@ def hopper(graph: Graph, events: List, seed: int) -> np.ndarray:
     PRZYCZYNOWOSC ZDARZENIOWA (fix po recenzji wewnetrznej): precursor, rozmach (momentum) i
     popularnosc odbiorcy liczone ze zdarzen o scisle wczesniejszym t(e) = (kubelek, pozycja)
     — wczesniejsze kubełki okna [b-W, b-1] plus wczesniejsze zdarzenia TEGO kubełka.
-    Poprzednio podzial po kubełkach (< b) ukrywal fale budujaca sie w biezacym kubełku."""
+    Poprzednio podzial po kubełkach (< b) ukrywal fale budujaca sie w biezacym kubełku.
+
+    R9-A-E1: rhythm = prekomputowany estymat (etykietowo-slepy) — wtedy
+    unexplained = 1 - est (NaN bez historii propaguje sie do hop_sig); None =
+    bit z wyroczni (kontrola)."""
     W = WINDOW
     n = len(events)
     X = [None] * n
@@ -176,7 +194,11 @@ def hopper(graph: Graph, events: List, seed: int) -> np.ndarray:
             fan_set |= out_b.get((bb, s), set())
         fan = float(len(fan_set))
         rare_dest = 1.0 / (1.0 + dest_cnt[v])
-        unexplained = 0.0 if in_rhythm(graph, s, b, seed) else 1.0
+        if rhythm is not None:
+            r = rhythm[i]
+            unexplained = (1.0 - r) if r == r else r  # NaN -> NaN
+        else:
+            unexplained = 0.0 if in_rhythm(graph, s, b, seed) else 1.0
         hop_sig = precursor * unexplained
         X[i] = [precursor, fan, rare_dest, unexplained, hop_sig]
         recv_b[b].add(v)

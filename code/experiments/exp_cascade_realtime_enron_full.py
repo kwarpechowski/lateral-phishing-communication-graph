@@ -205,12 +205,15 @@ def run_full(
     timing="det",
     benign_ratio=None,
     attack_mode="causal",
+    horizon=28,
 ):
     rng = np.random.default_rng(seed)
     br = benign_ratio or BENIGN_RATIO
 
     # 1) attack events (density-sampled starts, matched design, as sampled;
     #    R8: attack_mode=causal -> tylko przyczynowi adresaci nosiciela)
+    delays = []  # R9-A-E2: opoznienia otrzymanie->wysylka (kubełki 6h)
+    a_stats = {}
     att_events, n_att = _events(
         nbr,
         sent,
@@ -222,6 +225,9 @@ def run_full(
         stealth_k,
         timing,
         attack_mode=attack_mode,
+        horizon=horizon,
+        delays=delays,
+        stats=a_stats,
     )
     attacks = [e for e in att_events if e[3] == 1]
     # R8: diagnostyki generatora (przyczynowosc adresatow, aktywnosc nosicieli)
@@ -311,6 +317,24 @@ def run_full(
     empty_frac = _empty_background_fraction(attacks, dens)
     ks, _p, probe = _timing_stats([stream[i] for i in pos_sorted])
     bg_per_bucket = float(dens.sum()) / max(1, n_buckets)
+    delay_days = np.array(delays, dtype=float) * 6.0 / 24.0
+    delay_stats = {
+        "n_sends": len(delay_days),
+        "delay_median_days": float(np.median(delay_days))
+        if len(delay_days)
+        else float("nan"),
+        "delay_p90_days": float(np.quantile(delay_days, 0.9))
+        if len(delay_days)
+        else float("nan"),
+        "delay_max_days": float(delay_days.max())
+        if len(delay_days)
+        else float("nan"),
+        "silent_carriers_frac": (
+            a_stats.get("silent", 0) / max(1, a_stats.get("carriers", 0))
+            if a_stats.get("carriers")
+            else float("nan")
+        ),
+    }
     return (
         out,
         n_att,
@@ -321,6 +345,7 @@ def run_full(
         bg_per_bucket,
         new_r_share,
         inactive_share,
+        delay_stats,
     )
 
 
@@ -409,9 +434,23 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument(
-        "--rezym", default="blast", choices=["blast", "stealthy", "adaptive"]
+        "--rezym",
+        default="blast",
+        choices=[
+            "blast",
+            "stealthy",
+            "adaptive",
+            "adaptive_unbounded",
+            "adaptive_bounded",
+        ],
     )
     ap.add_argument("--timing", default="det", choices=["det", "emp"])
+    ap.add_argument(
+        "--horizon",
+        type=int,
+        default=28,
+        help="R9-A-E2: horyzont adaptive_bounded (kubełki 6h)",
+    )
     ap.add_argument("--benign-ratio", type=int, default=None)
     ap.add_argument("--check-invariance", action="store_true")
     ap.add_argument("--merge", action="store_true")
@@ -430,13 +469,32 @@ def main():
         return
 
     attack_mode = "causal"
-    if args.rezym == "adaptive":  # R8: atakujacy adaptacyjny
-        stealth_k, timing, attack_mode = 2, "emp", "adaptive"
+    horizon = 28
+    if args.rezym in ("adaptive", "adaptive_unbounded"):  # R8/R9-A-E2
+        stealth_k, timing, attack_mode = 2, "emp", "adaptive_unbounded"
+    elif args.rezym == "adaptive_bounded":  # R9-A-E2: horyzont <= 7 dni
+        stealth_k, timing, attack_mode, horizon = (
+            2,
+            "emp",
+            "adaptive_bounded",
+            args.horizon,
+        )
     elif args.rezym == "blast":
         stealth_k, timing = None, args.timing
     else:
         stealth_k, timing = 2, args.timing
-    out, n_att, n_stream, empty_frac, ks, probe, bg_pb, new_r, inact = run_full(
+    (
+        out,
+        n_att,
+        n_stream,
+        empty_frac,
+        ks,
+        probe,
+        bg_pb,
+        new_r,
+        inact,
+        dstat,
+    ) = run_full(
         nbr,
         sent,
         dens,
@@ -448,6 +506,7 @@ def main():
         timing,
         args.benign_ratio,
         attack_mode,
+        horizon=horizon,
     )
     sfx = f"{args.rezym}_{timing}_seed{args.seed}"
     fname = RESULTS / f"exp_cascade_realtime_enron_full_{sfx}.csv"
@@ -469,6 +528,11 @@ def main():
                 "probe",
                 "new_recipient_share",
                 "inactive_sender_share",
+                "delay_n_sends",
+                "delay_median_days",
+                "delay_p90_days",
+                "delay_max_days",
+                "silent_carriers_frac",
             ]
         )
         for k, (auc, r1) in sorted(out.items()):
@@ -488,6 +552,11 @@ def main():
                     round(probe, 4),
                     round(new_r, 4),
                     round(inact, 4),
+                    dstat["n_sends"],
+                    round(dstat["delay_median_days"], 2),
+                    round(dstat["delay_p90_days"], 2),
+                    round(dstat["delay_max_days"], 2),
+                    round(dstat["silent_carriers_frac"], 4),
                 ]
             )
     print(f"[rt-enron-full] -> {fname}", flush=True)

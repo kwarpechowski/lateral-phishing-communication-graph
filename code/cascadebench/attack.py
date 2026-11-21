@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 import numpy as np
 
-from .graph import Graph, rhythm_bucket
+from .graph import Graph, active_or_synth, rhythm_bucket
 
 Event = Tuple[str, str, int, int]
 
@@ -50,6 +51,9 @@ class Scenario:
     n_attacks: int
     infected_frac: float
     strategy: CascadeStrategy = field(default=None)
+    # R9-A-E1: rytm ESTYMOWANY etykietowo-slepo ze strumienia (per zdarzenie;
+    # 1.0/0.0/NaN) — uzywany przez detektory zamiast bitu z wyroczni
+    rhythm_est: list = field(default_factory=list)
 
 
 def cascade(
@@ -126,7 +130,7 @@ def benign_traffic(
         b = int(rng.integers(nb))
         # off-hours: cz prob off_hours benign POZA rytmem nadawcy (kontrola wycieku rytmu)
         if off_hours and rng.random() < off_hours:
-            act = graph.active_buckets(u)
+            act = active_or_synth(graph, u, seed)
             if act:
                 off = sorted(set(range(nb)) - act) or [b]
                 b = off[int(rng.integers(len(off)))]
@@ -147,7 +151,7 @@ def _benign_gap_pool(
         u, w = edges[int(rng.integers(len(edges)))]
         b = int(rng.integers(nb))
         if off_hours and rng.random() < off_hours:
-            act = graph.active_buckets(u)
+            act = active_or_synth(graph, u, seed)
             if act:
                 off = sorted(set(range(nb)) - act) or [b]
                 b = off[int(rng.integers(len(off)))]
@@ -181,4 +185,20 @@ def build_scenario(
     )
     ev = atk + ben
     np.random.default_rng(seed + 13).shuffle(ev)
-    return Scenario(graph, ev, len(atk), n_inf / max(1, len(graph)), strat)
+    # R9-A-E1: rytm estymowany liczony RAZ na scenariusz, po tasowaniu
+    # (etykietowo-slepy; porzadek strumienia ustalony)
+    import sys
+
+    _ROOT = Path(__file__).resolve().parent.parent
+    if str(_ROOT) not in sys.path:
+        sys.path.insert(0, str(_ROOT))
+    from rhythm_est import estimated_rhythm
+
+    return Scenario(
+        graph,
+        ev,
+        len(atk),
+        n_inf / max(1, len(graph)),
+        strat,
+        rhythm_est=estimated_rhythm(ev),
+    )

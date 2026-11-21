@@ -70,7 +70,9 @@ def check(name, feats_full_fn):
         # cechy zdarzenia e_i w pelnym strumieniu musza rownac sie cechom 'e_i jako
         # nastepne zdarzenie' w strumieniu uciętym do t < t(e_i)
         partial = feats_full_fn(ev_tr + [EVENTS[i]])
-        assert np.allclose(full[i], partial[-1], atol=1e-6), (
+        # R9-A-E1: rytm estymowany niesie NaN (brak historii) — porownanie
+        # z equal_nan, bo NaN==NaN ma byc "identyczne" tutaj
+        assert np.allclose(full[i], partial[-1], atol=1e-6, equal_nan=True), (
             f"{name}: wyciek w zdarzeniu {i}!\n  full:    {full[i]}\n"
             f"  partial: {partial[-1]}\n  cechy widza przyszlosc/przyszle zdarzenia"
         )

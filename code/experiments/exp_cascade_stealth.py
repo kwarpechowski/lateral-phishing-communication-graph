@@ -37,6 +37,7 @@ from exp_cascade import (
     TemporalGNN,
 )
 from exp_cascade_sweep import _compa_features, _event_batches  # noqa: E402
+from rhythm_est import estimated_rhythm, permutation_invariance  # noqa: E402
 
 SEEDS = list(range(20))  # 20 ziaren (recenzja r1 pkt 13: stealth/baselines = 20 seedow)
 EPOCHS = 100
@@ -119,7 +120,9 @@ def _simulate_stealth(seed, K, timing="det"):
 
 
 def _tc_stats(events, seed):
-    """Udzial zdarzen OFF-rhythm (tc=0) per klasa — audyt bitu rytmu (recenzja r2, pkt 3)."""
+    """Udzial zdarzen OFF-rhythm per klasa — audyt bitu rytmu (recenzja r2, pkt 3).
+    R9-A-E1: dwie wersje — wyrocznia (is_consistent) i rytm ESTYMOWANY
+    (etykietowo-slepy; NaN = brak historii liczony osobno jako 'no_history')."""
     from exp_cascade import is_consistent
 
     att = [e for e in events if e[3] == 1]
@@ -127,7 +130,28 @@ def _tc_stats(events, seed):
     off = lambda ev: (
         sum(1 for s, _v, b, _l in ev if not is_consistent(s, b, seed)) / max(1, len(ev))
     )
-    return off(att), off(ben)
+    est = estimated_rhythm(events)
+
+    def off_est(ev_idx):
+        tot = known = 0
+        for i in ev_idx:
+            if est[i] == est[i]:  # nie NaN
+                tot += 1
+                known += 1 if est[i] == 0.0 else 0
+        return known / max(1, tot)
+
+    att_idx = [i for i, e in enumerate(events) if e[3] == 1]
+    ben_idx = [i for i, e in enumerate(events) if e[3] == 0]
+    no_hist_att = sum(1 for i in att_idx if est[i] != est[i]) / max(1, len(att_idx))
+    no_hist_ben = sum(1 for i in ben_idx if est[i] != est[i]) / max(1, len(ben_idx))
+    return (
+        off(att),
+        off(ben),
+        off_est(att_idx),
+        off_est(ben_idx),
+        no_hist_att,
+        no_hist_ben,
+    )
 
 
 def _timing_stats(events):
@@ -151,11 +175,22 @@ def _eval(seed, K, timing="det"):
     torch.manual_seed(seed)
     twins, nbr, events = _simulate_stealth(seed, K, timing)
     recv_b, sent_b = _index_traffic(events)
-    X1, Xc, _y = _features(events, nbr, recv_b, sent_b, seed)
-    Xco = _compa_features(events)
+    # R9-A-E1: est (glowny) + oracle (kontrola jawna)
+    X1, Xc, _y = _features(events, nbr, recv_b, sent_b, seed, rhythm_mode="est")
+    X1o, Xco, _y = _features(events, nbr, recv_b, sent_b, seed, rhythm_mode="oracle")
+    Xco_c = _compa_features(events)
     from exp_cascade import is_consistent
 
+    est = estimated_rhythm(events)
+    # rhythm_only (est): 1.0 = poza rytmem estymowanym; NaN bez historii (LGBM ok)
     Xro = np.array(
+        [
+            [(1.0 - est[i]) if est[i] == est[i] else float("nan")]
+            for i in range(len(events))
+        ],
+        dtype=np.float32,
+    )
+    Xro_o = np.array(
         [[0.0 if is_consistent(s, b, seed) else 1.0] for s, _v, b, _l in events],
         dtype=np.float32,
     )
@@ -169,10 +204,13 @@ def _eval(seed, K, timing="det"):
     tr = ~te
     out = {}
     for tag, X in (
-        ("compa", Xco),
+        ("compa", Xco_c),
         ("tab_ctx", Xc),
+        ("tab_ctx_oracle", Xco),
         ("tab_1hop", X1),
+        ("tab_1hop_oracle", X1o),
         ("rhythm_only", Xro),
+        ("rhythm_only_oracle", Xro_o),
     ):
         c = LGBMClassifier(random_state=42, n_estimators=200, verbose=-1).fit(
             X[tr], y[tr]
@@ -182,27 +220,37 @@ def _eval(seed, K, timing="det"):
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr)
     s_idx = torch.tensor([idx[e[0]] for e in events])
     v_idx = torch.tensor([idx[e[1]] for e in events])
-    ef = torch.tensor(X1, dtype=torch.float32)
+    # torch: NaN rytmu estymowanego imputowany neutralnie (0.5); LGBM widzi NaN
+    X1_t = np.array(X1, np.float32)
+    X1_t[:, 1] = np.nan_to_num(X1_t[:, 1], nan=0.5)
+    ef = torch.tensor(X1_t, dtype=torch.float32)
+    efo = torch.tensor(X1o, dtype=torch.float32)
     yt = torch.tensor(y)
     tr_t = torch.tensor(tr)
     te_t = torch.tensor(te)
     pb = _event_batches(events, idx)
-    m = TemporalGNN(Xn.shape[1], X1.shape[1])
-    opt = torch.optim.Adam(m.parameters(), lr=0.01, weight_decay=5e-4)
-    lossf = nn.BCEWithLogitsLoss()
-    for _ in range(EPOCHS):
-        m.train()
-        opt.zero_grad()
-        loss = lossf(m(Xn, pb, n, ef, s_idx, v_idx)[tr_t], yt[tr_t])
-        loss.backward()
-        opt.step()
-    m.eval()
-    with torch.no_grad():
-        sg = torch.sigmoid(m(Xn, pb, n, ef, s_idx, v_idx))[te_t].numpy()
+
+    def _tgn(_ef, epochs=EPOCHS):
+        m = TemporalGNN(Xn.shape[1], X1.shape[1])
+        opt = torch.optim.Adam(m.parameters(), lr=0.01, weight_decay=5e-4)
+        lossf = nn.BCEWithLogitsLoss()
+        for _ in range(epochs):
+            m.train()
+            opt.zero_grad()
+            loss = lossf(m(Xn, pb, n, _ef, s_idx, v_idx)[tr_t], yt[tr_t])
+            loss.backward()
+            opt.step()
+        m.eval()
+        with torch.no_grad():
+            return torch.sigmoid(m(Xn, pb, n, _ef, s_idx, v_idx))[te_t].numpy()
+
+    sg = _tgn(ef)
     out["gnn_temporal"] = (roc_auc_score(y[te], sg), _recall_at_fpr(y[te], sg))
-    off_att, off_ben = _tc_stats(events, seed)
+    sgo = _tgn(efo)
+    out["gnn_temporal_oracle"] = (roc_auc_score(y[te], sgo), _recall_at_fpr(y[te], sgo))
+    oa, ob, oea, oeb, nha, nhb = _tc_stats(events, seed)
     ks, kp, probe = _timing_stats(events)
-    return out, int(y.sum()), len(y), off_att, off_ben, ks, kp, probe
+    return out, int(y.sum()), len(y), (oa, ob, oea, oeb, nha, nhb), ks, kp, probe
 
 
 def main():
@@ -215,12 +263,32 @@ def main():
         for K in K_GRID:
             acc = {}
             na = nt = 0
-            off_a, off_b = [], []
+            tc_acc = {
+                k: []
+                for k in (
+                    "off_att_oracle",
+                    "off_ben_oracle",
+                    "off_att_est",
+                    "off_ben_est",
+                    "no_hist_att",
+                    "no_hist_ben",
+                )
+            }
             ks_l, pr_l = [], []
             for seed in SEEDS:
-                res, na, nt, oa, ob, ks, kp, probe = _eval(seed, K, timing)
-                off_a.append(oa)
-                off_b.append(ob)
+                res, na, nt, tcs, ks, kp, probe = _eval(seed, K, timing)
+                for kk, vv in zip(
+                    (
+                        "off_att_oracle",
+                        "off_ben_oracle",
+                        "off_att_est",
+                        "off_ben_est",
+                        "no_hist_att",
+                        "no_hist_ben",
+                    ),
+                    tcs,
+                ):
+                    tc_acc[kk].append(vv)
                 ks_l.append(ks)
                 pr_l.append(probe)
                 for k, (a, r) in res.items():
@@ -253,11 +321,17 @@ def main():
                 ]
             )
             tc_rows.append(
-                [
-                    timing,
-                    K,
-                    round(float(np.mean(off_a)), 4),
-                    round(float(np.mean(off_b)), 4),
+                [timing, K]
+                + [
+                    round(float(np.mean(tc_acc[k])), 4)
+                    for k in (
+                        "off_att_oracle",
+                        "off_ben_oracle",
+                        "off_att_est",
+                        "off_ben_est",
+                        "no_hist_att",
+                        "no_hist_ben",
+                    )
                 ]
             )
             lab = "blast" if K == 999 else f"K={K}"
@@ -278,7 +352,18 @@ def main():
     out_tc = RESULTS / "exp_cascade_stealth_tc.csv"
     with out_tc.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["timing", "K", "off_rhythm_attacks", "off_rhythm_benign"])
+        w.writerow(
+            [
+                "timing",
+                "K",
+                "off_rhythm_attacks",
+                "off_rhythm_benign",
+                "off_rhythm_attacks_est",
+                "off_rhythm_benign_est",
+                "no_history_attacks",
+                "no_history_benign",
+            ]
+        )
         w.writerows(tc_rows)
     out_t = RESULTS / "exp_cascade_stealth_timing.csv"
     with out_t.open("w", newline="", encoding="utf-8") as f:

@@ -246,6 +246,20 @@ def _past_recipients(hist, u, b):
     return out
 
 
+def _past_recipient_counts(hist, u, b):
+    """R9-A-E2: dawni adresaci nosiciela z liczbami wiadomosci STRICTLY przed
+    kubelkiem b (wagi losowania adresatow wariantu adaptive_bounded)."""
+    entry = hist.get(u)
+    if entry is None:
+        return {}
+    bs, rs = entry
+    idx = int(np.searchsorted(bs, b, side="left"))
+    cnt = {}
+    for r in rs[:idx]:
+        cnt[r] = cnt.get(r, 0) + 1
+    return cnt
+
+
 def _events(
     nbr,
     sent,
@@ -257,6 +271,9 @@ def _events(
     stealth_k=None,
     timing="det",
     attack_mode="causal",
+    horizon=28,
+    delays=None,
+    stats=None,
 ):
     """Real benign (sampled, TRUE times) + injected cascades (density-sampled starts).
 
@@ -266,7 +283,16 @@ def _events(
     * "causal" (default) - past-recipients targeting, emp/det schedule as before;
     * "adaptive" - additionally every attack send lands in a bucket where the
       carrier was historically active (its own real send buckets), and the
-      recipients are past contacts at that bucket."""
+      recipients are past contacts at that bucket;
+    * "adaptive_unbounded" - jak "adaptive" (nazwa jawna od R9-A-E2: nosiciel
+      losuje przyszle kubełki aktywnosci BEZ limitu czasu od otrzymania);
+    * "adaptive_bounded" (R9-A-E2) - nosiciel wysyla w swoich NAJBLIZSZYCH
+      stealth_k aktywnych kubełkach po otrzymaniu, w horyzoncie <= horizon
+      kubełkow (28 = 7 dni); brak aktywnosci w horyzoncie = brak wysylki;
+      adresaci losowani z dawnych kontaktow z waga proporcjonalna do liczby
+      wczesniejszych wiadomosci.
+    delays/stats (opcjonalne) zbieraja opoznienia otrzymanie->wysylka oraz
+    licznik nosicieli bez aktywnosci w horyzoncie."""
     rng = np.random.default_rng(seed)
     senders = sorted(sent)
     hist = _past_contacts(sent)
@@ -315,7 +341,34 @@ def _events(
             for _hop in range(MAX_HOPS):
                 nxt = []
                 for u, tu in frontier:
-                    if attack_mode == "adaptive":
+                    if stats is not None:
+                        stats["carriers"] = stats.get("carriers", 0) + 1
+                    if attack_mode == "adaptive_bounded":
+                        # R9-A-E2: najblizsze aktywne kubełki w horyzoncie H
+                        act = _active_buckets(u, tu + 1)
+                        act = act[act <= tu + horizon]
+                        if len(act) == 0:
+                            if stats is not None:
+                                stats["silent"] = stats.get("silent", 0) + 1
+                            continue
+                        picks = sorted(act[:stealth_k])
+                        # adresat wazony liczba wczesniejszych wiadomosci
+                        # (jedna wysylka na kubeł aktywnosci, jak w SNAP)
+                        for b in picks:
+                            cnt = _past_recipient_counts(hist, u, int(b))
+                            cand = [r for r in cnt if r not in infected]
+                            if not cand:
+                                continue
+                            w = np.array([cnt[r] for r in cand], dtype=float)
+                            v = cand[int(rng.choice(len(cand), p=w / w.sum()))]
+                            casc.append((u, v, int(b), 1))
+                            if delays is not None:
+                                delays.append(int(b) - tu)
+                            if rng.random() < P_INFECT:
+                                infected.add(v)
+                                nxt.append((v, int(b)))
+                        continue
+                    if attack_mode in ("adaptive", "adaptive_unbounded"):
                         # kazde wyslanie w kubelku, w ktorym nosiciel realnie
                         # byl aktywny (wlasne kubełki nadawcy >= momentu infekcji)
                         act = _active_buckets(u, tu + 1)
@@ -338,6 +391,8 @@ def _events(
                                 continue
                             bucket = int(picks[sent_n % len(picks)])
                             casc.append((u, v, bucket, 1))
+                            if delays is not None:
+                                delays.append(bucket - tu)
                             sent_n += 1
                             if rng.random() < P_INFECT:
                                 infected.add(v)

@@ -27,7 +27,7 @@ sys.path.insert(0, str(CODE / "experiments"))
 RESULTS = CODE / "results"
 
 from exp_cascade import (T_BUCKETS, _simulate, _features, _index_traffic,        # noqa: E402
-                         _node_features, _recall_at_fpr, TemporalGNN)
+                         _node_features, _recall_at_fpr, TemporalGNN, _torch_safe)
 
 SEEDS = list(range(5))
 DIM = 24
@@ -125,7 +125,7 @@ def run_seed(seed):
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr)
     s_idx = torch.tensor([idx[e[0]] for e in events])
     v_idx = torch.tensor([idx[e[1]] for e in events])
-    ef = torch.tensor(X1, dtype=torch.float32)
+    ef = torch.tensor(_torch_safe(X1), dtype=torch.float32)
     yt = torch.tensor(y); tr_t = torch.tensor(tr); te_t = torch.tensor(te)
     pb = _per_bucket(events, idx)
     out["gnn_gru"] = _train(TemporalGNN(Xn.shape[1], X1.shape[1]), Xn, pb, n, ef,
