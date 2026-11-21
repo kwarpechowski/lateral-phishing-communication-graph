@@ -1,0 +1,6 @@
+export LLM_BASE_URL="https://api.ai.nask.pl/p/ezd-spinacz/dev/glm-5-2/v1"
+export LLM_API_KEY="$(cat ~/.secrets/nask-api-key | tr -d '\r\n')"
+export LLM_MODEL="glm-5-2"
+export PR_ROOT="C:/Users/kamilwa_admin/Desktop/doktorat/artykuly_bogdan/C-Conference/pr_data"
+export DATASET="nq"
+export N_QUESTIONS="100"

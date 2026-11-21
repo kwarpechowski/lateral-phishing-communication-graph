@@ -10,7 +10,7 @@ masowego a ogonem ukierunkowanym; sekcja~\ref{sec:p-behawioralna} ---
 metody behawioralne i nagłówkowe, najbliższe technicznej rodzinie
 detektorów tej rozprawy; sekcja~\ref{sec:p-osint} --- wiedzę
 atakującego i narażenie ludzkie, czyli stronę ataku
-(spear phishingu jako naruszenia grafu wiedzy); sekcje
+(spear phishing jako naruszenie grafu wiedzy); sekcje
 \ref{sec:p-multiplex} i \ref{sec:p-gnn} --- formalizmy i modele
 grafowe; sekcja~\ref{sec:p-rygor} --- rygor ewaluacji w bezpieczeństwie
 uczenia maszynowego, do którego rozdział formalny dodaje twierdzenia.
@@ -20,10 +20,21 @@ uczenia maszynowego, do którego rozdział formalny dodaje twierdzenia.
 
 Nowoczesne filtry pocztowe klasyfikują kampanie masowe z dokładnością
 rzędu 98\% na typowych benchmarkach \citep{birthriya2025detection,
-tan2020graph}, łącząc cechy treści, URL-i i reputacji. Dokładność ta
+tan2020graph}, łącząc cechy treści, URL-i i reputacji. Wewnątrz tej
+rodziny rozwinięto całe spektrum sygnałów: proste systemy regułowe
+i uczące detektory phishingu działające w czasie rzeczywistym na
+strumieniu treści \citep{aggarwal2013phishari}, detekcję stron
+zero-day przez podobieństwo wizualne \citep{abdelnabi2020visualphishnet}
+oraz --- niedawno --- grafowe sieci uwagi z ekstrakcją cech przez
+transformer \citep{safran2025phishinggnn}. Dokładność ta
 jest jednak zdominowana przez ogon masowy i nie przenosi się na rzadki
-ogon ukierunkowany: phishing spear i BEC są z definicji spersonalizowane
-\citep{birthriya2025detection}, a ich treść czyta się jako normalna.
+ogon ukierunkowany, bowiem phishing spear i BEC są z definicji
+spersonalizowane \citep{birthriya2025detection}, a ich treść czyta się
+jako normalna.
+Z perspektywy tej rozprawy ograniczenie jest wspólne dla całej
+rodziny. Każdy z tych sygnałów czyta artefakt, który atakujący w pełni
+kontroluje --- treść, wygląd, link --- więc wystarczy, by atak
+respektował oczekiwania ofiary, i detektor treściowy traci podstawę.
 \citet{cidon2019high} wykazali, że BEC bez ładunku (payload-free) ---
 wiadomość bez linków i załączników --- stanowi w produkcji skuteczną
 i kosztowną klasę ataków, omijającą filtry treści;
@@ -31,8 +42,9 @@ i kosztowną klasę ataków, omijającą filtry treści;
 113~milionach wiadomości, ustalając jednocześnie operacyjny próg
 praktyczny: mniej niż 4 fałszywe alarmy na milion wiadomości
 ($4\cdot10^{-6}$). Straty BEC szacuje IC3 na $\sim$2{,}9 mld USD
-w 2023 r. \citep{fbi2024ic3}. Wniosek wspólny tej linii badań brzmi:
-dla ogona ukierunkowanego sygnał treściowy jest z definicji słaby,
+w 2023 r. \citep{fbi2024ic3}. Wniosek wspólny tej linii badań brzmi
+następująco. Dla ogona ukierunkowanego sygnał treściowy jest z
+definicji słaby,
 bo atak respektuje wszystko, czego ofiara oczekuje
 \citep{butavicius2022why,sturman2025security,dewan2014analyzing},
 a koszt personalizacji obniżają językowe modele
@@ -43,17 +55,17 @@ a koszt personalizacji obniżają językowe modele
 
 Metody skuteczne dla ogona ukierunkowanego odchodzą od treści.
 Profile behawioralne per nadawca --- COMPA \citep{egele2013compa}
-oraz statystyki „that ain't you" \citep{stringhini2015thataint} ---
-flagują wysyłki odbiegające od własnego profilu aktywności;
+oraz statystyki „that ain't you” \citep{stringhini2015thataint} ---
+oflagowują wysyłki odbiegające od własnego profilu aktywności;
 \citet{gascon2018reading} modelują rytm pisania,
 \citet{duman2016emailprofiler} łączą nagłówki ze stylometrią,
-a \citet{luo2024characterizing} analizują infrastrukturę przekazań
-(relay). W rodzinie logów systemowych Hopper \citep{ho2021hopper}
+a \citet{luo2024characterizing} analizują infrastrukturę
+przekazywania poczty (relay). W rodzinie logów systemowych Hopper \citep{ho2021hopper}
 wykrywa lateral movement w grafach logowań, czytając ścieżkę
-przyczynową do rzadkiego celu --- ideę, którą artykuł~A przenosi
-na graf poczty jako baseline path-based. Wszystkie te detektory
-czytają jednak \emph{stronę nadawcy}: to, co atakujący kontroluje
-i świadomie rozkłada w czasie. Wkład rozprawy względem tej linii
+przyczynową do rzadkiego celu --- ideę, którą rozdział~\ref{rozd:kaskada}
+przenosi na graf poczty jako baseline path-based. Wszystkie te detektory
+czytają jednak \emph{stronę nadawcy}, czyli to, co atakujący
+kontroluje i świadomie rozkłada w czasie. Wkład rozprawy względem tej linii
 jest dwojaki: (i)~sygnał lokowany jest po \emph{stronie odbiorczej}
 --- w falach wśród sąsiadów ofiary, których atakujący nie może
 ukryć bez rezygnacji z fan-outu (rozdz.~\ref{rozd:kaskada});
@@ -61,6 +73,30 @@ ukryć bez rezygnacji z fan-outu (rozdz.~\ref{rozd:kaskada});
 jednocześnie najłatwiejszym miejscem do nieumyślnego wycieku
 w~ewaluacji (pułapka wycieku rytmu, rozdz.~\ref{rozd:multipleks};
 formalizacja w tw.~\ref{thm:lookahead}).
+
+Druga rodzina kontekstu jest starsza i wywodzi się z analizy sieci
+społecznych, a nie poczty. Kaskada --- propagacja zjawiska po
+grafie --- była tam badana jako obiekt detekcji, lokalizacji
+i predykcji od ponad dekady. Klasyczne prace o detekcji wybuchów
+(zakażeń, trendów) w sieciach \citep{leskovec2007outbreak},
+lokalizacji źródła dyfuzji \citep{shah2011rumors,pinto2012locating}
+oraz o predykcji kształtu kaskady z cech węzłów i struktury
+\citep{cheng2014cascades} ustaliły wspólny formalizm, w którym sygnał
+o nadchodzącej propagacji mieszka w strukturze i dynamice grafu,
+nie w treści pojedynczego artefaktu; pokazano to także dla rozprzestrzeniania
+informacji --- prawdziwej i fałszywej --- w mediach społecznościowych
+\citep{vosoughi2018spread}. Ta linia badań dowodzi, że fala kaskady
+jest niestandardowym, lecz dobrze ugruntowanym obiektem pomiaru;
+ograniczenie z perspektywy tej rozprawy jest jednak dwojakie. Po
+pierwsze, kaskady badano tam jako \emph{treść} rozprzestrzenianą
+(rumor, news), nie jako atak operacyjny na organizację z modelem
+zagrożeń. Po drugie, detekcja fali w poczcie firmowej musi być
+zdarzeniowo-przyczynowa (def.~\ref{def:causal-feature}), ponieważ
+systemy analityczne offline czytają cały graf naraz, podczas gdy filtr
+pocztowy --- i atakujący skryty --- działa w strumieniu.
+Rozdział~\ref{rozd:kaskada} przenosi więc formalizm kaskadowy
+do strumienia pocztowego z pełnym ryzorem przyczynowości
+z rozdziału~\ref{rozd:formalny}.
 
 \section{Strona ataku: OSINT, personalizacja i narażenie ludzkie}
 \label{sec:p-osint}
@@ -70,14 +106,21 @@ automatyczne zbieranie śladów badano od wczesnych prac
 \citep{edwards2017panning}. \citet{dewan2014analyzing,dewan2017facebook}
 znaleźli jednak, że surowe cechy społecznościowe i OSINT wnosiły
 mało ponad treść i URL-e --- ostrzeżenie, które rozprawa bierze
-poważnie: OSINT działa jako \emph{konstruktor relacji} (wspólna
+poważnie. OSINT działa jako \emph{konstruktor relacji} (wspólna
 lista czy afiliacja = krawędź warstwy), a nie płaska cecha
-(binarna flaga). Modele językowe radykalnie obniżyły koszt
-personalizacji: automatyczne kampanie dorównują ekspertom
+(binarna flaga). Bezpośrednim wsparciem tego ujęcia jest literatura
+łączenia tożsamości między sieciami społecznymi \citep{shu2017user}.
+Rozwiązywanie, że dwa konta należą do tej samej osoby, jest z
+definicji operacją relacyjną (wspólne otoczenie, nakładające się
+afiliacje) i dostarcza dokładnie ten typ krawędzi, który rozprawa
+kładzie jako warstwę multipleksu. Modele językowe radykalnie obniżyły
+koszt personalizacji. Automatyczne kampanie dorównują ekspertom
 w badaniach z udziałem ludzi \citep{heiding2024evaluating},
 a realistyczne ślady OSINT można generować syntetycznie
-\citep{brown2025web}. Razem z tym, że treść może być wygenerowana
-idealnie, wynika imperatyw: obrona musi eksploatować \emph{relacje},
+\citep{brown2025web}; w skrajnej postaci cały korpus badawczy
+wiadomości BEC da się dziś zbudować syntetycznie, bez ofiar
+\citep{dube2024building}. Razem z tym, że treść może być wygenerowana
+idealnie, wynika imperatyw. Obrona musi eksploitować \emph{relacje},
 nie styl.
 
 Narażenie ludzkie zależy od osobowości i kontekstu
@@ -100,7 +143,20 @@ heterogeniczne GNN uczą się fuzji typów relacji: HAN
 MAGNN \citep{fu2020magnn}, przegląd reprezentacji sieci
 heterogenicznych \citep{christophides2021overview,cen2019representation}.
 Niespójność między perspektywami jako sygnał anomalii znana jest
-w wykrywaniu oszustw \citep{liu2020alleviating}; ataki na strukturę
+w wykrywaniu oszustw \citep{liu2020alleviating}; ma przy tym własną,
+rosnącą linię w sieciach multiplexowych i dynamicznych
+\citep{behrouz2022anomaly} oraz w uczeniu osadzeń multiplex bez
+etykiet \citep{park2020unsupervised,ma2019multidimensional}, a szerszy
+kontekst --- od detekcji wyodrębnionych węzłów po podgrafy anomaliowe ---
+domkują przeglądy detekcji anomalii grafowych
+\citep{akoglu2015graph,ma2021comprehensive,liu2021anomaly}.
+Ograniczenie tej literatury z perspektywy tej rozprawy jest
+konstrukcyjne. Niespójność traktuje się tam jako sygnał statystyczny
+do wyodrębnienia (zwykle bez modelu zagrożeń i bez świadomego
+atakującego), a nie jako \emph{niezmiennik detekcyjny} przeciwko
+adwersarzowi, który może fabrykować krawędzie i --- jak pokazuje
+rozdział~\ref{rozd:multipleks} --- świadomie syntetyzować spójność.
+Ataki na strukturę
 grafu \citep{zugner2018adversarial,zugner2019adversarial,
 dai2022towards}, ich certyfikowane granice odporności
 \citep{wang2021certified} i obrony \citep{zhang2020gnnguard,jin2020graph,
@@ -110,19 +166,19 @@ poziomach: trucie osadzeń i korpusów GraphRAG
 \citep{zhang2019poisoning,you2023mass,zou2024poisonedrag,
 wen2025fewwords,kepo2026} oraz wandalizm na publicznych grafach
 wiedzy \citep{heindorf2017wsdmcup,sarabadani2017tools,
-heindorf2019debiasing}. Co rozdziały formalny (stw.
-o fabrykacji, \ref{prop:fab}) i empiryczne B i C (sweep fabrykacji)
+heindorf2019debiasing}. To zjawisko rozdziały formalny (stw.~o
+fabrykacji, \ref{prop:fab}) i empiryczne B i C (sweep fabrykacji)
 traktują jako obywatela pierwszej kategorii modelu zagrożeń.
-Po stronie obrony literatura jest młodsza i częściowa: obrony ataków
+Po stronie obrony literatura jest młodsza i częściowa. Obrony ataków
 na retrieval działają na etapie wyszukiwania (sparsyfikacja uwagi
 \citep{cheng2025securerag}, maskowanie części zapytania
 \citep{pathmanathan2025ragpart}), a najbliższy obronie GraphRAG
-VeriCypher \citep{gusarov2025veritycypher} re-deriwuje odpowiedź
+VeriCypher \citep{gusarov2025veritycypher} rekonstruuje odpowiedź
 tekst-to-Cypher z tego samego, potencjalnie zatrutego grafu ---
 zamiast żądać korroboracji z kanałów, do których atakujący nie ma
 zapisu. Razem z pośrednią iniekcją promptu \citep{greshake2023not},
 która domyka łańcuch od zatrutej krawędzi do instrukcji dla modelu,
-obraz jest jeden: atak jest zindustrializowany, a obrona nie została
+obraz jest jeden. Atak jest zindustrializowany, a obrona nie została
 dotąd sprawdzona pod recepturą wielotekstową \citep{zou2024poisonedrag}
 tak jak opublikowana --- pomiarem dokładnie tej luki jest bramka
 korroboracji rozdziału~\ref{rozd:kg}.
@@ -131,28 +187,85 @@ dotąd operacjonalizowana jako graf wiedzy domenowej poczty
 korporacyjnej dla bezpieczeństwa; tę lukę zamyka rozdział
 \ref{rozd:multipleks}.
 
+Uzupełnieniem tej sekcji jest operacyjna strona grafów wiedzy
+w cyberbezpieczeństwie (CTI). Formalizm grafu wiedzy jako taki ---
+ontologie, trójki, proweniencja --- jest dobrze opisany
+\citep{hogan2021knowledge,ji2022survey}, a jego zastosowania
+w CTI rozwijają się szybko: automatyczna konstrukcja grafów wiedzy
+zagrożeń z raportów przez modele językowe \citep{cheng2024ctinexus},
+platformy predykcyjnej analizy domen oparte na grafach
+\citep{daluwatta2022cgraph} oraz uzupełnianie grafów wiedzy CTI
+o akcjonalne zależności przyrostowe \citep{fieblinger2024actionable}
+pokazują, że graf wiedzy organizacji przestaje być eksponatem
+badawczym, a staje się narzędziem codziennego triażu --- również
+w detekcji insiderów, gdzie fuzja widoków wspomagana modelem
+językowym już wchodzi do praktyki \citep{song2025insight}. Z
+perspektywy tej rozprawy jest to okoliczność obosieczna. Każdy
+operacyjny graf wiedzy to jednocześnie powierzchnia ataku, bo
+analityk i system GraphRAG ufają temu, co w grafie jest
+zapisane --- a skoro da się go uzupełniać automatycznie z tekstów,
+da się go też trucić tekstami. Właśnie tę dwoistość (graf jako
+narzędzie i jako cel) mierzy rozdział~\ref{rozd:kg}.
+
 \section{Grafowe modele uczone w czasie}
 \label{sec:p-gnn}
 
 Tematyczne sieci grafowe uczą reprezentacje na grafie statycznym;
-ich temporalny odpowiednik utrzymuje pamięć węzłów aktualizowaną
-kolejnymi interakcjami --- klasę reprezentuje TGN
-\citep{rossi2020temporal}. W rozprawie architektura temporalna
-z pamięcią węzłów (TGN-lite) jest użyta jako \emph{instrument
-pomiarowy}: różnica między nią a modelem statycznym (i spadek
-tej różnicy pod tasowaniem czasu) operacjonalizuje tezę, że
-sygnał kaskadowy jest dynamiczny, nie topologiczny. Graf
-komunikacji jako obiekt monitoringu operacyjnego jest tej samej
-natury co grafy przepływów, alertów i proweniencji stosowane
-w detekcji anomalii i intruzji \citep{nayeri2026alert,weng2024rtapt}.
+kanoniczną linię wyznaczają konwolucyjne sieci grafowe
+\citep{kipf2017semisupervised}, uczenie indukcyjne na dużych grafach
+\citep{hamilton2017inductive}, sieci uwagi grafowej
+\citep{velickovic2018graph} i --- dla zadań klasyfikacji grafów ---
+sieci o mocy porównywalnej do testów izomorfizmu \citep{xu2019how};
+obszerny przegląd dziedziny domyka \citet{wu2021comprehensive}.
+Ich temporalny odpowiednik utrzymuje pamięć węzłów aktualizowaną
+kolejnymi interakcjami: trajektorie osadzeń w sieciach interakcyjnych
+uczono parami użytkownik--element \citep{kumar2019predicting},
+self-uwaga po migawkach grafu \citep{sankar2020dysat}, ewolucja
+wag konwolucji w czasie \citep{pareja2020evolvegcn} oraz --- jako
+klasa reprezentatywna dla tej rozprawy --- pamięć węzłów
+aktualizowana strumieniem zdarzeń, TGN \citep{rossi2020temporal}
+i jego późniejsze ramy \citep{you2022roland}.
+
+Grafowe modele zastosowano już do phishingu poza pocztą firmową ---
+najobszerniej w ekosystemie krypto: detekcja scamów phishingowych
+na Ethereum przez sieci uwagi \citep{wang2022tsgn}, agregację
+transakcji temporalnych \citep{li2022ttagn} i detekcję strumieniową
+\citep{yu2023streaming} --- a najbliższe tematycznie rozprawie są
+modele przestrzenno-czasowe dla przejęć kont w bankowości
+\citep{nayebi2025spatiotemporal}. Przejęte konto widziane przez graf
+transakcyjny jest tym samym obiektem pojęciowym co przejęte konto
+pocztowe w rozdziale~\ref{rozd:kaskada}. Ograniczenie tych zastosowań
+z perspektywy tej rozprawy jest jedno. Ewaluacje liczone są zwykle
+na migawkach lub na cechach nieświadomych porządku czasu, więc
+przewaga modelu może mieszać sygnał strukturalny z zanieczyszczeniem
+przyszłości --- dokładnie ten mechanizm, który rozdział
+formalny izoluje (tw.~\ref{thm:lookahead}) i który rozprawa usuwa
+per konstrukcja.
+
+W rozprawie architektura temporalna z pamięcią węzłów (TGN-lite)
+jest użyta jako \emph{instrument pomiarowy}. Różnica między nią
+a modelem statycznym (i spadek tej różnicy pod tasowaniem czasu)
+operacjonalizuje tezę, że sygnał kaskadowy jest dynamiczny, nie
+topologiczny. Graf komunikacji jako obiekt monitoringu operacyjnego
+jest tej samej natury co grafy przepływów, alertów i proweniencji
+stosowane w detekcji anomalii i intruzji \citep{nayeri2026alert,weng2024rtapt}.
 
 \section{Rygor ewaluacji detektorów bezpieczeństwa}
 \label{sec:p-rygor}
 
-Wyniki detektorów ML w bezpieczeństwie łatwo ulegają zawyżeniu: wycieki cech,
-nieuczciwe podziały i nagłówkowy AUC \citep{arp2022dos};
-świadome czasu ewaluacje pokazują, jak dylatacja czasowa
-zniekształca wyniki (TESSERACT, \citep{pendlebury2019tesseract}).
+Wyniki detektorów ML w bezpieczeństwie łatwo ulegają zawyżeniu. Ich
+przyczyną są wycieki cech, nieuczciwe podziały i nagłówkowy AUC \citep{arp2022dos};
+ewaluacje świadome czasu pokazują, jak dylatacja czasowa
+zniekształca wyniki (TESSERACT; \citep{pendlebury2019tesseract}).
+Głębszy problem jest starszy niż uczenie grafowe i dotyka samego
+układu eksperymentu. Atakujący adaptacyjny potrafi optymalizować
+wejścia tak, by przechodzić przez klasyfikator \citep{biggio2013evasion},
+przy czym ataki wymyślone w przestrzeni cech bywają nie realne
+w przestrzeni problemu (problem-space; \citep{pierazzi2020intriguing}),
+a klasyczne zbiory benchmarkowe niosły artefakty już na poziomie
+preprocessing --- duplikaty i dominujące ataki w KDD Cup 99
+\citep{tavallaee2009detailed} --- co każe projektować zbiory
+ze świadomością charakterystyki ruchu \citep{sharafaldin2018toward}.
 Ta linia dostarcza protokołów; rozprawa idzie krok dalej ---
 aksjomatyzuje warunki w postaci twierdzeń o obciążeniu
 (tw. o look-ahead \ref{thm:lookahead}, stw. o podziale po
@@ -162,20 +275,53 @@ kontroli tasowania \ref{prop:shuffle}, stw. o fabrykacji
 \ref{prop:fab}) i pokazuje, że pułapka wycieku rytmu
 (rozdz.~\ref{rozd:multipleks}) jest \emph{instancją}
 dokładnie tego mechanizmu, w pełni policzalną na realnym
-korporusie Enron \citep{klimt2004enron}.
+korpusie Enron \citep{klimt2004enron}.
 
 \section{Podsumowanie luki badawczej}
 \label{sec:p-luka}
 
-Z przeglądu wyłaniają się trzy luki, które rozprawa zamyka.
-Po pierwsze, metody dla ogona ukierunkowanego czytają stronę
-nadawcy (wolumetria, rytm, ścieżka) --- brakowało pomiaru sygnału
-po stronie odbiorczej fali kaskady, niewidocznego dla atakującego
-bez rezygnacji z fan-outu. Po drugie, wiedza organizacji
-była modelowana płasko (cechy), nie relationalnie (warstwy grafu
-wiedzy) --- brakowało operacjonalizacji niespójności międzywarstwowej
-dla impersonacji zewnętrznej. Po trzecie, rygor ewaluacji był
+Z przeglądu wyłaniają się trzy luki, które rozprawa zamyka;
+poniżej każda z nich jest doprecyzowana o wynik, który ją zamyka,
+i o rozdział, w którym się on znajduje.
+
+\emph{Luka pierwsza: strona odbiorcza sygnału.} Metody dla ogona
+ukierunkowanego czytają stronę nadawcy (wolumetria, rytm, ścieżka)
+--- brakowało pomiaru sygnału po stronie odbiorczej fali kaskady,
+niewidocznego dla atakującego bez rezygnacji z fan-outu. Zamyka go
+rozdział~\ref{rozd:kaskada}. Fala po stronie odbiorców, czytana przez
+model temporalny z pamięcią węzłów, degraduje pod atakującym skrytym
+łagodniej niż detekcja wolumetryczna --- która przy jednej wysyłce
+na kubełek traci cały sygnał operacyjny (czułość $0{,}000$ przy
+$K{=}1$) --- a mechanizm replikuje się kierunkowo na trzech realnych
+grafach komunikacji (Enron, \texttt{email-Eu-core},
+\texttt{CollegeMsg}).
+
+\emph{Luka druga: operacjonalizacja niespójności międzywarstwowej.}
+Wiedza organizacji była modelowana płasko (cechy), nie relacyjnie
+(warstwy grafu wiedzy) --- brakowało operacjonalizacji niespójności
+międzywarstwowej dla impersonacji zewnętrznej. Zamyka ją
+rozdział~\ref{rozd:multipleks}. Fuzja warstw multipleksu wiedzy
+domenowej z rytmem podnosi AUC detekcji i likwiduje fałszywe alarmy
+na legalnych nowych nadawcach, podczas gdy kanał ataku, nie ranga
+w organizacji, okazał się napędzać narażenie --- i ta sama linia
+badań ujawniła drugą lukę w samym mierzeniu (luka trzecia).
+
+\emph{Luka trzecia: rygor ewaluacji.} Rygor ewaluacji był
 protokołowy, nie twierdzeniowy --- brakowało formalnych warunków,
 pod jakimi empiryczny AUC detektora strumieniowego mówi cokolwiek
 o produkcji, oraz pomiaru, jak duży jest zysk z ich naruszenia
-na realnym korpusie.
+na realnym korpusie. Zamykają go wspólnie rozdziały
+\ref{rozd:formalny} i \ref{rozd:multipleks}. Cztery warunki
+przyczynowości zredukowane do twierdzeń z konstrukcyjnymi
+kontrprzykładami (tw.~\ref{thm:lookahead} i następujące), a ich
+naruszenie zmierzone na realnym Enronie jako pułapka wycieku rytmu
+--- pozorna czułość $0{,}73$ spada do $0{,}00$ pod uczciwym
+podziałem czasowym (mapowanie obiektów formalnych na zmierzone
+wielkości: tab.~\ref{tab:mapping}).
+
+Trzy luki nie są niezależne. Wspólny mianownik jest metodyczny.
+Detekcja ukierunkowana opiera się na relacjach; relacje dają się
+fabrykować i przeciekać; jedyny uczciwy sposób odróżnienia sygnału
+od artefaktu ewaluacyjnego to połączenie definicji formalnej
+z pomiarem. Ta oś --- formalizm, pomiar, granica --- organizuje
+pozostałe rozdziały rozprawy.

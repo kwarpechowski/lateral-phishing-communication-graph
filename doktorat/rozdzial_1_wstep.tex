@@ -8,21 +8,29 @@
 \label{sec:w-problem}
 
 W poniedziałek rano przejmowane jest konto pocztowe pracownika. Zanim
-doba się skończy, jego kontakty w dwóch działach i w firmie partnerskiej
+skończy się doba, jego kontakty w dwóch działach i w firmie partnerskiej
 otrzymują krótką, wiarygodną wiadomość z linkiem --- każda od kolegi, z
 którym korespondują co tydzień; część z nich klika, a godzinę później
 ich własne kontakty otrzymują tę samą wiadomość. Żaden pojedynczy
 element żadnej z tych wiadomości nie zdradza oszustwa
-\citep{butavicius2022why,sturman2025security}. To \emph{lateral phishing}:
-kampania wysłana z prawdziwego, wewnętrznego konta przejętego przez
+\citep{butavicius2022why,sturman2025security}. To \emph{lateral phishing},
+czyli kampania wysłana z prawdziwego, wewnętrznego konta przejętego przez
 atakującego; w skali systemowej scharakteryzowali go \citet{ho2019detecting}
 jako ataki docierające do wielu odbiorców wewnątrz i wokół organizacji.
 Raporty FBI IC3 szacują straty spowodowane przez Business Email Compromise
-(BEC), którego lateral phishing jest odmianą „od środka", na około
-2{,}9 miliarda dolarów w~2023 roku \citep{fbi2024ic3}.
+(BEC), którego lateral phishing jest odmianą „od środka”, na około
+2{,}9~miliarda dolarów w~2023 roku \citep{fbi2024ic3}. Ta pozycja
+w rankingu strat jest systematyczna, nie przejściowa. Przegląd
+literatury metod uczenia maszynowego dla detekcji BEC dokumentuje
+szybko rosnący i wciąż nierozwiązany obszar badawczy
+\citep{atlam2023business}, a realistyczne korpusy wiadomości BEC
+da się już dziś wytwarzać syntetycznie --- za pomocą językowych
+modeli, na koszt spadający z każdym rokiem \citep{dube2024building}.
+Krótko mówiąc, klasa ataku, którą rozprawa bada, jest jednocześnie
+najkosztowniejszą w skutkach i najtańszą w reprodukcji.
 
 W drugim scenariuszu, lustrzanym wobec pierwszego, na skrzynkę dyrektora
-finansowego trafia prośba o pilny przelew od „prezesa". Treść jest
+finansowego trafia prośba o pilny przelew od „prezesa”. Treść jest
 dopracowana, pretekst wiarygodny, a nadawca --- zewnętrzny --- respektuje
 wszystko, czego adresat oczekuje: właściwe nazwisko, właściwy projekt,
 właściwy ton \citep{dewan2014analyzing,brown2025web}; koszt takiej
@@ -34,20 +42,69 @@ Detekcja phishingu bywa przedstawiana jako problem niemal rozwiązany.
 Nowoczesne filtry, oparte na treści i reputacji, klasyfikują kampanie
 masowe z dokładnością $\sim$98\% na typowych benchmarkach
 \citep{birthriya2025detection,tan2020graph}. Liczba ta jest jednak
-myląca: dokładność na benchmarkach jest zdominowana przez ogon masowy,
+myląca, ponieważ dokładność na benchmarkach jest zdominowana przez ogon masowy,
 podczas gdy rzadki ogon ukierunkowany --- spear phishing i BEC ---
 napędza większość strat finansowych \citep{cidon2019high,ho2019detecting},
 jednocześnie z definicji omijając metody oparte na treści. Lateral phishing
-jest najtrudniejszym przypadkiem tego ogona: przejęte konto przechodzi
+jest najtrudniejszym przypadkiem tego ogona. Przejęte konto przechodzi
 każdą kontrolę tożsamości, reputacji czy relacji, bo wszystkie one są
 prawdziwe. W obu scenariuszach oszustwo nie leży w tym, \emph{co} jest
 napisane, lecz w tym, \emph{kto} pisze \emph{kiedy} --- i co dzieje się
 potem.
 
+\section{Grafy organizacji i ich trzy role}
+\label{sec:w-role}
+
+Odpowiedź rozprawy na oba scenariusze jest strukturalna. Organizacja
+opisuje się jako para grafów --- graf komunikacji (kto koresponduje
+z kim, w jakim rytmie) oraz graf wiedzy domenowej (kontakty, hierarchia,
+kompetencje, publiczny ślad OSINT) --- a phishing ukierunkowany czyta
+się jako mierzalne naruszenie tych grafów. W rozprawie grafy organizacji
+występują w trzech rolach, które odpowiadają trzem rozdziałom
+empirycznym i które warto nazwać od razu, bo stanowią one szkielet
+całości.
+
+\emph{Po pierwsze, graf jako narzędzie obrońcy.} Te same relacje,
+które atakujący respektuje, żeby pozostać wiarygodnym --- rytm
+nadawcy, otoczenie odbiorcy, spójność między warstwami wiedzy --- są
+dla detektora kanałem sygnałowym. Obrońca nie musi czytać treści.
+Wystarczy, że czyta dynamikę grafu. Rozdział~\ref{rozd:kaskada}
+pokazuje, że fala po stronie odbiorców kaskady jest widoczna
+dla detektora temporalnego i degraduje pod atakiem skrytym łagodniej
+niż detekcja wolumetryczna; rozdział~\ref{rozd:multipleks} pokazuje,
+że niespójność międzywarstwowa multipleksu wiedzy domenowej oddziela
+impersonację zewnętrzną od legalnych nowych nadawców tam, gdzie
+detektor oparty wyłącznie na kontaktach zawodzi całkowicie.
+
+\emph{Po drugie, graf jako mapa atakującego.} Grafy organizacji nie są
+wyłączną własnością obrońcy. Dokładnie te same struktury --- lista
+kontaktów, hierarchia, afiliacje --- stanowią mapę, po której atakujący
+nawiguje, wybierając ofiary i budując preteksty. Narażenie jest przy
+tym strukturą, nie osobowością. Rozdział~\ref{rozd:multipleks}
+mierzy je \emph{detektorowo-relatywnie} (jako narażenie, które
+detektor zostawia dla danej roli i kanału ataku) i pokazuje, że
+o narażeniu decyduje kanał ataku, a nie ranga w organizacji ---
+zimna impersonacja zostawia strukturalną podłogę narażenia
+na każdym stanowisku. Mapa atakującego i narzędzie obrońcy to więc
+ten sam obiekt, odczytany z dwóch stron.
+
+\emph{Po trzecie, graf jako cel ataku.} Gdy graf wiedzy staje się
+narzędziem operacyjnym --- notatnikiem analityka, pamięcią systemu
+GraphRAG --- wchodzi do modelu zagrożeń jako obiekt, który atakujący
+może modyfikować: fabrykować ślady OSINT, wtruwać krawędzie, zatruwać
+korpusy. Rozdział~\ref{rozd:kg} mierzy tę stronę dwukierunkowo:
+fabrykacja trójek na publicznym grafie wiedzy i trucie korpusu
+w realnym pipeline retrieval. Trzecia rola jest metodologicznym
+przypadkiem ostrzegawczym dla dwóch pierwszych, bowiem każdy sygnał
+obronny oparty na grafie jest tak mocny, jak mocny jest kanał,
+w którym atakujący nie ma dostępu zapisu. Ta trzecia rola zasługuje
+w rozprawie na bramkę --- dosłownie: bramkę korroboracji --- i na jej
+obalony rachunek kosztów.
+
 \section{Teza rozprawy}
 \label{sec:w-teza}
 
-Rozprawa broni następującej tezy, sformułowanej w dwóch częściach.
+Rozprawa broni następującej tezy, sformułowanej w trzech częściach.
 
 \begin{description}
 \item[T1 (sygnał).] Phishing ukierunkowany --- zarówno w wariancie lateral
@@ -81,12 +138,12 @@ czasowym).
 organizacji --- detekcja anomalii na grafie, retrieval GraphRAG nad
 grafem --- zstępuje naturalnie do sygnałów \emph{strukturalnych}:
 liczników, spójności międzywarstwowej, korroboracji źródłowej.
-Te sygnały są realne, ale \emph{kucia}: upadają dokładnie wtedy,
+Te sygnały są realne, ale \emph{kruche}. Upadają dokładnie wtedy,
 gdy atakujący może zsyntetyzować strukturę, którą one sprawdzają ---
 temporalne rozłożenie wysyłek pokonuje liczniki wolumetryczne
 (rozdz.~\ref{rozd:kaskada}), zimny start pokonuje niespójność
 międzywarstwową (rozdz.~\ref{rozd:multipleks}), a trucie
-wielotekstowe pokonuje korroborację źródłową: standardowa receptura
+wielotekstowe pokonuje korroborację źródłową. Standardowa receptura
 pięciu tekstów na pytanie \emph{jest} korroboracją, której bramka
 żąda ($\ge 90\%$ przy każdym progu: 96--91\%), a jej wytworzony klaster
 parafraz jest tekstowo nieodróżnialny od prawdziwej wieloźródłowości
@@ -95,27 +152,26 @@ wtedy, gdy jest ugruntowany w kanale, do którego atakujący nie ma
 dostępu zapisu.
 \end{description}
 
-Obie części łączy wspólna metoda: każda liczba w rozprawie pochodzi
+Wszystkie trzy części łączy wspólna metoda. Każda liczba w rozprawie pochodzi
 z paczki reprodukcyjnej (\texttt{code/results/*.csv}), każda przewaga
 detektora jest poddana ablacyjnej kontroli (tasowanie czasu, tasowanie
 warstw, sweep fabrykacji), a każde twierdzenie operacyjne jest
-wypowiedziane z jawną arytmetyką bazy (prewalencją): przy realnej
+wypowiedziane z jawną arytmetyką bazy (prewalencją). Przy realnej
 częstości ataku rzędu $1{:}10^4$ klasa detektorów jest narzędziem
 \emph{rankingowym} dla analityków SOC, nie autonomiczną obroną.
 
 \section{Pytania badawcze}
 \label{sec:w-rq}
 
-Teza jest testowalna przez cztery pytania badawcze --- po dwa na każdą
-część tezy i po jednym na każdy z artykułów stanowiących podstawę
-rozdziałów empirycznych.
+Teza jest testowalna przez sześć pytań badawczych --- po dwa na każdy
+z trzech artykułów stanowiących podstawę rozdziałów empirycznych.
 
 \begin{description}
 \item[RQ1 (sygnał kaskadowy).] Czy przejęte konto, zgodne z każdą
 statyczną relacją grafu komunikacji, da się wykryć z dynamiki kaskady ---
 i czy sygnał przeżywa atakującego skrytego, który rozkłada wysyłki
 w czasie? Podteza: detektor temporalny czytający odbiorczą falę bije
-detekcję wolumetryczną w niskim FPR i degraduje pod skrytym atakiem
+detekcję wolumetryczną w niskim FPR i pod skrytym atakiem degraduje
 mniej; przewaga znika pod kontrolą tasowania czasu i przenosi się
 kierunkowo na realne topologie (rozdz.~\ref{rozd:kaskada}).
 \item[RQ2 (granice sygnału kaskadowego).] Jakie są operacyjne granice
@@ -135,13 +191,13 @@ Enronu zachowuje operacyjną czułość pod uczciwym podziałem czasowym
 \emph{kto} jest najbardziej narażony, i co się dzieje z tą klasą
 detektorów, gdy ich ewaluacja przecieka? Podteza: kanał ataku, nie ranga
 ofiar w organizacji, napędza narażenie (zimna impersonacja zostawia
-strukturową podłogę $\mathrm{Susc}\approx0{,}96$ na każdym stanowisku),
+strukturalną podłogę $\mathrm{Susc}=1{,}00$ na każdym stanowisku),
 a wyciek rytmu powoduje zawyżenie czujności detektorów behawioralnych o rzędy
 wielkości (rozdz.~\ref{rozd:multipleks}).
 \item[RQ5 (granice detekcji fabrykacji).] Czy --- i na jakich
 poziomach --- daje się wykryć fabrykację śladów losowaną z rozkładu
 prawdziwych, oraz fabrykację trójek na publicznym grafie wiedzy?
-Podteza: detekcja krawędziowa jest nieoszczędna (AUC $\approx 0{,}5$;
+Podteza: detekcja krawędziowa jest bezsilna (AUC $\approx 0{,}5$;
 pozorny sygnał jest artefaktem definicji prawdziwości), spójność
 relacyjna rankinguje ($0{,}72$ vs $0{,}52$), ale jej czułość w FPR
 $1\%$ jest zerowa --- masa prawdziwych izolowanych faktów wyznacza
@@ -154,15 +210,15 @@ w torze kontrolowanym bramka podnosi koszt ataku do $\ge 2$
 niezależnych śladów publicznych, ale w realnym pipeline (LightRAG,
 protokół PoisonedRAG na NQ) receptura \emph{jak opublikowana} ---
 pięć tekstów na pytanie --- już ten koszt ponosi i mija bramkę
-przy każdym progu (ASR 96--91\%, płaskie 81\% na HotpotQA), a wytworzony klaster parafraz jest
-tekstowo nieodróżnialny od prawdziwej wieloźródłowości
+przy każdym progu (ASR 96--91\%, płaskie 81\% na HotpotQA), a wytworzony
+klaster parafraz jest tekstowo nieodróżnialny od prawdziwej wieloźródłowości
 (rozdz.~\ref{rozd:kg}).
 \end{description}
 
 \section{Wkład rozprawy}
 \label{sec:w-wklad}
 
-Wkład naukowy rozprawy składa się z czterech elementów, mapowanych na
+Wkład naukowy rozprawy składa się z pięciu elementów, mapowanych na
 rozdziały.
 
 \begin{enumerate}
@@ -172,7 +228,7 @@ detektorów zdarzeniowo-przyczynowych, cztery mechanizmy wycieku
 (look-ahead, cechy definiujące etykietę, sygnatura iniekcji, ślepota
 wewnątrzkubełkowa) jako twierdzenia z konstrukcyjnymi kontrprzykładami,
 dekompozycja wyniku na składową czysto czasową i sprzęgającą czas
-z grafem, wynik o nierozróżnialności śladów przy realistycznej
+z grafem, twierdzenie o nierozróżnialności śladów przy realistycznej
 fabrykacji oraz arytmetyka bazy.
 \item \textbf{Formalizacja i pomiar naruszenia grafu komunikacji}
 (rozdz.~\ref{rozd:kaskada}, na bazie artykułu A, \emph{Journal of
@@ -195,14 +251,14 @@ rytmu} --- wraz z detektorowo-relatywną miarą narażenia
 (rozdz.~\ref{rozd:kg}, na bazie artykułu C, \emph{IEEE}):
 dwukierunkowy pomiar grafu wiedzy jako narzędzia operacyjnego ---
 mapy atakującego i celu ataku --- z bramką spójności i jej
-\emph{obalonym rachunkiem kosztów}: tor kontrolowany (GraphRAG-lite)
+\emph{obalonym rachunkiem kosztów}. Tor kontrolowany (GraphRAG-lite)
 pokazuje eskalację kosztu ataku do $\ge 2$ niezależnych śladów
 publicznych, a tor realny (LightRAG + GLM, protokół PoisonedRAG
 na NQ) pokazuje, że receptura \emph{jako opublikowana} --- pięć
 tekstów na pytanie --- już ten koszt ponosi: ASR $\ge 90\%$ przy
 każdym progu bramki, klaster parafraz nieodróżnialny tekstowo
 od prawdziwej wieloźródłowości ($0{,}900$ vs $0{,}880$); walidacja
-na publicznym FB15k-237 domyka granice: spójność rankinguje,
+na publicznym FB15k-237 domyka granice. Spójność rankinguje,
 ale nie sięga punktu operacyjnego (czułość $\approx 0$ przy
 FPR $1\%$), a fabrykator znający cechę ją neutralizuje.
 \item \textbf{Metodologia ewaluacji typu leak-aware}: protokół
@@ -210,7 +266,7 @@ czterech zabezpieczeń (dopasowany projekt iniekcji, kontrola
 tasowania, podział indukcyjny po organizacjach, audyt szumu etykiet)
 zoperacjonalizowany w rozdziale formalnym i zastosowany w obu
 rozdziałach empirycznych; operacyjna definicja tego, co znaczy „detektor
-tej klasy działa", wraz z jawnym wyznaczeniem granic (punkt ślepy
+tej klasy działa”, wraz z jawnym wyznaczeniem granic (punkt ślepy
 fan-out 1, szum etykiet, skala, próg bazowy).
 \end{enumerate}
 
@@ -224,7 +280,7 @@ skrytością mniej niż detekcja wolumetryczna.
 \section{Powiązanie z artykułami}
 \label{sec:w-artykuly}
 
-Rozprawa jest zbudowana wokół dwóch powiązanych artykułów, których
+Rozprawa jest zbudowana wokół trzech powiązanych artykułów, których
 pełne teksty (po angielsku) stanowią podstawę rozdziałów empirycznych:
 
 \begin{itemize}
@@ -258,28 +314,68 @@ wyłącznie z przeszłości, \emph{zgodnie z pamięcią modelu temporalnego}
 \section{Struktura rozprawy}
 \label{sec:w-struktura}
 
-Rozdział~\ref{rozd:przeglad} przegląda literaturę: detekcję phishingu
-masowego i ukierunkowanego, detekcję anomalii w poczcie
-behawioralnej, sieci multiplex i grafowe modele uczone oraz rygor
-ewaluacji w bezpieczeństwie ML. Rozdział~\ref{rozd:formalny} buduje
-ramę formalną: porządek totalny zdarzeń, przyczynowość zdarzeniową,
-cztery mechanizmy wycieku, sondę czasową, kontrolę tasowania,
-realistyczną fabrykację i arytmetykę bazy --- z mapowaniem na
-eksperymenty. Rozdział~\ref{rozd:kaskada} (na bazie artykułu A)
-rozwija lateral phishing jako naruszenie grafu komunikacji w czasie:
-model, detektory, wyniki na grafie studyjnym, atakujący skryty,
-granice modelu zagrożeń, walidacja na realnych grafach i rygor
-ewaluacji. Rozdział~\ref{rozd:multipleks} (na bazie artykułu B)
-rozwija impersonację zewnętrzną jako naruszenie grafu wiedzy
-domenowej: multipleks, niespójność międzywarstwową, pułapkę wycieku
-rytmu na realnym Enronie, narażenie detektorowo-relatywne i granicę
-graf--treść. Rozdział~\ref{rozd:kg} (na bazie artykułu C) odwraca
-perspektywę: organizacyjny graf wiedzy jako narzędzie operacyjne
-i \emph{cel ataku} --- fabrykacja śladów, trucie korpusu GraphRAG,
-bramka spójności i jej obalenie przez recepturę wielotekstową
-w realnym pipeline (LightRAG), walidacja na FB15k-237.
-Rozdział~\ref{rozd:synteza} syntetyzuje wyniki trzech
-rozdziałów empirycznych w świetle twierdzeń formalnych i wypowiada
-implikacje operacyjne dla SOC. Rozdział~\ref{rozd:zakonczenie}
-podsumowuje odpowiedzi na pytania badawcze, ograniczenia i kierunki
-przyszłej pracy.
+Rozprawa ma ośmioczęściową strukturę: wstęp, przegląd literatury,
+rozdział formalny, trzy rozdziały empiryczne (po jednym na artykuł),
+synteza i zakończenie. Poniższy przewodnik mówi, co się w każdym
+rozdziale dzieje i --- równie ważne --- które twierdzenie, liczba
+i eksperyment odpowiadają za którą część tezy.
+
+Rozdział~\ref{rozd:przeglad} przegląda literaturę wokół miejsca,
+w którym rozprawa wnosi wkład: detekcję phishingu masowego
+i ukierunkowanego, detekcję anomalii w poczcie behawioralnej,
+wiedzę atakującego i narażenie ludzkie, sieci multiplex i grafowe
+modele uczone w czasie, grafy wiedzy w bezpieczeństwie oraz rygor
+ewaluacji w bezpieczeństwie uczenia maszynowego. Przegląd kończy
+wypunktowanie trzech luk badawczych (strona odbiorcza kaskady,
+niespójność międzywarstwowa, twierdzeniowy rygor ewaluacji), które
+kolejne rozdziały zamykają.
+
+Rozdział~\ref{rozd:formalny} buduje ramę formalną, na której stoją
+wszystkie wyniki empiryczne: porządek totalny zdarzeń strumienia
+pocztowego, definicję cechy zdarzeniowo-przyczynowej, cztery mechanizmy
+wycieku (look-ahead, cechy definiujące etykietę, sygnatura iniekcji,
+ślepota wewnątrzkubełkowa) sformułowane jako twierdzenia
+z konstrukcyjnymi kontrprzykładami, sondę czasową, kontrolę tasowania,
+realistyczną fabrykację śladów i arytmetykę bazy. Kluczowe dla nawigacji
+po rozprawie jest mapowanie obiektów formalnych na zmierzone
+wielkości (tab.~\ref{tab:mapping} w tym rozdziale).
+
+Rozdział~\ref{rozd:kaskada} (na bazie artykułu A) rozwija lateral
+phishing jako naruszenie grafu komunikacji w czasie: model zagrożeń
+kaskady, hierarchię detektorów rosnącej świadomości temporalnej,
+wyniki na grafie studyjnym, atakującego skrytego, który rozkłada
+wysyłki w czasie, granice modelu zagrożeń (punkt ślepy fan-outu 1),
+stabilność pod szumem etykiet i skalą, walidację na trzech realnych
+grafach komunikacji (Enron, \texttt{email-Eu-core},
+\texttt{CollegeMsg}) oraz rygor ewaluacji z jawną arytmetyką bazy.
+
+Rozdział~\ref{rozd:multipleks} (na bazie artykułu B) rozwija
+impersonację zewnętrzną jako naruszenie grafu wiedzy domenowej:
+formalizację multipleksu, niespójność międzywarstwową jako
+niezmiennik detekcyjny, odkrycie metodyczne --- pułapkę wycieku
+rytmu --- na realnym Enronie, detektorowo-relatywną miarę narażenia
+oraz granicę między sygnałem grafowym a treściowym.
+
+Rozdział~\ref{rozd:kg} (na bazie artykułu C) odwraca perspektywę:
+organizacyjny graf wiedzy jako narzędzie operacyjne (note-grafy,
+CTI KG, GraphRAG) i jako \emph{cel ataku} --- realistyczną fabrykację
+śladów OSINT, trucie korpusu GraphRAG z bramką spójności i jej
+obalaniem przez recepturę wielotekstową w realnym pipeline (LightRAG,
+protokół PoisonedRAG na Natural Questions), walidację fabrykacji
+trójek na publicznym FB15k-237.
+
+Rozdział~\ref{rozd:synteza} syntetyzuje wyniki trzech rozdziałów
+empirycznych w świetle twierdzeń formalnych. Zbiera, które przewagi
+detektorów przeżywają cztery warunki przyczynowości, i wypowiada
+implikacje operacyjne dla zespołów SOC --- w tym arytmetykę triażu
+przy realnej prewalencji. Rozdział~\ref{rozd:zakonczenie} podsumowuje
+odpowiedzi na pytania badawcze RQ1--RQ6, ograniczenia rozprawy
+i kierunki przyszłej pracy.
+
+Czytelnikowi nastawionemu na wyniki polecamy następującą ścieżkę
+skróconą: TL;DR tego rozdziału, twierdzenia i tablica mapowania
+rozdziału~\ref{rozd:formalny}, podsumowania RQ na końcach rozdziałów
+empirycznych oraz rozdział~\ref{rozd:synteza}; czytelnikowi
+nastawionemu na metodę --- kolejne rozdziały po kolei, ponieważ ramą
+formalną (rozdz.~\ref{rozd:formalny}) czyta się je najsprawniej
+całościowo.

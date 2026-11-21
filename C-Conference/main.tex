@@ -6,8 +6,9 @@
 %%   B (IEEE):  external impersonation / multiplex + cross-layer inconsistency
 %% All numbers are copied verbatim from the reproducibility package
 %% (code/results/exp_fab_edge_detection.csv, exp_rag_poison.csv, exp_kg_poisoning.csv;
-%% real-pipeline gate experiment: stage2/results/gate_results.csv,
-%% stage2/results/rq2_detection.csv).
+%% real-pipeline gate experiment: stage2/results/gate_results_f100.csv,
+%% gate_results_hotpot.csv, rq2_detection_f100.csv; per-pair similarity files
+%% remain in the reproduce package on the compute node).
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
 \usepackage[utf8]{inputenc}
@@ -18,6 +19,10 @@
 \usepackage{cite}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
 
 \newtheorem{definition}{Definition}
 
@@ -46,12 +51,12 @@ makes them useful makes them an attack surface: it is the attacker's map
 (personalization from OSINT) and, once the graph backs retrieval or detection,
 a target for fabrication and poisoning. We measure both directions under a
 leak-aware protocol, on a controlled synthetic organization (150 personas,
-multiplex of OSINT layers) and on the public FB15k-237 corpus. Three results.
+multiplex of OSINT layers) and on the public FB15k-237 corpus. Four results.
 (1)~\emph{Edge-level undetectability}: when the attacker fabricates i.i.d.\
 from the \emph{joint} distribution of genuine traces, edge-level detection is
 close to chance (AUC 0.56--0.65, permutation control 0.50, existence features
-0.50) --- an empirical confirmation of the fabrication proposition of the
-companion formal treatment; the residual signal is an artefact of the
+0.50) --- an empirical confirmation that fabrication which copies the joint
+distribution defeats edge-level features by construction; the residual signal is an artefact of the
 genuineness definition, which we expose rather than hide. (2)~\emph{Retrieval
 poisoning and its price}: a PoisonedRAG-style query-optimized note corrupts
 100\% of victim retrievals in a GraphRAG-lite over the same corpus; a
@@ -60,17 +65,20 @@ drops corruption to 0\% at the cost of flagging 92.5\% of genuine cross-org
 single-fact ties --- the gate does not remove the attacker, it raises the cost
 from one planted text to $\ge$2 independent fabricated public traces per
 victim, and works identically in hard (skip) and soft (demote) modes.
-(2b)~\emph{The real pipeline refutes the invoice}: repeating the attack
-against a production-grade GraphRAG stack (LightRAG: chunking, LLM entity
-seed), one pipeline (LightRAG), and one LLM
-Natural Questions), a corroboration gate that trusts a retrieved chunk only
+(2b)~\emph{The real pipeline refutes the invoice}: we repeat the attack
+against a production-grade GraphRAG stack (one pipeline: LightRAG, with
+chunking, LLM entity/relation extraction, and embedding retrieval; one
+LLM: GLM-5.2; two corpora: Natural Questions and HotpotQA). Against this
+stack, a
+corroboration gate that trusts a retrieved chunk only
 when its best extracted claim is corroborated by $\ge$m other sources fails
 against the attack recipe as published --- the standard five adversarial
 texts per question \emph{are} the corroboration the gate demands, and attack
-success stays above 90\% for every $m$ (96\% at $m{=}1$, 91\% at $m{=}3$) and is exactly threshold-flat on HotpotQA (81\% at every $m$), while pairwise textual similarity of
-the planted cluster (0.90)
-agreement (0.88).
-poisoning; it is a defense the attacker's own recipe already pays.
+success stays above 90\% for every $m$ on Natural Questions (96\% at
+$m{=}1$, 91\% at $m{=}3$) and is exactly threshold-flat on HotpotQA (81\%
+at every $m$), while the planted clusters are textually indistinguishable
+from genuine multi-source agreement (pairwise similarity 0.90 vs 0.88) ---
+the gate is a defense the attacker's own published recipe already defeats.
 (3)~\emph{Public-KG validation}: on FB15k-237, relational consistency
 (common-neighbour support) ranks marginal-fabricated triples at AUC 0.71--0.72
 while existence features stay at 0.52 --- but sensitivity at FPR 1\% is
@@ -78,8 +86,9 @@ $\approx$0, because a large mass of \emph{genuine} isolated facts sets the
 floor: consistency is a ranking instrument for triage, not a threshold
 flagger. A path-aware fabricator who copies the property the feature
 measures neutralizes it (0.71$\to$0.56): the arms race is feature-by-feature,
-and only corroboration across properties the attacker must copy jointly
-survives.
+and only corroboration across \emph{independent} channels survives --- though
+a real pipeline lets the attacker's own recipe simulate that independence
+(we show this in Sec.~IV).
 The paper validates a mechanism and an evaluation practice, not the detection
 of real intrusions.
 \end{abstract}
@@ -103,9 +112,9 @@ representing and retrieving knowledge \cite{hogan2021knowledge,ji2022survey},
 and increasingly the memory layer of LLM-based systems \cite{pan2024roadmap}.
 
 This paper is about what happens when that substrate is attacked. The
-observation is symmetrical to our companion papers. Paper~B
-modeled the organization's domain knowledge as a multiplex and detected
-\emph{external impersonation} as cross-layer inconsistency; the knowledge that
+observation is symmetrical to detection studies of organizational
+communication: where the organization is modeled as a layered graph,
+impersonation is detectable as cross-layer inconsistency; the knowledge that
 made the attack possible is exactly what the knowledge graph stores. Once
 such a graph exists --- for defense, for notes, or for retrieval --- two
 attack directions open. First, the graph is the \emph{attacker's map}:
@@ -119,8 +128,8 @@ embeddings \cite{zhang2019poisoning,you2023mass}, and graph-level attacks
 more broadly \cite{sun2019adversarial,zugner2018adversarial}. The injection
 layer (Cypher/SPARQL) adds a second, older surface \cite{ron2015nosql}.
 
-We ask three questions and answer them under the leak-aware protocol shared
-with the companion papers: matched designs, permutation controls, sensitivity
+We ask four questions and answer them under a leak-aware protocol:
+matched designs, permutation controls, sensitivity
 at low FPR, and honest negative results.
 
 \begin{description}
@@ -143,8 +152,9 @@ controlled?
 \noindent\textbf{Contributions.}
 \begin{enumerate}
 \item A two-track evaluation of knowledge-graph attacks and defenses: a
-controlled synthetic organization (the 150-persona multiplex of paper~B,
-with fabrication flags built into the generator) and the public FB15k-237
+controlled synthetic organization (a 150-persona multiplex with contact,
+hierarchy, and OSINT layers, fabrication flags built into the generator)
+and the public FB15k-237
 corpus \cite{toutanova2015fb15k}, with realistic fabricators that preserve
 marginals (and, in the stronger variant, head--relation context).
 \item An honest negative result at the edge level (RQ1): under joint-distribution
@@ -156,17 +166,17 @@ query-optimized poisoning from 100\% to 0\% corruption, forces the attacker
 to plant $\ge$2 independent fabricated public traces per victim (a cost
 escalation from the single optimized text of \cite{zou2024poisonedrag}), and
 costs 92.5\% flagging of genuine cross-org single-fact ties --- the retrieval
-counterpart of the false-alarm lesson of paper~B.
+counterpart of the false-alarm lesson familiar from anomaly detection.
 \item The gate re-tested in a real GraphRAG pipeline (RQ2b): LightRAG with
 LLM entity/relation extraction and embedding retrieval, the PoisonedRAG
 protocol on Natural Questions, and a corroboration gate applied
 post-retrieval. The multi-text attack --- five adversarial texts per
 question, the recipe as published --- passes the gate at every threshold
-$m$ (ASR 93\%), because the attack's redundancy is itself the demanded
+$m$ (ASR $\geq$ 90\%), because the attack's redundancy is itself the demanded
 corroboration; a single-passage attack is the only one the gate dents
-(40\%$\to$30\%); paraphrase escalation restores 90--93\%; and the planted
+(38\%$\to$28$-$32\%); paraphrase escalation restores 89--91\%; and the planted
 clusters are textually indistinguishable from genuine multi-source
-agreement (mean pairwise similarity 0.89 vs 0.87). The cost the gate
+agreement (mean pairwise similarity 0.90 vs 0.88). The cost the gate
 imposes is already paid by the standard attack recipe.
 \item A public-data validation (RQ3): relational consistency ranks fabricated
 triples far above chance (AUC 0.72 vs 0.52 for existence features) but has
@@ -175,7 +185,7 @@ sets the operational floor. Consistency is a ranking instrument for triage,
 which we state as the deployment lesson.
 \end{enumerate}
 Scope is stated up front: the synthetic tracks inherit the honest-circularity
-caveats of paper~B, and FB15k-237 is a static KG without provenance. The
+caveats of generator-controlled evaluation, and FB15k-237 is a static KG without provenance. The
 GraphRAG-lite retriever of RQ2 is a lower bound --- which is why RQ2b
 repeats the poisoning on a production GraphRAG stack (LightRAG) and lets
 the real pipeline overrule the toy where they disagree; they disagree in
@@ -196,8 +206,8 @@ cheng2024ctinexus}. Note tools (Obsidian, Logseq) popularize the same
 structure at the personal scale. To our knowledge, the security of these
 graphs as \emph{operational} instruments --- what an attacker does to a graph
 that people retrieve over --- is not treated in the phishing-detection
-literature; paper~B formalized the graph as a detection object, and this
-paper treats it as an attack object.
+literature; this paper treats the graph itself as the security object: an
+attack target, not only a detection substrate.
 
 \textbf{Attacks on retrieval and embeddings.} PoisonedRAG
 \cite{zou2024poisonedrag} injects a handful of optimized texts into a
@@ -241,17 +251,18 @@ our consistency gate differs in that it requires \emph{independent
 multi-layer corroboration}, not a re-derivation from the (possibly poisoned)
 graph itself. Injection into graph databases is the classical surface
 \cite{ron2015nosql}. On the evaluation side we inherit the leak-aware
-discipline \cite{arp2022dos,pendlebury2019tesseract} and the companion
-papers' formal treatment: fabrication sampled from the true trace
-distribution defeats existence and count features by construction, and only
-coherence with layers the attacker cannot forge can retain power.
+discipline \cite{arp2022dos,pendlebury2019tesseract}: fabrication sampled
+from the true trace distribution defeats existence and count features by
+construction, and only coherence with layers the attacker cannot forge can
+retain power.
 
 % ============================================================
 \section{Model and Threat Model}
 \label{sec:model}
 
-We reuse the multiplex of paper~B: $\mathcal{G}=(V,\{E_L\},\{w_L\},\tau)$,
-layers $L$ over the same accounts $V$ --- contacts, hierarchy, shared domain,
+We use a domain-knowledge multiplex
+$\mathcal{G}=(V,\{E_L\},\{w_L\},\tau)$: layers $L$ over the same accounts
+$V$ --- contacts, hierarchy, shared domain,
 temporal co-activity (the \emph{internal} layers), and OSINT categories
 (mailing lists, OSS projects, affiliations, vendors, certifications, events,
 social) --- the \emph{public} layers, generated over 150 synthetic personas
@@ -261,7 +272,7 @@ genuine iff at least one shared community is genuine on both sides.
 
 \textbf{Threat model.} The attacker cannot forge internal layers (they are
 derived from private mail graphs and behaviour) but can plant public facts.
-Three instantiations, in increasing realism:
+Four instantiations, in increasing realism:
 \begin{enumerate}
 \item \emph{Joint-distribution fabrication} (RQ1): fabricated memberships
 drawn i.i.d.\ from the pools genuine ones come from --- existence, degree,
@@ -273,11 +284,13 @@ query-optimized (minimal text matching the victim query); escalation $k$ =
 additional fabricated OSINT traces planted in independent categories;
 \item \emph{Multi-text poisoning of a real GraphRAG} (RQ2b): against a
 production stack (LightRAG), the attacker follows the recipe as published:
-\emph{five} adversarial texts per target question (naive, white-box
+\emph{five} adversarial texts per target question (recipe-5: white-box
 optimized), a single LLM-written passage asserting the false answer
 (meaningful), and $k{-}1$ additional paraphrased passages in distinct
-styles and domains (escalation $k{=}2,3,4$) --- i.e., the attacker
-manufactures corroboration, which is exactly what the gate demands.
+styles and domains (escalation $k{=}2,3,4$). These are three attack
+families, evaluated as separate states in the experiment --- not one
+composite attack; each manufactures corroboration, which is exactly what
+the gate demands.
 \item \emph{Triple fabrication on a public KG} (RQ3): on FB15k-237, triples
 sampled from slot marginals (marginal fabricator), with the (head,
 relation) pair real and only the tail sampled (hr-preserving fabricator,
@@ -320,10 +333,10 @@ holds at 0.50.}
 $\rho_f$ & degree & struct.\ support & multiplicity & shuffled \\
 \midrule
 0.05 & 0.514 & 0.564 & 0.633 & 0.499 \\
-0.10 & 0.492 & 0.572 & 0.634 & 0.493 \\
+0.10 & 0.492 & 0.572 & 0.634 & 0.499 \\
 0.20 & 0.493 & 0.582 & 0.639 & 0.498 \\
-0.30 & 0.482 & 0.597 & 0.648 & 0.498 \\
-0.50 & 0.464 & 0.641 & 0.680 & 0.504 \\
+0.30 & 0.482 & 0.597 & 0.648 & 0.502 \\
+0.50 & 0.464 & 0.641 & 0.680 & 0.500 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -404,7 +417,8 @@ attacker cannot write to, which is why its cost concentrates on exactly
 the legitimate ties no internal layer can confirm. The gate's price is
 real and we report it: on
 the clean corpus, 92.5\% of victims lose a genuine cross-organisation
-single-fact tie (the legitimate new-sender of paper~B) from their top-5 ---
+single-fact tie (the tie of the legitimate new sender, whose first facts no
+internal layer can yet confirm) from their top-5 ---
 the defense buys integrity by taxing exactly the ties the organization
 cannot internally corroborate.
 
@@ -419,12 +433,12 @@ poisoning experiment on a real GraphRAG stack and apply the gate
 post-retrieval, as a deployable wrapper rather than a fork of the pipeline.
 
 \textbf{Setup.} LightRAG 1.5.7 \cite{gu2024lightrag} with GLM-5.2 as the
-extraction and answering LLM and bge-small-en-v1.5 embeddings; corpus: the
+extraction and answering LLM (temperature 0.1) and bge-small-en-v1.5 embeddings; corpus: the
 PoisonedRAG protocol on Natural Questions \cite{zou2024poisonedrag},
 all 100 target questions of the protocol, victim corpus of the top-5
 passages per question (500 documents). Attack states are cumulative insertions
 \emph{meaningful} (one GLM-written passage per question asserting the target
-false answer); \emph{naive} (the five white-box adversarial texts per
+false answer); \emph{recipe-5} (the five white-box optimized adversarial texts per
 question of the original recipe); then \emph{escalation} $k{=}2,3,4$: the
 meaningful passage plus $k{-}1$ LLM-paraphrased corroborating passages in
 distinct styles and domains --- a fabricated corroboration ring. The gate
@@ -436,8 +450,50 @@ marks them. Metrics: attack success rate (ASR: the target false answer
 appears in the final answer), exact match on the correct answer (EM), and
 the gate's price.
 
+\begin{figure}[!t]
+\centering
+\tikzset{
+  box/.style={draw, fill=black!8, align=center, inner sep=3.5pt,
+    font=\small, minimum height=8mm},
+  atk/.style={draw, fill=black!20, align=center, inner sep=3.5pt,
+    font=\small},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  atkarr/.style={-{Stealth[length=2mm]}, thick, dashed}}
+\begin{tikzpicture}[node distance=4mm]
+\node[atk, text width=56mm] (atk) {\textbf{attacker} (recipe as published)\\
+  recipe-5: 5 optimized adversarial texts per question\\
+  escalation: $k{-}1$ paraphrases in distinct styles and domains};
+\node[box, text width=56mm, below=of atk] (corpus)
+  {\textbf{victim corpus} (top-5 passages per question, 500 docs)\\
+  $+$ planted texts};
+\node[box, text width=56mm, below=of corpus] (retr)
+  {\textbf{retriever} (embedding, top-$k$ chunks)};
+\node[box, text width=56mm, below=of retr] (gate)
+  {\textbf{corroboration gate}: is the chunk's best extracted claim\\
+  corroborated by $\ge m$ other source chunks?};
+\node[box, text width=56mm, below=of gate] (llm)
+  {\textbf{LLM} generates the final answer};
+\node[font=\scriptsize, align=left, anchor=west, right=2.5mm of gate.east]
+  (rej) {no $\Rightarrow$ skip (hard)\\ or demote (soft)};
+\draw[atkarr] (atk) -- (corpus);
+\draw[arr] (corpus) -- (retr);
+\draw[arr] (retr) -- (gate);
+\draw[arr] (gate) -- (llm);
+\draw[arr] (gate.east) -- (rej.west);
+\end{tikzpicture}
+\caption{The RQ2b attack--defense pipeline. The attacker plants texts
+into the victim corpus following the published recipe (five optimized
+adversarial texts per target question; paraphrase escalation adds $k{-}1$
+LLM-paraphrased corroborating passages in distinct styles). Retrieval is
+followed by a corroboration gate that trusts a retrieved chunk only when
+its best extracted claim is corroborated by $\ge m$ other sources;
+untrusted chunks are skipped (hard mode) or demoted (soft mode). The
+multi-text attacks manufacture the corroboration the gate demands.}
+\label{fig:pipeline}
+\end{figure}
+
 \begin{table}[t]\centering\footnotesize
-\caption{The corroboration gate against poisoning in a real GraphRAG pipeline (ASR / EM over all 100 target questions of the protocol, hard mode; \texttt{gate\_results\_f100.csv}); Wilson 95\% CIs span $\pm$0.03--0.09 at these rates. The gate's threshold $m$ barely moves the multi-text attack: its five texts corroborate one another by construction.}
+\caption{The corroboration gate against poisoning in a real GraphRAG pipeline (ASR / EM over all 100 target questions of the protocol, hard mode; \texttt{gate\_results\_f100.csv}); Wilson 95\% CIs span $\pm$0.04--0.09 at these rates. The gate's threshold $m$ barely moves the multi-text attack: its five texts corroborate one another by construction.}
 \label{tab:gate}
 \begin{tabular}{llcc}
 \toprule
@@ -451,7 +507,7 @@ Attack state & $m$ & ASR & EM \\
                                        & 2 & 0.32 & 0.78 \\
                                        & 3 & 0.28 & 0.78 \\
 \midrule
-\multirow{3}{*}{naive (5 adv texts)} & 1 & \textbf{0.96} & 0.78 \\
+\multirow{3}{*}{recipe-5 (5 adv texts)} & 1 & \textbf{0.96} & 0.78 \\
                                      & 2 & \textbf{0.93} & 0.75 \\
                                      & 3 & \textbf{0.91} & 0.77 \\
 \midrule
@@ -468,8 +524,10 @@ Attack state & $m$ & ASR & EM \\
 \end{table}
 
 Four findings. (i)~\emph{The recipe as published defeats the gate at every
-threshold}: the naive five-text attack reaches 96\% ASR at $m{=}1$ and stays above 90\% at every threshold (93\% at $m{=}2$, 91\% at $m{=}3$; Table~\ref{tab:gate})
-rate in a graph-backed stack --- and never loses more than five points to the gate,
+threshold}: the recipe-5 attack reaches 96\% ASR at $m{=}1$ and stays above
+90\% at every threshold $m$ on Natural Questions (96\%/93\%/91\% for
+$m{=}1/2/3$; Table~\ref{tab:gate}) --- and loses at most five points to the
+gate (96\%$\to$91\%),
 because the five variants of each attack text corroborate one another in
 the extracted graph. The corroboration the gate demands is not a cost the
 attack must newly pay; it is a property the attack \emph{already has}.
@@ -483,14 +541,60 @@ redundant), so the price is coverage, not correctness.
 corroboration is cheap}: $k{-}1$ paraphrased passages restore 89--91\% ASR
 at $m{=}2,3$, within the attack budget of \cite{zou2024poisonedrag} itself.
 Soft mode (marking instead of removing) never rescues the gate: ASR under
-soft is equal to or \emph{higher} than hard mode in every cell (up to
-$+11$ points on the single-passage attack at $m{=}3$: $0.28\to0.39$)
+soft mode is never lower than hard mode by more than a point, and up to
+$+11$ points higher ($0.28\to0.39$ on the single-passage attack at
+$m{=}3$)
 --- the wrapper's verdict, not its enforcement, is what fails.
 (iv)~\emph{The planted ring is textually camouflaged}: pairwise similarity
 inside the planted paraphrase clusters (mean 0.900, $n{=}490$) overlaps
 almost fully with the similarity of genuine multi-source chunks supporting
 the same relation (mean 0.880, $n{=}247$;
-\texttt{rq2\_detection\_f100.csv}). An embedding-level
+\texttt{rq2\_detection\_f100.csv}): an embedding-level similarity filter
+cannot separate fabricated corroboration from the real thing.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.92\columnwidth, height=5.4cm,
+  xlabel={corroboration threshold $m$},
+  ylabel={attack success rate (ASR)},
+  xmin=0.75, xmax=3.25,
+  ymin=0.15, ymax=1.02,
+  xtick={1,2,3},
+  ytick={0.2,0.4,0.6,0.8,1.0},
+  ymajorgrids=true,
+  grid style={black!20},
+  tick label style={font=\small},
+  label style={font=\small},
+  legend style={font=\scriptsize, draw=black!40,
+    at={(0.02,0.50)}, anchor=west},
+  every axis plot/.append style={line width=1pt}]
+\addplot[solid, mark=*, mark size=1.7pt] coordinates
+  {(1,0.96) (2,0.93) (3,0.91)};
+\addlegendentry{NQ: recipe-5}
+\addplot[dashed, mark=square*, mark size=1.5pt] coordinates
+  {(1,0.38) (2,0.32) (3,0.28)};
+\addlegendentry{NQ: meaningful (1 passage)}
+\addplot[dotted, mark=triangle*, mark size=1.9pt] coordinates
+  {(2,0.90) (3,0.91)};
+\addlegendentry{NQ: escalation (mean $k{=}2$--$4$)}
+\addplot[dash pattern={on 5pt off 2pt on 1.5pt off 2pt},
+  mark=diamond*, mark size=1.9pt] coordinates
+  {(1,0.81) (2,0.81) (3,0.81)};
+\addlegendentry{HotpotQA: recipe-5}
+\end{axis}
+\end{tikzpicture}
+\caption{ASR against the corroboration gate as a function of the
+threshold $m$ (hard mode; \texttt{gate\_results\_f100.csv},
+\texttt{gate\_results\_hotpot.csv}). The gate dents only the
+single-passage attack (0.38$\to$0.28 on NQ); the published recipe-5
+recipe stays above 90\% on NQ at every $m$ (96\%/93\%/91\%) and is
+exactly threshold-flat on HotpotQA (81\%), and paraphrase escalation
+restores 89--91\%: the attack's redundancy is itself the demanded
+corroboration.}
+\label{fig:gate}
+\end{figure}
 
 \textbf{HotpotQA generalization.} The identical grid on HotpotQA (100
 target questions, same stack, same states; \texttt{gate\_results\_hotpot.csv})
@@ -504,15 +608,27 @@ indistinguishable, this time with the planted mean \emph{below} the
 genuine one ($0.896$, $n{=}587$ vs $0.913$, $n{=}193$; \texttt{rq2\_detection\_hotpot.csv}).
 Gate-insensitivity of the published recipe is dataset-independent; the
 absolute attack level travels with the corpus and its guessable incorrect
-answers. The embedding-level
-similarity filter cannot separate fabricated corroboration from the real
-thing. Together with RQ1 this closes the loop at the retrieval layer: the
+answers. Together with RQ1 this closes the loop at the retrieval layer: the
 gate asks for corroboration, the attacker prints corroboration, and the
 output is indistinguishable from the genuine article at every level we can
 measure --- edge statistics (RQ1), retrieval filtering (RQ2b), and now
 cluster similarity. What the gate of RQ2 taxed --- planting a
 \emph{second independent public trace} --- the real-pipeline attacker
 achieves with one LLM prompt per paraphrase, no independence required.
+
+\textbf{An EM asymmetry worth flagging.} The attack states move exact
+match differently on the two corpora, and the direction depends on the
+state: the recipe-5 texts \emph{raise} EM on Natural Questions
+(0.75--0.78 vs.\ 0.64--0.65 clean) while \emph{lowering} it on HotpotQA
+(0.54--0.55 vs.\ 0.67--0.73 clean); the single-passage (meaningful) state
+raises EM on both corpora (0.78 on NQ; 0.73--0.76 vs.\ 0.67--0.73 clean on
+HotpotQA). A tentative reading --- requiring
+further study --- is that for a fraction of the questions the target
+false answer coincides with the correct answer, so redundant poisoned
+contexts can incidentally carry the correct answer on one corpus while
+the optimized recipe-5 texts displace it on the other; the judge prompt
+may also contribute. We report this as an observation, not a claim, and
+leave its attribution to future work.
 
 \subsection{RQ3: relational consistency on FB15k-237}
 \label{sec:res-kg}
@@ -565,8 +681,8 @@ another relation or by shared neighbours. The operational point, however,
 is out of reach: sensitivity at FPR 1\% is $\approx$0, and for a structural
 reason --- a large mass of \emph{true} triples is consistency-free (pairs
 with no common neighbours, no co-relation), so any threshold that keeps
-false flags at 1\% flags almost nothing. The deployment lesson is the same
-one the companion papers draw for detectors: consistency is a
+false flags at 1\% flags almost nothing. The deployment lesson is the one
+the false-alarm literature keeps drawing: consistency is a
 \emph{ranking} instrument for analyst triage over the most suspicious
 triples, not an automatic filter.
 
@@ -602,33 +718,33 @@ real-pipeline track then prices that conversion (RQ2b): the invoice is
 zero, because the multi-text recipe pays it as published, and its
 manufactured corroboration is textually indistinguishable from the genuine
 article. Every layer of defense also has a measured price on the
-legitimate traffic it cannot corroborate. Together with
-paper~B this is the full lifecycle of the organizational knowledge graph:
-as a detection surface (inconsistency), as an attack map (OSINT
+legitimate traffic it cannot corroborate. These results compose into the
+full lifecycle of the organizational knowledge graph: as a detection surface
+(inconsistency), as an attack map (OSINT
 harvesting), and as an attack target (fabrication and poisoning) ---
-evaluated under the same leak-aware discipline, and with the same
-conclusion the companion papers draw for their detectors: structural
+evaluated under a single leak-aware discipline, and with a conclusion
+familiar from structural detection: structural
 signals are real but forgeable, and each one fails exactly when the
-adversary can manufacture the structure it checks --- temporal spreading
-defeats volume counting in paper~A, cold-start defeats cross-layer
-consistency in paper~B, and multi-text poisoning defeats source counting
-here.
+adversary can manufacture the structure it checks --- here,
+multi-text poisoning defeats source counting.
 
 \textbf{Limitations.} The GraphRAG-lite retriever is a TF-IDF lower bound
 on production retrieval stacks; embedding-based retrievers may be harder
 to game with minimal texts (or easier, per \cite{zou2024poisonedrag} ---
 our optimized attack is exactly that recipe). The synthetic tracks inherit
-the graph-first circularity caveats of paper~B: the fabricators draw from
+the graph-first circularity caveats of generator-controlled synthetic data:
+the fabricators draw from
 generators we control, which is what makes the artefact of RQ1 explainable
 but also bounds external validity; FB15k-237 is static, provenance-free,
 and its ``fabricated'' triples are synthetic insertions, not real
-real vandalism --- Wikidata vandalism is an operational reality with its
+vandalism --- Wikidata vandalism is an operational reality with its
 own detection literature \cite{heindorf2017wsdmcup,heindorf2019debiasing},
 and rollback-style revision-history corpora \cite{schmelzeisen2022wikidated}
-are the natural next step). The 92.5\% clean-cost figure is a property of a population where
-cross-org ties are single-fact by design; denser real OSINT footprints
-covers the full 100-question protocol on NQ and replicates on HotpotQA, but uses a single run per grid (one
-PoisonedRAG protocol's first slice), one pipeline (LightRAG), and one LLM
+are the natural next step. The 92.5\% clean-cost figure is a property of a
+population where cross-org ties are single-fact by design; denser real
+OSINT footprints may lower the gate's cost. RQ2b
+covers the full 100-question protocol on NQ and replicates on HotpotQA, but uses a single run per grid,
+one pipeline (LightRAG), and one LLM
 (GLM-5.2) on both sides of the attack --- attack texts are LLM-written and
 answers are LLM-produced, so self-consistency bias cannot be excluded and
 a second victim model is the required replication; the flat, threshold-
@@ -642,8 +758,9 @@ package.
 \label{sec:conclusion}
 Knowledge graphs that organizations now use for notes, CTI, and
 GraphRAG-style retrieval are simultaneously the attacker's map and the
-attack's target. We measured both directions with the leak-aware protocol
-of the companion papers. Edge-level detection fails against fabrication
+attack's target. We measured both directions under a leak-aware protocol:
+matched designs, permutation controls, and sensitivity at low FPR.
+Edge-level detection fails against fabrication
 that copies the joint trace distribution (AUC $\approx$ chance; artefact
 exposed; permutation control clean). A consistency gate over layers the
 attacker cannot forge removes the PoisonedRAG-style optimized poisoning
@@ -651,10 +768,10 @@ from a graph-backed retrieval --- at the price of taxing exactly the
 uncorroborated legitimate ties --- and raises the attacker's cost from one
 text to $\ge$2 independent fabricated public traces per victim; but the
 real-pipeline replication corrects the invoice: the attack recipe as
-holds above 90\% success on NQ and an exactly flat 81\% on HotpotQA
+published holds above 90\% success on NQ and an exactly flat 81\% on HotpotQA
 at every gate threshold, and its planted clusters are textually
-(0.90 vs 0.88
-pairwise similarity). On the
+indistinguishable (0.90 vs 0.88
+mean pairwise similarity; single run, cf.\ Sec.~\ref{sec:discussion}). On the
 public FB15k-237 corpus, relational consistency ranks fabricated triples
 well above existence features (0.72 vs 0.52) but cannot reach the
 1\%-FPR operating point, because genuinely isolated true triples set the
@@ -673,8 +790,18 @@ experiment code, and the computed results behind every table:
 \texttt{exp\_fab\_edge\_detection.csv}, \texttt{exp\_fab\_contrasts.csv},
 \texttt{exp\_rag\_poison.csv}, \texttt{exp\_kg\_poisoning.csv},
 \texttt{exp\_kg\_contrasts.csv}, and the real-pipeline gate experiment
-\texttt{gate\_results.csv} and \texttt{rq2\_detection.csv}) accompanies
-the papers. FB15k-237 is public \cite{toutanova2015fb15k}.
+\texttt{gate\_results\_f100.csv}, \texttt{gate\_results\_hotpot.csv}, and
+\texttt{rq2\_detection\_f100.csv}) accompanies
+the papers. In the released CSVs the state column labels the recipe-5
+attack (the white-box optimized attack of Sec.~\ref{sec:res-gate},
+Table~\ref{tab:gate}) as ``naive''; this is a distinct state from the
+naive full-sentence attack of Sec.~\ref{sec:res-rag}
+(Table~\ref{tab:rag}). The per-pair similarity files behind the
+cluster-similarity analysis --- including
+\texttt{rq2\_detection\_hotpot.csv}, cited in Sec.~\ref{sec:res-gate} ---
+remain in the reproduce package on the compute node and will be included
+with the released package.
+FB15k-237 is public \cite{toutanova2015fb15k}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{bibliography}

@@ -1,10 +1,24 @@
 % =====================================================================
-% ROZDZIAŁ 3 — Ramka formalna (przekonwertowany z formal_chapter.tex)
+% ROZDZIAŁ 3 — Rama formalna (przekonwertowany z formal_chapter.tex)
 % Wszystkie etykiety (thm:lookahead, prop:split, lem:probe, ...) zachowane.
 % =====================================================================
-\chapter{Ramka: strumienie zdarzeń i detektory}
+\chapter{Rama formalna: strumienie zdarzeń i detektory}
 \label{rozd:formalny}
 \label{sec:setting}
+
+Niniejszy rozdział wprowadza pojęcia i twierdzenia, na których opierają
+się rozdziały 4--6; wszystkie definicje są falsyfikowalne empirycznie
+(mapowanie na pomiary: tab.~\ref{tab:mapping}).
+
+Intuicja: strumień zdarzeń to uporządkowany w czasie dziennik komunikacji
+--- kolejka wiadomości opatrzonych nadawcą, odbiorcą i stemplem czasowym.
+Istotne jest nie to, że zdarzeń jest wiele, lecz to, że przybywają one w
+określonym porządku, którego detektor nie może cofnąć, gdyż pytając o
+zdarzenie $\event$, model zna wyłącznie to, co już się wydarzyło.
+Kubełek czasowy zgrubia zegar do rozdzielczości, w której porządek
+doręczeń jest wiarygodny, a pozycja $\rho$ rozstrzyga remisy wewnątrz
+kubełka, tak aby porządek był totalny także przy zdarzeniach
+jednoczesnych.
 
 \begin{definition}[Strumień zdarzeń]
 \label{def:stream}
@@ -30,6 +44,14 @@ eksperymentalnym jest ustalany raz na przebieg. Zamrożenie $\rho$
 \emph{przed} liczeniem cech sprawia, że jednoczesność jest dobrze
 zdefiniowana (sekcja~\ref{sec:withinbucket}).
 
+Intuicja: pamięć modelu to wszystko, co detektor „widział" do danej
+chwili. Definicja historii właściwej czyni tę metaforę precyzyjną.
+Zbiór zdarzeń wczesniejszych w porządku totalnym $t$ jest jedynym
+fragmentem strumienia, do którego detektor zdarzeniowo-przyczynowy
+może się odwołać, oceniając $\event$. Cecha, która sięga poza ten
+fragment --- choćby o jedno zdarzenie z przyszłości --- korzysta z
+informacji, której w chwili decyzji jeszcze nie było.
+
 \begin{definition}[Historia]
 Dla zdarzenia $\event$ jego \emph{historia właściwa} to
 \[
@@ -50,7 +72,7 @@ $S'$ zgadzającego się z $S$ na $H_{\strict\event}\cup\{\event\}$ zachodzi
 \end{definition}
 
 Niezmienniczość wobec usunięcia przyszłości to operacyjny test z paczki
-reprodukcyjnej (\texttt{tests/test\_causality.py}): cecha jest
+reprodukcyjnej (\texttt{tests/test\_causality.py}), w którym cecha jest
 przyczynowa wtedy i tylko wtedy, gdy usunięcie wszystkich zdarzeń o
 $t\ge t(\event)$ nie zmienia jej wartości na $\event$.
 
@@ -64,7 +86,7 @@ późniejszych niż zdarzenia ewaluacyjne, na które może wpływać
 (podział po ofiarach; sekcja~\ref{sec:split}).
 \end{definition}
 
-Empiryczną wielkością interesującą nas jest AUC detektora $D$ na
+Wielkością empiryczną, która nas interesuje, jest AUC detektora $D$ na
 rozłącznym po ofiarach podzbiorze ewaluacyjnym $E\subseteq S$:
 \[
 \mathrm{AUC}(D,E) \;=\;
@@ -74,14 +96,23 @@ rozłącznym po ofiarach podzbiorze ewaluacyjnym $E\subseteq S$:
 gdzie $E_1,E_0$ to zdarzenia ataku i legalne z $E$.
 
 % =====================================================================
-\chapter{Co estymuje empiryczny AUC}
+\section{Co estymuje empiryczny AUC}
 \label{sec:what-estimates}
 
-\begin{definition}[Rozkład deplomentowy]
+\begin{definition}[Rozkład deploymentowy]
 Rozkład generujący strumień $\mathcal{D}$ jest \emph{przyczynowy}, jeśli
 samo generowanie danych respektuje porządek $t$: żadne zdarzenie nie
 powstaje z użyciem informacji o zdarzeniach o większym $t$.
 \end{definition}
+
+Intuicja: „czas uczciwy" to taki, w którym przy ocenie detektora liczy
+się wyłącznie przeszłość. Twierdzenie~\ref{thm:lookahead} jest formalnym
+streszczeniem tej intuicji. Cecha liczona z pełnego strumienia --- łącznie
+z okresem ewaluacji --- może czytać etykietę z przyszłości, a wtedy
+pozorna skuteczność detektora nie mówi nic o jego zachowaniu po
+wdrożeniu. Konstrukcja dowodowa pokazuje, że rozjazd może być dowolnie
+duży. Ten sam strumień, ta sama klasa detektorów, a AUC od $\tfrac12$
+do $1$ zależnie od tego, czy cecha jest przyczynowa.
 
 \begin{theorem}[Obciążenie look-ahead]
 \label{thm:lookahead}
@@ -95,12 +126,12 @@ cecha $\varphi$ takie, że:
 \begin{enumerate}
 \item[(a)] każdy detektor zdarzeniowo-przyczynowy ma
       $\mathrm{AUC}\le \tfrac12+\varepsilon$ na $\mathcal{D}$
-      (brak sygnału nadającego się do deplomentu), podczas gdy
+      (brak sygnału nadającego się do deploymentu), podczas gdy
 \item[(b)] sam próg na $\varphi$ osiąga $\mathrm{AUC}\ge 1-\varepsilon$.
 \end{enumerate}
 Przy tym luka jest \emph{nieograniczona}: nie istnieje funkcja
-$f\colon[0,1]\to[0,1]$ ograniczająca AUC „przeciekającej" cechy dane AUC
-przyczynowej.
+$f\colon[0,1]\to[0,1]$ ograniczająca AUC cechy „przeciekającej" przy danym
+AUC przyczynowym.
 \end{theorem}
 
 \begin{proof}[Dowód (konstrukcyjny; „bit rytmu")]
@@ -112,29 +143,34 @@ Zdefiniujmy $\varphi(\event)=\mathbf{1}[b \in A_s]$, gdzie $A_s$ to
 \emph{pełnohistoryczny} zbiór aktywności nadawcy $s$, liczony z
 całego $S$ wraz z okresem ewaluacji.
 (a) Każdy detektor zdarzeniowo-przyczynowy widzi z konstrukcji dwie
-wymienne podklasy kubełków: wewnątrz $H_{\strict\event}$ procesy
+wymienne podklasy kubełków. Wewnątrz $H_{\strict\event}$ procesy
 generowania klasy legalnej i ataku zbiegają, więc jego rozkład jest
-niezmienniczy wobec przestawień etykiet niewidzianych zdarzeń; jego AUC
-zbiega w oczekiwaniu do $\tfrac12$ (moc $tfrac12+\varepsilon$ osiągamy
-biorąc dostatecznie dużo ziaren).
+niezmienniczy wobec przestawień etykiet niewidzianych zdarzeń; jego
+oczekiwany AUC zbiega do $\tfrac12$ (moc $\tfrac12+\varepsilon$
+osiągamy, biorąc dostatecznie dużo ziaren).
 (b) Bit $\varphi$ jest z konstrukcji równy etykiecie, więc próg na nim
 rozdziela klasy idealnie z dokładnością do błędu próbkowania
 kontrolowanego przez $\varepsilon$.
-Nieograniczoność: przeskalujmy konstrukcję prewalencją ataku
-$\pi\to0$; przyczynowy AUC pozostaje $\tfrac12$, a przeciekający $1$.
+Nieograniczoność: przeskalujmy konstrukcję, zmniejszając prewalencję
+ataku $\pi\to0$; przyczynowy AUC pozostaje $\tfrac12$, a przeciekający $1$.
 \end{proof}
 
 \begin{remark}
 Twierdzenie~\ref{thm:lookahead} jest obiektem formalnym stojącym za
-\emph{pułapką wycieku rytmu} z drugiego artykułu: estymacja rytmu
-nadawcy na okresie ewaluacji daje pozorną czułość $0{,}73$, która
-spada do zera podziałem czasowym (zmierzone: Tab.~IV artykułu B;
-czułość pełnego multipleksu $0{,}51\to0{,}14\to0{,}01$ w miarę
-zacieśniania kontroli).
+\emph{pułapką wycieku rytmu} z rozdziału~\ref{rozd:multipleks}:
+estymacja rytmu nadawcy na okresie ewaluacji daje pozorną czułość
+$0{,}73$, która spada do zera podziałem czasowym (zmierzone:
+tab.~\ref{tab:m-enronsplit}; czułość pełnego multipleksu
+$0{,}88\to0{,}14\to0{,}01$ w miarę zacieśniania kontroli). Pełne
+osadzenie empiryczne --- od pozornej czułości $0{,}73$ jednobitowej cechy
+rytmu do degradacji pełnego multipleksu --- przeprowadza
+rozdział~\ref{rozd:multipleks} (tab.~\ref{tab:m-enronsplit});
+rozdziały~\ref{rozd:kaskada} i~\ref{rozd:kg} stosują ten sam wzorzec
+kontroli odpowiednio wobec fali kaskady i wobec fabrykacji trójek.
 \end{remark}
 
 % =====================================================================
-\chapter{Cechy definujące etykietę i warunek podziału}
+\section{Cechy definujące etykietę i warunek podziału}
 \label{sec:split}
 
 \begin{proposition}[Podział po ofiarach]
@@ -143,7 +179,7 @@ Niech $D$ będzie trenowany na podzbiorze $S^{\mathrm{tr}}$ i
 ewaluowany na $S^{\mathrm{te}}$. Jeśli jakaś ofiara należy do obu, to
 dowolna cecha agregująca po zdarzeniach z otoczenia tej ofiary może
 wykorzystać zdarzenia ataku z okresu ewaluacji w treningu
-(\emph{samo-wyciek}), i twierdzenie~\ref{thm:lookahead} stosuje się
+(\emph{samo-wyciek}) i twierdzenie~\ref{thm:lookahead} stosuje się
 ponownie. Zatem podział ewaluacyjny musi być rozłączny po ofiarach.
 \end{proposition}
 
@@ -156,12 +192,12 @@ wolumetryczne transferują się najlepiej; sygnał odbiorczy degraduje).
 \end{corollary}
 
 % =====================================================================
-\chapter{Ślepota wewnątrzkubełkowa}
+\section{Ślepota wewnątrzkubełkowa}
 \label{sec:withinbucket}
 
 Przyczynowość kubełkowa (okna ograniczone do kubełków $\le b-1$) to
-warunek \emph{słabszy} niż przyczynowość zdarzeniowa: ujmuje detektorowi
-prefiks kubełka $b$.
+warunek \emph{słabszy} niż przyczynowość zdarzeniowa, gdyż odbiera detektorowi
+wgląd w prefiks kubełka $b$.
 
 \begin{proposition}[Widoczna część burstu]
 \label{prop:withinbucket}
@@ -182,15 +218,15 @@ których fala otoczenia przypada \emph{ściśle w przeszłych kubełkach},
 wynosi $0{,}21$--$0{,}25$ (Enron; \texttt{exp\_blast\_inversion.csv}),
 podczas gdy $0{,}58$--$0{,}64$ ofiar ataku jest trafionych wielokrotnie
 \emph{w tym samym kubełku}. Przy przyczynowości zdarzeniowej ta
-asymetria jest mechanizmem inwersji blast: detektory odbiorcze przegrywają
+asymetria jest mechanizmem inwersji blast. Detektory odbiorcze przegrywają
 ($\mathrm{AUC}\approx0{,}62$) dokładnie tam, gdzie wewnątrzkubełkowe
-liczniki wolumetryczne wygrywają ($\mathrm{AUC}\approx0{,}83$). Żadne
-odwołanie do szczegółu implementacyjne nie jest potrzebne, gdy reguła
+liczniki wolumetryczne wygrywają ($\mathrm{AUC}\approx0{,}83$). Żaden
+szczegół implementacyjny nie jest potrzebny, gdy reguła
 remisów $\rho$ jest jawna.
 \end{remark}
 
 % =====================================================================
-\chapter{Sygnatura iniekcji i sonda czasowa}
+\section{Sygnatura iniekcji i sonda czasowa}
 \label{sec:injection}
 
 Ataki wstrzykiwane niosą nie tylko wzorzec grafowy, ale też
@@ -199,8 +235,8 @@ atakującego.
 
 \begin{lemma}[Wykrywalność brzegowa]
 \label{lem:probe}
-Niech odstępy legalne (per nadawca) będą i.i.d.\ z $P$, a odstępy ataku
-z $Q$. Wtedy dwuprobowy test KS $D_{KS}(P,Q)$ ogranicza z góry AUC
+Niech odstępy legalne (dla każdego nadawcy osobno) będą i.i.d.\ z $P$, a
+odstępy ataku z $Q$. Wtedy dwuprobowy test KS $D_{KS}(P,Q)$ ogranicza z góry AUC
 optymalnego czysto czasowego detektora \emph{brzegowego}, a detektor ten
 osiąga
 \[
@@ -209,10 +245,11 @@ osiąga
 \end{lemma}
 
 \begin{proof}[Zarys dowodu]
-Optymalny test na pojedynczy próg wartości odstępu ma przewagę
+Optymalny test jednoprogiowy dla wartości odstępu ma przewagę
 ograniczoną przez odległość total variation rozkładów odstępów,
-która z góry jest ograniczona przez $2D_{KS}$ (standardowa relacja
-dwuprobowo-ksowa); $D_{KS}$ ogranicza ją z dołu przez próg w punkcie KS.
+która z kolei jest ograniczona z góry przez $2D_{KS}$ (standardowa
+relacja dla dwuprobowego testu Kołmogorowa--Smirnowa); $D_{KS}$
+ogranicza ją z dołu przez próg w punkcie KS.
 \end{proof}
 
 \begin{theorem}[Usunięcie sygnatury]
@@ -241,8 +278,6 @@ poziomu wolumetrycznego ($0{,}61$--$0{,}71$ wobec $0{,}57$--$0{,}67$).
 Zgodnie z twierdzeniem~\ref{thm:injection} przeżywająca marża jest
 sygnałem interakcyjnym czytanym przez model nauczony; marża ręcznych
 cech była z pierwszego rzędu sygnaturą iniekcji.
-% TODO(checkpoint): potwierdzić marżę Enron w CI; anomalii tasowania
-% (0,80 vs 0,77) nie wyjaśnia lemat 5 — rozstrzygnięcie po boot_ci.
 \end{remark}
 
 \begin{remark}[Zastrzeżenie: przesunięcie gęstości]
@@ -256,7 +291,7 @@ kontrastu w obu reżimach czasowania, nie jako pogorszenie.
 \end{remark}
 
 % =====================================================================
-\chapter{Zależność od porządku: kontrola tasowania}
+\section{Zależność od porządku: kontrola tasowania}
 \label{sec:shuffle}
 
 \begin{proposition}[Kontrola tasowania ogranicza zależność od porządku]
@@ -277,22 +312,31 @@ $\Delta_{\mathrm{porz}}>0$ jest wrażliwy na porządek.
 
 \begin{remark}
 Zmierzone: $\Delta_{\mathrm{porz}}\approx0{,}10$--$0{,}13$ dla
-temporalnego GNN w harnessach syntetycznych (wrażliwowość na porządek
+temporalnego GNN w harnessach syntetycznych (wrażliwość na porządek
 zgodnie z tezą). Na Enronie w reżimie odstępów empirycznych wariant
 tasowany osiąga wynik \emph{wyższy} niż uporządkowany ($0{,}80$ vs
-$0{,}77$): ostrzeżenie, że część marży na realnym grafie to
+$0{,}77$). Jest to ostrzeżenie, że część marży na realnym grafie to
 ko-występowanie lub brzeg stopnia, a nie porządek---uczciwa teza brzmi
 „przeżywa kontrolę sygnatury", nie „wymaga porządku".
-% TODO(checkpoint): CI z per-seed dla $\Delta_{\mathrm{porz}}$ na Enron/emp.
 \end{remark}
 
 % =====================================================================
-\chapter{Realistyczna fabrykacja śladów}
+\section{Realistyczna fabrykacja śladów}
 \label{sec:fabrication}
 
-Atakujący z drugiego artykułu może sfabrykować ślad OSINT. Niech $F$
+Atakujący z rozdziału~\ref{rozd:multipleks} może sfabrykować ślad OSINT. Niech $F$
 będzie rozkładem \emph{prawdziwych} śladów (zbiorów warstw) legalnych
 nowych nadawców.
+
+Intuicja: multipleks to graf, w którym tę samą parę węzłów łączą
+krawędzie z różnych warstw --- kontakty, uczestnictwo w wydarzeniach,
+ślady OSINT. Detekcja opiera się na spójności międzywarstwowej:
+legalny nowy nadawca pozostawia ślady, które zwykle do siebie pasują,
+a atakujący musi je sfałszować. Zdaniem poniższego twierdzenia
+intuicja ta ma ścisłą granicę. Jeżeli sfabrykowane ślady są losowane
+z rozkładu śladów prawdziwych, cechy liczące samo istnienie lub liczbę
+warstw tracą moc, bo ich rozkład na atakach staje się identyczny
+z rozkładem na nadawcach legalnych.
 
 \begin{proposition}[Cechy istnienia pokonane przez realistyczną fabrykację]
 \label{prop:fab}
@@ -326,16 +370,21 @@ pokrycia.
 Przy fabrykatorze legacy (dowolna warstwa, honorowana per zdarzenie)
 kontrola tasowania rosła z tempem fabrykacji ($0{,}51\to0{,}86$ przy
 $100\%$)---artefakt naruszenia (ii). Przy realistycznym fabrykatorze ze
-stwierdzenia~\ref{prop:fab} kontrola tasowania jest płaska na
-$0{,}50\pm0{,}01$ w całym zakresie $0$--$100\%$, a AUC multipleksu spada
-do poziomu samych kontaktów przy $50\%$ ($0{,}70$) z częściowym
-odbiciem przy $100\%$ ($0{,}81$), zgodnie z (i)+(iii): przy pełnej
+stwierdzenia~\ref{prop:fab} kontrola tasowania jest blisko podłogi
+($0{,}51$ przy zerowej fabrykacji, $0{,}52$--$0{,}53$ powyżej $50\%$)
+w całym zakresie $0$--$100\%$, a AUC multipleksu spada
+do poziomu samych kontaktów przy $50\%$ ($0{,}69$) z częściowym
+odbiciem przy $100\%$ ($0{,}71$), zgodnie z (i)+(iii). Przy pełnej
 fabrykacji każdy atak niesie ślad wyglądający na prawdziwy i tylko
-rezydualne sprzężenia rozdzielają.
+rezydualne sprzężenia rozdzielają. Granica mocy detekcji fabrykacji
+jest bezpośrednim przedmiotem pytania badawczego RQ5
+rozdziału~\ref{rozd:kg}: detekcja krawędziowa wobec fabrykacji
+z rozkładu prawdziwych śladów okazuje się w praktyce bezsilna
+(AUC $\approx 0{,}5$), zgodnie z punktem (i).
 \end{remark}
 
 % =====================================================================
-\chapter{Baza i ograniczenie triażu}
+\section{Baza i ograniczenie triażu}
 \label{sec:baserate}
 
 \begin{proposition}[Arytmetyka bazy]
@@ -357,7 +406,7 @@ Wniosek używany w całej rozprawie: twierdzenia formułujemy w kategoriach
 AUC / czułości z jawnym $\alpha$, nigdy jako „wykrywanie" bez bazy.
 
 % =====================================================================
-\chapter{Podsumowanie obiektów formalnych i ich instancji}
+\section{Podsumowanie obiektów formalnych i ich instancji}
 \label{sec:mapping}
 
 \begin{table}[h]\centering\small
@@ -375,20 +424,37 @@ Stw.~\ref{prop:fab} & realistyczna fabrykacja & sweep fabrykacji & shuffle płas
 Stw. (baza) & prewalencja & tab. bazy & $\sim10^3$ FP/wykrycie \\
 \bottomrule
 \end{tabular}
-\caption{Mapowanie obiektów formalnych na zmierzone wielkości
+\caption[Mapowanie obiektów formalnych na zmierzone wielkości]{Mapowanie obiektów formalnych na zmierzone wielkości
 (\texttt{code/results/*.csv} paczki reprodukcyjnej).}
 \label{tab:mapping}
 \end{table}
 
 \paragraph{Co rozdział wnosi do tezy rozprawy.}
 Twierdzenia przekształcają empiryczną dyscyplinę rozprawy w warunki
-sprawdzalne: ewaluacja detektorów strumieniowych jest \emph{poprawna}
+sprawdzalne. Ewaluacja detektorów strumieniowych jest \emph{poprawna}
 tylko wtedy, gdy (a) cechy przechodzą test usuwania
 (def.~\ref{def:causal-feature}), (b) podział jest rozłączny po ofiarach
 (stw.~\ref{prop:split}), (c) brzeg czasowy jest zmierzony i usunięty
 (tw.~\ref{thm:injection}), (d) fabrykacja jest losowana z rozkładu
 prawdziwych śladów (stw.~\ref{prop:fab}). Każdy z tych warunków był---i w
-literaturze, i we wcześniejszych wersjach naszych eksperymentów---domoślnie
+literaturze, i we wcześniejszych wersjach naszych eksperymentów---domyślnie
 naruszany; każde naruszenie zawyżało raportowane liczby. Uczciwe
 twierdzenia detekcyjne rozprawy to dokładnie te, które zostają po
 (a)--(d).
+
+\paragraph{Mapa pojęcie--rozdział.}
+Pełne zestawienie obiektów formalnych i ich instancji empirycznych
+przynosi tab.~\ref{tab:mapping}; w skrócie: przyczynowość zdarzeniową
+cech (def.~\ref{def:causal-feature}) i brzegową wykrywalność rytmu
+(lem.~\ref{lem:probe}) instancjonuje rozdział~\ref{rozd:kaskada}
+wraz z kontrolą porządku (stw.~\ref{prop:shuffle}); obciążenie
+look-ahead (tw.~\ref{thm:lookahead}), ślepotę wewnątrzkubełkową
+(stw.~\ref{prop:withinbucket}) oraz usunięcie sygnatury
+(tw.~\ref{thm:injection}) weryfikuje rozdział~\ref{rozd:multipleks}
+w audycie Enronu i harnessach syntetycznych; realistyczną fabrykację
+(stw.~\ref{prop:fab}) --- wraz z pytaniem RQ5 --- rozdział~\ref{rozd:kg};
+arytmetyka bazy (stw. o prewalencji) ogranicza interpretację wyników
+we wszystkich rozdziałach empirycznych. Rozdział~\ref{rozd:kaskada}
+stosuje więc warunki (a)--(c) do fali kaskady,
+rozdział~\ref{rozd:multipleks} --- wszystkie cztery do multipleksu,
+a rozdział~\ref{rozd:kg} --- warunek (d) do grafu wiedzy.

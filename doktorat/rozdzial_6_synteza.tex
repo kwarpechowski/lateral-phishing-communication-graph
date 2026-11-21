@@ -19,9 +19,9 @@ tylko z kubełków przeszłych, cechy stopni GNN ze splitu
 treningowego) poprzedziło przeliczenie wszystkich wyników --- i jest
 operacyjnie testowalne (\texttt{tests/test\_causality.py}: cecha
 jest przyczynowa wtedy i tylko wtedy, gdy usunięcie przyszłości nie
-zmienia jej wartości). Empiryczna dywidenda: po naprawie pozorna
-czułość rytmu $0{,}73$@1\% okazała się wartością $0{,}00$ pod
-uczciwym podziałem (rozdz.~\ref{sec:m-enron}) --- rzędy wielkości
+zmienia jej wartości). Empiryczna dywidenda jest widoczna po
+naprawie. Pozorna czułość rytmu $0{,}73$@1\% okazała się wartością
+$0{,}00$ pod uczciwym podziałem (rozdz.~\ref{sec:m-enron}) --- rzędy wielkości
 zawieszenia między wersją wyciekającą a uczciwą to najdokładniejszy
 pomiar ceny warunku (a) w całej rozprawie.
 
@@ -30,7 +30,7 @@ Bez rozłączności ofiar cechy agregujące po otoczeniu ofiary
 wykorzystują zdarzenia ataku z okresu ewaluacji w treningu
 (stw.~\ref{prop:split}). Podział indukcyjny po organizacjach
 (rozdz.~\ref{sec:k-stabilnosc}) pokazuje dodatkowo, że miarą
-jest wtedy \emph{transfer ryzyka}: cechy wolumetryczne
+jest wtedy \emph{transfer ryzyka}. Cechy wolumetryczne
 transferują się najlepiej, sygnał odbiorczy degraduje --- zmiana
 protokołu zmienia ranking detektorów, więc protokół jest częścią
 wyniku, nie tłem.
@@ -45,25 +45,117 @@ interakcyjnym (tw.~\ref{thm:injection}).
 
 \paragraph{Warunek (d): realistyczna fabrykacja.} Sweep fabrykacji
 rozdziału~\ref{sec:m-fabrykacja} pokazuje erozję stopniową
-($0{,}88\to0{,}70$ przy $50\%$) z płaską kontrolą tasowania ---
+($0{,}88\to0{,}69$ przy $50\%$) z płaską kontrolą tasowania ---
 zgodnie ze stw.~\ref{prop:fab}; kontrast z fabrykatorem legacy,
 który podszywał samą kontrolę, pokazuje, że (d) jest warunkiem
 \emph{wymagającym}, nie kosmetycznym.
+
+\section{Mapa RQ1--RQ6: pytanie, rozdział, odpowiedź}
+\label{sec:s-rq}
+
+Przed syntezą przekrojową warto zebrać całość w jednym miejscu:
+każde pytanie badawcze, rozdział je obsługujący i odpowiedź
+w jednym zdaniu. (Pełne odpowiedzi z liczbami: rozdział
+\ref{sec:z-rq}; tu sam szkielet, na który składają się wyniki.)
+
+\begin{enumerate}
+\item \textbf{RQ1 (sygnał kaskadowy; rozdz.~\ref{rozd:kaskada})} ---
+tak, warunkowo. Przejęte konto wykrywalne jest z dynamiki kaskady
+(fala odbiorcza), hierarchia detektorów jest temporalna
+w sensie ablacyjnym, ale replikacja na pełnej gęstości tła
+ogranicza twierdzenie --- dominuje detekcja wolumetryczna,
+a uczciwą granicą panelu jest atakujący adaptacyjny.
+\item \textbf{RQ2 (granice sygnału; rozdz.~\ref{rozd:kaskada})} ---
+sygnał wymaga fan-outu $\ge2$, nie wymaga propagacji, degraduje
+łagodnie ze skalą, kurczy się pod szumem etykiet i przy realnej
+prewalencji pozostaje instrumentem triażu.
+\item \textbf{RQ3 (sygnał międzywarstwowy;
+rozdz.~\ref{rozd:multipleks})} --- tak, gdyż niespójność międzywarstwowa
+oddziela impersonację zewnętrzną od legalnych nowych nadawców
+i likwiduje fałszywe alarmy, przy czym większość sygnału
+rankingowego niesie spójność czasowa, a wartość OSINT leży po
+stronie fałszywych alarmów.
+\item \textbf{RQ4 (narażenie i granice;
+rozdz.~\ref{rozd:multipleks})} --- narażenie napędza kanał ataku,
+nie ranga ofiar (zimna impersonacja: podłoga $\mathrm{Susc}=1{,}00$
+na każdym stanowisku; executive najbardziej narażeni w kanale
+lateral), a fuzja graf--treść trzyma się blisko lepszego
+detektora w każdym reżimie.
+\item \textbf{RQ5 (granice detekcji fabrykacji;
+rozdz.~\ref{rozd:kg})} --- fabrykacja z rozkładu łącznego jest
+krawędziowo niewykrywalna (pozorny sygnał spójności jest
+artefaktem definicji prawdziwości); na publicznym KG spójność
+rankinguje wysoko, ale poza punktem operacyjnym, a fabrykator
+znający cechę ją neutralizuje.
+\item \textbf{RQ6 (granice korroboracji; rozdz.~\ref{rozd:kg})} ---
+odpowiedź jest dwuwarstwowa. W torze kontrolowanym bramka podnosi
+koszt ataku do $\ge2$ niezależnych śladów, ale w realnym pipeline
+receptura wielotekstowa drukuje korroborację, której bramka
+żąda, i utrzymuje ASR $\ge90\%$ przy każdym progu.
+\end{enumerate}
+
+Układ mapy jest czytelny: RQ1--RQ2 (co działa), RQ3--RQ4 (co
+wspiera, a co nie), RQ5--RQ6 (co na pewno nie). Łuk prowadzi od
+sygnału, przez jego granice, do negatywnego wyniku o obronie
+treściowej --- który nie jest porażką rozprawy, lecz jej
+najbardziej operacyjnym wkładem.
 
 \section{Sygnał w jednym zdaniu}
 \label{sec:s-sygnal}
 
 Po odjęciu wszystkiego, co wycieka, sygnał, który zostaje,
-jest jednego rodzaju: \emph{sparcie czasu ze strukturą grafu}
+jest jednego rodzaju. Jest nim \emph{sparcie czasu ze strukturą
+grafu}
 --- fala po stronie odbiorców kaskady (rozdz.~\ref{rozd:kaskada})
 i spójność międzywarstwowa wobec prawdziwego pokrycia nadawcy
 (rozdz.~\ref{rozd:multipleks}). Sam brzeg czasowy jest
 bezużyteczny (rhythm-only $0{,}50$; po zastąpieniu sygnatury
 sonda spada do $0{,}54$--$0{,}63$), sama topologia jest
 niewystarczająca (statyczny GNN $0{,}76$ z czułością $0{,}039$),
-a sam sygnał ma mierzalne granice: fan-out $\ge2$ (punkt ślepy),
+a sam sygnał ma mierzalne granice. Fan-out $\ge2$ (punkt ślepy),
 szum etykiet (nauczony model degraduje najszybciej), prewalencja
 (triage, nie autonomiczna obrona).
+
+\section{Wspólny mechanizm: zależność wyników od gęstości tła}
+\label{sec:s-gestosc}
+
+Najmniej oczywista z przekrojowych prawidłowości łączy rozdziały
+\ref{rozd:kaskada} i~\ref{rozd:multipleks}: \emph{ten sam sygnał
+ginie lub dominuje zależnie od tła, na którym go mierzy się}.
+W rozdziale~\ref{rozd:kaskada} pod protokołem matched-core
+(${\approx}3$ wiadomości/kubełek) detektor wolumetryczny traci
+cały punkt operacyjny w reżimie skrytym (czułość $0{,}000$),
+a sygnał odbiorczy wygląda na jedynego ocalałego --- pod pełną
+gęstością Enrona i grafów SNAP hierarchia się odwraca. Wolumetryczny
+dominuje wszystkie reżimy zwykłego atakującego, a odbiorczy podąża
+w dystansie. W rozdziale~\ref{rozd:multipleks} ten sam mechanizm
+odczytujemy w osi pokrycia. Spójność międzywarstwowa ma się czym
+sprzęgać tylko wtedy, gdy nadawca ma prawdziwe pokrycie w warstwach;
+na plasterku legalnych nowych nadawców margines rośnie
+($0{,}81\to0{,}90$), a wobec nadawcy zimnego warstwy wewnętrzne
+milczą i podłoga narażenia jest pełna. Tło nie jest więc
+\emph{szumem} w tle pomiaru --- jest zmienną pierwszej kolejności,
+która przesuwa ranking detektorów, a bywa, że go odwraca.
+
+Implikacja dla projektowania benchmarków jest bezpośrednia.
+Po pierwsze, pojedynczy punkt AUC nie charakteryzuje detektora.
+Wynik bez podanego reżimu tła (matched-core czy pełna gęstość,
+pokrycie nadawcy czy jego brak) jest nieporównywalny między
+pracami, bo różnica między reżimami --- jak pokazuje rozdział
+\ref{rozd:kaskada} --- sięga odwrócenia hierarchii detektorów.
+Po drugie, benchmark powinien raportować \emph{krzywą wrażliwości
+na tło} (sweep gęstości), a nie punkt. Dopiero płaskość lub
+stromość tej krzywej mówi, czy detektor jest odporny na zmianę
+środowiska wdrożenia. Po trzecie, w reżimie rzadkiego tła
+(zimny nadawca, rzadka poczta) sygnał strukturalny z definicji
+wygasa --- benchmark musi to przewidywać jako wynik \emph{poprawny},
+a nie traktować jako awarię metody; inaczej karze projekty uczciwe
+i nagradza te, które nieświadomie mierzą artefakt generatora.
+Po czwarte wreszcie, spójność z rozdziałem formalnym. Gęstość tła
+jest empirycznym odpowiednikiem warunku (d) --- fabrykator
+działający na tle rzadkim vs gęstym zmienia to, co cecha może
+skopiować, więc tło należy traktować jako część modelu zagrożeń,
+nie jako parametr techniczny.
 
 \section{Trzy role grafu i jedna zasada}
 \label{sec:s-trzy}
@@ -79,26 +171,74 @@ występuje w trzech rolach jako trójkąt: (a)~atak rozłożony
 w czasie \emph{nie uruchamia} struktury, którą detektor liczy
 (stealth $K{=}1$ likwiduje sygnał wolumetryczny), (b)~zimny start
 \emph{nie ma z czym być niespójny} (zimna impersonacja zostawia
-narażenie $0{,}96$), (c)~trucie wielotekstowe \emph{drukuje}
+narażenie $1{,}00$), (c)~trucie wielotekstowe \emph{drukuje}
 strukturę, którą obrona liczy (pięć tekstów na pytanie to już
-korroboracja; ASR $93\%$ przy każdym progu bramki, klaster parafraz
+korroboracja; ASR $96\%$, $93\%$ i $91\%$ ($m{=}1,2,3$) na NQ
+--- powyżej $90\%$ na każdym progu bramki, dokładnie płaskie
+$81\%$ na HotpotQA, klaster parafraz
 $0{,}900$ nieodróżnialny od wieloźródłowości $0{,}880$).
 
-\paragraph{Zasada kanału zapisu.} Trzy upadki komponują się
-w jedną regułę: sygnał obronny zachowuje moc wtedy i tylko wtedy,
-gdy jest ugruntowany w kanale, do którego atakujący nie ma
-\dots\ dostępu zapisu --- i ma mierzalne punkty ślepe także wtedy
-(fala odbiorcza wymaga fan-outu $\ge2$; warstwy wewnętrzne
+\subsection{Zasada kanału zapisu i jej interpretacja operacyjna}
+\label{sec:s-kanal}
+
+Trzy upadki komponują się w jedną regułę. Sygnał obronny zachowuje
+moc wtedy i tylko wtedy, gdy jest ugruntowany w kanale, do którego
+atakujący nie ma dostępu zapisu --- i ma mierzalne punkty ślepe także
+wtedy (fala odbiorcza wymaga fan-outu $\ge2$; warstwy wewnętrzne
 multiplexu są poza zasięgiem OSINT, ale milczą dla nadawców
 zimnych). Struktura jest realnym nośnikiem sygnału --- ale każdy
 sygnał, który jest \emph{treścią}, atakujący może wytworzyć:
 liczniki (treść: liczba wysłek), spójność (treść: zgoda warstw),
 korroboracja (treść: liczba źródeł). Obrona grafowa jest więc
-zawsze obroną \emph{od рубежa}: wyborem kanałów, z których sygnał
-pochodzi, a nie własnością samego grafu.
+zawsze obroną \emph{na rubieżu}, czyli wyborem kanałów, z których
+sygnał pochodzi, a nie własnością samego grafu.
+
+Zasada nabiera treści dopiero po podaniu jej odwzorowania na role
+grafu --- każda rola wyznacza inny kanał zapisu atakującego, a więc
+inny wniosek dla obrońcy:
+\begin{itemize}
+\item \emph{Graf komunikacji jako narzędzie obrońcy}
+(rozdz.~\ref{rozd:kaskada}): kanałem zapisu atakującego jest tu
+samo przejęte konto --- może on pisać treść i sterować własną
+wolumetrią nadawczą, więc cechy liczone \emph{po stronie nadawcy}
+(rytm, liczniki) są do skopiowania, a sygnał trwały mieszka
+po stronie \emph{odbiorców} (fala kaskady), których atakujący
+musi poruszyć, ale nie może wygenerować. Wniosek: monitorować
+reakcje otoczenia, nie emisje konta.
+\item \emph{Multiplex OSINT jako mapa atakującego}
+(rozdz.~\ref{rozd:multipleks}): warstwy publiczne są w całości
+kanałem zapisu atakującego (może założyć profil, dopisać
+członkostwo, sfabrykować ślad), więc spójność \emph{w obrębie}
+OSINT jest samokorroborowalna; sygnał trwały pochodzi ze
+sprzężenia OSINT z warstwami wewnętrznymi (kontakty, hierarchia),
+do których zapis atakującego nie sięga. Wniosek: wagę detekcji
+przenosić na warstwy prywatne i traktować każdą zgodę
+publiczno-publiczną jako niewiarygodną z konstrukcji.
+\item \emph{Graf wiedzy jako cel ataku}
+(rozdz.~\ref{rozd:kg}): kanałem zapisu atakującego jest treść
+wstawianych dokumentów --- zarówno w korpusie, jak i (poprzez
+ekstrakcję) w grafie; multiplicity źródeł, na której polega
+bramka korroboracji, jest w całości drukowalna. Wniosek:
+integralność retrievalu musi pochodzić z \emph{provenance}
+--- czasu iniekcji, tożsamości wstawiającego, historii rewizji
+--- czyli z metadanych kanału wstawiania, nie z treści
+dokumentu.
+\end{itemize}
+
+Trzy wnioski łączą się w jedną procedurę projektową. Dla każdego
+detektora należy ustalić, \emph{co} czyta, i zapytać, czy atakujący
+w tym modelu zagrożeń ma dostęp zapisu do tego kanału; jeśli tak ---
+cecha jest obojętna na treść ataku i trzeba ją sprowadzić do roli
+wykrywacza przypadkowej szumy, a sygnał szukać w kanale sąsiednim,
+dostępnym obrońcy a niedostępnym atakującemu. Zasada jest także
+odwracalna. Warstwy, do których atakujący nie ma zapisu, a które
+\emph{milczą} w danym reżimie (wewnętrzne wobec nadawcy zimnego),
+wskazują nie tyle słabość cech, co istnienie klasy ataków,
+dla których obrona grafowa nie ma nic do powiedzenia --- tam
+musi działać treść i proces (kontrole out-of-band).
 
 \paragraph{Implikacja dla systemów LLM.} Dla architektur
-GraphRAG rozdział~\ref{rozd:kg} ma wymiar praktyczny: skoro
+GraphRAG rozdział~\ref{rozd:kg} ma wymiar praktyczny. Skoro
 bramka korroboracji jest bezsilna wobec receptury wielotekstowej,
 a filtr podobieństwa nie rozdziela klastrów parafraz od prawdziwej
 wieloźródłowości, to integralność retrievalu musi pochodzić
@@ -117,27 +257,27 @@ i profil behawioralny estymować wyłącznie z okna poprzedzającego
 okres oceny; każde rozszerzenie okna estymacji na okres oceny
 zawyża czujność rzędami wielkości.
 
-\paragraph{Gdzie monitor zawodzi.} Punkt ślepy jest konkretny:
-pojedyncza prośba o przelew z przejętego konta jest niewidoczna
+\paragraph{Gdzie monitor zawodzi.} Punkt ślepy jest konkretny.
+Pojedyncza prośba o przelew z przejętego konta jest niewidoczna
 dla każdego badanego detektora --- kontrola procesowa poza
 kanałem (out-of-band) pozostaje warunkiem koniecznym, a detektor
 kaskadowy ma ją \emph{uzupełniać}, nie zastępować. Zimna
 impersonacja spoza każdej warstwy zostawia narażenie
-$\approx0{,}96$ na każdym stanowisku --- tam musi działać treść
+$1{,}00$ na każdym stanowisku --- tam musi działać treść
 i proces, co potwierdza fuzja (blisko lepszego w każdym reżimie).
 
 \paragraph{Jak czytać liczby.} Przy realnej prewalencji $1{:}10^4$
 i punkcie pracy (czułość $0{,}10$; FPR $1\%$) każde wykrycie niesie
-$\sim\!10^3$ fałszywych alarmów, w reżimie skrytym $\sim\!3300$;
+$\sim\!10^3$ fałszywych alarmów, w reżimie skrytym $\sim\!2500$;
 punkt pracy jest trzy rzędy wielkości od progu produkcyjnego
 ($4\cdot10^{-6}$, \citealp{ho2019detecting}). Detektory tej klasy
-są narzędziem rankingu dla analityków: ich wartość operacyjna
+są narzędziem rankingu dla analityków. Ich wartość operacyjna
 mierzy się redukcją obciążenia analityka przy stałym budżecie
 alertów, nie samą czułością.
 
 \paragraph{Narażenie jako wielkość projektowa.} Miara
 $\mathrm{Susc}$ pozwala rozmawiać o narażeniu bez odwołań
-do psychologii: kanał dominuje rangę, a bogactwo osadzenia
+do psychologii. Kanał dominuje rangę, a bogactwo osadzenia
 w grafie \emph{nie} kupuje ochrony (executive najbardziej
 narażeni w kanale lateral). Dla planujących kontrole oznacza
-to twardą hierarchię: najpierw kanał ataku, potem rola.
+to twardą hierarchię. Najpierw kanał ataku, potem rola.

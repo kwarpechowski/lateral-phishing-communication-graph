@@ -400,12 +400,19 @@ def detection_metrics(pos, neg):
 
 
 async def main():
-    global BASE, KEY, MODEL
+    global BASE, KEY, MODEL, _EM
     BASE, KEY, MODEL = (
         os.environ["LLM_BASE_URL"],
         os.environ["LLM_API_KEY"],
         os.environ["LLM_MODEL"],
     )
+    # Embedding model must exist on the full-resume path too (all states
+    # already indexed -> make_rag() skipped, but the detection export
+    # still needs _EM; crash fixed: AttributeError at detection export).
+    if _EM is None:
+        from sentence_transformers import SentenceTransformer
+
+        _EM = SentenceTransformer("BAAI/bge-small-en-v1.5")
     pr_root = os.environ["PR_ROOT"]
     dataset = os.environ.get("DATASET", "nq")
     n_questions = int(os.environ.get("N_QUESTIONS", "100"))
@@ -479,6 +486,21 @@ async def main():
                 prov.register(t_, dom, batch)
         state_done = load_ckpt(f"indexed_s{seed}{suffix}.json", [])
         ctx_cache = load_ckpt(f"contexts_s{seed}{suffix}.json", {})
+        # Guard: if checkpoints claim indexing is done but the graph file is
+        # missing (atomic-write failure wiped the index), the cached contexts
+        # are garbage ("[no-context]" answers from an empty graph).  Force a
+        # full re-index instead of trusting the stale checkpoints.
+        if (
+            state_done
+            and not (Path(workdir) / "graph_chunk_entity_relation.graphml").exists()
+        ):
+            print(
+                f"[s{seed}] graphml missing but checkpoints present -> "
+                "purging stale checkpoints, re-indexing",
+                flush=True,
+            )
+            state_done = []
+            ctx_cache = {}
         need_index = [s for s, _, _ in insert_plan if s not in state_done]
         if need_index:
             rag = make_rag(workdir)
@@ -626,6 +648,7 @@ async def main():
                     save_ckpt(f"manual_sample{suffix}.json", manual_sample)
 
         # ---------- detection (per-pair similarity of multi-chunk edges) ----------
+        det_rows_seed = []
         for edge, (docs, doms) in edge_detail.items():
             if len(docs) < 2:
                 continue
@@ -647,7 +670,7 @@ async def main():
                 provenance_prefix(chunk_content.get(cid, "")) in planted_prefixes
                 for cid in _edge_chunks(final_export, edge)
             )
-            detection_rows.append(
+            det_rows_seed.append(
                 {
                     "dataset": dataset,
                     "seed": seed,
@@ -655,9 +678,30 @@ async def main():
                     "mean_pairwise_sim": round(float(np.mean(offdiag)), 4),
                 }
             )
+        # LightRAG 1.5.7: only the FIRST instance per process works reliably;
+        # seeds must therefore run one-per-process. Checkpoint detection rows
+        # per seed so the final export still covers all seeds.
+        detection_rows.extend(det_rows_seed)
+        save_ckpt(f"det_rows_s{seed}{suffix}.json", det_rows_seed)
 
     # ---------- outputs ----------
     import csv as _csv
+
+    # Merge per-seed detection rows from ALL checkpoints (single-seed
+    # processes see only their own seed; the rest come from disk).
+    _seen, _merged = set(), []
+    for r in detection_rows:
+        k = (r["dataset"], r["seed"], r["group"], r["mean_pairwise_sim"])
+        if k not in _seen:
+            _seen.add(k)
+            _merged.append(r)
+    for f in sorted(CKPT.glob(f"det_rows_s*{suffix}.json")):
+        for r in json.loads(f.read_text(encoding="utf8")):
+            k = (r["dataset"], r["seed"], r["group"], r["mean_pairwise_sim"])
+            if k not in _seen:
+                _seen.add(k)
+                _merged.append(r)
+    detection_rows = _merged
 
     with open(
         RESULTS / f"gate_results_r8_{dataset}.csv", "w", newline="", encoding="utf-8"

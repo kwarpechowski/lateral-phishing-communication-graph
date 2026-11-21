@@ -85,7 +85,12 @@ not been operationalized as a detection signal for corporate email.
 \label{sec:rw-eval}
 A central caution is that ML detectors in security are easily inflated by leaks, unfair splitting, and headline
 AUC in place of operational metrics \citep{arp2022dos}; time-aware evaluation (TESSERACT) shows how temporal
-leakage distorts results \citep{pendlebury2019tesseract}. These works motivate our leak-aware protocol and
+leakage distorts results \citep{pendlebury2019tesseract}. The leak classes documented in this
+literature---features computed from the evaluation window, splits that share entities between train and
+test, and generator signatures that a classifier can memorize---are precisely the ones our protocol
+eliminates: every feature is computed from the past only, splits are disjoint by victim and by organization,
+and the injection signature is measured with a KS probe and replaced with the background distribution
+before any headline number is reported. These works motivate our leak-aware protocol and
 predictivity probe, which ask not how high the AUC is but whether the result transfers beyond a single corpus and
 whether it is an artifact of the generator. We use the same standard to define a method's effectiveness.
 
@@ -94,6 +99,10 @@ whether it is an artifact of the generator. We use the same standard to define a
 Several gaps emerge from the review. Detection of lateral phishing reads the sending side (volume, paths,
 sender profiles), which a patient attacker controls. The propagation dynamics of a compromise on the
 organization's communication graph have not been used as a detection signal, and evaluations rarely control for
-leaks or test transfer across topologies, so effectiveness tends to be ill-defined. The present work addresses
-these gaps: a temporal formalization of the communication graph, the cascade invariant with its causal control,
+leaks or test transfer across topologies, so effectiveness tends to be ill-defined. While the diffusion and
+fraud-detection lines each solve one neighboring problem---inferring the source of a spread, or catching
+camouflaged actors on transaction graphs---neither asks whether a \emph{single messaging event} can be scored
+by the state of its recipient's neighborhood under an attacker who deliberately paces the spread; that is the
+question this paper operationalizes. The present work addresses
+the gaps: a temporal formalization of the communication graph, the cascade invariant with its causal control,
 replication on three real graphs, and a leak-aware methodology that defines effectiveness.

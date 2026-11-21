@@ -10,33 +10,37 @@
 %   3. Rozdział formalny (na bazie formal_chapter.tex)
 %   4. Lateral phishing jako naruszenie grafu komunikacji (art. A, JNCA)
 %   5. Spear phishing jako naruszenie grafu wiedzy domenowej (art. B, IEEE)
-%   6. Synteza
-%   7. Zakończenie
+%   6. Organizacyjny graf wiedzy pod atakiem (art. C, IEEE)
+%   7. Synteza
+%   8. Zakończenie
 %
 % Kompilacja: tectonic main.tex  (XeTeX + polyglossia + natbib/bibtex)
 % =====================================================================
 \documentclass[12pt,a4paper,oneside]{report}
 
 \usepackage{amsmath,amssymb,amsthm}
+\usepackage{thmtools}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{graphicx}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
 \usepackage{polyglossia}
 \setmainlanguage{polish}
 \usepackage{fontspec}
 \usepackage[numbers,sort&compress]{natbib}
-\usepackage[colorlinks]{hyperref}
 
 \graphicspath{{figures/}}
 
 % ---- obiekty formalne (nagłówki zgodne z rozdziałem 3) --------------
-\newtheorem{theorem}{Twierdzenie}[chapter]
-\newtheorem{proposition}[theorem]{Stwierdzenie}
-\newtheorem{lemma}[theorem]{Lemat}
-\newtheorem{corollary}[theorem]{Wniosek}
-\newtheorem{definition}[theorem]{Definicja}
-\newtheorem{remark}[theorem]{Uwaga}
-\newtheorem{example}[theorem]{Przykład}
+\declaretheorem[name=Twierdzenie, numberwithin=chapter]{theorem}
+\declaretheorem[numberlike=theorem, name=Stwierdzenie]{proposition}
+\declaretheorem[numberlike=theorem, name=Lemat]{lemma}
+\declaretheorem[numberlike=theorem, name=Wniosek]{corollary}
+\declaretheorem[numberlike=theorem, name=Definicja]{definition}
+\declaretheorem[numberlike=theorem, name=Uwaga]{remark}
+\declaretheorem[numberlike=theorem, name=Przykład]{example}
 
 % ---- makra (jak w formal_chapter.tex) -------------------------------
 \newcommand{\E}{\mathbb{E}}
@@ -45,6 +49,15 @@
 \newcommand{\event}{\mathbf{e}}
 \newcommand{\strict}{\prec}
 
+% ---- hyperref (zawsze na końcu preambuły) ---------------------------
+\usepackage{xcolor}
+\usepackage[colorlinks,unicode]{hyperref}
+\hypersetup{
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=black
+}
+
 \title{Warunki przyczynowości i wycieki danych\\
 w strumieniowej ewaluacji detektorów na grafach komunikacji}
 \author{Kamil Warpechowski}
@@ -52,24 +65,48 @@ w strumieniowej ewaluacji detektorów na grafach komunikacji}
 
 \begin{document}
 
-\maketitle
+% ---- strona tytułowa -------------------------------------------------
+\begin{titlepage}
+\begin{center}
+{\large Akademia Leona Koźmińskiego\\
+Instytut Informatyki\\
+Katedra Cyberbezpieczeństwa
+\par}
+\vspace{2.5cm}
+{\large Rozprawa doktorska\par}
+\vspace{1cm}
+{\Large\bfseries Warunki przyczynowości i wycieki danych\\
+w strumieniowej ewaluacji detektorów na grafach komunikacji\par}
+\vspace{2cm}
+{\large Kamil Warpechowski\par}
+\vspace{1.5cm}
+{\large Promotor:\\
+dr hab. Bogdan Księżopolski, prof.\ ALK
+\par}
+\vfill
+{\large Warszawa 2026\par}
+\end{center}
+\end{titlepage}
 
-\begin{abstract}
+% ---- streszczenie PL -------------------------------------------------
+\chapter*{Streszczenie}
+\addcontentsline{toc}{chapter}{Streszczenie}
 Rozprawa traktuje phishing ukierunkowany (lateral phishing z przejętego konta
 oraz impersonację zewnętrzną typu BEC) jako naruszenie grafów organizacji:
-grafu komunikacji i grafu wiedzy domenowej. Teza rozprawy jest dwojaka.
+grafu komunikacji i grafu wiedzy domenowej. Teza rozprawy jest
+trójczłonowa.
 Po pierwsze, sygnał detekcyjny dla ogona ukierunkowanego mieszka w dynamice
 czasowej i strukturalnej tych grafów, nie w treści pojedynczej wiadomości:
-odbiorcza fala kaskady (temporal GNN, AUC 0.90; degradacja łagodniejsza niż
-detekcji wolumetrycznej pod atakiem skrytym) oraz niespójność międzywarstwowa
-multipleksu (AUC 0.70$\to$0.87, likwidacja fałszywych alarmów na legalnych
+odbiorcza fala kaskady (temporal GNN, AUC 0{,}87; degradacja łagodniejsza niż
+degradacja detekcji wolumetrycznej pod atakiem skrytym) oraz niespójność międzywarstwowa
+multipleksu (AUC 0{,}70$\to$0{,}88, likwidacja fałszywych alarmów na legalnych
 nowych nadawcach). Po drugie, empiryczny wynik detektora strumieniowego mówi
 cokolwiek o warunkach produkcyjnych tylko pod czterema warunkami
 przyczynowości: przyczynowości zdarzeniowej cech, rozłączności podziału po
 ofiarach, usunięciu brzegowej sygnatury czasu i realistycznej fabrykacji
 śladów; naruszenie każdego z nich powoduje zawyżenie raportowanych liczb, co rozprawa
 pokazuje formalnie (twierdzenia i konstrukcyjne kontrprzykłady) i empirycznie
-(pułapka wycieku rytmu: pozorna czułość 0.73 spada do 0.00 pod uczciwym
+(pułapka wycieku rytmu: pozorna czułość 0{,}73 spada do 0{,}00 pod uczciwym
 podziałem czasowym). Po trzecie, gdy graf wiedzy staje się narzędziem
 operacyjnym --- notatnikiem, pamięcią GraphRAG --- naturalna obrona
 przed fabrykacją, korroboracja źródłowa, upada dokładnie tam, gdzie
@@ -85,9 +122,135 @@ z paczki reprodukcyjnej
 (Enron, email-Eu-core, CollegeMsg), publicznym grafie wiedzy FB15k-237
 oraz realnym pipeline GraphRAG (LightRAG, protokół PoisonedRAG na
 Natural Questions).
-\end{abstract}
+
+\medskip
+\noindent\textbf{Słowa kluczowe:} phishing lateralny; graf komunikacji;
+sieci grafowe temporalne; multiplex; grafy wiedzy; wyciek danych
+ewaluacyjnych.
+
+% ---- abstract EN -----------------------------------------------------
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+The dissertation treats targeted phishing (lateral phishing from a
+compromised account and external BEC-style impersonation) as a violation
+of organizational graphs: the communication graph and the domain
+knowledge graph. The thesis of the dissertation has three parts.
+First, the detection signal for the targeted tail lives in the temporal
+and structural dynamics of these graphs, not in the content of a single
+message: the recipient-side cascade wave (temporal GNN, AUC 0.87;
+degradation milder than that of volumetric detection under a stealthy
+attack) and the cross-layer inconsistency of the multiplex (AUC
+0.70$\to$0.88, with false alarms on legitimate new senders eliminated).
+Second, an empirical result of a streaming detector says anything about
+production conditions only under four causality conditions: event-level
+causality of features, victim-disjoint splits, removal of the marginal
+time signature, and realistic trace fabrication; violating each of them
+inflates the reported numbers, which the dissertation shows formally
+(theorems with constructive counterexamples) and empirically (the
+rhythm-leak trap: an apparent sensitivity of 0.73 drops to 0.00 under an
+honest temporal split). Third, once the knowledge graph becomes an
+operational tool --- a notepad, the memory of GraphRAG --- the natural
+defense against fabrication, source corroboration, fails exactly where
+the attacker can synthesize the structure it counts: the standard
+poisoning recipe (five texts per question) achieves over 90\% success
+at every corroboration-gate threshold (96--91\% on NQ; exactly flat
+81\% on HotpotQA), and its paraphrase cluster is textually
+indistinguishable from genuine multi-source support --- the defensive
+signal retains power only when it is grounded in a channel to which the
+attacker has no write access. All numbers come from the reproduction
+package (code/results/*.csv); results were validated on real
+communication graphs (Enron, email-Eu-core, CollegeMsg), the public
+knowledge graph FB15k-237, and a real GraphRAG pipeline (LightRAG, the
+PoisonedRAG protocol on Natural Questions).
+
+\medskip
+\noindent\textbf{Keywords:} lateral phishing; communication graph;
+temporal graph networks; multiplex; knowledge graphs; evaluation
+leakage.
+
+% ---- publikacje stanowiące podstawę rozprawy -------------------------
+\chapter*{Publikacje stanowiące podstawę rozprawy}
+\addcontentsline{toc}{chapter}{Publikacje stanowiące podstawę rozprawy}
+Rozprawa jest oparta na trzech artykułach (autorzy: K.~Warpechowski,
+B.~Księżopolski), których pełne teksty (w języku angielskim) stanowią
+materiał rozdziałów empirycznych:
+% TODO(user): po decyzji o venue — uzupełnić nazwę konferencji artykułu B
+\begin{enumerate}
+\item \textbf{Artykuł A} --- K. Warpechowski, B. Księżopolski,
+\emph{Lateral Phishing as a Violation of the Organizational
+Communication Graph: Cascade Dynamics and Leak-Aware Evaluation},
+\emph{Journal of Network and Computer Applications} ---
+w przygotowaniu (manuskrypt); materiał rozdziału~\ref{rozd:kaskada};
+\item \textbf{Artykuł B} --- K. Warpechowski, B. Księżopolski,
+\emph{Spear Phishing as a Violation of the Domain Knowledge Graph:
+Cross-Layer Inconsistency, Organizational Susceptibility, and the
+Rhythm-Leak Pitfall}, konferencja IEEE
+\emph{[TODO(user): nazwa konferencji, rok, status przyjęcia]};
+materiał rozdziału~\ref{rozd:multipleks};
+\item \textbf{Artykuł C} --- K. Warpechowski, B. Księżopolski,
+\emph{The Organizational Knowledge Graph under Attack: Realistic
+Fabrication, Corpus Poisoning, and the Limits of Cross-Layer
+Consistency}, konferencja IEEE --- w przygotowaniu; materiał
+rozdziału~\ref{rozd:kg}.
+\end{enumerate}
+
+\paragraph*{Udział autorów.}
+W każdym z trzech artykułów udział autora rozprawy (K.~Warpechowski)
+wynosi 90\%\,---\,koncepcja, metodyka, oprogramowanie, eksperymenty i
+tekst oryginalny; udział współautora (B.~Księżopolski) wynosi
+10\%\,---\,supervizja oraz recenzja i redakcja tekstu.
+
+% ---- oświadczenie o samodzielności ----------------------------------
+\chapter*{Oświadczenie o samodzielności}
+\addcontentsline{toc}{chapter}{Oświadczenie o samodzielności}
+Oświadczam, że niniejszą rozprawę doktorską wykonałem samodzielnie
+pod kierunkiem promotora oraz że nie korzystałem ze źródeł innych niż
+wymienione w bibliografii.
+% TODO(user): wstawić oficjalny druk oświadczenia o samodzielności
+% (wzór dziekanatu ALK) z własnoręcznym podpisem.
+% TODO(user): dołączyć oświadczenie o współautorstwie (wzór dziekanatu
+% ALK) obejmujące trzy powyższe artykuły z podanym udziałem autorów.
+
+% ---- lista skrótów ---------------------------------------------------
+\chapter*{Lista skrótów}
+\addcontentsline{toc}{chapter}{Lista skrótów}
+\begin{tabular}{ll}
+ASR  & Attack Success Rate (skuteczność ataku) \\
+AUC  & Area Under the ROC Curve (pole pod krzywą ROC) \\
+BEC  & Business Email Compromise \\
+CI   & przedział ufności (confidence interval) \\
+COMPA & detektor profilu behawioralnego (Egele i in.) \\
+CTI  & Cyber Threat Intelligence \\
+EM   & Exact Match (odpowiedź dokładnie zgodna) \\
+FP   & False Positive (fałszywy alarm) \\
+FPR  & False Positive Rate (odsetek fałszywych alarmów) \\
+GNN  & Graph Neural Network (grafowa sieć neuronowa) \\
+GRU  & Gated Recurrent Unit (jednostka rekurencyjna sterowana bramką) \\
+KG   & Knowledge Graph (graf wiedzy) \\
+KS   & test Kołmogorowa--Smirnowa \\
+LLM  & Large Language Model (duży model językowy) \\
+NQ   & Natural Questions (zbiór pytań i odpowiedzi) \\
+OSINT & Open Source Intelligence \\
+RAG  & Retrieval-Augmented Generation \\
+SNAP & Stanford Network Analysis Platform \\
+SOC  & Security Operations Center (centrum operacyjne bezpieczeństwa) \\
+Susc & narażenie detektorowo-relatywne (susceptibility) \\
+TF-IDF & Term Frequency -- Inverse Document Frequency (waga częstości termu) \\
+TGN  & Temporal Graph Network (temporalna sieć grafowa) \\
+\end{tabular}
 
 \tableofcontents
+
+% ---- spisy: tabel, rysunków, twierdzeń -------------------------------
+\listoftables
+\addcontentsline{toc}{chapter}{Spis tabel}
+
+\listoffigures
+\addcontentsline{toc}{chapter}{Spis rysunków}
+
+\renewcommand{\listtheoremname}{Spis twierdzeń}
+\listoftheorems
+\addcontentsline{toc}{chapter}{Spis twierdzeń}
 
 \input{rozdzial_1_wstep}
 \input{rozdzial_2_przeglad}
@@ -98,6 +261,9 @@ Natural Questions).
 \input{rozdzial_6_synteza}
 \input{rozdzial_7_zakonczenie}
 
+% ---- bibliografia -----------------------------------------------------
+\phantomsection
+\addcontentsline{toc}{chapter}{Bibliografia}
 \bibliographystyle{unsrtnat}
 \bibliography{bibliography}
 
