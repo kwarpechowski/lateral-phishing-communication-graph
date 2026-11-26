@@ -25,9 +25,9 @@ from pathlib import Path
 CODE = Path(__file__).resolve().parent.parent
 RESULTS = CODE / "results"
 
-N_BUCKETS = 20            # e.g. 20 work time-of-week buckets
-ACTIVE_PER_TWIN = 6       # each twin is normally active in 6 of them
-COACTIVITY_MIN = 3        # twins sharing >=3 active buckets get a co-activity edge
+N_BUCKETS = 20  # e.g. 20 work time-of-week buckets
+ACTIVE_PER_TWIN = 6  # each twin is normally active in 6 of them
+COACTIVITY_MIN = 3  # twins sharing >=3 active buckets get a co-activity edge
 
 
 def _h(*p: str) -> int:
@@ -59,6 +59,32 @@ def off_bucket(twin: str, salt: str, seed: int = 0) -> int:
     return (max(act) + 1) % N_BUCKETS
 
 
+# --- R9 multi-week (prerejestracja 2026-11-26, harness A) ---
+# Rytm tygodniowy nadawcy zmapowany na week_length kubełkow absolutnego
+# tygodnia symulacji (harness A: week_length=28). Rozmiar zbioru ~ zachowany.
+_WEEK_CACHE: dict = {}
+
+
+def weekly_active(twin: str, week_length: int = 28, seed: int = 0) -> frozenset:
+    """Sloty tygodnia [0, week_length) aktywne dla nadawcy wg oracle active_buckets."""
+    key = (twin, week_length, seed)
+    if key not in _WEEK_CACHE:
+        act = active_buckets(twin, seed)
+        out = set()
+        for b in range(week_length):
+            if (b * N_BUCKETS) // week_length in act:
+                out.add(b)
+        _WEEK_CACHE[key] = frozenset(out)
+    return _WEEK_CACHE[key]
+
+
+def is_consistent_abs(
+    twin: str, abs_bucket: int, week_length: int = 28, seed: int = 0
+) -> bool:
+    """Oracle rytmu dla absolutnego kubełka osi multi-week (slot = abs % week_length)."""
+    return (abs_bucket % week_length) in weekly_active(twin, week_length, seed)
+
+
 def in_bucket(twin: str, salt: str, seed: int = 0) -> int:
     act = sorted(active_buckets(twin, seed))
     return act[_h("in", str(seed), twin, salt) % len(act)]
@@ -82,13 +108,18 @@ def main() -> None:
     (RESULTS / "layers").mkdir(parents=True, exist_ok=True)
     twins = _twins()
     edges = coactivity_edges(twins)
-    with (RESULTS / "layers" / "temporal_coactivity.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f); w.writerow(["twin_a", "twin_b", "weight"])
+    with (RESULTS / "layers" / "temporal_coactivity.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as f:
+        w = csv.writer(f)
+        w.writerow(["twin_a", "twin_b", "weight"])
         for a, b in sorted(edges):
             w.writerow([a, b, 0.5])
     deg = 2 * len(edges) / len(twins) if twins else 0.0
-    print(f"[temporal] {len(twins)} twins | {N_BUCKETS} buckets, {ACTIVE_PER_TWIN} active/twin "
-          f"| co-activity edges={len(edges)} (deg {deg:.1f})")
+    print(
+        f"[temporal] {len(twins)} twins | {N_BUCKETS} buckets, {ACTIVE_PER_TWIN} active/twin "
+        f"| co-activity edges={len(edges)} (deg {deg:.1f})"
+    )
 
 
 if __name__ == "__main__":

@@ -213,6 +213,25 @@ Wykonane w tej turze (B): abstrakt 213 słów (byl 337) z poprawną atrybucją 0
 - [ ] Zakres deklaracji użycia AI (z promotorem).
 - [ ] Rozprawa: forma (monografia vs cykl publikacji) z promotorem.
 
+
+### PREREJESTRACJA (2026-11-26): harness-1 multi-week — warunek sensownosci "est" po fixie rhythm_est
+Przed uruchomieniem wielotygodniowych przebiegow (wg rekomendacji recenzji 26.11, blocker A):
+- WEEKS=3 tyg. absolutnych kubełkow (28/tydz.; R9_WEEKS=1 zachowuje stare zachowanie).
+  Ataki (kaskady i stealth) rozpoczynaja sie w OSTATNIM tygodniu -> detektory
+  maja >=2 tygodnie historii nadawcow do estymacji rytmu (slot tygodnia
+  liczony wylacznie z poprzednich tygodni — patrz fix rhythm_est.py).
+- Benign: 85% wysylek w kubełkach rytmu nadawcy (oracle active_buckets
+  zmapowane na 28 kubełkow tygodnia), 15% off-rhythm — to dopiero TERAZ
+  implementuje to, co praca A deklaruje (15% off-hours), bo dotychczas
+  benign byl jednostajny (recenzja: drugi blad generatora).
+- Oracle (kontrola): is_consistent wg slotu tygodnia (bucket % 28).
+- Zmienione pliki: exp_cascade.py (_simulate + WEEKS), exp_cascade_stealth.py,
+  build_temporal_overlay.py (is_consistent_abs, bez zmiany N_BUCKETS=20 dla B).
+- Wyjscia: results/exp_cascade_weeks3{,_perseed}.csv (+ stealth_weeks3) —
+  osobne pliki, NIE nadpisuja wynikow 1-tygodniowych (przejrzystosc historii).
+- Przeliczeniu po implementacji podlegaja Tab. 3 (detektory: est/oracle/shuffle)
+  oraz bloki stealth (Tab. 4); liczby w tresci A po przegenerowaniu tabel.
+
 ### Po decyzjach / po zakończeniu kolejki
 - [ ] A: harness 1 rozszerzyć na >=2 tygodnie symulacji (T_BUCKETS 28 → 28×W; ruch legalny i kaskady w poprzek tygodni) — WARUNEK sensowności "est" po fixie rhythm_est; przeliczyć Tab. 3-5; przepisać tytuł/abstrakt/T1/highlights/wnioski wg Tab. 6; zdanie o dominacji volume (CollegeMsg blast GNN 0.90 vs 0.87); makra liczbowe.
 - [ ] B: abstrakt 337→250 słów; atrybucja 0.70→0.875 warstwom strukturalnym (nie rytmowi); usunąć "rhythm carries most" (3 miejsca); audyt Enron przeliczyć na późnym oknie; wynik fałszerza wprost (multiplex 0.69 = kontakty 0.68); limit stron venue (10).

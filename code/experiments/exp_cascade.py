@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -37,11 +38,20 @@ sys.path.insert(0, str(CODE))
 RESULTS = CODE / "results"
 
 from graph.build_layers import build_layers  # noqa: E402
-from graph.build_temporal_overlay import in_bucket, is_consistent  # noqa: E402
+from graph.build_temporal_overlay import (  # noqa: E402
+    in_bucket,
+    is_consistent,
+    is_consistent_abs,
+)
 from rhythm_est import estimated_rhythm, permutation_invariance  # noqa: E402
 
 SEEDS = list(range(5))
-T_BUCKETS = 28  # kroki czasowe (jak rytm w P1)
+T_BUCKETS = 28  # kubełkow na tydzien (jak rytm w P1)
+# R9 multi-week (prerejestracja 2026-11-26): WEEKS=3 -> 2 tyg. historii + tydzien
+# ataku; WEEKS=1 zachowuje dotychczasowe jedno-okresowe przebiegi.
+WEEKS = int(os.environ.get("R9_WEEKS", "1"))
+T_ABS = T_BUCKETS * WEEKS
+OFF_RHYTHM_FRAC = 0.15  # legalny ruch poza rytmem (deklarowane w pracy A)
 N_CASCADES = 18  # liczba kaskad (patient-zero) na przebieg
 MAX_HOPS = 4  # glebokosc propagacji
 P_INFECT = 0.6  # prawdop. ze odbiorca staje sie kolejnym nosicielem
@@ -119,7 +129,12 @@ def _simulate(seed):
     # --- kaskady (label=1) ---
     seeds0 = [twins[i] for i in rng.permutation(len(twins))[:n_casc]]
     for ci, s0 in enumerate(seeds0):
-        t0 = int(rng.integers(0, T_BUCKETS - MAX_HOPS))
+        if WEEKS > 1:
+            # prerejestracja: atak w OSTATNIM tygodniu (detektory maja WEEKS-1
+            # tygodnie historii do estymacji rytmu)
+            t0 = (WEEKS - 1) * T_BUCKETS + int(rng.integers(0, T_BUCKETS - MAX_HOPS))
+        else:
+            t0 = int(rng.integers(0, T_BUCKETS - MAX_HOPS))
         infected = {s0}
         frontier = [s0]
         for hop in range(MAX_HOPS):
@@ -139,15 +154,46 @@ def _simulate(seed):
             if not frontier:
                 break
 
-    # --- benign punktowy (label=0): znany kontakt, w rytmie ---
-    for bucket in range(T_BUCKETS):
-        for _ in range(ben_pb):
-            v = twins[int(rng.integers(len(twins)))]
-            cs = sorted(nbr.get(v, ()))
-            if not cs:
-                continue
-            s = cs[int(rng.integers(len(cs)))]
-            events.append((s, v, bucket, 0))
+    # --- benign punktowy (label=0): znany kontakt, w rytmie nadawcy ---
+    if WEEKS > 1:
+        # prerejestracja: 85% wysylek w kubełkach rytmu nadawcy (oracle
+        # weekly_active zmapowane na sloty tygodnia), 15% off-rhythm —
+        # dopiero teraz generator robi to, co praca A deklaruje.
+        from graph.build_temporal_overlay import weekly_active
+
+        actives_by_slot = {b: [] for b in range(T_BUCKETS)}
+        inactive_by_slot = {b: [] for b in range(T_BUCKETS)}
+        for t in twins:
+            act = weekly_active(t, T_BUCKETS, 0)
+            for slot in range(T_BUCKETS):
+                (actives_by_slot if slot in act else inactive_by_slot)[slot].append(t)
+        for bucket in range(T_ABS):
+            slot = bucket % T_BUCKETS
+            for _ in range(ben_pb):
+                if rng.random() >= OFF_RHYTHM_FRAC:
+                    pool = actives_by_slot[slot]
+                    if not pool:
+                        continue
+                    s = pool[int(rng.integers(len(pool)))]
+                else:
+                    pool = inactive_by_slot[slot]
+                    if not pool:
+                        continue
+                    s = pool[int(rng.integers(len(pool)))]
+                cs = sorted(nbr.get(s, ()))
+                if not cs:
+                    continue
+                v = cs[int(rng.integers(len(cs)))]
+                events.append((s, v, bucket, 0))
+    else:
+        for bucket in range(T_BUCKETS):
+            for _ in range(ben_pb):
+                v = twins[int(rng.integers(len(twins)))]
+                cs = sorted(nbr.get(v, ()))
+                if not cs:
+                    continue
+                s = cs[int(rng.integers(len(cs)))]
+                events.append((s, v, bucket, 0))
     rng.shuffle(events)
     return twins, nbr, events
 
@@ -197,7 +243,10 @@ def _features(events, nbr, recv_by_bucket, sent_by_bucket, seed, rhythm_mode="es
         if rhythm_mode == "est":
             f_rhythm = rhythm[i]  # 1.0 / 0.0 / NaN (brak historii)
         else:
-            f_rhythm = 1.0 if is_consistent(s, b, seed) else 0.0
+            if WEEKS > 1:
+                f_rhythm = 1.0 if is_consistent_abs(s, b, T_BUCKETS, seed) else 0.0
+            else:
+                f_rhythm = 1.0 if is_consistent(s, b, seed) else 0.0
         f1 = [f_s_in_contacts, f_rhythm, float(deg_v), float(deg_s)]
         # --- kontekst kaskady (OBSERWOWALNY: burst sasiadow + swiezosc nadawcy) ---
         # okno PRZESZLE zdarzeniowe: kompletne kubełki [b-W, b-1] + prefix biezacego b
@@ -215,6 +264,17 @@ def _features(events, nbr, recv_by_bucket, sent_by_bucket, seed, rhythm_mode="es
         recv_b[b].add(v)
         sent_b[b].add(s)
     return (np.array(X1, np.float32), np.array(Xc, np.float32), np.array(y, np.float32))
+
+
+def _rhythm_impute_multiweek(X1, Xc):
+    """Amendmant do prerejestracji multi-week (2026-11-26): w trybie WEEKS>1 ataki
+    (ostatni tydzien) nigdy nie maja NaN w rytmie estymowanym, a benign z tygodnia 0
+    prawie zawsze — surowy NaN w LGBM stalby sie separowalnym markerem benign.
+    Imputujemy neutralnie 0.5 tak samo jak w sciezce torch."""
+    if WEEKS > 1:
+        for X in (X1, Xc):
+            X[:, 1] = np.nan_to_num(X[:, 1], nan=0.5)
+    return X1, Xc
 
 
 def _torch_safe(X1):
@@ -351,6 +411,7 @@ def run_seed(seed):
     recv_b, sent_b = _index_traffic(events)
     # R9-A-E1: dwie wersje cech — rytm ESTYMOWANY (glowny) i z WYROCZNI (kontrola)
     X1, Xc, y = _features(events, nbr, recv_b, sent_b, seed, rhythm_mode="est")
+    X1, Xc = _rhythm_impute_multiweek(X1, Xc)
     X1o, Xco_, _y = _features(events, nbr, recv_b, sent_b, seed, rhythm_mode="oracle")
     idx = {t: i for i, t in enumerate(twins)}
     n = len(twins)
@@ -499,6 +560,7 @@ def main():
     inv_out = RESULTS / ("exp_cascade_rhythm_invariance.csv")
     tag0 = f"_scale{SCALE_N}" if SCALE_N else ""
     tag0 += "_org" if SPLIT == "org" else ""
+    tag0 += f"_weeks{WEEKS}" if WEEKS > 1 else ""
     if tag0:
         inv_out = RESULTS / f"exp_cascade{tag0}_rhythm_invariance.csv"
     with inv_out.open("w", newline="", encoding="utf-8") as f:
@@ -518,6 +580,7 @@ def main():
         print(f"  seed={seed} (ataki {na}/{nt}): {line}", flush=True)
     tag = f"_scale{SCALE_N}" if SCALE_N else ""
     tag += "_org" if SPLIT == "org" else ""
+    tag += f"_weeks{WEEKS}" if WEEKS > 1 else ""
     out = RESULTS / f"exp_cascade{tag}.csv" if tag else RESULTS / "exp_cascade.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -534,6 +597,7 @@ def main():
     print(f"\n[cascade] zapisano {out}")
     tag_ps = f"_scale{SCALE_N}" if SCALE_N else ""
     tag_ps += "_org" if SPLIT == "org" else ""
+    tag_ps += f"_weeks{WEEKS}" if WEEKS > 1 else ""
     out_ps = RESULTS / f"exp_cascade{tag_ps}_perseed.csv"
     with out_ps.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
