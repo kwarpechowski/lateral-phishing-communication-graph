@@ -188,3 +188,24 @@ Werdykty skrócone:
 5. Wspólne: DOI Zenodo, czystka `% ZMIANA`, bibliografia, README (P0-8, P1-16, P2-15, P2-16).
 
 Zasada przekrojowa: **jedno źródło prawdy na liczbę** — każda wartość cytowana w abstract/intro/conclusion musi być copy-paste z tabeli, która jest generowana z CSV. Rozbieżności znalezione w recenzji to niemal w 100% wartości ze starszych iteracji (pre-R8), które przeżyły w warstwie narracyjnej.
+
+## Fala recenzji 2026-11-26 (pełna recenzja A/B/C/rozprawy) — wykonane / w toku
+
+### Wykonane (2026-11-26)
+- [x] Repo: usunięte workflow CI (billing Actions; weryfikacja lokalnie scripts/verify.sh), usunięte gałęzie reproducibility-package i doktorat-rozprawa, usunięte wszystkie komentarze % ZMIANA (39 A, 21 B), PDF-y przegenerowane.
+- [x] **FIX blocker A (rhythm_est.py)**: estymator przepisany na semantykę slotu tygodnia liczzonego WYŁĄCZNIE z poprzednich tygodni (week_length=28); poprzednia definicja kodowała burst nadawcy (recenzja: bit=1 dla 78-81% ataków, 20-23% legalnych — odwrotnie niż wyrocznia). Degradacja jedno-okresowa = uczciwe NaN (nie ma z czego uczyć rytmu). Testy: semantyka prior-weeks OK, single-period OK, permutation invariance OK.
+- [x] Rozprawa: usunięty formal_chapter.tex (nieużywany duplikat rozdz. 3), pliki rozdziałów przemianowane wg numerów (rozdzial_6_synteza → rozdzial_7_synteza, rozdzial_7_zakonczenie → rozdzial_8_zakonczenie), main.tex zaktualizowany, kompilacja 0 błędów.
+- [x] C: ASR netto w tab:prov + findings; intro RQ2c wokół pytania o koszt bramki; sędzia zwalidowany 51/51 (Wilson 0.93-1.00); domeny umowne w Limitations.
+- [x] Dane R9 Etap 1 (kolejka A-E2) zacommitowane: adaptive bounded/unbounded seeds 0-9 (CollegeMsg/eu-core/Enron), stealth K=1..5+blast.
+
+### Wymaga decyzji autora (zanim dalsza praca A/B)
+- [ ] Rama A: ewaluacyjna (rekomendacja recenzji) czy obrona tezy T1.
+- [ ] Los B: samodzielna / warsztatowa / włączenie lekcji rytmu do A.
+- [ ] Zakres deklaracji użycia AI (z promotorem).
+- [ ] Rozprawa: forma (monografia vs cykl publikacji) z promotorem.
+
+### Po decyzjach / po zakończeniu kolejki
+- [ ] A: harness 1 rozszerzyć na >=2 tygodnie symulacji (T_BUCKETS 28 → 28×W; ruch legalny i kaskady w poprzek tygodni) — WARUNEK sensowności "est" po fixie rhythm_est; przeliczyć Tab. 3-5; przepisać tytuł/abstrakt/T1/highlights/wnioski wg Tab. 6; zdanie o dominacji volume (CollegeMsg blast GNN 0.90 vs 0.87); makra liczbowe.
+- [ ] B: abstrakt 337→250 słów; atrybucja 0.70→0.875 warstwom strukturalnym (nie rytmowi); usunąć "rhythm carries most" (3 miejsca); audyt Enron przeliczyć na późnym oknie; wynik fałszerza wprost (multiplex 0.69 = kontakty 0.68); limit stron venue (10).
+- [ ] C: pełne przebiegi (NQ s3-4 + HotpotQA w toku; pipeline-2 GraphRAG po pipeline-1), potem nowy tekst wokół pytania o koszt bramki.
+- [ ] Rozprawa: abstrakt i rozdziały 1/4/5 z makr po ustabilizowaniu A-C.
