@@ -43,33 +43,28 @@ bogdan.ksiezopolski@kozminski.edu.pl}}
 \maketitle
 
 \begin{abstract}
-% Powod: dotychczasowa kontrola tasowala wszystko naraz, wiec spadek do 0.51 nic nie
-% mowil o OSINT. Nowa kontrola pokazuje, ze sygnal niosa kontakty i rytm, a OSINT
-% doklada ~0.08 pod rytmem estymowanym (~0.03 tylko pod rytmem z generatora). Liczba enronskiego multipleksu przeliczona po policzeniu warstw
-% strukturalnych z wczesnego okna: czulosc 0.14 (AUC 0.82), nie 0.51 — stara wartosc
-% byla zawyzona tym samym wyciekiem czasowym, ktory praca demaskuje.
-Spear phishing by external impersonation respects the victim's domain knowledge: the sender
-poses as a known role, and the content reads as normal. We argue the signal lies in its
-\emph{inconsistency} with the organization's domain knowledge, modeled as a multiplex over one set of
-accounts---contacts, hierarchy, competencies, public footprint, routines, and temporal
-rhythm. On a graph-first synthetic organization of $150$~personas, fusing the layers with the rhythm
-lifts AUC from $0.70$ to $0.88$ under the account's true, generator-known rhythm;
-with the rhythm estimated honestly from the account's own history, the rhythm carries
-$0.59$ and the full multiplex $0.70$---matching the contacts-only AUC
-in the default event mix, so the gain lies entirely on the
-false-alarm side and on the new-sender and in-rhythm slices. A shuffle control falls to
-chance, and a control permuting only the OSINT layers attributes most of the gain to the
-contacts--rhythm pair, with OSINT adding a small margin. Cold impersonation remains
-almost undetected (sensitivity $0.00$ at FPR~$1\%$). On the real Enron corpus
-we expose an evaluation pitfall: a full-history rhythm estimate inflates a rhythm-only
-detector to an apparent sensitivity of $0.73$ (FPR~$1\%$), which falls to $0.00$ under a
-temporal split, whereas the multiplex keeps $0.14$ (AUC $0.82$) under the split
-and $0.01$ (AUC $0.77$) with a realistic off-rhythm fraction. A
-detector-relative susceptibility metric shows the attack channel, not the victim's rank, drives
-exposure ($\mathrm{Susc}{=}1.00$ for cold impersonation at every seniority), and graph and
-content fail on different attacks, fusing to near the better of the two. The OSINT
-layers remain synthetic: this validates a mechanism and an evaluation practice, not real
-intrusion detection.
+Spear phishing by external impersonation respects the victim's domain
+knowledge: the sender poses as a known role, and the content reads as
+normal. We model the organization's knowledge as a multiplex over one set
+of accounts---contacts, hierarchy, competencies, public footprint, and
+temporal rhythm---and argue the signal lies in the attack's
+\emph{inconsistency} with these layers. On a graph-first synthetic
+organization of $150$~personas (new-sender event mix), the structural and
+OSINT layers alone lift AUC from $0.70$ (contacts only) to $0.875$; an
+honestly estimated rhythm adds $0.02$ ($0.895$), and the generator-known
+oracle rhythm---used only as a control---$0.08$ ($0.954$). In the ablation
+event mix the picture is the same: the full multiplex reaches $0.70$
+against $0.57$ for contacts alone, so the layers act on the
+false-alarm side; a shuffle control falls to chance. Cold impersonation
+remains almost undetected (sensitivity $0.00$ at FPR~$1\%$). Under a
+realistic falsifier corrupting half of the OSINT edges, the multiplex
+degrades to the contacts-only level (AUC $0.69$ vs.\ $0.68$). On the real
+Enron corpus we expose an evaluation pitfall: a full-history rhythm
+estimate inflates a rhythm-only detector to an apparent sensitivity of
+$0.73$ (FPR~$1\%$), which vanishes under a temporal split, whereas the
+multiplex keeps $0.14$. The OSINT layers remain synthetic: this
+validates a mechanism and an evaluation practice, not real intrusion
+detection.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -111,13 +106,14 @@ The contributions are as follows.
   a temporal consistency $tc$, and of \emph{cross-layer inconsistency} as a detection invariant for external
   impersonation (Sec.~\ref{sec:model}).
   % tasowania (spadek do 0.51) nie pokazywala, ile wnosi OSINT — teraz jest to liczba (~0.03).
-  \item A mechanism check on a graph-first synthetic organization: the multiplex lifts AUC from $0.70$ to
-  $0.88$ under the generator's true rhythm (an oracle only synthetic data provides; with the rhythm
-  estimated from the account's own history the full model reaches $0.70$ and the rhythm alone $0.59$),
-  removes all new-sender false alarms, and a shuffle control falls to chance. A targeted OSINT-only
-  shuffle attributes most of the gain to the contacts--rhythm pair, and ablation shows that the
-  rhythm carries most of the signal. Decorrelating the topology shows why the structural layers add
-  little on a compact population (Sec.~\ref{sec:results}).
+  \item A mechanism check on a graph-first synthetic organization (new-sender event mix): the
+  structural and OSINT layers alone lift AUC from $0.70$ (contacts only) to $0.875$ and
+  remove all new-sender false alarms; an honestly estimated rhythm adds $0.02$, and the
+  generator's true rhythm ($0.954$) is reported only as an oracle control, with a shuffle
+  control at chance. Ablation in the second event mix shows the same shape: layers act on
+  the false-alarm side, the rhythm adds a small margin, and under a realistic falsifier
+  corrupting half of the OSINT edges the multiplex degrades to the contacts-only level
+  (Sec.~\ref{sec:results}).
   \item A real structural-temporal multiplex built from Enron headers, and the \emph{rhythm-leak pitfall}: a
   rhythm-only detector's apparent sensitivity of $0.73$ falls to $0.00$ under a temporal split of the rhythm
   estimate, while the multiplex keeps a sensitivity of $0.14$ (Sec.~\ref{sec:enron}).
@@ -469,9 +465,10 @@ gradually rather than instantly; and the Enron result of Sec.~\ref{sec:enron}, w
 from real headers.
 
 \begin{table}[t]\centering
-\caption{Cross-layer inconsistency on the case-study graph ($20$~seeds): fusing the layers with the rhythm
-lifts AUC from $0.70$ to $0.88$ and removes every new-sender false alarm; the shuffle control falls to
-chance.}
+\caption{Cross-layer inconsistency on the case-study graph ($20$~seeds, new-sender event mix): the structural
+and OSINT layers alone lift AUC from $0.70$ (contacts only) to $0.875$ and remove every new-sender false
+alarm; the honestly estimated rhythm adds $0.02$ ($0.895$) and the generator-known oracle rhythm (control)
+$0.08$ ($0.954$); the shuffle control falls to chance.}
 \label{tab:inv1}
 \begin{tabular}{lcc}
 \toprule
@@ -776,11 +773,11 @@ mail ($<\!4$~FP/million \cite{ho2019detecting}) remains far away.
 % a dane mowia inaczej.
 We formalized an organization's domain knowledge as a multiplex graph and showed that external impersonation
 violates it in a measurable way: cross-layer inconsistency separates targeted attacks from legitimate new
-senders on a graph-first case study (AUC $0.70\!\to\!0.88$, new-sender false alarms $100\%\!\to\!0\%$, shuffle
-control at chance), with the honest finding that the rhythm carries most of the signal and the OSINT layers
-add a small, impersonation-targeted margin on top of the contacts--rhythm pair; under the honestly
-estimated rhythm the AUC gain concentrates in the new-sender and in-rhythm slices, and in the default mix
-the gain is on the false-alarm side. On the real Enron
+senders on a graph-first case study (AUC $0.70\!\to\!0.875$ from the structural and OSINT layers alone,
+new-sender false alarms $100\%\!\to\!0\%$, shuffle
+control at chance), with the honestly estimated rhythm adding a small margin ($+0.02$) and a realistic
+falsifier collapsing the multiplex back to the contacts-only level; the AUC gain concentrates in the
+new-sender slice and, in the ablation mix, on the false-alarm side. On the real Enron
 corpus we built a structural-temporal multiplex from headers and exposed the rhythm-leak pitfall: an apparent
 sensitivity of $0.73$ that falls to $0.00$ under a proper temporal split, while the multiplex keeps a sensitivity of $0.14$ (AUC $0.82$).
 The value of the multiplex lies on the false-alarm side: cold impersonation from outside every layer remains
@@ -801,10 +798,18 @@ public \cite{klimt2004enron}.
 \fi
 
 \ifanon\else
-\section*{Acknowledgment}
-During the preparation of this work the authors used Claude (Anthropic) to translate the manuscript from
-Polish into English and to copy-edit the prose; the authors reviewed and edited the content and take full
-responsibility for it.
+\section*{Declaration on the use of generative AI}
+During the preparation of this work the authors used an AI coding and
+writing agent (Claude-based, operated by the first author) as an
+assistive tool in the research process. The agent (i) translated the
+manuscript from Polish into English and copy-edited the prose under the
+authors' direction, (ii) implemented and refactored parts of the
+experiment code under the authors' specification, and (iii) executed the
+pre-registered experiment scripts and aggregated their results into
+tables. The research questions, experimental design and its
+pre-registrations, the interpretation of the results, and all final
+text were decided, reviewed, edited, and approved by the authors, who
+take full responsibility for the content of the article.
 \fi
 
 \bibliographystyle{IEEEtran}

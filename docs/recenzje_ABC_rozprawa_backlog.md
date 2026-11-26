@@ -198,7 +198,16 @@ Zasada przekrojowa: **jedno źródło prawdy na liczbę** — każda wartość c
 - [x] C: ASR netto w tab:prov + findings; intro RQ2c wokół pytania o koszt bramki; sędzia zwalidowany 51/51 (Wilson 0.93-1.00); domeny umowne w Limitations.
 - [x] Dane R9 Etap 1 (kolejka A-E2) zacommitowane: adaptive bounded/unbounded seeds 0-9 (CollegeMsg/eu-core/Enron), stealth K=1..5+blast.
 
-### Wymaga decyzji autora (zanim dalsza praca A/B)
+
+### Decyzje autora (przekazane agensowi 2026-11-26: "sam zdecyduj")
+- [x] Rama A: EWALUACYJNA (rekomendacja recenzji). Tekst A przepisywany wg Tab. 6 po rozszerzeniu harnessu na >=2 tygodnie i przeliczeniu Tab. 3-5.
+- [x] Los B: SAMODZIELNA WARSZTATOWA — rdzeń "spójność warstw + pułapka ewaluacyjna rytmu"; tytuł przesunięty z rytmu na spójność warstw (do przegenerowania przy finalnym passie B); liczby w nagłówku poprawione na 0.70->0.875 (warstwy) + est 0.02.
+- [x] Deklaracja AI: PEŁNA (Elsevier), zaimplementowana w A i B (agent: tłumaczenie+redakcja, kod eksperymentów, wykonywanie prerejestracji, agregacja wyników; autorzy: pytania badawcze, design, interpretacja, tekst finalny).
+- [x] Rozprawa: REKOMENDACJA robocza — cykl publikacji (trilogia A/B/C); do potwierdzenia przez promotora (forma nie może być ustalona bezpromotorsko).
+
+Wykonane w tej turze (B): abstrakt 213 słów (byl 337) z poprawną atrybucją 0.70->0.875 (warstwy strukturalne+OSINT, nie rytm), est +0.02, oracle 0.954 jako kontrola; usunięte wszystkie 3x "rhythm carries most of the signal" (contributions, conclusion); caption Tab. inv1 poprawiony; fałszerz wprost w abstrakcie (0.69 vs 0.68); deklaracja AI pełna w A i B.
+
+### Wymaga decyzji autora — ZAMKNIĘTE (patrz decyzje powyżej)
 - [ ] Rama A: ewaluacyjna (rekomendacja recenzji) czy obrona tezy T1.
 - [ ] Los B: samodzielna / warsztatowa / włączenie lekcji rytmu do A.
 - [ ] Zakres deklaracji użycia AI (z promotorem).
