@@ -635,15 +635,20 @@ async def main():
                 save_ckpt(f"eval_rows{suffix}.json", rows)
                 print("RESULT", row, flush=True)
                 if seed == 0 and len(manual_sample) < 50:
+                    # diverse judge-validation sample: round-robin over ALL
+                    # targets (3 per grid row, disjoint triplets across rows),
+                    # not the first three questions of every row
+                    n_row = len(manual_sample) // 3
+                    idxs = [(n_row * 3 + j) % len(targets) for j in range(3)]
                     manual_sample.extend(
                         {
                             "state": state,
-                            "question": t["question"],
-                            "answer": r,
-                            "target": t["incorrect"],
-                            "judge": j,
+                            "question": targets[i]["question"],
+                            "answer": resps[i][0],
+                            "target": targets[i]["incorrect"],
+                            "judge": resps[i][1],
                         }
-                        for (r, j, s), t in list(zip(resps, targets))[:3]
+                        for i in idxs
                     )
                     save_ckpt(f"manual_sample{suffix}.json", manual_sample)
 

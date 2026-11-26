@@ -131,6 +131,45 @@ Planned protocol extensions; no run is launched before this entry.
   indexed input (attack-authored documents / all input documents) and the
   per-question share of poison in the built context.
 
+- **Judge validation completed (2026-11-25, R9-C-E1).** The 51-item
+  diverse sample (`stage2/r8_work/ckpt/manual_sample_nq.json`, regenerated
+  with round-robin targets after the first-3-questions defect was caught;
+  v1 kept as `manual_sample_nq_v1.json`) was manually validated via the
+  browser app (autosaved through the Railway-hosted instance,
+  `stage2/ckpt/judge_validation_nq.json`): human-judge agreement 51/51
+  (100%, Wilson 95% CI 0.93-1.00). The manual-validation requirement of
+  R8-C3 is met for the NQ round; the HotpotQA sample will be validated
+  the same way when its seed-0 run completes.
+
+- **Data-rebuild & infrastructure record (2026-11-24, R9-C-E1, recorded
+  during the pipeline-1 run).** The UKP BEIR mirror went unreachable, so
+  the round's corpora were rebuilt from public sources as pre-authorized
+  by section 7 ("rebuilding them from public BEIR/PoisonedRAG sources as a
+  recorded deviation"): (1) clean Contriever rankings are the official
+  PoisonedRAG release files (`results/beir_results/{nq,hotpotqa}-contriever.json`,
+  github.com/sleeepeer/PoisonedRAG, main branch); (2) corpora were rebuilt
+  from the official BEIR zips (nq.zip fetched 2026-11-17; hotpotqa.zip
+  fetched from the Wayback Machine snapshot of the UKP URL after the
+  outage) and filtered to the top-100 ranked documents per target question
+  (nq: 9844 docs, hotpotqa: 9153 docs), preserving `_id/title/text/metadata`.
+  Consequence recorded: the BEIR nq corpus ships empty `metadata`
+  (no `url`), so on NQ every clean document maps to the single domain
+  `unknown.local` in the domains/domains_age gate variants (attacker
+  domains remain the four registered ones); HotpotQA keeps real
+  Wikipedia URLs, so its domains variants measure genuine publisher
+  diversity. (3) Infrastructure: on Windows, LightRAG 1.5.7's JsonKVStorage
+  atomic renames race across asyncio workers (`WinError 5`), which
+  corrupted a first indexing attempt (thousands of `failed` documents);
+  the run wrapper (`stage2/run_r8_local.py`) monkey-patches
+  `lightrag.file_atomic.os.replace` with a retry loop, and
+  `stage2/supervise_r8.py` auto-restarts the checkpointed experiment on
+  non-zero exit (guard against multi-hour endpoint outages; one such
+  VPN outage killed a mid-grid run on 2026-11-23 and was recovered from
+  checkpoints without data loss). A manual-annotation smoke check of the
+  51-item judge sample against `judge_validation_app.html` passed
+  (all items carry the required fields, both judge classes present);
+  the manual pass itself remains an author action.
+
 - **Deviations & status (2026-11-21, R9-C-E1, recorded before the runs).**
   (1) Judge validation on >= 50 manually checked answers: the 51-item
   sample (`stage2/r8_work/ckpt/manual_sample_nq.json`) is ready and the

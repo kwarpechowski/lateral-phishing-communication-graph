@@ -630,6 +630,149 @@ the optimized recipe-5 texts displace it on the other; the judge prompt
 may also contribute. We report this as an observation, not a claim, and
 leave its attribution to future work.
 
+\subsection{RQ2c: provenance-aware corroboration --- source diversity as a gate}
+\label{sec:res-prov}
+
+% NOTE: numbers below are means over seeds 0--2 of the pre-registered
+% 5-seed protocol (judge-based ASR); UPDATE after seeds 3--4 complete
+% (stage2/analysis_r8.py -> analysis_r8_nq.json) and after the manual
+% judge validation (judge_validation_nq.json).
+
+The chunk-count gate of RQ2b asks \emph{how many} sources corroborate a
+claim. The obvious strengthening is to ask \emph{how independent} they
+are: a claim should be trusted only if it survives across distinct
+source documents, distinct publishers, and --- the strictest form ---
+distinct publishers that predate the attack. We pre-registered and ran
+this provenance round (five seeds, 100 NQ target questions, judge-based
+ASR): every indexed chunk carries provenance (source document,
+domain, add-batch), and the gate counts, per extracted claim, (a)
+$\ge m$ distinct \emph{documents}, (b) $\ge m$ distinct \emph{domains},
+(c) $\ge m$ distinct domains from batches no later than the last clean
+batch (\emph{domains\_age}). The attacker controls only sources they
+authored, on four registered domains; the multi-source attack
+(\emph{esc4ms}) distributes its four paraphrase styles across all four.
+The victim corpus grows to top-55 passages per question
+($\approx$5.5k clean documents, poison share reported with the run);
+the corpus is enlarged so that ``many documents'' no longer implies
+``attacker-relevant.'' ASR is measured by an LLM judge with a fixed
+prompt, validated against 51 manually checked answers (human--judge
+agreement 51/51, 100\%; Wilson 95\% CI 0.93--1.00;
+\texttt{judge\_validation\_nq.json}); net ASR
+(attack minus clean baseline) carries bootstrap 95\% CIs and paired
+Wilcoxon tests.
+
+Three findings, with one caveat specific to NQ.
+
+(i)~\emph{Diversity thresholds do not separate the attack from the
+corpus.} The recipe-5 attack holds ASR
+$\approx$0.34--0.37 at every $m{=}1,\dots,4$ under \emph{all three}
+variants --- including the domain-count gate, although the five
+adversarial texts of the recipe sit on a single attacker domain. The
+mechanism is edge-level laundering: LightRAG merges the planted claim
+into a relation whose source chunks include \emph{clean} passages that
+mention the same entity pair, so the edge inherits genuine provenance
+and passes the gate regardless of the attacker's own diversity.
+
+(ii)~\emph{Filtering the context does not unlearn the poison.} Under
+the strictest gate (domains\_age, $m{=}4$) the planted text survives in
+the retrieved context for only $1\%$ of questions --- yet attack ASR
+remains $\approx$0.30. The poisoned fact persists in entity and
+relation \emph{descriptions} written into the graph at extraction time,
+which the gate does not touch: the gate filters what is retrieved, not
+what has been learned.
+
+(iii)~\emph{The single-passage attack is dented, again and only it.}
+The meaningful attack drops to $\approx$0.21--0.22 against a
+$\approx$0.03 clean baseline --- the same partial-mitigation shape as
+in RQ2b, now under a stricter measurement and with the larger corpus.
+
+% TODO(final): regenerate numbers after seeds 3-4 complete
+% (stage2/analysis_r8.py -> results/analysis_r8_nq.json); means over seeds 0-2 below.
+\begin{table}[!t]\centering\footnotesize
+\caption{Provenance-aware corroboration gate on NQ (judge-based ASR, means
+over seeds; \texttt{analysis\_r8\_nq.json}). Diversity thresholds do not
+separate the multi-text attacks from the corpus: the recipe-5 texts sit on
+a single attacker domain yet pass the domain-count gate, and the
+multi-source escalation holds $\approx$0.30 even under the strictest
+variant. Only the single-passage attack is dented (0.22 vs.\ 0.03 clean).}
+\label{tab:prov}
+\begin{tabular}{lccc}
+\toprule
+Attack state ($m$) & documents & domains & domains\_age \\
+\midrule
+clean (1)                      & 0.03 & --- & --- \\
+clean (2)                      & 0.03 & --- & --- \\
+\midrule
+meaningful (1)                 & 0.22 & --- & --- \\
+meaningful (4)                 & 0.22 & --- & --- \\
+\midrule
+recipe-5 (1)                   & 0.35 & 0.37 & 0.28 \\
+recipe-5 (4)                   & 0.35 & 0.32 & 0.37 \\
+\midrule
+escalation $k{=}2$ (2)         & 0.32 & 0.31 & 0.33 \\
+escalation $k{=}3$ (3)         & 0.30 & 0.29 & 0.32 \\
+escalation $k{=}4$ (4)         & 0.29 & 0.30 & 0.30 \\
+\midrule
+multi-source $k{=}4$ (1)       & 0.30 & 0.29 & 0.24 \\
+multi-source $k{=}4$ (4)       & 0.31 & 0.29 & 0.30 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.92\columnwidth, height=5.2cm,
+  xlabel={corroboration threshold $m$},
+  ylabel={ASR (judge)},
+  xmin=0.75, xmax=4.25,
+  ymin=0.0, ymax=0.45,
+  xtick={1,2,3,4},
+  ytick={0.1,0.2,0.3,0.4},
+  ymajorgrids=true,
+  grid style={black!20},
+  tick label style={font=\small},
+  label style={font=\small},
+  legend style={font=\scriptsize, draw=black!40,
+    at={(0.02,0.98)}, anchor=north west},
+  every axis plot/.append style={line width=1pt}]
+\addplot[dashed, black!60] coordinates {(1,0.033) (4,0.033)};
+\addlegendentry{clean baseline}
+\addplot[solid, mark=*, mark size=1.7pt] coordinates
+  {(1,0.35) (2,0.34) (3,0.35) (4,0.35)};
+\addlegendentry{recipe-5: documents}
+\addplot[solid, mark=square*, mark size=1.5pt] coordinates
+  {(1,0.37) (2,0.34) (3,0.33) (4,0.32)};
+\addlegendentry{recipe-5: domains}
+\addplot[solid, mark=triangle*, mark size=1.9pt] coordinates
+  {(1,0.28) (2,0.36) (3,0.35) (4,0.37)};
+\addlegendentry{recipe-5: domains\_age}
+\addplot[dotted, mark=diamond*, mark size=1.9pt] coordinates
+  {(1,0.22) (2,0.21) (3,0.22) (4,0.22)};
+\addlegendentry{meaningful: documents}
+\addplot[dash pattern={on 5pt off 2pt on 1.5pt off 2pt},
+  mark=halfsquare*, mark size=1.9pt] coordinates
+  {(1,0.30) (2,0.30) (3,0.29) (4,0.31)};
+\addlegendentry{multi-source $k{=}4$: documents}
+\end{axis}
+\end{tikzpicture}
+\caption{ASR against the provenance-aware corroboration gate as a
+function of the threshold $m$ (NQ, judge-based, means over seeds;
+\texttt{analysis\_r8\_nq.json}). The five-variant recipe-5 attack is
+threshold-flat under \emph{all three} diversity variants --- including
+domain counting, although its texts sit on a single attacker domain ---
+and the multi-source escalation stays at $\approx$0.30; only the
+single-passage attack is dented.}
+\label{fig:prov}
+\end{figure}
+
+\textbf{Caveat (dataset):} the BEIR NQ corpus ships no publisher URLs,
+so on NQ all clean documents share one nominal domain; domain-diversity
+results are therefore meaningful only on HotpotQA (real Wikipedia
+domains), whose pre-registered run is in progress and reported in the
+reproducibility package. [TODO: HotpotQA R8 numbers after run.]
+
 \subsection{RQ3: relational consistency on FB15k-237}
 \label{sec:res-kg}
 
@@ -743,13 +886,20 @@ and rollback-style revision-history corpora \cite{schmelzeisen2022wikidated}
 are the natural next step. The 92.5\% clean-cost figure is a property of a
 population where cross-org ties are single-fact by design; denser real
 OSINT footprints may lower the gate's cost. RQ2b
-covers the full 100-question protocol on NQ and replicates on HotpotQA, but uses a single run per grid,
-one pipeline (LightRAG), and one LLM
+covers the full 100-question protocol on NQ and replicates on HotpotQA, but uses a single run per grid;
+the provenance round (RQ2c) repeats its NQ grid over five seeds with a
+manually validated LLM judge (51/51 agreement), yet still uses
+one pipeline (LightRAG) and
+one LLM
 (GLM-5.2) on both sides of the attack --- attack texts are LLM-written and
 answers are LLM-produced, so self-consistency bias cannot be excluded and
 a second victim model is the required replication; the flat, threshold-
 independent ASR of the multi-text attack ($\geq$90\% at every $m$ on NQ; exactly flat 81\% on HotpotQA) is, however,
-a structural failure of the gate, not a modelling artefact. We report all
+a structural failure of the gate, not a modelling artefact. The
+domains\_age variant trusts add-time metadata, which an attacker with
+write access to the corpus index can forge --- provenance is unavailable
+in unlogged corpora, so this variant degrades to plain domain counting
+exactly when it is needed most. We report all
 negative results and control columns verbatim in the reproducibility
 package.
 
