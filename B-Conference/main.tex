@@ -43,7 +43,6 @@ bogdan.ksiezopolski@kozminski.edu.pl}}
 \maketitle
 
 \begin{abstract}
-% ZMIANA: dodano kontrole, ktora tasuje TYLKO warstwy OSINT (kontakty i rytm zostaja).
 % Powod: dotychczasowa kontrola tasowala wszystko naraz, wiec spadek do 0.51 nic nie
 % mowil o OSINT. Nowa kontrola pokazuje, ze sygnal niosa kontakty i rytm, a OSINT
 % doklada ~0.08 pod rytmem estymowanym (~0.03 tylko pod rytmem z generatora). Liczba enronskiego multipleksu przeliczona po policzeniu warstw
@@ -94,7 +93,6 @@ Our thesis is that such an attack is a violation of the organization's \emph{dom
 this knowledge as a multiplex of relations over one set of accounts: contacts and hierarchy, supplemented by
 competencies, public footprint, platforms, routines, and the temporal rhythm of every account. A genuine
 relation is consistent across many of these layers at once; an impersonation appears in one layer but
-% ZMIANA jezykowa: do zdania 'cross-layer inconsistency is the signal' dopisano, co
 % niesie sygnal w praktyce (rytm i warstwa kontaktow). Powod: kontrola OSINT pokazala,
 % ze warstwy OSINT dokladaja tylko ~0.03 — przypisywanie calego zysku spojnosci
 % miedzy warstwami bylo mocniejsze niz dane.
@@ -112,7 +110,6 @@ The contributions are as follows.
   \item The formalization of the domain knowledge graph as a multiplex with a per-pair coverage $C(s,v)$ and
   a temporal consistency $tc$, and of \emph{cross-layer inconsistency} as a detection invariant for external
   impersonation (Sec.~\ref{sec:model}).
-  % ZMIANA: w wkladzie dopisano kontrole tasujaca tylko OSINT. Powod: sama kontrola pelnego
   % tasowania (spadek do 0.51) nie pokazywala, ile wnosi OSINT — teraz jest to liczba (~0.03).
   \item A mechanism check on a graph-first synthetic organization: the multiplex lifts AUC from $0.70$ to
   $0.88$ under the generator's true rhythm (an oracle only synthetic data provides; with the rhythm
@@ -197,13 +194,11 @@ layers in which the pair co-occurs,
 C(s,v)\;=\;\sum_{L\in\mathcal{L}} w_L\,\mathbf{1}\!\left[(s,v)\in E_L\right],
 \label{eq:coverage}
 \end{equation}
-% ZMIANA jezykowa: C(s,v) i wagi w_L opisano jako intuicje projektowa, a nie czesc
 % detektora. Powod: zaden testowany detektor nie uzywa tego wzoru — drzewa ucza sie
 % wlasnych wag z danych, wiec wzor nie moze udawac elementu pipeline'u.
 We use $C$ and the weights $w_L$ as a \emph{design intuition} for why layer membership should carry
 signal, not as an operational score: the reported detectors are gradient-boosted trees over the
 per-layer membership vector and the temporal bit, which learn their own layer weights from data.
-% ZMIANA: zdefiniowano tc dla nadawcy bez historii (tc=0). Powod: wzor wymaga znanego
 % rytmu, ktorego nadawca zewnetrzny nie ma; bez definicji rytm spelnil tez role
 % ukrytego znacznika 'nieznany nadawca', a nie tylko 'poza rytmem'.
 and the \emph{temporal consistency} tests whether the message arrives in the sender's rhythm,
@@ -215,11 +210,9 @@ deployment $tc{=}0$ for a truly cold sender must be read as ``unknown'', not ``o
 \textbf{Threat model.} The attacker's goal is to deliver to victim $v$ a message classified as legitimate. In
 external impersonation, $s$ impersonates a role or authority, giving the impression of a high $C$ while
 lacking real coverage in some of the layers (low structural consistency), possibly fabricating OSINT edges.
-% ZMIANA: dodano liczby — 50% sfalszowanych krawedzi to ~3-4 fałszywe slady na ofiare
 % i spadek 0.87->0.74. Dopisano tez, ze w paczce sa DWA rozne testy fabrykacji (ten
 % drugi, ostrzejszy mix zdarzen, daje 0.86->0.82) — bez wskazania, ktory jest ktory,
 % wygladaly na sprzecznosc danych.
-% ZMIANA (R4-B2): fabrykator przepisany na REALISTYCZNEGO — slady losowane z
 % rozkladu sladow PRAWDZIWYCH legalnych nowych nadawcow (mieszanka warstw + liczba
 % krawedzi), wsadzone jako realne krawedzie grafu. Kontrola shuffle teraz ich nie
 % widzi (sa zwiazane z prawdziwa ofiara) — i jest PŁASKA na calym zakresie 0.51-0.53
@@ -266,7 +259,6 @@ edges & multiplex & shuffled & contacts & contacts-only & multiplex \\
 \bottomrule
 \end{tabular}
 \end{table}
-% ZMIANA (R4-B5): tabela generowana z CSV (gen_tables/tab_fabrication.tex) — ta sama
 % siatka punktow co tekst.
 
 \textbf{Invariant: cross-layer inconsistency.} A legitimate new sender sits outside the contacts layer but on
@@ -374,7 +366,6 @@ detector uses them---the gradient-boosted trees learn their own layer weights fr
 Contacts & sender wrote to recipient & $1.0$ & $556$ \\
 Hierarchy & same company & $0.9$ & $518$ \\
 Domain & same mail domain & $0.8$ & $538$ \\
-% ZMIANA: nota o 20 krawedziach miedzy firmami. Powod: przy zalozeniu 'jedna domena
 % na firme' warstwa domeny powinna miec 518 krawedzi jak hierarchia, a ma 538 —
 % roznica bierze sie z prywatnych adresow e-mail (pole c5 person), z ktorych czesc
 % lezy w domenie innej firmy.
@@ -405,7 +396,6 @@ comparison matters. Fusing the
 domain-knowledge layers with the rhythm lifts AUC from $0.70$ (contacts only) to $0.88$ under that
 true-rhythm oracle; under the estimated rhythm the full model of the same event mix reaches
 $0.70$ [$0.697$--$0.707$] (details below), while the
-% ZMIANA R8-B6: kontrola OSINT przeliczona na rytm ESTYMOWANY z historii nadawcy
 % (etykietowo-slepy). Nowe wyniki (exp_osint_shuffle.csv): pelny model 0.702
 % [0.697-0.707], OSINT potasowany 0.616 [0.609-0.624], samo kontakty+rytm 0.622
 % [0.614-0.630] — wkad OSINT ponad kontakty+rytm to ~0.08 AUC (pod rytmem z generatora
@@ -423,7 +413,6 @@ than the $\approx0.03$ the same control reported under the generator's true rhyt
 oracle rhythm bit used to absorb a share of the signal that the estimated rhythm cannot; the
 per-threat analysis below shows the OSINT margin is concentrated in the external-impersonation
 channel, where contacts and rhythm are structurally blind.
-% ZMIANA: nowy eksperyment tc-split (po recenzji zewnetrznej). Powod: globalne AUC nie
 % mowi, KTORE zdarzenia korzystaja na multipleksie. Plaster po plastrze: przy znanych
 % nadawcach (rytm/kontakty) multipleks nic nie zmienia (0.79 vs 0.79) — caly zysek siedzi
 % na plasterku 'w rytmie' (0.58 -> 0.64, najtrudniejszy: atak mimicry) i 'nowy nadawca'
@@ -439,12 +428,10 @@ lifts $0.81$ to $0.90$
 ($0.57$ and $0.81$), so the margin is a causal OSINT contribution, not feature capacity, and it works
 exactly where contacts and rhythm are structurally blind --- the slice-level margins survive the
 estimated-rhythm protocol essentially unchanged.
-% ZMIANA (B2, recenzja wewnetrzna r2): rozdzielenie pojedynczego bitu tc na JAWNE dwie
 % cechy known_sender (kontakty) i in_rhythm (rytm) + ablacja kazdej osobno i obu razem.
 % Powod: czytelnik nie mogl odroznic 'sender known' od bitu rytmu. Ablacja (20 ziaren,
 % bootstrap CI): known_sender alone 0.57, in_rhythm alone 0.80, obie razem 0.83 vs pelny
 % multipleks 0.86 — czyli rytm niesie wiecej niz kontakty, a ich kombinacja dogania pelny model.
-% ZMIANA R8-B1: liczby ablacji po usunieciu wycieku etykiet (in_rhythm etykietowo-slepy,
 % estymowany wylacznie z historii nadawcy — wiadomosci strictly-before; test permutacji
 % etykiet PASS 20/20). known_sender 0.574 [0.570-0.578]; in_rhythm 0.587 [0.579-0.595];
 % obie razem 0.622 [0.614-0.630]; multipleks bez tc 0.650 [0.643-0.657]; pelny 0.702
@@ -500,7 +487,6 @@ full per-layer concatenation (computed under the generator's true rhythm, the or
 concatenation), and under trees they tie ($0.860$ vs $0.858$),
  so their value lies in explainability and single-query deployment rather than in recall.
 
-% ZMIANA: kazda z trzech wartosci 'contacts-only' (0.57 / 0.70 / 0.98) dostala opis
 % swojej konfiguracji (sklad ruchu legalnego, model ataku, liczba zdarzen na ofiare).
 % Powod: ta sama nazwa w trzech tabelach dawala trzy rozne liczby i wygladalo to na
 % blad. Regula zapisana wprost: im wiecej legalnych nowych nadawcow w mixie, tym
@@ -547,7 +533,6 @@ history-estimated rhythm): for new senders the signal is
 carried by OSINT (alone $0.77$) and time is useless ($0.51$), while for compromises the reverse holds ---
 the estimated rhythm alone reaches $0.64$ and the static layers add nothing ($0.50$;
 under the generator's true rhythm the same channel read $0.87$) --- so each family is critical for its own failure mode, and the compromise channel is, under honest rhythm estimation, almost entirely the rhythm. Multiplex$+$rhythm
-% ZMIANA: rozstrzygnieto pozorna sprzecznosc rankingow. Powod: kolumna 'contacts' w
 % sweepie zawiera tez bit rytmu (stad 0.83-0.90 > 0.65), a w ablacji 'contacts' jest
 % bez rytmu (0.57 < 0.65). Bez tej uwagi tabele przeczyly samym sobie.
 leads across the whole noise range and for every $N\in\{40,\dots,150\}$,
@@ -580,7 +565,6 @@ compromises: the reverse. Each layer family is critical for its own failure mode
 
 \subsection{The real Enron multiplex and the rhythm-leak pitfall}
 \label{sec:enron}
-% ZMIANA: dodano opis atakow na Enronie (kto atakuje, jaki rytm, ile zdarzen) i stan
 % warstw. Powod: bez tego wynik 0.94 przy 'legalnej poczcie w rytmie' wygladal na
 % trywialne rozdzielenie klas z samej definicji. Zaznaczono tez dwie rzeczy jawnie:
 % (1) tylko rytm liczony jest na wczesnych 60% historii — warstwy kontaktow,
@@ -622,7 +606,6 @@ legitimate evaluation traffic is on-rhythm by construction and the off-rhythm th
 once more than $1\%$ of legitimate mail falls off the estimated rhythm, no threshold meets FPR~$\le1\%$ and
 the sensitivity is exactly zero, although the AUC is still $0.75$. The leak is real (AUC $0.86\!\to\!0.75$),
 but its operational size is amplified by the threshold.
-% ZMIANA: dodano czulosci przy progach 2% i 5%. Powod: czulosc binarnej cechy przy
 % stalym FPR to funkcja schodkowa — spadek do 0.00 mogl byc przypadkiem progu 1%.
 % Nowe pomiary: przy rytmie z calej historii 0.73 przy kazdym progu (1/2/5%), a przy
 % uczciwym podziale czasowym 0.00 nawet przy 5% — wiec kolaps NIE jest przypadkiem
@@ -636,7 +619,6 @@ therefore not an artifact of the $1\%$ operating point alone; it is the step fun
 honestly estimated rhythm.
 
 \begin{table}[t]\centering\scriptsize\setlength{\tabcolsep}{3pt}
-% ZMIANA (po recenzji zewnetrznej): warstwy strukturalne (kontakty, wspolodbiorcy) liczone
 % teraz z wczesnych 60% historii, jak rytm. Powod: pelnohistoryczne kontakty zawieraly
 % definicyjnie kazda pare legalna (legalne zdarzenia ewaluacyjne to prawdziwe, pozne
 % wiadomosci), wiec czulosc 0.51 pelnego multipleksu byla zawyzona przez ten sam wyciek
@@ -672,7 +654,6 @@ advantage rises with the off-hours fraction.}
 
 \subsection{Detector-relative susceptibility}
 \label{sec:susc}
-% ZMIANA R8-B7: przeliczone pod rytmem estymowanym z historii nadawcy (tcon
 % label-blind). Czulosci spadly (compromised 0.145 -> 0.044), Susc podniosla sie
 % (cold 1.000, compromised 0.956); kolejnosc seniority zachowana (executive
 % najbardziej narażony 0.985) ale luka executive-junior skurczyla sie 0.084 -> ~0.01
@@ -752,7 +733,6 @@ Regime & Content only & Multiplex only & Fusion \\
 % ============================================================
 \section{Discussion and Limitations}
 \label{sec:discussion}
-% ZMIANA: dopisano wynik kontroli OSINT (~0.03 AUC ponad kontakty i rytm). Powod: samo
 % 'temporal consistency niesie wiekszosc sygnalu' nie mowilo, ile dokladnie wnosa
 % warstwy OSINT.
 \textbf{What the mechanism check establishes.} Cross-layer inconsistency is a real signal on the
@@ -791,7 +771,6 @@ mail ($<\!4$~FP/million \cite{ho2019detecting}) remains far away.
 % ============================================================
 \section{Conclusion}
 \label{sec:conclusion}
-% ZMIANA jezykowa: do podsumowania 'cross-layer inconsistency' dopisano uczciwy opis:
 % rytm niesie wiekszosc sygnalu, OSINT doklada maly margines. Powod: wynik kontroli
 % OSINT (0.86 vs 0.82) — sama formula sugerowala, ze zysk niosa warstwy OSINT,
 % a dane mowia inaczej.

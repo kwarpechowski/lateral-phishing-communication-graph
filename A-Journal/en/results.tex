@@ -23,7 +23,6 @@ $N{=}150$ accounts and $556$ contact edges ($518$ inside firms, $38$ between par
 synthetic, but it is generated \emph{graph-first}: the organization graph is designed deterministically and
 each persona is then generated \emph{in its node}, so that a persona's supervisor, coworkers, and external
 contacts are \emph{real other personas} with real corporate addresses, and the graph closes internally. The
-% ZMIANA: dodano opis budowy grafu Enron: bierzemy nagłówki Od/Do/Kopia i 2000
 % najaktywniejszych kont (zostaje 1990). Wyjasniono tez roznice z artykulem B (818 nadawcow):
 % tam potrzebny jest rytm kazdego nadawcy, wiec odrzucani sa nadawcy z mniej niz 25 mailami.
 % Powod: bez tego 818 vs 1990 z tego samego korpusu wyglada na blad.
@@ -108,7 +107,6 @@ fan-out~$\ge2$ needed; graceful under noise and scale; triage, not autonomous de
 % ============================================================
 \subsection{The cascade detectors}
 \label{sec:res-detectors}
-% ZMIANA: wszystkie liczby policzono od nowa po naprawie kodu. Dodano wiersz 'Library TGN'
 % z brakujacymi liczbami (oficjalna implementacja z biblioteki PyG). Usunieto zdanie o
 % 'AUC 0.49 detektora statycznego' — 0.49 to wynik innego eksperymentu (pelna slepota
 % cech statycznych pod przejeciami kont), nie tej tabeli. Dodano zdanie, ze przewaga GNN
@@ -140,7 +138,6 @@ Detector & AUC & sensitivity@FPR$1\%$ \\
 \csname @@input\endcsname tables/tab_detectors 
 \bottomrule
 \end{tabular}
-% ZMIANA: tabele generowane teraz bezposrednio z CSV (analysis/gen_tables.py) — nikt
 % nie przepisuje liczb recznie. Dodano wiersz volumetric (COMPA) w tym samym przebiegu
 % (A3) i wszystkie detektory dostaly jedna regule przyczynowosci zdarzeniowej (A1).
 \caption{Cascade detectors on the case-study graph (victim split, $5$~seeds; library TGN row: $3$~seeds;
@@ -156,7 +153,6 @@ on temporal order.}
 % ============================================================
 \subsection{The stealthy attacker}
 \label{sec:res-stealth}
-% ZMIANA: liczniki wolumetryczne przepisano na przyczynowosc na poziomie ZDARZENIA
 % (patrza na wczesniejsze zdarzenia TEGO samego kubełka, nie tylko na wczesniejsze
 % kubełki). Powod: recenzent zauwazyl, ze przy podziale na poziomie kubełka detektor
 % wolumetryczny w ogole nie widzi rozwijajacego sie burstu — to czynilo go slomiana
@@ -173,7 +169,6 @@ counters now see the burst that builds up within a bucket, but one send per buck
 window empty), while the temporal GNN stays above it
 at every level (AUC $0.59{\pm}0.07$, sensitivity@FPR$1\%$ $0.026$ vs $0.000$ for volume at $K{=}1$) because it
 picks up the receiving side of the cascade.
-% ZMIANA jezykowa: 'the volume detector breaks down ... while the temporal GNN degrades less' przepisano —
 % powod: w liczbach absolutnych temporal traca WIECEJ niz volume (0.86->0.59 vs 0.63->0.52 od blast
 % do K=1); prawdziwe twierdzenie brzmi 'temporal jest powyzej volume na kazdym poziomie K'.
 Each detector is trained and tested within a single $K$~regime on a victim-disjoint split (Sec.~\ref{sec:m-detectors}),
@@ -196,7 +191,6 @@ locates the attacker's stealth optimum: the receiving-side signal is hardest to 
 fully visible (temporal $0.85$) --- unbounded fan-out destroys the very stealth it was meant to maximize.
 
 \begin{table}[pos=tbp]\centering
-% ZMIANA: dodano kolumne kontekstu recznego — powod: przy K=1 to on jest najlepszym detektorem
 % (0.72 AUC, czulosc 0.097) i ukrywanie go w tekscie czynilo teze o GNN silniejsza niz dane.
 \begin{tabular}{lcccccc}
 \toprule
@@ -209,7 +203,6 @@ Level & vol. & manual & temp. & vol. & manual & temp. \\
 rhythm-only bit (all levels) & \multicolumn{3}{c}{$0.50$--$0.54$} & \multicolumn{3}{c}{$0.000$} \\
 \bottomrule
 \end{tabular}
-% ZMIANA: liczby po przepisaniu wszytkich detektorow na przyczynowosc zdarzeniowa (A1)
 % — pod atakiem skrytym (jedno wyslanie na kubelek) okna zdarzeniowe sa i tak puste,
 % wiec kierunek bez zmian; kontekst reczny umocnil sie przy K=1 (czulosc 0.11).
 \caption{Stealthy attacker on the case-study graph ($K$~carriers spread over time; $20$~seeds;
@@ -238,7 +231,6 @@ but the temporal GNN keeps its margin over the volumetric one thanks to the casc
 % ============================================================
 \subsection{Baselines and the boundary of the threat model}
 \label{sec:res-baselines}
-% ZMIANA: obie czesci tabeli wygenerowal na nowo odtworzony skrypt (oryginalnego
 % brakowalo w paczce, wiec tabeli nie dalo sie odtworzyc; teraz 20 nasion losowosci).
 % Dodano opis, czym roznia sie oba zestawy eksperymentow — bez tego to samo K dawalo
 % rozne liczby i wygladalo to na blad. Wyjasniono tez wynik ~0.54 kontekstu recznego
@@ -306,7 +298,6 @@ Regime / level & vol. & path & path (no precursor) & manual & temp. \\
 \csname @@input\endcsname tables/tab_baselines 
 \bottomrule
 \end{tabular}
-% ZMIANA: po A1 wszystkie detektory maja przyczynowosc zdarzeniowa; kontekst reczny
 % i hopper widza teraz fale w kubełku — hopper umocnil sie pod blast (0.82), a
 % ablacja hopper-bez-precursor pokazuje udzial cechy precursor.
 \caption{Baselines and the boundary of the threat model (AUC, $20$~seeds; path-based baseline in the spirit of
@@ -324,7 +315,6 @@ is a surgical attack with no cascade at all.}
 % ============================================================
 \subsection{Stability and inductive generalization}
 \label{sec:res-stability}
-% ZMIANA: dodano wyjasnienie dziwnego wyniku: im mniejsze prawdopodobienstwo zarazenia,
 % tym lepsza detekcja (0.97 przy 0.05). Powod: ruch legalny jest staly, a liczba maili
 % ataku rosnie z p_inf — przy malej wartosci ataki to niemal same pojedyncze wybuchy,
 % rzadka i latwa do odróżnienia klasa. Liczby w S3 policzono od nowa.
@@ -341,7 +331,6 @@ GNN does \emph{not} lead on AUC---it is behind the hand-crafted context at every
 $19$~organizations, $0.70$/$0.73$ vs $0.77$/$0.82$ at $30$ and $200$) and, with the volumetric baseline
 included in the same pass, volume leads the inductive setting outright: $0.83$--$0.85$ AUC and
 sensitivity@FPR$1\%$ of $0.24$--$0.33$, against $0.09$ for the temporal GNN at $19$~organizations.
-% ZMIANA (A3, recenzja wewnetrzna r2): dodanie volume do przebiegu indukcyjnego OBALO
 % przewage operacyjna temporalu w tym ustawieniu — volume generalizuje na niewidziane
 % firmy lepiej (cechy per-nadawca nie zaleza od topologii), sygnal odbiorczy jest
 % topologo-zalezny. Uczciwie zawezamy: T1 wygrywa in-distribution i pod stealth,
@@ -360,7 +349,6 @@ graphs.
 % ============================================================
 \subsection{Validation on real communication graphs}
 \label{sec:res-realgraphs}
-% ZMIANA R5: realne grafy policzone na nowo protokolem realtime (R5-A2): kubelki
 % 6-godzinne na PRAWDZIWYM czasie tla, 8/10/10 ziaren, pelny rozdzial det/emp
 % (R5-A1) + kontrola full-shuffle. Zrodlo: exp_cascade_realtime_*.csv.
 % Zmiany R7-A1/A2 (przepisany protokol realtime na Enronie: prawdziwy zegar tla,
@@ -378,7 +366,6 @@ with the definition of effectiveness (Sec.~\ref{sec:effectiveness}). The attack 
 injections under a matched design, so legitimate traffic and attack are edges with the same distribution of
 endpoints and degrees, distinguished only by their temporal pattern.
 
-% ZMIANA R8-A1/A2: pelna gestosc tla. Protokol: pelny obciety rdzen 1998-2002
 % (1.67M prawdziwych wiadomosci, ~7.3k kubelek 6-godz., 228 tla/kubelek vs ~3
 % w protokole sampled matched-core), SNAP z PRAWDZIWYMI znacznikami czasu.
 % Wynik: volume (COMPA) na suficach i dominuje WSZYSTKIE bloki na obu grafach —
@@ -405,7 +392,6 @@ The stealthy regime is reported in both timing variants:
 (empirical timing), where the attack's send gaps are drawn from the
 background's own gap distribution.
 
-% ZMIANA R8-A5 (po review autora): fix generatora ataku — cele TYLKO z kontaktow
 % przyczynowych (odbiorcy, do ktorych nosiciel pisal PRZED kubelkiem wysylki;
 % bylo 58-64% wysylan do nie-dawnych adresatow, relacje z przyszlosci) + nowy
 % rezym ADAPTIVE (wlasne aktywne kubelki + tylko dawni adresaci; bylo ~1/3
@@ -482,7 +468,6 @@ Graph (regime) & Detector & AUC & sensitivity@FPR$1\%$ \\
 \csname @@input\endcsname tables/tab_realgraphs
 \bottomrule
 \end{tabular}
-% ZMIANA R8-A1/A2/A5: pelna gestosc tla + kontakty przyczynowe + rezym adaptive.
 % volume dominuje zwyklego atakujacego we wszystkich blokach (0.86-0.99);
 % ADAPTIVE (wlasne kubelki + dawni adresaci) scina go do 0.82-0.87 i 4x czulosc;
 % college blast: GNN 0.90 > COMPA 0.87 z fullperm 0.66 — jedyny realny wygrany
@@ -515,7 +500,6 @@ the density contrast (Supplementary Tab.~\ref{stab:realgraphs-sampled}).}
 % ============================================================
 \subsection{Rigor: what it means for a detector to work}
 \label{sec:res-rigor}
-% ZMIANA: testy porownawcze policzono od nowa po przepisaniu licznikow COMPA na
 % przyczynowosc zdarzeniowa. Nowy wynik: sygnal odbiorczy bije volume z duzym zapasem
 % (+0.104, p<0.001, delta 0.96), a GNN vs kontekst reczny to -0.008 przy p=0.39 —
 % statystycznie zero roznicy w OBU protokolach benign (w harnessu baselines +0.019),
@@ -559,7 +543,6 @@ attack model---one send per bucket per carrier leaves every causal window withou
 see---rather than of a baseline configuration.
 
 \smallskip\noindent\textbf{Why the blast inverts on real graphs, measured.}
-% ZMIANA (R4-A3): spekulacyjne wyjasnienie inwersji blast zastapione POMIAREM
 % (exp_blast_inversion.csv): odsetek zdarzen ataku z fala w strict-past (0.21-0.25),
 % multi-hit w tym samym kubełku (0.58-0.64), klasteryzacja Enrona 0.369, oraz
 % rozklady cech (freshness 0.98 vs 0.66). Mechanizm: w blast realnych grafow
@@ -577,7 +560,6 @@ across buckets and the memory fills; on the sparse real graphs (clustering coeff
 Enron) the blast compresses the wave into the within-bucket window.
 
 \smallskip\noindent\textbf{The injected-attack timing signature, and what survives its removal.}
-% ZMIANA (A2, recenzja wewnetrzna r2): nowa kontrola sygnatury iniekcji. Powod: na
 % realnych grafach reżim stealth wygladal LATWIEJSZY niz blast (kontekst reczny 0.89 na
 % Enronie), co budzilo podejrzenie, ze detektory czytaja artefakt czasow wstrzyknietych
 % zdarzen (deterministyczne odstepy 1 kubelek), nie fale odbiorcza. Trzy narzedzia: test KS
@@ -624,7 +606,6 @@ Graph & Timing & KS & probe & vol. & manual & temp. \\
  & empirical & $0.13$ & $0.56$ & $0.59$ & $0.62$ & $\mathbf{0.69}$ \\
 \bottomrule
 \end{tabular}
-% ZMIANA (R4-A2): liczby z TEGO SAMEGO przebiegu co Tab. 6 (8/10/10 seedow, zamiast
 % 3-seedowego probe z r3); stealthy-emp jest teraz glownym wierszem Tab. 6, a tu
 % trafia kontrola z KS/sonda. Shuffle na Enron/emp pokrywa sie z temporal (0.80)
 % — sygnal realny, ale ko-wystepieniowy, nie porzadkowy.
