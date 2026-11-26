@@ -265,9 +265,11 @@ def fig_enron_curve():
 
 
 def fig_enron_audit():
-    # R8-B2: dwie krzywe — rytm estymowany z PELNEJ historii nadawcy vs
-    # z wczesnych 60% historii (model pelny; zrodlo exp_enron_leak_audit.csv)
-    df = pd.read_csv(RESULTS / "exp_enron_leak_audit.csv")
+    # R9-B-E2 (recenzja 26.11): ocena na POZNYM oknie (protokol Tab. IV) —
+    # dwie krzywe: rytm z PELNEJ historii nadawcy vs z wczesnych 60%.
+    # Zrodlo: exp_enron_leak_audit_late.csv; glowny plik (okno full)
+    # pozostaje jako pokaz pulapki pelnohistorycznej oceny.
+    df = pd.read_csv(RESULTS / "exp_enron_leak_audit_late.csv")
     rates = sorted(df["off_hours_rate"].unique())
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.7))
     for rh, c, ls, lab in [

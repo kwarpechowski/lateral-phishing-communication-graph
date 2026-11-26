@@ -250,6 +250,59 @@ def main():
                 )
     print(f"[rhythm-audit] audyt -> {out}", flush=True)
 
+    # ---------- AUDYT na POZNYM oknie (R9-B-E2, recenzja 26.11) ----------
+    # Audyt na oknie "full" ocenial takze te dane, na ktorych estymowano rytm
+    # i warstwy (wczesne 60% historii). Wersja "late" ocenia wylacznie na
+    # poznych 40% — zgodnie z protokolem Tab. IV. Zapis: *_late.csv (ta sama
+    # schemat); wiersze "full" pozostaja w glownym pliku jako pokaz pulapki.
+    audit_late_rows = []
+    for rhythm_window in ("full", "early"):
+        for off in OFF_GRID:
+            acc = defaultdict(lambda: defaultdict(list))
+            for seed in SEEDS:
+                r = run_cell(rhythm_window, "early", off, "late", seed, data=data)
+                for k, v in r.items():
+                    acc[rhythm_window][k].append(v)
+            m = {k: float(np.mean(v)) for k, v in acc[rhythm_window].items()}
+            audit_late_rows.append([rhythm_window, off, m])
+            print(
+                f"  [audit-LATE rytm:{rhythm_window}] off={off:.0%}: "
+                f"tc auc={m['temporal_auc']:.3f} r1={m['temporal_r1']:.3f} | "
+                f"full auc={m['full_auc']:.3f} r1={m['full_r1']:.3f}",
+                flush=True,
+            )
+    out_late = RESULTS / "exp_enron_leak_audit_late.csv"
+    with out_late.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(
+            [
+                "rhythm",
+                "off_hours_rate",
+                "model",
+                "auc",
+                "recall_fpr1",
+                "thr_fpr1",
+                "n_ben_above",
+                "n_att_above",
+            ]
+        )
+        for rhythm_window, off, m in audit_late_rows:
+            for tag in ("tc_only", "full"):
+                pref = "temporal" if tag == "tc_only" else "full"
+                w.writerow(
+                    [
+                        rhythm_window,
+                        off,
+                        tag,
+                        round(m[f"{pref}_auc"], 4),
+                        round(m[f"{pref}_r1"], 4),
+                        round(m[f"{pref}_thr_fpr1"], 5),
+                        round(float(np.mean(m[f"{pref}_n_ben_above"])), 1),
+                        round(float(np.mean(m[f"{pref}_n_att_above"])), 1),
+                    ]
+                )
+    print(f"[rhythm-audit] audyt (late) -> {out_late}", flush=True)
+
     # ---------- TAB. IV: eval=late, trzy wiersze ----------
     cells = [
         ("leaky", "full", "full", 0.0),
