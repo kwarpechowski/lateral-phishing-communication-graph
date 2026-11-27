@@ -332,30 +332,33 @@ is a surgical attack with no cascade at all.}
 % rzadka i latwa do odróżnienia klasa. Liczby w S3 policzono od nowa.
 Two checks bound the reading of T1. The cascade model sweep (Supplementary Tab.~S2) shows the hierarchy
 holding across the whole range $p_\mathrm{inf}\!\in\![0.05,0.9]$ and depth; the receiving-side signal does not
-vanish at a realistically low $p_\mathrm{inf}$ (temporal GNN $0.84$--$0.97$ across the sweep, with the
-volumetric baseline a solid mid-table $0.82$--$0.88$). The temporal AUC is highest at
-the lowest $p_\mathrm{inf}$ ($0.97$ at $0.05$) because the class composition changes along the sweep: the
-benign volume is fixed, while the number of attack events grows with $p_\mathrm{inf}$ (more infections mean
-more carriers and more sends), so at a low $p_\mathrm{inf}$ the attack class is small and concentrated in
-patient-zero bursts that are nearly separable, and it grows more benign-like as propagation strengthens.
-Under inductive validation across disjoint organizations (Supplementary Tab.~S3 and Fig.~S2), the temporal
-GNN does \emph{not} lead on AUC---it is behind the hand-crafted context at every scale ($0.72$ vs $0.79$ at
-$19$~organizations, $0.70$/$0.73$ vs $0.77$/$0.82$ at $30$ and $200$) and, with the volumetric baseline
-included in the same pass, volume leads the inductive setting outright: $0.83$--$0.85$ AUC and
-sensitivity@FPR$1\%$ of $0.24$--$0.33$, against $0.09$ for the temporal GNN at $19$~organizations.
+vanish at a realistically low $p_\mathrm{inf}$ (temporal GNN $0.92$--$0.96$ across the sweep, with the
+volumetric baseline a solid mid-table $0.87$--$0.91$ and the hand-crafted context $0.83$--$0.93$). The
+temporal lead persists at every propagation strength and every depth ($0.93$--$0.97$ for
+$\mathrm{max\_hops}\!\in\![1,5]$), so the hierarchy is a property of the signal, not of one cascade
+regime. Under inductive validation across disjoint organizations (Supplementary Tab.~S3 and Fig.~S2),
+the learned temporal GNN does \emph{not} keep its in-distribution lead: at the case-study scale
+($19$~organizations) the three detectors converge in AUC ($0.89$ each, with the hand-crafted context at
+$0.90$), but as the scale grows the learned model falls behind ($0.81$ at $30$ and $0.83$ at $200$
+organizations, against $0.89$--$0.92$ for the hand-crafted context and $0.89$--$0.91$ for volume), and
+its operating point decays with scale ($0.25\!\to\!0.12$) where the hand-crafted context's improves
+($0.12\!\to\!0.27$); the volumetric baseline keeps the best raw sensitivity at every scale
+($0.33$--$0.40$).
 % przewage operacyjna temporalu w tym ustawieniu — volume generalizuje na niewidziane
 % firmy lepiej (cechy per-nadawca nie zaleza od topologii), sygnal odbiorczy jest
 % topologo-zalezny. Uczciwie zawezamy: T1 wygrywa in-distribution i pod stealth,
 % volume wygrywa transfer miedzy organizacjami. Temporal zachowuje przewage nad
 % kontekstem recznym (1.8-2.3x czulosc), ale nie nad volume.
-The candid reading is that T1's inductive boundary is here: the receiving-side wave wins in-distribution
-and under the stealthy attacker, but its per-sender deviation features make the volumetric detector the
-best \emph{transfer} detector to organizations never seen in training, while the temporal GNN still holds
-a $1.8$--$2.3\times$ operational edge over the hand-crafted context at every scale.
+The candid reading is that T1's inductive boundary has moved with the honest estimator: the
+receiving-side wave still wins in-distribution and under the stealthy attacker, and at the case-study
+scale all three detectors tie in AUC ($0.89$--$0.90$); at larger scale the hand-crafted context becomes
+the best transfer detector ($0.90$--$0.92$) and the volumetric features keep the raw-sensitivity lead
+($0.33$--$0.40$), while the learned temporal GNN loses its in-distribution edge ($0.81$--$0.83$)---the
+learned part of the signal is the least portable.
 
 \noindent Cascade dynamics thus overcome the blindness of static relations to a compromise and, unlike the
-volume detector, do not collapse under a stealthy attacker; the advantage depends on temporal order, but it
-does not transfer across organizations as well as the volumetric signal does. The next question is whether the mechanism is a property of the generator or of communication
+volume detector, do not collapse under a stealthy attacker; the advantage depends on temporal order, and on
+the inductive split the volumetric sensitivity remains the transfer benchmark to beat. The next question is whether the mechanism is a property of the generator or of communication
 graphs.
 
 % ============================================================
