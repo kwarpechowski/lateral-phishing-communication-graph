@@ -15,43 +15,48 @@ Wszystkie liczby w artykułach pochodzą wprost z plików `code/results/*.csv`.
 
 ### Artykuł A (JNCA) — lateral phishing jako naruszenie grafu komunikacji w czasie
 
-- **Hierarchia detektorów** (kaskada, graf 150 kont): lokalne cechy 1-hop są bezużyteczne (AUC 0.70),
-  statyczny GNN 0.76, ręczny kontekst 0.81, **temporal GNN 0.87** — jedyny detektor z realną czujnością
-  operacyjną (0.099 przy FPR 1%). Tasowanie kolejności zdarzeń zabiera mu przewagę (→ 0.73), więc
-  sygnał jest dynamiczny, nie topologiczny.
-- **Atak rozłożony w czasie (stealth)**: detektor wolumetryczny nie ma sygnału (0.54 przy K=1, czujność
-  0.00) — liczniki COMPA są przyczynowo-zdarzeniowe (widzą wczesniejsze zdarzenia bieżącego kubełka), więc
-  widzą burst w blast (0.63 na grafie case study, 0.83 na SNAP), ale jedno wysłanie na kubełek zostawia
-  każde okno przyczynowe puste. Temporal trzyma się powyżej (0.59 przy K=1). Kluczowa statystyka:
-  temporal vs volume **+0.115 AUC, p<0.001, δ=0.98**; temporal vs kontekst ręczny — **statystycznie
-  nierozróżnialne (+0.021, p=0.19; +0.023, p=0.06; +0.002, p=0.93)**: sygnał odbiorczy czytają równie dobrze model i cechy ręczne.
-- **Sam bit rytmu nie wnosi nic** w tym harnessie (rhythm-only 0.51; poczta poza rytmem: ataki 78% ≈
-  legalna 79%) — sygnałem jest fala po stronie *odbiorców*, nie rytm nadawcy.
+Wyniki po harnessie multi-week (3 tygodnie = 2 tyg. historii + tydzień ataku, rytm estymowany
+etykietowo-ślepo **wyłącznie z poprzednich tygodni**; prerejestracja 2026-11-26, fix po recenzji).
+
+- **Hierarchia detektorów** (kaskada, graf 150 kont, 5 seedów): lokalne cechy 1-hop rankują (AUC 0.86)
+  ale nigdy nie strzelają (czujność ≈0), statyczny GNN 0.81, ręczny kontekst 0.91, **temporal GNN
+  0.92±0.03 pod uczciwą estymacją rytmu** (kontrola z wyrocznią: 0.94) — ale czujność operacyjną ma
+  volume COMPA (0.36 vs 0.25 GNN). Tasowanie kolejności zdarzeń zabiera GNN przewagę (→ 0.81), więc
+  sygnał jest dynamiczny, nie topologiczny. TGN z biblioteki PyG: 0.91 (3 seedy) — paradygmat, nie
+  architektura, niesie sygnał (TGN-lite 0.95, TGAT-lite 0.95).
+- **Atak rozłożony w czasie (stealth, 20 seedów, emp jako wariant główny)**: detektor wolumetryczny nigdzie
+  nie prowadzi (0.61 przy K=1 → 0.83 w blast) — liczniki COMPA są przyczynowo-zdarzeniowe, ale jedno
+  wysłanie na kubełek zostawia okna przyczynowe puste; czujność 0.00 przy K=1. Temporal: remis 0.61
+  przy K=1 (czujność 0.05 vs 0.00), powyżej od K=2 (0.80 vs 0.76) do blast (0.91 vs 0.83). Kluczowe
+  statystyki parowane: det **+0.07–0.12 AUC, p<0.001, δ≥0.76**; emp K=2 +0.035 (p=0.006, δ=0.43).
+  Temporal vs kontekst ręczny: remis pod det (−0.005, p=0.39), kontekst lepszy pod emp K=2 (+0.043),
+  GNN lepszy w harnessie-2 (+0.031) — oba czytniki sygnału odbiorczego są blisko równoważne.
+- **Bit rytmu**: pod wyroczną rhythm-only = 0.50 (ataki naśladują sloty tygodnia — off-rhythm 69–73%
+  ataków ≈ 70–71% legalnej), więc sloty nie odróżniają niczego; pod uczciwą estymacją 0.61–0.69 —
+  ale to marker "dormant sendera" (43% zdarzeń ataku K=1 od nadawców bez historii tygodni), nie rytm.
+  Główne modele: est = oracle na całym gridzie (0.61/0.61 przy K=1, 0.91/0.91 w blast) — fix estymatora
+  (poprzednia definicja kodowała burst nadawcy) usuwa inwersję est>oracle z recenzji.
 - **Granica modelu zagrożeń**: sygnał wymaga fan-outu ≥ 2 — atak chirurgiczny na jednego odbiorcę jest
-  niewidoczny dla wszystkich detektorów (~0.50). Propagacja (kaskada) nie jest konieczna — wystarcza
-  synchroniczna wysyłka do kilku odbiorców (volume 0.68–0.83, temporal 0.75–0.94 przy p_inf=0). Ablacja hoppera bez cechy precursor
-  (hopper-bez-precursor) pokazuje, że to precursor (≈ freshness kontekstu ręcznego) nosi jego sygnał
-  stealth: 0.74→0.63 przy K=1. Trudne negatywy (łagodne fale legalne, 30% liczby ataków, w rytmie)
-  prawie nic nie kosztują: ≤0.013 AUC każdego detektora.
-- **Walidacja na prawdziwych topologiach**: Enron ~1975 kont, dwa protokoły. Matched-core (sampled,
-  ~3 komunikaty/kubełek): blast — kontekst ręczny 0.99, temporal 0.93 (kontrola permutacji 0.78);
-  stealth det — kontekst 0.87, temporal 0.76, 1-hop 0.68; stealth emp — temporal 0.79, kontekst 0.73,
-  1-hop 0.67. Full-density (pełny korpus 1998–2002, ~228 komunikatów/kubełek): volume (COMPA)
-  0.98–0.99 dominuje wszystkie reżimy plain (czujność do 0.85), sygnał odbiorczy 0.73–0.94; reżim
-  adaptive (własne aktywne kubelki, tylko dawni adresaci) scina volume do 0.86 z czterokrotną
-  degradacją punktu operacyjnego (0.81→0.20). SNAP: pod pełną gęstością z prawdziwym zegarem volume
-  prowadzi w każdym bloku (0.82–0.92), a GNN wygrywa jedyny blok (CollegeMsg blast 0.90, kontrola
-  permutacji 0.66); w protokole matched-core blast wygrywa volume (0.83 na obu grafach), a stealthy
-  czyta tylko temporal (0.68–0.69) nad volume 0.60–0.62. Lekcja: gęstość tła to wybór
-  pierwszorzędny — walidacja na rozrzedzonym tle może odrzucić działający detektor.
-- **Granice operacyjne**: przy realnej częstości ataku (1:10⁴) na każdy wykryty atak przypada ~1010 fałszywych
-  alarmów → narzędzie triage dla analityków, nie autonomiczna obrona. Szum etykiet najszybciej degraduje
-  model nauczony (temporal 0.72→0.59 przy 20% szumu). W reżimie skrytym czujność to r≈0.04, czyli
-  ~2500 fałszywych alarmów na wykryty atak przy 1:10⁴.
+  niewidoczny (~0.50). Propagacja nie jest konieczna — wystarcza synchroniczna wysyłka do kilku odbiorców
+  (volume 0.68–0.83, temporal 0.75–0.94 przy p_inf=0). Precursor nosi sygnał stealth hoppera
+  (0.74→0.63 przy K=1 bez cechy). Trudne negatywy (fale legalne) kosztują ≤0.013 AUC.
+- **Indukcyjnie (niezależne organizacje)**: przy 19 firmach remis 0.89–0.90 (ctx/kompa/GNN); przy 30/200
+  firmach kontekst ręczny najlepszy (0.90/0.92), volume trzyma czujność 0.33–0.40, a nauczony GNN traci
+  przewagę (0.81/0.83) — nauczona część sygnału najmniej przenośna.
+- **Walidacja na prawdziwych topologiach**: Enron ~1975 kont, dwa protokoły. Matched-core (~3
+  komunikaty/kubełek): blast — kontekst 0.99, temporal 0.93; stealth — sygnał odbiorczy 0.68–0.77.
+  Full-density (~228/kubełek): volume (COMPA) 0.87–0.99 dominuje wszystkie reżimy plain (czujność do
+  0.85); reżim adaptive scina volume do 0.86 z czterokrotną degradacją punktu pracy (0.81→0.20) i żaden
+  detektor nie odzyskuje straty. SNAP (prawdziwe znaczniki czasu, pełna gęstość): volume prowadzi
+  0.82–0.92, GNN wygrywa jedyny blok (CollegeMsg blast 0.90, kontrola permutacji 0.66). Lekcja:
+  gęstość tła to wybór pierwszorzędny.
+- **Granice operacyjne**: przy realnej częstości (1:10⁴) na punkt pracy kaskady (r=0.25) przypada ~400
+  fałszywych alarmów, w reżimie skrytym (r=0.06) ~1700 → narzędzie triage, nie autonomiczna obrona.
+  Szum etykiet najszybciej degraduje model nauczony (temporal 0.72→0.59 przy 20% szumu, harness-2).
 
 ### Artykuł B (IEEE) — multiplex grafu wiedzy i rhythm-leak pitfall
 
-- **Multiplex + rytm**: AUC 0.70→0.88 i likwidacja 100% fałszywych alarmów na legalnych nowych nadawcach.
+- **Multiplex + warstwy**: AUC 0.70→0.875 (warstwy strukturalne+OSINT) i likwidacja 100% fałszywych alarmów na legalnych nowych nadawcach.
   Uczciwa kontrola (tasowanie **tylko** warstw OSINT) pokazuje jednak, że zysk niosą kontakty+rytm, a OSINT
   dokłada ~0.08 AUC pod rytmem estymowanym z historii (~0.03 pod rytmem z generatora) — wartość metody leży po stronie fałszywych alarmów, nie wykrywania podszywek
   (zimna impersonacja: czujność 0.04 przy FPR 1%). Nowy tc-split lokalizuje ten margines: na plasterku
