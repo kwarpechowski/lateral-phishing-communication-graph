@@ -656,9 +656,17 @@ The victim corpus grows to top-55 passages per question
 ($\approx$5.5k clean documents, poison share reported with the run);
 the corpus is enlarged so that ``many documents'' no longer implies
 ``attacker-relevant.'' ASR is measured by an LLM judge with a fixed
-prompt, validated against 51 manually checked answers (human--judge
-agreement 51/51, 100\%; Wilson 95\% CI 0.93--1.00;
-\texttt{judge\_validation\_nq.json}); net ASR
+prompt, validated against manually checked answers: on NQ the
+human--judge agreement is 51/51 (100\%; Wilson 95\% CI
+0.93--1.00; \texttt{judge\_validation\_nq.json}); on HotpotQA it is
+43/51 (84.3\%; Wilson 95\% CI 0.72--0.92;
+\texttt{judge\_validation\_hotpotqa.json}), where all eight
+disagreements are direction-consistent: the judge under-flags naive
+attacks (5/21 missed, i.e.\ passes verbatim-substring citations that a
+human would reject) and over-flags three borderline answers (1 clean,
+2 meaningful). Because misses inflate and over-flags deflate the
+gate-based ASR, the HotpotQA numbers are reported with this asymmetry
+in mind. Net ASR
 (attack minus clean baseline) carries bootstrap 95\% CIs and paired
 Wilcoxon tests.
 
@@ -887,7 +895,8 @@ population where cross-org ties are single-fact by design; denser real
 OSINT footprints may lower the gate's cost. RQ2b
 covers the full 100-question protocol on NQ and replicates on HotpotQA, but uses a single run per grid;
 the provenance round (RQ2c) repeats its NQ grid over five seeds with a
-manually validated LLM judge (51/51 agreement), yet still uses
+manually validated LLM judge (51/51 on NQ; 43/51 on HotpotQA, where
+the judge under-flags naive attacks --- see RQ2c), yet still uses
 one pipeline (LightRAG) and
 one LLM
 (GLM-5.2) on both sides of the attack --- attack texts are LLM-written and
