@@ -29,6 +29,8 @@ RESULTS = CODE / "results"
 import exp_cascade as XC  # noqa: E402
 from exp_cascade import (
     T_BUCKETS,
+    WEEKS,
+    OFF_RHYTHM_FRAC,
     _contact_graph,
     _features,
     _index_traffic,  # noqa: E402
@@ -75,11 +77,12 @@ def _simulate_stealth(seed, K, timing="det"):
     rng = np.random.default_rng(seed)
     gap_pool = _benign_gap_pool(seed) if timing == "emp" else None
     events = []
+    week_off = (WEEKS - 1) * T_BUCKETS  # prerejestracja: atak w OSTATNIM tygodniu
     seeds0 = [twins[i] for i in rng.permutation(len(twins))[:N_CASCADES]]
     for s0 in seeds0:
         t0 = int(rng.integers(0, max(1, T_BUCKETS - MAX_HOPS - K)))
         infected = {s0}
-        frontier = [(s0, t0)]
+        frontier = [(s0, t0 + week_off)]
         for _hop in range(MAX_HOPS):
             nxt = []
             for u, tu in frontier:
@@ -96,25 +99,56 @@ def _simulate_stealth(seed, K, timing="det"):
                 for v in tg:
                     if v in infected or sent >= K:
                         continue
+                    # relatywnie do tygodnia zakażenia (tu absolutne) —
+                    # rozproszenie w obrebie tygodnia, bez przelotu miedzy tyg.
                     if timing == "emp" and gap_pool:
-                        bucket = (tu + int(cum[sent])) % T_BUCKETS
+                        bucket = (tu - week_off + int(cum[sent])) % T_BUCKETS
                     else:
                         bucket = (
-                            tu + 1 + sent
+                            tu - week_off + 1 + sent
                         ) % T_BUCKETS  # rozproszenie: 1 wyslanie / bucket
-                    events.append((u, v, bucket, 1))
+                    events.append((u, v, bucket + week_off, 1))
                     sent += 1
                     if rng.random() < P_INFECT:
                         infected.add(v)
-                        nxt.append((v, bucket))
+                        nxt.append((v, bucket + week_off))
             frontier = nxt
             if not frontier:
                 break
     n_att = sum(1 for e in events if e[3] == 1)
     edges = [(u, w) for u in nbr for w in nbr[u]]
-    for _ in range(3 * n_att):  # benign: dopasowane krawedzie, rozproszone
-        u, w = edges[int(rng.integers(len(edges)))]
-        events.append((u, w, int(rng.integers(T_BUCKETS)), 0))
+    if WEEKS > 1:
+        # prerejestracja: benign wg rytmu nadawcy (85/15), caly horyzont
+        # T_ABS, laczna liczba zachowana (3*n_att) — proporcja atak:benign
+        # jak w trybie 1-tygodniowym
+        from graph.build_temporal_overlay import weekly_active
+
+        actives_by_slot = {b: [] for b in range(T_BUCKETS)}
+        inactive_by_slot = {b: [] for b in range(T_BUCKETS)}
+        for tt in twins:
+            act = weekly_active(tt, T_BUCKETS, 0)
+            for slot in range(T_BUCKETS):
+                (actives_by_slot if slot in act else inactive_by_slot)[slot].append(tt)
+        for _ in range(3 * n_att):
+            if rng.random() >= OFF_RHYTHM_FRAC:
+                pool = actives_by_slot[int(rng.integers(T_BUCKETS))]
+            else:
+                pool = inactive_by_slot[int(rng.integers(T_BUCKETS))]
+            if not pool:
+                continue
+            u = pool[int(rng.integers(len(pool)))]
+            tg = sorted(nbr.get(u, ()))
+            if not tg:
+                continue
+            w = tg[int(rng.integers(len(tg)))]
+            bucket = int(rng.integers(WEEKS)) * T_BUCKETS + int(
+                rng.integers(T_BUCKETS)
+            )
+            events.append((u, w, bucket, 0))
+    else:
+        for _ in range(3 * n_att):  # benign: dopasowane krawedzie, rozproszone
+            u, w = edges[int(rng.integers(len(edges)))]
+            events.append((u, w, int(rng.integers(T_BUCKETS)), 0))
     rng.shuffle(events)
     return twins, nbr, events
 
@@ -123,12 +157,21 @@ def _tc_stats(events, seed):
     """Udzial zdarzen OFF-rhythm per klasa — audyt bitu rytmu (recenzja r2, pkt 3).
     R9-A-E1: dwie wersje — wyrocznia (is_consistent) i rytm ESTYMOWANY
     (etykietowo-slepy; NaN = brak historii liczony osobno jako 'no_history')."""
-    from exp_cascade import is_consistent
+    from exp_cascade import is_consistent, is_consistent_abs
 
     att = [e for e in events if e[3] == 1]
     ben = [e for e in events if e[3] == 0]
     off = lambda ev: (
-        sum(1 for s, _v, b, _l in ev if not is_consistent(s, b, seed)) / max(1, len(ev))
+        sum(
+            1
+            for s, _v, b, _l in ev
+            if not (
+                is_consistent_abs(s, b, T_BUCKETS, seed)
+                if WEEKS > 1
+                else is_consistent(s, b, seed)
+            )
+        )
+        / max(1, len(ev))
     )
     est = estimated_rhythm(events)
 
@@ -179,7 +222,7 @@ def _eval(seed, K, timing="det"):
     X1, Xc, _y = _features(events, nbr, recv_b, sent_b, seed, rhythm_mode="est")
     X1o, Xco, _y = _features(events, nbr, recv_b, sent_b, seed, rhythm_mode="oracle")
     Xco_c = _compa_features(events)
-    from exp_cascade import is_consistent
+    from exp_cascade import is_consistent, is_consistent_abs
 
     est = estimated_rhythm(events)
     # rhythm_only (est): 1.0 = poza rytmem estymowanym; NaN bez historii (LGBM ok)
@@ -191,7 +234,18 @@ def _eval(seed, K, timing="det"):
         dtype=np.float32,
     )
     Xro_o = np.array(
-        [[0.0 if is_consistent(s, b, seed) else 1.0] for s, _v, b, _l in events],
+        [
+            [
+                0.0
+                if (
+                    is_consistent_abs(s, b, T_BUCKETS, seed)
+                    if WEEKS > 1
+                    else is_consistent(s, b, seed)
+                )
+                else 1.0
+            ]
+            for s, _v, b, _l in events
+        ],
         dtype=np.float32,
     )
     idx = {t: i for i, t in enumerate(twins)}
@@ -342,7 +396,7 @@ def main():
         timing, K = args.worker.split(",")
         K = int(K)
         rows, tc_row, timing_row, perseed_block, na, nt = _run_block(timing, K)
-        part = RESULTS / f"exp_cascade_stealth_part_{timing}_{K}.csv"
+        part = RESULTS / f"exp_cascade_stealth_part_{timing}_{K}{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
         with part.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["kind", "timing", "K", "model", "auc", "recall_fpr1"])
@@ -359,7 +413,7 @@ def main():
     if args.merge:
         import glob
 
-        parts = sorted(glob.glob(str(RESULTS / "exp_cascade_stealth_part_*.csv")))
+        parts = sorted(glob.glob(str(RESULTS / f"exp_cascade_stealth_part_*{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv")))
         rows, tc_rows, timing_rows, perseed = [], [], [], []
         for p in parts:
             with open(p, encoding="utf-8") as f:
@@ -374,12 +428,12 @@ def main():
                         timing_rows.append(r[1:5])
                     elif r[0] == "perseed":
                         perseed.append(r[1:7])
-        out = RESULTS / "exp_cascade_stealth.csv"
+        out = RESULTS / f"exp_cascade_stealth{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
         with out.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["timing", "K", "model", "auc", "recall_fpr1"])
             w.writerows(rows)
-        out_tc = RESULTS / "exp_cascade_stealth_tc.csv"
+        out_tc = RESULTS / f"exp_cascade_stealth_tc{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
         with out_tc.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(
@@ -395,12 +449,12 @@ def main():
                 ]
             )
             w.writerows(tc_rows)
-        out_t = RESULTS / "exp_cascade_stealth_timing.csv"
+        out_t = RESULTS / f"exp_cascade_stealth_timing{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
         with out_t.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["timing", "K", "ks_mean", "probe_auc"])
             w.writerows(timing_rows)
-        out_ps = RESULTS / "exp_cascade_stealth_perseed.csv"
+        out_ps = RESULTS / f"exp_cascade_stealth_perseed{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
         with out_ps.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["timing", "K", "seed", "model", "auc", "recall_fpr1"])
