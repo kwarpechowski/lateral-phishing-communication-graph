@@ -108,9 +108,10 @@ def detectors():
     """Tab. 3 (A): hierarchia detektorow na grafie case study (+ CI95 z per-seed).
     R9-A-E1: glowne wiersze = rytm ESTYMOWANY (etykietowo-slepy); po nich jawne
     wiersze kontrolne z rytmem z WYROCZNI (te same 5 seedow)."""
-    rows = _load("exp_cascade.csv")
+    # R9 multi-week (weeks3) = kanoniczny protokol po fixie rhythm_est
+    rows = _load("exp_cascade_weeks3.csv")
     tgn = _load("exp_cascade_tgn.csv")
-    ci = _ci("exp_cascade", ["model"])
+    ci = _ci("exp_cascade_weeks3", ["model"])
     by = {r["model"]: r for r in rows}
     by["tgn_pyg"] = next((r for r in tgn if r.get("model") == "tgn_pyg"), None)
     order = [
@@ -147,9 +148,9 @@ def stealth(timing_main="emp"):
     R9-A-E1: glowny wariant = emp (odstepy ataku z rozkladu tla); det w CSV.
     Rytm ESTYMOWANY w kolumnach glownych; jawne kontrole: rhythm-only (est/oracle)
     oraz manual/temp z wyroczni jako wiersze kontrolne."""
-    rows = _load("exp_cascade_stealth.csv")
-    ci = _ci("exp_cascade_stealth", ["timing", "K", "model"])
-    tc = _load("exp_cascade_stealth_tc.csv")
+    rows = _load("exp_cascade_stealth_weeks3.csv")
+    ci = _ci("exp_cascade_stealth_weeks3", ["timing", "K", "model"])
+    tc = _load("exp_cascade_stealth_tc_weeks3.csv")
     tc_by = {(r["timing"], r["K"]): r for r in tc}
     ks = [
         ("1", "$K{=}1$ (extremely stealthy)"),

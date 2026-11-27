@@ -42,7 +42,7 @@ def _load(name):
 
 
 def fig_detectors():
-    df = _load("exp_cascade.csv")
+    df = _load("exp_cascade_weeks3.csv")
     order = ["tab_1hop", "gnn_static", "tab_ctx", "gnn_temporal", "gnn_temporal_shuf"]
     labels = [
         "1-hop\n(tabular)",
@@ -78,9 +78,9 @@ def fig_detectors():
 
 def fig_scale():
     pts = [
-        (19, "exp_cascade_org.csv"),
-        (30, "exp_cascade_scale240_org.csv"),
-        (200, "exp_cascade_scale1600_org.csv"),
+        (19, "exp_cascade_org_weeks3.csv"),
+        (30, "exp_cascade_scale240_org_weeks3.csv"),
+        (200, "exp_cascade_scale1600_org_weeks3.csv"),
     ]
     orgs, temp, hand = [], [], []
     for o, fn in pts:
@@ -213,7 +213,7 @@ def fig_cascade_graph():
 
 
 def fig_stealth():
-    df = pd.read_csv(RESULTS / "exp_cascade_stealth.csv")
+    df = pd.read_csv(RESULTS / "exp_cascade_stealth_weeks3.csv")
     if "timing" in df.columns:
         df = df[df.timing == "det"]  # R4-A1: glowna figura = timing deterministyczny
     order = [1, 2, 3, 5, 999]
