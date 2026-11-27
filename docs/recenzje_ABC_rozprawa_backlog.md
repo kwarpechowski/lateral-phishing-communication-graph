@@ -208,10 +208,10 @@ Zasada przekrojowa: **jedno źródło prawdy na liczbę** — każda wartość c
 Wykonane w tej turze (B): abstrakt 213 słów (byl 337) z poprawną atrybucją 0.70->0.875 (warstwy strukturalne+OSINT, nie rytm), est +0.02, oracle 0.954 jako kontrola; usunięte wszystkie 3x "rhythm carries most of the signal" (contributions, conclusion); caption Tab. inv1 poprawiony; fałszerz wprost w abstrakcie (0.69 vs 0.68); deklaracja AI pełna w A i B.
 
 ### Wymaga decyzji autora — ZAMKNIĘTE (patrz decyzje powyżej)
-- [ ] Rama A: ewaluacyjna (rekomendacja recenzji) czy obrona tezy T1.
-- [ ] Los B: samodzielna / warsztatowa / włączenie lekcji rytmu do A.
-- [ ] Zakres deklaracji użycia AI (z promotorem).
-- [ ] Rozprawa: forma (monografia vs cykl publikacji) z promotorem.
+- [x] Rama A: ewaluacyjna (rekomendacja recenzji) — zaimplementowana w abstrakcie/T1/wnioskach.
+- [x] Los B: samodzielna warsztatowa (lekcja rytmu zostaje w B).
+- [x] Zakres deklaracji użycia AI: pełna (Elsevier), wdrożona w A i B.
+- [x] Rozprawa: rekomendacja robocza — cykl publikacji; do potwierdzenia promotorem.
 
 
 ### PREREJESTRACJA (2026-11-26): harness-1 multi-week — warunek sensownosci "est" po fixie rhythm_est
@@ -234,6 +234,14 @@ Przed uruchomieniem wielotygodniowych przebiegow (wg rekomendacji recenzji 26.11
 
 ### Po decyzjach / po zakończeniu kolejki
 - [x] A: harness 1 rozszerzyć na >=2 tygodnie symulacji — WYKONANE (R9_WEEKS=3, benign 85/15 wg rytmu nadawcy, ataki w ostatnim tygodniu); Tab. 3 przeliczone (weeks3, est≈oracle dla GNN temporal), Tab. 4 przeliczone (weeks3, 10 bloków, est≈oracle — inwersja z recenzji znikła). **Tab. 5 NIE wymagała recompute**: SNAP real-graphs nie mają cech rytmu, a panel cb_hopper/legal używa wyroczni (is_consistent / use_est_rhythm=False) — flaga 'recompute cb_hopper/adaptive' była false positive (audyt w commit 8fcceb9). B-exp_multiplex: semantyka R8-B1 lokalnie, reprodukcja bit-exact (0.895 bez zmian). POZOSTAJE: przepisać tytuł/abstrakt/T1/highlights/wnioski wg Tab. 6; zdanie o dominacji volume (CollegeMsg blast GNN 0.90 vs 0.87); makra liczbowe; przegenerowanie tabel A (po decisions autorские) + regeneracja PDF.
-- [ ] B: abstrakt 337→250 słów; atrybucja 0.70→0.875 warstwom strukturalnym (nie rytmowi); usunąć "rhythm carries most" (3 miejsca); audyt Enron przeliczyć na późnym oknie; wynik fałszerza wprost (multiplex 0.69 = kontakty 0.68); limit stron venue (10).
+- [x] B: wszystkie pozycje wykonane (abstrakt 213 sł.; atrybucja warstw; 3x usunięte; audyt late; fałszerz 0.69=0.68 wprost; 10 stron; liczby mux_est reprodukowalne bit-exact po uniezależnieniu od fixu rhythm_est — commit 8fcceb9).
 - [ ] C: pełne przebiegi (NQ s3-4 + HotpotQA w toku; pipeline-2 GraphRAG po pipeline-1), potem nowy tekst wokół pytania o koszt bramki.
 - [ ] Rozprawa: abstrakt i rozdziały 1/4/5 z makr po ustabilizowaniu A-C.
+
+### Wykonane w turze 27.11 (południe): A rewrite weeks3 + domknięcia B/README
+- [x] A: Tab. 3-4 + sweep/fpr/arch/org-scale/TGN przeliczone weeks3; gen_tables/plot_cascade na pliki weeks3; wszystkie tabele A zregenerowane; figury odświeżone.
+- [x] A: abstrakt/highlights/T1/detectors/stealth/rigor/baserate/stability/S1-S3 przepisane pod weeks3 (remis K=1 emp, est≈oracle, rhythm-only oracle 0.50, indukcyjnie ctx najlepszy transfer, ~400/~1700 FP).
+- [x] Audyt recompute: Tab. 5 (SNAP) bez cech rytmu; cb_hopper/legal wyrocznia — flaga false positive; exp_multiplex zależny od fixu — semantyka R8-B1 lokalnie, reprodukcja bit-exact.
+- [x] B: finalny pass (P1-7 w conclusion, tytuł już coherence-led, OSINT margines 0.08 est/0.03 oracle zgodny).
+- [x] README: "Odkrycia A" na weeks3, nagłówek B 0.70→0.875 (I2-P1-16).
+- [ ] C: NQ s3-4 + HotpotQA s1-4 w toku; po 5 seedach analysis_r8 → % TODO(final); pipeline-2 GraphRAG po pipeline-1.
