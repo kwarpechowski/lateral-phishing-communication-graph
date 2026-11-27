@@ -189,9 +189,28 @@ def _features(rows, adj, layer_names, victim_map, seed):
     ze sladu). R9-B-E1: kolumna 5 wiersza = bucket czasu; dwie dodatkowe
     macierze: multiplex + rytm ESTYMOWANY (etykietowo-slepy z historii nadawcy,
     NaN bez historii) i multiplex + rytm z WYROCZNI (is_consistent)."""
-    from rhythm_est import estimated_rhythm
+    from rhythm_est import estimated_rhythm  # noqa: F401  (harness-1; nie dla B)
 
-    rhythm_est = estimated_rhythm(rows, bucket_idx=5)
+    # R8-B1/rhythm-fix: kubełki B to sloty tygodnia pracy (0..19, pojedynczy
+    # okres) — harnessed-1 estymator prior-weeks (rhythm_est.estimated_rhythm,
+    # week_length=28) jest tu z definicji all-NaN. Semantyka zgodna z zaakcep-
+    # towanym protokołem R8-B1 (exp_tc_ablation._in_rhythm_stream): strumien
+    # strictly-before w porzadku (kubelek, pozycja), etykietowo-slepo, NaN bez
+    # historii. Identyczna ze stara definicja rhythm_est (pre-fix), ktora
+    # wyprodukowala mux_est w opublikowanym CSV.
+
+    def _estimated_rhythm_stream(events, bucket_idx=5):
+        order = sorted(range(len(events)), key=lambda i: (events[i][bucket_idx], i))
+        seen = {}
+        out = [None] * len(events)
+        for i in order:
+            s, b = events[i][0], events[i][bucket_idx]
+            hist = seen.get(s)
+            out[i] = float("nan") if hist is None else (1.0 if b in hist else 0.0)
+            seen.setdefault(s, set()).add(b)
+        return out
+
+    rhythm_est = _estimated_rhythm_stream(rows, bucket_idx=5)
     Xc, Xm, Xme, Xmo = [], [], [], []
     for i, (s, v, _y, _st, fab, b) in enumerate(rows):
         vv = victim_map(v)
