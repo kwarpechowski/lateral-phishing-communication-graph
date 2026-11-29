@@ -12,23 +12,25 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KEY = Path(r"C:\Users\kamilwa_admin\.secrets\nask-api-key").read_text().strip()
-RUNS = {
-    "nq": ("2,3,4", HERE / "r8_nq_s234.log"),
-    "hotpotqa": ("0,1,2,3,4", HERE / "r8_hotpotqa.log"),
-}
+# R9 tory rownolegle per-seed (merge_eval_rows scala eval_rows_s*_{ds}.json)
+RUNS = [
+    ("nq", "4", HERE / "sup_nq_b.log"),
+    ("hotpotqa", "1,2", HERE / "sup_hp_a.log"),
+    ("hotpotqa", "3,4", HERE / "sup_hp_b.log"),
+]
 
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 
 
-def alive_count(dataset):
+def alive_count(dataset, seeds):
     out = subprocess.check_output(
         [
             "powershell",
             "-NoProfile",
             "-Command",
             "(Get-CimInstance Win32_Process -Filter \"name='python.exe'\" | "
-            "Where-Object {$_.CommandLine -match ('supervise_r8.py ' + '%s')}).Count "
-            "| ConvertTo-Json" % dataset,
+            "Where-Object {$_.CommandLine -match ('supervise_r8.py ' + '%s ' + '%s')}).Count "
+            "| ConvertTo-Json" % (dataset, seeds),
         ],
         text=True,
     )
@@ -36,9 +38,9 @@ def alive_count(dataset):
 
 
 def main():
-    for dataset, (seeds, log) in RUNS.items():
+    for dataset, seeds, log in RUNS:
         try:
-            n = alive_count(dataset)
+            n = alive_count(dataset, seeds)
         except Exception as e:
             print(f"[watchdog] count failed for {dataset}: {e}", flush=True)
             continue
@@ -62,7 +64,13 @@ def main():
             )
             lf.flush()
             subprocess.Popen(
-                [sys.executable, "-u", str(HERE / "supervise_r8.py"), dataset, seeds],
+                [
+                    r"C:\Users\kamilwa_admin\Desktop\doktorat\venv\Scripts\python.exe",
+                    "-u",
+                    str(HERE / "supervise_r8.py"),
+                    dataset,
+                    seeds,
+                ],
                 cwd=str(HERE),
                 env=env,
                 stdout=lf,
