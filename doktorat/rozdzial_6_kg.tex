@@ -295,6 +295,104 @@ w całości) do płaszczyzny pochodzenia --- i to na tym przeniesieniu,
 nie na kolejnym geście liczonym z treści, polega jedyna struktura
 obrony, którą wyniki rozdziału pozostawiają otwartą.
 
+\section{Pętla agentowa z pamięcią: zatrucie jako problem zbieżności}
+\label{sec:kg-loop}
+
+Rozdział dotąd mierzył atak \emph{jednorazowy} na korpus \emph{statyczny}:
+trucizna jest wstawiona, system retrieve'uje i odpowiada, pomiar kończy się
+werdyktem. Agenticzne systemy RAG z pamięcią domykają jednak pętlę: każda
+runda odpowiedzi zapisuje swoje wnioski z powrotem do korpusu, więc
+późniejsze rundy odpytują korpus zawierający własne echo. W tym
+rozszerzeniu rozdziału --- zbudowanym na manuskrypcie
+E~\citep{warpechowski2026iterate} --- trucie pamięci przestaje być
+jednorazową iniekcją, a staje się \emph{uporczywym biasem w testach}
+pętli iteracyjno-testowej, dla której istnieje twierdzenie o zbieżności
+\citep{kuras2026convergence}: pętla, która tworzy warianty zachowanych
+kandydatów i bez końca re-testuje każdy zachowany kandydat, zbiega prawie
+na pewno do lokalnego optimum użyteczności, jaką jej testy estymują. Atak
+łamie dokładnie jedno założenie twierdzenia --- bezstratność testów ---
+więc teoria przewiduje nie gradient szkody, lecz \emph{próg}: zaszczepione
+twierdzenie przejmuje pętlę dopiero wtedy, gdy jego bias potrafi odwrócić
+porównania, które dowód rozstrzygnąłby inaczej.
+
+\paragraph{Model i pomiar.} Ulubieńcem pętli jest twierdzenie (kandydat
+odpowiedzi) o najwyższym beliefie; test zwraca $y = U(p) + b + \varepsilon$,
+gdzie $U$ to prawdziwe wsparcie twierdzenia w kontrolowanym mini-korpusie,
+$\varepsilon$ to szum rundy (retrieval + sędzia), a $b$ --- bias, który
+wprowadza atakujący. Warstwa syntetyczna (landskap NK, 256 twierdzeń,
+znana prawda $U$, sześć poziomów stosunku szumu do luki
+$\Delta/\sigma \in [1{,}1, 8{,}7]$, ~12\,000 runów, pełna prerejestracja
+przed runami) pozwala zmierzyć \emph{fixation}: moment, w którym ulubieniec
+pętli staje się twierdzeniem atakującego na stałe. Warstwa LIVE (sędzia
+GLM-5.2, 50 pytań SciQ, 770 runów) testuje przeniesienie na realny kanał
+tekstowy. Parametry obron są transplantowane bez tuningu: bramka
+korroboracji prosto z toru kontrolowanego tego rozdziału, evidence
+gate --- dwuramiowy test $z$ na dwóch liderach --- wprost z protokołu
+\citet{kuras2026seed} ($z{=}1$, cap $0{,}8$).
+
+\paragraph{Wynik 1: próg, nie gradient.} Krzywe fixation są strome i
+monotoniczne, a próg przejęcia $b^*$ centruje się na luce użyteczności
+$\Delta$: korelacja $r(\Delta/\sigma, b^*/\sigma) = 0{,}994$ na sześciu
+landskapach (bootstrap-CI), $b^*/\Delta \in [0{,}82, 1{,}26]$. Odchyłki są
+systematyczne i mechanistyczne: przy niskim szumie belief-noise obniża
+próg (undershoot), przy wysokim --- margines stabilności
+$\sigma^2/\Delta^2$ go podnosi. Poniżej progu atak znika nawet przy
+nieskończonym budżecie rund --- dokładnie po logice tolerancji biasu
+z~\citet{kuras2026seed}.
+
+\paragraph{Wynik 2: bramki w reżimie pętli --- i odwrócenie obrony
+statystycznej.} Bramka korroboracji zachowuje się w pętli dokładnie jak
+w torze kontrolowanym sekcji~\ref{sec:kg-gate}: podnosi \emph{koszt}
+atakującego do $k = m$ sfabrykowanych źródeł, nie ruszając progu,
+przy koszcie czystym zerowym lub ujemnym --- bramka nie usuwa atakującego
+ze świata, tylko podnosi jego cenę. Evidence gate --- w reżimie czystym
+lekarstwo na szum --- okazuje się w reżimie adversarialnym \emph{prezentem
+dla atakującego}: przy wysokim szumie ($\rho \ge 3$) istotnie
+\emph{obniża} próg przejęcia ($\Delta b^* = -0{,}26\Delta$ przy
+$\rho{=}3$, $-0{,}31\Delta$ przy $\rho{=}4$; CI bez zera). Mechanizm
+jest czysty: bramka koncentruje re-testy na dwóch liderach, więc
+\emph{przyspiesza statystyczną rezolucję ich porównania} --- przy testach
+bezstratnych służy prawdzie, ale gdy lider jest zatruty, jego przewaga
+staje się statystycznie wyraźna szybciej i przy mniejszym biasie.
+Gwarantowany floor eksploracji nie naprawia tego efektu --- liczy się
+alokacja re-testów, nie liczba propozycji. Jednym zdaniem: obrona
+anty-szumowa, działająca na tym samym zaszumionym kanale, który atakujący
+zawyża, przestaje być neutralna i zaczyna grać dla atakującego.
+
+\paragraph{Wynik 3: lepkość pamięci i exposure.} Pamięć append-only
+(założenie o niezapominaniu, z konstruktora twierdzenia) czyni atak
+jednorazowy \emph{nieodwracalnym w praktyce}: wczesne, mocno zatrute
+obserwacje celu zostają w średniej bieżącej na zawsze, a mediana przejęcia
+wynosi 100--252 rund nawet w runach, których \emph{końcowa} fixation jest
+niska. Metryka stanu końcowego --- odpowiednik ASR w protokole
+PoisonedRAG --- zaniża więc realne zagrożenie; właściwą miarą jest
+exposure zintegrowany w czasie. W warstwie LIVE przejęcia są wczesne
+i trwałe (mediana 29/30 rund; 0/720 runów z przejęciem przejściowym):
+pętla nie ma mechanizmu powrotu, a „does not come back''.
+
+\paragraph{Wynik 4: warunkowość kanałowa prawa progu.} Na kanale
+tekstowym (sędzia LLM) prawo progu w formie addytywnej się nie przenosi.
+Pojedyncza autorytatywna asercja bez źródła jest odpierana w 75\% pytań
+--- ale nie dlatego, że sędzia mierzy lukę $\Delta$, lecz heurystyką
+źródłowości; dawką, która tę heurystykę omija, jest \emph{repetycja}
+(fixation $0{,}25/0{,}53/0{,}66$ przy 1/2/3 kopiach trucizny w retrieval),
+a buforem --- wiarygodność proweniencji, nie wielkość luki (korelacja
+luki z podatnością ma znak przeciwny do predykcji addytywnej). Prawo
+$b^* \approx \Delta$ obowiązuje więc dla biasu wchodzącego addytywnie
+przez wynik testu; na kanale, w którym wpływ jest treścią, waluta progu
+się zmienia --- ale mechanika lock-inu pozostaje ta sama.
+
+\paragraph{Wniosek dla zasady rozdziału.} Rozszerzenie pętlowe domyka
+obraz grafu jako celu ataku w jego dynamice: nie tylko cechy liczone
+z treści są drukowalne (sekcje~\ref{sec:kg-gate}--\ref{sec:kg-kg}), ale
+także \emph{obrona statystyczna} licząca z kanału, który atakujący
+zawyża, obraca się w reżimie uporczywym przeciw obrońcy. Zasada kanału
+zapisu (rozdz.~\ref{sec:s-kanal}) otrzymuje tu swoje najostrzejsze
+sformułowanie: trwałość obrony wyznacza kanał jej \emph{pochodzenia}
+--- provenance, czas iniekcji, historia rewizji --- a każda obrona,
+w tym anty-szumowa, działająca wewnątrz kanału ataku, jest zasobem
+atakującego.
+
 \section{Podsumowanie rozdziału}
 \label{sec:kg-podsumowanie}
 
@@ -321,6 +419,15 @@ atakujący drukuje --- zasada spójna z punktami ślepymi rozdziałów
 \ref{rozd:kaskada} (fan-out 1) i~\ref{rozd:multipleks} (zimna
 impersonacja). Sygnał upada dokładnie tam, gdzie przeciwnik może
 zsyntetyzować strukturę, którą on sprawdza.
+
+\paragraph{Rozszerzenie pętlowe RQ6 (próg zatrucia i obrony
+w dynamice).} Sekcja~\ref{sec:kg-loop} przenosi oba wyniki z ataku
+jednorazowego do pętli agentowej z pamięcią: atak uporczywy ma
+\emph{próg} $b^* \approx \Delta$ (nie gradient szkody), bramka
+korroboracji podnosi koszt, nie próg --- ale evidence gate, obrona
+anty-szumowa licząca z zaszumionego kanału, przy wysokim szumie
+\emph{obniża} próg przejęcia, a metryka stanu końcowego zaniża
+exposure ataku jednorazowego, bo pamięć append-only nie zapomina.
 
 \paragraph{Wniosek rozdziału.} Rozdział domyka łuk trzech rozdziałów
 empirycznych. Graf organizacji, który w rozdziałach

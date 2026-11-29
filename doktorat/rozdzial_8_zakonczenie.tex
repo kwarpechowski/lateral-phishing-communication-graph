@@ -10,10 +10,12 @@
 \paragraph{RQ1 (sygnał kaskadowy).} Tak, przejęte konto zgodne
 z każdą statyczną relacją jest wykrywalne z dynamiki kaskady.
 Hierarchia detektorów jest jednoznaczna na harnessie syntetycznym
-(1-hop $0{,}70$; GNN
-statyczny $0{,}76$; ręczny kontekst $0{,}81$; temporalny GNN
-$0{,}87$ z czułością operacyjną $0{,}099$@1\%), przewaga jest
-temporalna w sensie ablacyjnym (tasowanie: $0{,}87\to0{,}73$).
+(1-hop $0{,}86$ bez strzałów; GNN
+statyczny $0{,}81$; ręczny kontekst $0{,}91$; temporalny GNN
+$0{,}92$ pod rytmem estymowanym etykietowo-ślepo z poprzednich
+tygodni, z czułością operacyjną $0{,}25$@1\%; COMPA najlepszą
+czułość $0{,}36$), przewaga jest
+temporalna w sensie ablacyjnym (tasowanie: $0{,}92\to0{,}81$).
 Replikacja na realnych grafach --- po naprawie generatora
 (kontakty przyczynowe) i w protokole pełnej gęstości tła ---
 \emph{ogranicza} to twierdzenie zamiast je powielać. Na pełnym
@@ -39,25 +41,30 @@ na jednego odbiorcę: AUC $\approx0{,}5$ dla każdego detektora);
 propagacja nie jest konieczna (przy $p_{\mathrm{inf}}=0$ i fan-oucie
 $\ge2$ wykrywalność wraca). Sygnał degraduje łagodnie ze skalą,
 kurczy się pod szumem etykiet (nauczony model najszybciej:
-$0{,}72\to0{,}59$ przy $20\%$), a między organizacjami najlepiej
-transferują się cechy wolumetryczne. Przy realnej prewalencji
+$0{,}72\to0{,}59$ przy $20\%$), a między organizacjami AUC zbiegają
+przy skali studyjnej, ze wzrostem skali najlepiej transferuje
+kontekst ręczny (COMPA trzyma czułość). Przy realnej prewalencji
 detektory pozostają instrumentem triażu, generującym rzędu
-$\sim\!10^3$ fałszywych alarmów na wykrycie.
+$10^2$--$10^3$ fałszywych alarmów na wykrycie.
 
 \paragraph{RQ3 (sygnał międzywarstwowy).} Tak, niespójność
 międzywarstwowa oddziela impersonację zewnętrzną od legalnych
-nowych nadawców (pod rytmem z generatora AUC $0{,}70\to0{,}88$,
+nowych nadawców --- warstwy strukturalne i OSINT same podnoszą
+AUC z $0{,}70$ na $0{,}875$ i likwidują
 fałszywe alarmy
-$100\%\to0\%$; pod rytmem estymowanym z historii nadawcy --- jedynym
-dostępnym w wdrożeniu --- pełny model sięga $0{,}70$), kontrola
+$100\%\to0\%$; uczciwie estymowany rytm (z historii nadawcy ---
+jedyny dostępny w wdrożeniu) dokłada jedynie $+0{,}02$
+($0{,}895$), a rytm z generatora $+0{,}08$ ($0{,}954$) jedynie
+jako kontrola wyroczni), kontrola
 tasowania spada do losowego, a kontrola
 tylko-OSINT i tc-split lokalizują przyczynowy margines warstw
 (pod rytmem estymowanym $+0{,}08$ AUC ponad parę kontakty+rytm;
 $0{,}81\to0{,}90$ na plasterku nowych nadawców --- marginesy
 plasterkowe przetrwały przejście na rytm estymowany niemal bez
 zmian).
-Uczciwa ablacja pokazuje, że większość sygnału rankingowego niesie
-spójność czasowa, a wartość OSINT leży po stronie fałszywych
+Uczciwa ablacja pokazuje więc, że sygnał rankingowego podniesienia
+niesie spójność warstwowa, rytm dokłada niewiele, a wartość
+operacyjna OSINT leży po stronie fałszywych
 alarmów; sygnał eroduje pod realistyczną fabrykacją zgodnie ze
 stwierdzeniem~\ref{prop:fab}.
 
@@ -181,6 +188,14 @@ Po trzecie, walidacja na FB15k-237 dotyczy fabrykacji
 czasowego ani historii rewizji, więc dokładnie tych kanałów
 (provenance, historia edycji), które zasada kanału zapisu
 wskazuje jako obiecujące, pomiar nie mógł przetestować.
+Po czwarte, rozszerzenie pętlowe (sekcja~\ref{sec:kg-loop})
+operuje w warstwie LIVE na jednym sędzim (GLM-5.2), jednym
+korpusie (50 pytań SciQ), retrievalu BoW i jednym szablonie
+trucizny, a prawo progu $b^* \approx \Delta$ udowodnione jest
+dla biasu addytywnego --- na kanale tekstowym waluta progu się
+zmienia (dawka = repetycja, bufor = wiarygodność proweniencji),
+więc ekstrapolacja progu między kanałami wymaga najpierw audytu
+kanału, nie samego pomiaru $\Delta/\sigma$.
 
 \section{Kierunki przyszłej pracy}
 \label{sec:z-przyszla}
@@ -222,7 +237,14 @@ którego zasada kanału zapisu (rozdz.~\ref{sec:s-kanal})
 wymaga od obrońcy, a którego żadna z mierzonych tu obron
 nie czyta; sformalizowanie detekcji opartej na nachyleniu
 czasowym deklaracji względem historii ich przedmiotu byłoby
-naturalnym dopełnieniem wyników RQ5--RQ6.
+naturalnym dopełnieniem wyników RQ5--RQ6. Czwarty krok wynika
+wprost z rozszerzenia pętlowego: weryfikowalna korroboracja poza
+kanałem tekstowym (provenance notatki w pamięci, dedup retrieval,
+twardy limit powtórzeń jako obrona na repetycję --- dawkę, która
+ominęła heurystykę źródłowości sędziego) oraz standaryzacja miary
+\emph{exposure} zintegrowanego w czasie zamiast fixation końcowej
+--- metryki, którą ataki jednorazowe w pamięci append-only
+systematycznie oszukują.
 
 Osobną linią jest walidacja LLM-as-a-judge, na której opiera
 się metryka ASR w protokole PoisonedRAG. Automatyczny sędzia

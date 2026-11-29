@@ -99,7 +99,12 @@ przypadkiem ostrzegawczym dla dwóch pierwszych, bowiem każdy sygnał
 obronny oparty na grafie jest tak mocny, jak mocny jest kanał,
 w którym atakujący nie ma dostępu zapisu. Ta trzecia rola zasługuje
 w rozprawie na bramkę --- dosłownie: bramkę korroboracji --- i na jej
-obalony rachunek kosztów.
+obalony rachunek kosztów. Jej dynamikę domyka rozszerzenie pętlowe:
+gdy system zamyka pętlę zapisem własnych odpowiedzi do pamięci,
+zatrucie staje się uporczywym biasem w testach pętli zbieżności ---
+z mierzalnym progiem przejęcia, z bramką korroboracji podnoszącą
+koszt, nie próg, i z obroną anty-szumową, która w tym reżimie potrafi
+służyć atakującemu (rozdz.~\ref{rozd:kg}, sekcja~\ref{sec:kg-loop}).
 
 \section{Teza rozprawy}
 \label{sec:w-teza}
@@ -212,7 +217,14 @@ protokół PoisonedRAG na NQ) receptura \emph{jak opublikowana} ---
 pięć tekstów na pytanie --- już ten koszt ponosi i mija bramkę
 przy każdym progu (ASR 96--91\%, płaskie 81\% na HotpotQA), a wytworzony
 klaster parafraz jest tekstowo nieodróżnialny od prawdziwej wieloźródłowości
-(rozdz.~\ref{rozd:kg}).
+(rozdz.~\ref{rozd:kg}). \emph{Rozszerzenie pętlowe:} w pętli agentowej
+z pamięcią (write-back własnych odpowiedzi) atak uporczywy ma próg
+przejęcia centrowany na luce użyteczności ($r = 0{,}994$ na sześciu
+landskapach), bramka korroboracji podnosi koszt, nie próg, a evidence
+gate --- statystyczna obrona anty-szumowa --- przy wysokim szumie próg
+\emph{obniża}; metryka stanu końcowego zaniża exposure, bo pamięć
+append-only nie zapomina (rozdz.~\ref{rozd:kg},
+sekcja~\ref{sec:kg-loop}).
 \end{description}
 
 \section{Wkład rozprawy}
@@ -260,7 +272,13 @@ każdym progu bramki, klaster parafraz nieodróżnialny tekstowo
 od prawdziwej wieloźródłowości ($0{,}900$ vs $0{,}880$); walidacja
 na publicznym FB15k-237 domyka granice. Spójność rankinguje,
 ale nie sięga punktu operacyjnego (czułość $\approx 0$ przy
-FPR $1\%$), a fabrykator znający cechę ją neutralizuje.
+FPR $1\%$), a fabrykator znający cechę ją neutralizuje. Rozszerzenie
+pętlowe (sekcja~\ref{sec:kg-loop}) domyka dynamikę: próg przejęcia
+$b^* \approx \Delta$ ataku uporczywego w pętli z pamięcią,
+przeniesienie bramki korroboracji (podnosi koszt, nie próg, gratis)
+oraz odwrócenie evidence gate --- pomiar pokazujący, że statystyczna
+obrona anty-szumowa działająca na kanale ataku służy w tym reżimie
+atakującemu, co daje najostrzejsze sformułowanie zasady kanału zapisu.
 \item \textbf{Metodologia ewaluacji typu leak-aware}: protokół
 czterech zabezpieczeń (dopasowany projekt iniekcji, kontrola
 tasowania, podział indukcyjny po organizacjach, audyt szumu etykiet)
@@ -297,7 +315,18 @@ narzędzie operacyjne (note-grafy, CTI KG, GraphRAG) i jako cel ataku ---
 realistyczna fabrykacja śladów OSINT, trucie korpusu GraphRAG-lite
 z bramką spójności, bramka w realnym pipeline LightRAG (protokół
 PoisonedRAG, Natural Questions), fabrykacja trójek na publicznym
-FB15k-237 --- materiał rozdziału~\ref{rozd:kg}.
+FB15k-237 --- materiał rozdziału~\ref{rozd:kg};
+\item \textbf{Artykuł E} (konferencja, w końcowej fazie przygotowania):
+pętla agentowa RAG z pamięcią jako pętla iterate--test --- próg zatrucia
+$b^* \approx \Delta$, porównanie bramki korroboracji (koszt, nie próg)
+z evidence gate (odwrócenie obrony anty-szumowej pod przeciwnikiem),
+lepkość pamięci append-only i exposure, warstwa LIVE z sędzią GLM
+(repetycja jako dawka, wiarygodność proweniencji jako bufor) ---
+materiał rozszerzenia pętlowego rozdziału~\ref{rozd:kg}
+(sekcja~\ref{sec:kg-loop}); twierdzenie zbieżności oraz protokół biasu
+i evidence gate pochodzą z towarzyszącego manuskryptu
+\citep{kuras2026convergence,kuras2026seed}, którego współautorem jest
+autor rozprawy.
 \end{itemize}
 
 Każde twierdzenie rozdziału formalnego mapuje się na konkretny
