@@ -15,44 +15,54 @@ Wszystkie liczby w artykułach pochodzą wprost z plików `code/results/*.csv`.
 
 ### Artykuł A (JNCA) — lateral phishing jako naruszenie grafu komunikacji w czasie
 
-Wyniki po harnessie multi-week (3 tygodnie = 2 tyg. historii + tydzień ataku, rytm estymowany
-etykietowo-ślepo **wyłącznie z poprzednich tygodni**; prerejestracja 2026-11-26, fix po recenzji).
+Wyniki po rundzie R11 (30.11.2026): harness multi-week (3 tygodnie = 2 tyg. historii + tydzień
+ataku), **ocena detektorów wyłącznie na tygodniu ataku** (poprzednie liczby liczyły się na
+wszystkich tygodniach — sam numer kubełka dawał wtedy AUC 0.89), rytm generatora per-seed
+zgodny z wyroczną, benign 85/15 w rytmie, bit rytmu usunięty z uprzęży cb (wariant 2).
+Przed/po w `code/results/R11_CHANGES.md` + `R11_numbers_po.csv`.
 
-- **Hierarchia detektorów** (kaskada, graf 150 kont, 5 seedów): lokalne cechy 1-hop rankują (AUC 0.86)
-  ale nigdy nie strzelają (czujność ≈0), statyczny GNN 0.81, ręczny kontekst 0.91, **temporal GNN
-  0.92±0.03 pod uczciwą estymacją rytmu** (kontrola z wyrocznią: 0.94) — ale czujność operacyjną ma
-  volume COMPA (0.36 vs 0.25 GNN). Tasowanie kolejności zdarzeń zabiera GNN przewagę (→ 0.81), więc
-  sygnał jest dynamiczny, nie topologiczny. TGN z biblioteki PyG: 0.91 (3 seedy) — paradygmat, nie
-  architektura, niesie sygnał (TGN-lite 0.95, TGAT-lite 0.95).
-- **Atak rozłożony w czasie (stealth, 20 seedów, emp jako wariant główny)**: detektor wolumetryczny nigdzie
-  nie prowadzi (0.61 przy K=1 → 0.83 w blast) — liczniki COMPA są przyczynowo-zdarzeniowe, ale jedno
-  wysłanie na kubełek zostawia okna przyczynowe puste; czujność 0.00 przy K=1. Temporal: remis 0.61
-  przy K=1 (czujność 0.05 vs 0.00), powyżej od K=2 (0.80 vs 0.76) do blast (0.91 vs 0.83). Kluczowe
-  statystyki parowane: det **+0.07–0.12 AUC, p<0.001, δ≥0.76**; emp K=2 +0.035 (p=0.006, δ=0.43).
-  Temporal vs kontekst ręczny: remis pod det (−0.005, p=0.39), kontekst lepszy pod emp K=2 (+0.043),
-  GNN lepszy w harnessie-2 (+0.031) — oba czytniki sygnału odbiorczego są blisko równoważne.
-- **Bit rytmu**: pod wyroczną rhythm-only = 0.50 (ataki naśladują sloty tygodnia — off-rhythm 69–73%
-  ataków ≈ 70–71% legalnej), więc sloty nie odróżniają niczego; pod uczciwą estymacją 0.61–0.69 —
-  ale to marker "dormant sendera" (43% zdarzeń ataku K=1 od nadawców bez historii tygodni), nie rytm.
-  Główne modele: est = oracle na całym gridzie (0.61/0.61 przy K=1, 0.91/0.91 w blast) — fix estymatora
-  (poprzednia definicja kodowała burst nadawcy) usuwa inwersję est>oracle z recenzji.
-- **Granica modelu zagrożeń**: sygnał wymaga fan-outu ≥ 2 — atak chirurgiczny na jednego odbiorcę jest
-  niewidoczny (~0.50). Propagacja nie jest konieczna — wystarcza synchroniczna wysyłka do kilku odbiorców
-  (volume 0.68–0.83, temporal 0.75–0.94 przy p_inf=0). Precursor nosi sygnał stealth hoppera
-  (0.74→0.63 przy K=1 bez cechy). Trudne negatywy (fale legalne) kosztują ≤0.013 AUC.
-- **Indukcyjnie (niezależne organizacje)**: przy 19 firmach remis 0.89–0.90 (ctx/kompa/GNN); przy 30/200
-  firmach kontekst ręczny najlepszy (0.90/0.92), volume trzyma czujność 0.33–0.40, a nauczony GNN traci
-  przewagę (0.81/0.83) — nauczona część sygnału najmniej przenośna.
-- **Walidacja na prawdziwych topologiach**: Enron ~1975 kont, dwa protokoły. Matched-core (~3
-  komunikaty/kubełek): blast — kontekst 0.99, temporal 0.93; stealth — sygnał odbiorczy 0.68–0.77.
-  Full-density (~228/kubełek): volume (COMPA) 0.87–0.99 dominuje wszystkie reżimy plain (czujność do
-  0.85); reżim adaptive scina volume do 0.86 z czterokrotną degradacją punktu pracy (0.81→0.20) i żaden
-  detektor nie odzyskuje straty. SNAP (prawdziwe znaczniki czasu, pełna gęstość): volume prowadzi
-  0.82–0.92, GNN wygrywa jedyny blok (CollegeMsg blast 0.90, kontrola permutacji 0.66). Lekcja:
-  gęstość tła to wybór pierwszorzędny.
-- **Granice operacyjne**: przy realnej częstości (1:10⁴) na punkt pracy kaskady (r=0.25) przypada ~400
-  fałszywych alarmów, w reżimie skrytym (r=0.06) ~1700 → narzędzie triage, nie autonomiczna obrona.
-  Szum etykiet najszybciej degraduje model nauczony (temporal 0.72→0.59 przy 20% szumu, harness-2).
+- **Hierarchia detektorów** (kaskada, graf 150 kont, 5 seedów, attack-week eval): **ręczny
+  kontekst 0.86** prowadzi (czujność 0.11), statyczny GNN 0.85, temporal GNN 0.82 ≈ 1-hop 0.82,
+  COMPA 0.78 w rankingu ale z najlepszą czujnością (0.26). **Nauczony temporal GNN nie daje
+  przewagi nad cechami ręcznymi** (wyrocznia: 0.86 vs 0.89); tasowanie czasu go nie porusza
+  (0.82→0.82) — stara przewaga 0.92±0.03 i jej znikanie po shuffle były artefaktem oceny na
+  wszystkich tygodniach (kontrola samego numeru kubełka: 0.66). TGN z PyG: 0.83 (3 seedy).
+  Bez bitu rytmu kontekst trzyma 0.81, GNN spada do 0.74.
+- **Atak rozłożony w czasie (stealth, 20 seedów, emp główny)**: COMPA nigdzie nie ma sygnału
+  (0.49–0.59, czujność ≤0.03); **kontekst ręczny prowadzi przy K≤2** (K=1: 0.61 emp / 0.72 det,
+  czujność 0.04/0.15), temporal GNN wyrównuje od K=3 i wygrywa w blast (0.82 vs 0.79). Kontrasty
+  parowane det: **ctx vs COMPA +0.15–0.27 AUC, p<1e-3, δ≥0.89**; tgn vs COMPA +0.08–0.25;
+  tgn vs ctx: ctx wygrywa K≤2 (δ −0.64/−0.92), tgn od K=5.
+- **Bit rytmu po naprawie generatora**: pod wyroczną **rhythm-only = 0.77–0.79 na każdym K**
+  (ataki ~70% off-rhythm vs benign 15% — stara wartość 0.50 „slot-indistinguishable" była
+  artefaktem rytmu z seeda 0); estymacja etykietowo-ślepa głodzona nadawcami bez historii
+  (44% ataków K=1, ale też 40–47% legalnej tygodnia ataku) — 0.53 przy K=1, 0.69 w blast.
+- **Uprząż cb (wariant 2, bez bitu rytmu)**: w reżimie skrytym **statyczny GCN 0.79 dominuje**
+  (vs temporal 0.66, +0.126, δ=0.92; vs COMPA +0.198, δ=1.00); kontrast główny żyje: temporal vs
+  COMPA **+0.072, p=4e-4, δ=0.73**, reczny vs COMPA +0.046 (p=0.001), temporal vs reczny remis
+  (+0.026, p=0.20).
+- **Granica modelu zagrożeń**: sygnał wymaga fan-outu ≥ 2 — atak chirurgiczny na jednego
+  odbiorcę jest niewidoczny (0.48–0.53). Propagacja nie jest konieczna (volume 0.69–0.83,
+  temporal 0.75–0.93 przy p_inf=0). Precursor nosi sygnał stealth hoppera (0.66→0.51 przy K=1
+  bez cechy). Trudne negywy (fale legalne): temporal GNN najlepszy 0.86–0.88 (legal-hard
+  pomaga, nie szkodzi).
+- **Indukcyjnie (niezależne organizacje)**: kontekst ręczny najlepszy na każdej skali
+  (0.86 / 0.84 / 0.87 przy 19/30/200 firmach), nauczony GNN 0.83/0.79/0.81, volume trzyma
+  czujność 0.22–0.29 — nauczona część sygnału najmniej przenośna, w rankingu również.
+- **Walidacja na prawdziwych topologiach** (bez zmian w R11 — real-grafo nie przeliczane):
+  Full-density Enron (~228/kubełek): volume (COMPA) 0.98–0.99 dominuje reżimy plain (czujność do
+  0.85); reżim adaptive (nieograniczony) scina volume do 0.86 z czterokrotną degradacją punktu
+  pracy (0.81→0.20) i żaden detektor nie odzyskuje straty. SNAP (prawdziwy zegar, 10 seedów):
+  volume prowadzi 0.82–0.92, GNN wygrywa jedyny blok (CollegeMsg blast 0.90, kontrola permutacji
+  0.66); **adaptive bounded** (najbliższe aktywne kubełki, H≤7 dni) degraduje volume dalej
+  (0.78/0.75), ale sonda czasu pokazuje: mediana opóźnienia iniekcji tylko 1.2–1.4 dnia (vs
+  14–51 dni unbounded), sam czas iniekcji separuje 0.73–0.86 AUC — część przewagi volume nad
+  adaptacyjnym insiderem to struktura czasu wstrzyknięcia. Lekcja: gęstość tła to wybór
+  pierwszorzędny.
+- **Granice operacyjne**: przy realnej częstości (1:10⁴) na punkt pracy COMPA (r=0.26) przypada
+  ~390 fałszywych alarmów; detektory odbiorcze pracują niżej (r=0.10–0.11, ~1000 FA); reżim
+  skryty r≤0.15 → narzędzie triage, nie autonomiczna obrona. Szum etykiet najszybciej degraduje
+  model nauczony (temporal 0.70→0.58 przy 20% szumu, COMPA tylko 0.59→0.57).
 
 ### Artykuł B (IEEE) — multiplex grafu wiedzy i rhythm-leak pitfall
 
@@ -116,31 +126,33 @@ etykietowo-ślepo **wyłącznie z poprzednich tygodni**; prerejestracja 2026-11-
 Pełna mapa: `code/README.md`. Figury: `code/analysis/plot_cascade.py` i `plot_figures.py`
 (czytają `code/results/*.csv`, piszą PDF-y figur).
 
-### A3 (recenzja wewnetrzna r2): dwa harnessy i dlaczego liczby „volume" roznia sie miedzy tabelami
+### A3 (recenzja wewnetrzna r2 / R11): dwa harnessy i dlaczego liczby „volume" roznia sie miedzy tabelami
 
 W paczce sa DWA harnessy o roznych protokolach benign (oba z jedna regula przyczynowosci
 zdarzeniowej po A1 — liczniki i cechy widza wylacznie zdarzenia o scisle wczesniejszym
-znaczniku czasu t(e) = kubelek + pozycja na liscie):
+znaczniku czasu t(e) = kubelek + pozycja na liscie). **R11: ocena w OBU harnessach na
+tygodniu ataku** (przy WEEKS>1; tygodnie historii zasilaja tylko estymatory).
 
 1. **harness domyslnej kaskady** (`exp_cascade._simulate`): atak = naiwna kaskada
-   (P_INFECT=0.6, H=4), benign = punktowy ruch kontaktow W RYTMIE (60/kubełek).
-   Uzywaja go: Tab. S2 (sweep p_inf), Fig. S5 (krzywa FPR), Tab. 1 (hierarchia).
-   Tu COMPA osiaga AUC 0.83-0.88 i czulosc@1% ~0.26 — jej liczniki widza rozwijajacy
-   sie burst, a benign w rytmie nie zaslania cechy nowosci czasu.
-2. **harness stealth** (`exp_cascade_stealth._simulate_stealth` oraz
-   `cascadebench.build_scenario`): atak skryty/blast z matched benign 3:1, 15% ruchu
-   POZA rytmem, 30% mimicry rytmu przez atakujacego. Uzywaja go: Tab. 2 (stealth sweep),
-   Tab. 3 (baselines), kontrasty Wilcoxona (headline-CI). Tu COMPA pod blastem spada do
-   ~0.63-0.70 AUC i czulosci 0.03-0.06: benign off-rhythm niszczy ceche nowosci czasu,
-   a mimicry odbiera bit rytmu. To NIE jest sprzecznosc danych — to dwa rozne pytania:
-   „czy volume widzi kaskade wzgledem latwego tla" (tak, 0.83) i „czy widzi ja wzgledem
-   tla dopasowanego do ataku" (ledwo, 0.63).
+   (P_INFECT=0.6, H=4), benign = punktowy ruch kontaktow W RYTMIE nadawcy (60/kubełek,
+   85/15, rytm per-seed). Uzywaja go: Tab. S2 (sweep p_inf), Fig. S5 (krzywa FPR),
+   Tab. 1 (hierarchia). Po R11: COMPA 0.78 z czuloscia 0.26 (rankuje nizej niz przed
+   R11 — ocena attack-week zabiera jej separujacy sygnal numeru kubełka).
+2. **harness stealth** (`exp_cascade_stealth._simulate_stealth`): atak skryty/blast,
+   benign matched 3:1 PO RYTMEM NADAWCY (R11-A3: slot losowany raz, bucket = week*T+slot;
+   bylo kubełek niezalezny od slotu → benign 28-30% w rytmie). Po R11 COMPA 0.49-0.59
+   na calym gridzie. **harness cb** (`cascadebench.build_scenario`): po R11-A5 (wariant 2)
+   BEZ bitu rytmu (kolumna 0.5) i bez kontrol oracle — w uprzęży jedno-okresowej est
+   zwraca same NaN, a bit z wyroczni byl odwracany przez mimikre (45-48% atakow w rytmie
+   vs 18-20% legalnych). Uzywaja go: Tab. 2 (stealth sweep), Tab. 3 (baselines),
+   kontrasty Wilcoxona (headline-CI) — w tym statyczny GCN (+0.126 nad temporalnym).
 
 Tozsamosc modeli (A3): **„Temporal GNN" w Tab. 1 to klasa `TemporalGNN` z
-`exp_cascade.py`** (TGN-lite z GRU-pamiecia, 120 epok, 5 ziaren) → 0.871/0.099 po A1.
-Wiersz „Library TGN" to oficjalny TGN z PyG (`exp_cascade_tgn.py`), a „TGN-lite /
+`exp_cascade.py`** (TGN-lite z GRU-pamiecia, 120 epok, 5 ziaren) → po R11 0.818/0.103.
+Wiersz „Library TGN" to oficjalny TGN z PyG (`exp_cascade_tgn.py`) → 0.827, a „TGN-lite /
 TGAT-lite" z Tab. S1 to ta sama architektura trenowana w `exp_cascade_arch.py`
-(100 epok) — roznice rzędu 0.01 AUC to epoch-count + niedeterminizm watkow, nie rozne modele.
+(100 epok; po R11: GRU 0.818, attn 0.817) — roznice rzędu 0.01 AUC to epoch-count +
+niedeterminizm watkow, nie rozne modele.
 
 ### Komendy
 

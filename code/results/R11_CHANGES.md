@@ -185,9 +185,27 @@ Abstrakt i Tab. 3/4 do przepisania po akceptacji.
 | deklaracja AI | w `\ifanon` (znika w recenzji) | zawsze widoczna |
 | rytm B | „honest… the only kind a deployment has" | transdukcyjnie z nazwy + zdanie w Methods i Limitations |
 
-## Otwarte punkty
+## Otwarte punkty — zamknięte w Rundzie 11
 
-1. Pełne przeliczenia (cascade/org/scale240/scale1600/sweep/fpr/arch/tgn/legal + stealth 10 bloków × 20 seedów) — w toku na podzie Runpod (`r11-recompute`).
-2. Przepisanie tekstu A (A7) — **wstrzymane** do akceptacji zmiany hierarchii (reguła 3).
-3. Synchronizacja rozprawy + README — po A7.
-4. `pytest code/tests code/cascadebench/tests` zielone: 19 passed lokalnie (po guardzie test_causality); pełna komenda zbiera się bez INTERNALERROR.
+1. ✅ Pełne przeliczenia — wykonane na podzie Runpod (`r11-recompute`, 32 vCPU,
+   zakończony i terminowany; koszt ~$7.7). Stealth 10 bloków × 20 seedów po
+   restarcie z `n_jobs=1`/`OMP=1`: ~14 min/blok (wcześniej thread-thrash).
+2. ✅ Przepisanie tekstu A (A7) — wykonane po akceptacji autora (abstrakt,
+   highlights, Tab. 3/4/5 akapity i podpisy, rigor, stability, realgraphs,
+   label noise, base rate, conclusion; rytm transdukcyjny nie dotyczy A).
+3. ✅ Synchronizacja: rozprawa rozdz. 4 (hierarchia/stealth/bit rytmu/
+   baselines/stabilność/rygor/fan-out/baza/SNAP-bounded), rozdz. 7 (synteza
+   sygnału, kontrast), rozdz. 8 (RQ1, zakończenie), README (Odkrycia A + A3).
+   Rozdz. 5 (multipleks) bez zmian — liczby B nie były przeliczane w R11.
+4. ✅ `pytest code/tests code/cascadebench/tests` — 19 passed (pełna suite,
+   po guardzie test_causality i fixie reload w combined run); sanity 15 passed
+   po finalnych zmianach (gen_tables nie jest importowany przez testy).
+5. ✅ Build LaTeX: A main.pdf (267 KB) + supplementary.pdf (136 KB),
+   B main.pdf, rozprawa main.pdf (528 KB) — tectonic; archive.org bywał 503
+   (przejściowe, wiażą sie z bundlem tectonic-default, nie z zrodłami).
+6. PDFy prac A/B i rozprawy wypchniete do repo (-force-add przez gitignore *.pdf).
+
+Pozostałe do decyzji autora (poza zakresem R11):
+- dopieszczanie E (venue SaTML/AISec/NDSS-WS), wysyłka A (JNCA) i D (Neurocomputing),
+- figury A (plot_cascade.py) nie byly przeliczane w R11 — figure fig:stealth
+  pokazuje stare proporcje detektorow; przeliczyc przed wysylka.

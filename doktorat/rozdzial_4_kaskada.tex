@@ -200,8 +200,12 @@ Tydzień dzielimy na $T{=}28$ kubełków (7 dni $\times$ 4 bloki
 sześciogodzinne); rytm konta to zbiór jego aktywnych kubełków
 (syntetycznie 6 na personę; na Enronie wyprowadzony z nagłówków
 \texttt{Date}). Realistyczny szum: $15\%$ legalnej poczty przychodzi
-poza rytmem, $25\%$ ataków mimikuje rytm. Kaskada domyślna:
-$p_{\mathrm{inf}}{=}0{,}6$, głębokość $H{=}4$.
+poza rytmem (rytm nadawcy jest zależny od ziarna i zgodny z
+wyrocznią), atak rozkłada wysyłki po kubełkach tygodnia ataku.
+Kaskada domyślna:
+$p_{\mathrm{inf}}{=}0{,}6$, głębokość $H{=}4$; ocena detektorów obejmuje
+wyłącznie tydzień ataku, a tygodnie historii zasilają wyłącznie
+estymatory (rytm, liczniki przyczynowo-zdarzeniowe, pamięć GNN).
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.95\textwidth]{fig_org_case_study_cascade.pdf}
@@ -223,44 +227,56 @@ Przejęte konto przechodzi każdą relację statyczną, więc sama pozycja
 w grafie niesie mało sygnału operacyjnego. GNN statyczny osiąga AUC
 $0{,}81$, ale czułość@FPR$1\%$ tylko $0{,}11$
 (tab.~\ref{tab:k-detektory}). Sygnał musi więc mieszkać w dynamice.
-Tabela~\ref{tab:k-detektory} testuje T1 na kaskadzie domyślnej
-i pokazuje wyrazną hierarchię. Lokalne cechy 1-hop rankują ataki, ale
-nigdy nie strzelają (AUC $0{,}86$, czułość $\approx 0$), ręczny kontekst
-kaskadowy i detektor wolumetryczny COMPA czytają sygnał burstu ($0{,}91$,
-odpowiednio $0{,}90$ --- przy czym COMPA ma najlepszą czułość $0{,}36$),
-a temporalny GNN z pamięcią węzłów prowadzi w rankingu
-(AUC $0{,}92{\pm}0{,}03$ pod rytmem estymowanym etykietowo-ślepo z
-poprzednich tygodni; kontrola z wyrocznią $0{,}94$). Przewaga jest temporalna
-w sensie ablacyjnym. Proste tasowanie porządku czasu cofa model
-temporalny do poziomu statycznego ($0{,}92\to0{,}81$; czułość
-$0{,}249\to0{,}123$), zgodnie ze stwierdzeniem~\ref{prop:shuffle}.
-Wybór architektury znaczy mniej niż paradygmat. Biblioteczny TGN
-\citep{rossi2020temporal} jest na poziomie modelu głównego
-(czułość@1\% $0{,}22$ wobec $0{,}25$ GNN temporalnego przy AUC $0{,}91$
-wobec $0{,}92$; 3 ziarna), a TGN-lite $0{,}95$.
+Tabela~\ref{tab:k-detektory} testuje T1 na kaskadzie domyślnej --- ocenianej
+wyłącznie na tygodniu ataku (tygodnie historii zasilają estymatory, nie
+zbiór przykładów) --- i pokazuje hierarchię przeniesioną z modelu nauczonego
+na cechy. Lokalne cechy 1-hop rankują ataki, ale nie strzelają
+(AUC $0{,}82$, czułość $0{,}03$), detektor wolumetryczny COMPA rankuje
+niżej ($0{,}78$), ale zachowuje najlepszą czułość operacyjną ($0{,}26$),
+a \emph{ręczny kontekst kaskadowy} prowadzi w rankingu (AUC $0{,}86$,
+czułość $0{,}11$). Nauczony temporalny GNN z pamięcią węzłów nie dodaje
+już nic ponad cechy ręczne (AUC $0{,}82$, poniżej kontekstu; kontrola z
+wyrocznią $0{,}86$ wobec $0{,}89$ kontekstu) --- wcześniejsza przewaga
+($0{,}92$ wobec $0{,}91$) i jej zniknięcie po tasowaniu czasu były
+artefaktem oceny na wszystkich tygodniach, w których sam numer kubełka
+oddziela atak od tła (kontrola samego numeru kubełka: $0{,}66$); po
+uczciwej naprawie tasowanie czasu nie porusza modelu
+($0{,}82\to0{,}82$) --- nie ma przewagi do zniszczenia, zgodnie ze
+stwierdzeniem~\ref{prop:shuffle}. Wybór architektury znaczy mniej niż
+paradygmat: biblioteczny TGN \citep{rossi2020temporal} ląduje na poziomie
+modelu głównego (AUC $0{,}83$; 3 ziarna). Bez bitu rytmu kontekst
+zachowuje większość sygnału ($0{,}81$), a GNN temporalny spada do
+poziomu 1-hop ($0{,}74$); sam bit rytmu to $0{,}71$ estymowany i
+$0{,}77$ z wyroczni.
 
 \begin{table}[htbp]\centering
 \begin{tabular}{lcc}
 \toprule
 Detektor & AUC & czułość@FPR$1\%$ \\
 \midrule
-1-hop (tabular)            & $0{,}86$ & $\approx 0$ \\
-GNN statyczny              & $0{,}81$ & $0{,}11$ \\
-Ręczny kontekst (tab.)     & $0{,}91$ & $0{,}16$ \\
-COMPA (wolumetryczny)      & $0{,}90$ & $\mathbf{0{,}36}$ \\
-\textbf{GNN temporalny}    & $\mathbf{0{,}92}$ & $0{,}25$ \\
-GNN temporalny (tasowany)   & $0{,}81$ & $0{,}12$ \\
-TGN biblioteczny (3 ziarna) & $0{,}91$ & $0{,}22$ \\
+sam numer kubełka (kontrola) & $0{,}66$ & $0{,}00$ \\
+1-hop (tabular)            & $0{,}82$ & $0{,}03$ \\
+GNN statyczny              & $0{,}85$ & $0{,}10$ \\
+\textbf{Ręczny kontekst (tab.)} & $\mathbf{0{,}86}$ & $0{,}11$ \\
+COMPA (wolumetryczny)      & $0{,}78$ & $\mathbf{0{,}26}$ \\
+GNN temporalny             & $0{,}82$ & $0{,}10$ \\
+GNN temporalny (tasowany)   & $0{,}82$ & $0{,}12$ \\
+kontekst bez bitu rytmu      & $0{,}81$ & $0{,}03$ \\
+GNN temporalny bez bitu rytmu & $0{,}74$ & $0{,}03$ \\
+bit rytmu (est./wyrocznia)   & $0{,}71$/$0{,}77$ & $0{,}00$ \\
+TGN biblioteczny (3 ziarna) & $0{,}83$ & $0{,}08$ \\
 \bottomrule
 \end{tabular}
 \caption[Hierarchia detektorów kaskady na grafie studyjnym]{Hierarchia detektorów kaskady na grafie studyjnym (podział
-po ofiarach, 5 ziaren, harness wielotygodniowy; \texttt{exp\_cascade\_weeks3.csv}). Tylko model
-temporalny z pamięcią węzłów łączy wysoki AUC z miarą czułości
-operacyjnej; COMPA ma najwyższą czułość na tym reżimie, bo jej
-przyczynowo-zdarzeniowe liczniki widzą rozwijający się burst
-(wtw.~\ref{prop:withinbucket}), ale załamuje się w reżimie skrytym
-(tab.~\ref{tab:k-stealth}). Tasowanie czasu usuwa przewagę
-temporalnego.}
+po ofiarach, 5 ziaren, harness wielotygodniowy, ocena wyłącznie na
+tygodniu ataku; \texttt{exp\_cascade\_weeks3.csv}). Ręczny kontekst
+kaskadowy łączy najwyższy AUC z miarą czułości operacyjnej; COMPA ma
+najwyższą czułość na tym reżimie, bo jej przyczynowo-zdarzeniowe
+liczniki widzą rozwijający się burst (wtw.~\ref{prop:withinbucket}),
+ale załamuje się w reżimie skrytym (tab.~\ref{tab:k-stealth}). Nauczony
+model temporalny nie wyprzedza cech ręcznych, a tasowanie czasu nie
+porusza go --- nie ma przewagi do zniszczenia
+(stw.~\ref{prop:shuffle}).}
 \label{tab:k-detektory}
 \end{table}
 
@@ -270,32 +286,38 @@ temporalnego.}
 Tabela~\ref{tab:k-stealth} jest testem głównym T1: atakujący skryty
 łamie detekcję wolumetryczną, ale nie dynamikę. Przy atakującym,
 który rozkłada wysyłki w czasie ($K$ nosicieli, jedna wysyłka na
-kubełek), detektor wolumetryczny nigdzie nie prowadzi. Przy $K{=}1$
-jego AUC to $0{,}61$ z czułością $0{,}000$ --- jedna wysyłka na kubełek
-zostawia każde okno przyczynowe puste --- podczas gdy model temporalny
-dorównuje mu w rankingu (AUC $0{,}61$), ale nie w punkcie pracy
-(czułość $0{,}05$), czytając falę po stronie odbiorców; od $K{=}2$
-wzwyż prowadzi ($0{,}80$ wobec $0{,}76$). Przy
-$K\to$blast atak jest znów w pełni widoczny ($0{,}83$ COMPA,
-$0{,}91$ temporalnego). Pod deterministycznym harmonogramem ataku
-kontrast parowany jest silniejszy na każdym poziomie
-($+0{,}07$--$0{,}12$ AUC, $\delta\ge0{,}76$).
+kubełek), detektor wolumetryczny nie ma z czego liczyć sygnału:
+AUC $0{,}49$--$0{,}59$ przy czułości ${\le}0{,}03$ na każdym poziomie
+$K$ --- jedna wysyłka na kubełek zostawia każde okno przyczynowe puste
+--- podczas gdy \emph{ręczny kontekst} prowadzi w najgłębszym ukryciu
+($K{=}1$: $0{,}72$ det, $0{,}61$ emp) i czyta falę po stronie
+odbiorców; model temporalny wyrównuje go od $K{=}3$ i wyprzedza od
+$K{=}5$ wzwyż ($0{,}77$ wobec $0{,}73$; blast $0{,}82$ wobec
+$0{,}79$), a przy $K{=}2$ to kontekst wyraźnie prowadzi ($0{,}71$
+wobec $0{,}63$). Przy $K\to$blast atak jest znów w pełni widoczny.
+Pod deterministycznym harmonogramem ataku kontrast parowany jest
+silniejszy na każdym poziomie: kontekst wobec COMPA $+0{,}15$--$0{,}27$
+AUC (Wilcoxon $p<10^{-3}$, $\delta\ge0{,}89$), model temporalny
+$+0{,}08$--$0{,}25$.
 
-Sam \emph{bit rytmu} nie odróżnia klas w tym harnessie --- pod wyrocznią.
-Detektor rhythm-only z rytmem z wyroczni trzyma się podłogi
-($0{,}50$ na każdym poziomie $K$), bo --- zgodnie z audytem rytmu
-(\texttt{exp\_cascade\_stealth\_tc\_weeks3.csv}) --- poczta poza rytmem
-to $69$--$73\%$ zdarzeń ataku \emph{i} $70$--$71\%$ ruchu legalnego,
-więc klasy są po rytmie wymienne. Pod uczciwą estymacją
-(etykietowo-ślepo, wyłącznie z poprzednich tygodni nadawcy) sonda
-rhythm-only rośnie do $0{,}61$--$0{,}69$ --- ale to nie rytm slotu, tylko
-marker ``uśpionego'' nadawcy: przy $K{=}1$ aż $43\%$ zdarzeń ataku
-pochodzi od nosicieli bez żadnej aktywności w poprzednich tygodniach
-(wobec $\approx 0\%$ ruchu legalnego). Główne detektory są od tego
-niezależne: ich AUC pod rytmem estymowanym równa się kontroli
-z wyrocznią na każdym poziomie ($0{,}61/0{,}61$ przy $K{=}1$,
-$0{,}91/0{,}91$ w blast). Sygnałem jest fala po stronie
-\emph{odbiorców}, nie rytm nadawcy --- co jest empiryczną
+Sam \emph{bit rytmu} --- po naprawie generatora (rytm bieżącego ziarna,
+ruch legalny $85/15$ zgodnie z metodologią) --- jest silnym sygnałem:
+detektor rhythm-only z rytmem z wyroczni markuje atak na każdym
+poziomie $K$ (AUC $0{,}77$--$0{,}79$), bo zgodnie z audytem rytmu
+(\texttt{exp\_cascade\_stealth\_tc\_weeks3.csv}) poczta poza rytmem
+to ${\sim}70\%$ zdarzeń ataku wobec $15\%$ ruchu legalnego.
+Wcześniejsze twierdzenie o nieodróżnialności slotów ($0{,}50$) było
+artefaktem niezgodności rytmu generatora z wyrocznią. Etykietowo-ślepa
+estymacja (wyłącznie z poprzednich tygodni nadawcy) pozostaje daleko
+pod wyrocznią: w najgłębszym ukryciu sonda rhythm-only jest na poziomie
+losowym ($0{,}53$ przy $K{=}1$) i rośnie dopiero z zasięgiem
+($0{,}69$ w blast) --- przy $K{=}1$ $44\%$ wysyłek ataku pochodzi od
+nosicieli bez aktywności w poprzednich tygodniach, ale $40$--$47\%$
+ruchu legalnego tygodnia ataku dzieli tę ślepotę, więc estymator nie
+rozdziela tam klas. Główne detektory są od tego niezależne: ich AUC
+pod rytmem estymowanym podąża za kontrolą z wyroczną na każdym
+poziomie. Sygnałem pozostaje fala po stronie \emph{odbiorców}, nie
+estymowany rytm nadawcy --- co jest empiryczną
 konsekwencją lematu~\ref{lem:probe}: skoro brzeg czasowy nie
 rozdziela klas, marża musi pochodzić ze sprzężenia czasu ze
 strukturą grafu.
@@ -348,16 +370,17 @@ w otoczeniu ofiary --- dlatego tasowanie czasu ją niszczy
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-6}
 Poziom & AUC & cz.@1\% & AUC & cz.@1\% & AUC \\
 \midrule
-$K{=}1$ (ekstremalnie skryty) & $0{,}61$ & $0{,}000$ & $0{,}61$ & $\mathbf{0{,}05}$ & $0{,}50$ \\
-$K{=}2$ & $0{,}76$ & $0{,}04$ & $\mathbf{0{,}80}$ & $\mathbf{0{,}06}$ & $0{,}50$ \\
-$K{=}3$ & $0{,}80$ & $0{,}05$ & $\mathbf{0{,}87}$ & $\mathbf{0{,}09}$ & $0{,}50$ \\
-$K{=}5$ & $0{,}83$ & $0{,}06$ & $\mathbf{0{,}90}$ & $\mathbf{0{,}09}$ & $0{,}50$ \\
-blast & $0{,}83$ & $0{,}08$ & $\mathbf{0{,}91}$ & $\mathbf{0{,}12}$ & $0{,}50$ \\
+$K{=}1$ (ekstremalnie skryty) & $0{,}49$ & $0{,}000$ & $0{,}52$ & $0{,}05$ & $0{,}53$/$0{,}79$ \\
+$K{=}2$ & $0{,}51$ & $0{,}01$ & $0{,}63$ & $0{,}02$ & $0{,}57$/$0{,}77$ \\
+$K{=}3$ & $0{,}54$ & $0{,}01$ & $0{,}71$ & $\mathbf{0{,}04}$ & $0{,}63$/$0{,}77$ \\
+$K{=}5$ & $0{,}60$ & $0{,}02$ & $\mathbf{0{,}77}$ & $\mathbf{0{,}06}$ & $0{,}67$/$0{,}77$ \\
+blast & $0{,}59$ & $0{,}03$ & $\mathbf{0{,}82}$ & $\mathbf{0{,}08}$ & $0{,}69$/$0{,}78$ \\
 \bottomrule
 \end{tabular}
 \caption[Atakujący skryty na grafie studyjnym]{Atakujący skryty na grafie studyjnym ($K$ nosicieli
 rozłożonych w czasie; 20 ziaren; \texttt{exp\_cascade\_stealth\_weeks3.csv},
-odstępy ataku z rozkładu tła --- wariant główny). Detektor
+odstępy ataku z rozkładu tła --- wariant główny; kolumna
+rhythm-only: estymacja/wyrocznia). Detektor
 wolumetryczny nigdy nie prowadzi: przy $K{=}1$ jego czułość to
 $0{,}000$ (jedna wysyłka na kubełek pustka każde okno przyczynowe),
 a sygnał odbiorczy modelu temporalnego --- główny wynik operacyjny
@@ -396,36 +419,45 @@ jego sygnał stealth ($0{,}74\to0{,}63$ przy $K{=}1$).
 \toprule
 Poziom (zasięg) & COMPA & hopper & hopper$\emptyset$prek. & ręczny & temporalny \\
 \midrule
-$K{=}1$ (11\%) & $0{,}51$ & $0{,}74$ & $0{,}63$ & $\mathbf{0{,}77}$ & $0{,}61$ \\
-$K{=}2$ (28\%) & $0{,}58$ & $0{,}70$ & $0{,}63$ & $0{,}69$ & $0{,}68$ \\
-$K{=}3$ (46\%) & $0{,}60$ & $0{,}66$ & $0{,}63$ & $0{,}66$ & $\mathbf{0{,}72}$ \\
-$K{=}5$ (63\%) & $0{,}64$ & $0{,}65$ & $0{,}64$ & $0{,}68$ & $\mathbf{0{,}77}$ \\
-blast (75\%)   & $0{,}70$ & $0{,}82$ & $0{,}79$ & $0{,}75$ & $\mathbf{0{,}85}$ \\
+$K{=}1$ (11\%) & $0{,}51$ & $\mathbf{0{,}66}$ & $0{,}51$ & $\mathbf{0{,}66}$ & $0{,}63$ \\
+$K{=}2$ (28\%) & $0{,}59$ & $0{,}62$ & $0{,}50$ & $0{,}63$ & $\mathbf{0{,}67}$ \\
+$K{=}3$ (46\%) & $0{,}60$ & $0{,}59$ & $0{,}53$ & $0{,}61$ & $\mathbf{0{,}70}$ \\
+$K{=}5$ (63\%) & $0{,}64$ & $0{,}58$ & $0{,}56$ & $0{,}64$ & $\mathbf{0{,}76}$ \\
+blast (75\%)   & $0{,}69$ & $0{,}82$ & $0{,}78$ & $0{,}75$ & $\mathbf{0{,}85}$ \\
 \bottomrule
 \end{tabular}
 \caption[Panel baseline'ów w reżimie skrytym]{Panel baseline'ów w reżimie skrytym (AUC, 20 ziaren,
-timing deterministyczny; \texttt{cb\_hopper\_stealth.csv}). Ręczny
-kontekst prowadzi tylko przy $K{=}1$; hopper degraduje z zasięgiem
-(prekursor niesie jego sygnał: $0{,}74\to0{,}63$ po ablacji);
+timing deterministyczny; \texttt{cb\_hopper\_stealth.csv}; uprząż bez
+bitu rytmu --- patrz R11/A5). Hopper i ręczny kontekst prowadzą przy
+$K{=}1$; hopper degraduje z zasięgiem
+(prekursor niesie jego sygnał: $0{,}66\to0{,}51$ po ablacji);
 temporalny GNN jest jedynym detektorem bez reżimu załamania.}
 \label{tab:k-baselines}
 \end{table}
 
 \paragraph{Kontrasty statystyczne.} Wzmocnienie głównego kontrastu
 na 20 ziarnach testem Wilcoxona i Cliffa $\delta$
-(po seedach; \texttt{exp\_cascade\_stealth\_weeks3\_perseed.csv}).
+(po seedach; \texttt{exp\_cascade\_stealth\_weeks3\_perseed.csv};
+punkt kontrastu $K{=}2$).
 Sygnał odbiorczy bije detekcję wolumetryczną istotnie pod każdym
 protokołem: pod harmonogramem deterministycznym temporalny GNN
-$+0{,}07$--$0{,}12$ AUC, $p<0{,}001$, $\delta\ge0{,}76$; pod
-odstępami ataku z rozkładu tła $+0{,}035$ przy $K{=}2$
-($p=0{,}006$, $\delta=0{,}43$; przy $K{=}1$ para nierozróżnialna,
-$\delta=0{,}01$); w protokole benign poza rytmem harnessu
-\texttt{cb} $+0{,}093$, $p<0{,}001$. Temporalny GNN wobec
-kontekstu ręcznego: remis pod deterministycznym ($-0{,}005$,
-$p=0{,}39$), kontekst wyżej pod odstępami z tła ($+0{,}043$,
-$p<0{,}001$), model wyżej w harnessie \texttt{cb} ($+0{,}031$,
-$p=0{,}036$) --- oba czytniki sygnału odbiorczego są blisko
-równoważne i żaden nie dominuje konsekwentnie. Załamanie wolumetryczne nie jest artefaktem strojenia.
+$+0{,}175$ ($p<0{,}001$, $\delta=1{,}00$), a \emph{kontekst ręczny}
+$+0{,}265$ ($\delta=1{,}00$); pod
+odstępami ataku z rozkładu tła $+0{,}114$, odpowiednio
+$+0{,}200$ ($p<0{,}001$, $\delta$ odpowiednio $0{,}89$ i $1{,}00$);
+w harnessie \texttt{cb} (bez bitu rytmu) $+0{,}072$
+($p=4{\cdot}10^{-4}$, $\delta=0{,}73$), kontekst $+0{,}046$
+($p=0{,}001$, $\delta=0{,}62$). Temporalny GNN wobec
+kontekstu ręcznego: kontekst wyżej w harnessie głównym
+($-0{,}090$ det, $\delta=-0{,}92$; $-0{,}086$ emp,
+$\delta=-0{,}81$; oba $p<0{,}001$), remis w harnessie \texttt{cb}
+($+0{,}026$, $p=0{,}20$) --- oba czytniki sygnału odbiorczego są
+blisko równoważne i żaden nie dominuje konsekwentnie. W harnessie
+\texttt{cb} kontrast wnosi też statyczny GCN: po usunięciu bitu
+rytmu to on prowadzi reżim skryty ($0{,}79$ wobec $0{,}66$
+temporalnego; $+0{,}126$, $p<10^{-4}$, $\delta=0{,}92$) ---
+przypomnienie, że przewaga modelu nauczonego jest własnością
+harnessu, nie prawa. Załamanie wolumetryczne nie jest artefaktem strojenia.
 COMPA nie ma okna ani progu do strojenia --- jej trzy cechy to
 liczniki na obserwowanym strumieniu karmione tym samym learnerem
 co każda inna metoda tabularna --- więc załamanie jest własnością
@@ -442,8 +474,8 @@ niewidoczny dla każdego detektora (AUC $0{,}48$--$0{,}53$). Sygnał
 wymaga fan-outu $\ge2$. Blok pokazuje też coś mniej oczywistego.
 \emph{Sama propagacja nie jest potrzebna} --- przy
 $p_{\mathrm{inf}}=0$ i fan-oucie $\ge2$ atak jest wykrywany zarówno
-przez wolumetryczny ($0{,}68$--$0{,}83$), jak i temporalny
-($0{,}75$--$0{,}94$), bo kilka odbiorców w jednym otoczeniu
+przez wolumetryczny ($0{,}69$--$0{,}83$), jak i temporalny
+($0{,}75$--$0{,}93$), bo kilka odbiorców w jednym otoczeniu
 trafionych naraz już tworzy zsynchronizowany burst nadawczy i falę
 odbiorczą. Sygnał wymaga fan-outu, nie kaskady; kaskada jest ważna,
 bo to ona pozwala atakującemu skrytemu dotrzeć do wielu ofiar
@@ -454,10 +486,10 @@ bo to ona pozwala atakującemu skrytemu dotrzeć do wielu ofiar
 \toprule
 Fan-out & COMPA & hopper & ręczny & temporalny \\
 \midrule
-$1$ (pojedynczy odbiorca) & $0{,}50$ & $0{,}48$ & $0{,}53$ & $0{,}51$ \\
-$2$ & $0{,}68$ & $0{,}50$ & $0{,}55$ & $0{,}75$ \\
-$3$ & $0{,}76$ & $0{,}52$ & $0{,}54$ & $0{,}85$ \\
-$5$ & $\mathbf{0{,}83}$ & $0{,}50$ & $0{,}52$ & $\mathbf{0{,}94}$ \\
+$1$ (pojedynczy odbiorca) & $0{,}50$ & $0{,}50$ & $0{,}53$ & $0{,}48$ \\
+$2$ & $0{,}69$ & $0{,}50$ & $0{,}52$ & $0{,}75$ \\
+$3$ & $0{,}75$ & $0{,}48$ & $0{,}52$ & $0{,}82$ \\
+$5$ & $\mathbf{0{,}83}$ & $0{,}49$ & $0{,}53$ & $\mathbf{0{,}93}$ \\
 \bottomrule
 \end{tabular}
 \caption[Atak chirurgiczny bez propagacji, po fan-oucie]{Atak chirurgiczny bez propagacji ($p_{\mathrm{inf}}=0$),
@@ -472,29 +504,31 @@ sygnał wymaga fan-outu $\ge2$, a nie propagacji.}
 
 Trzy kontrole ograniczają odczyt T1. \emph{Sweep parametrów kaskady}
 (\texttt{exp\_cascade\_sweep.csv}, harness wielotygodniowy).
-Hierarchia temporalna trzyma się
-w całym zakresie $p_{\mathrm{inf}}\in[0{,}05,0{,}9]$ (GNN temporalny
-AUC $0{,}92$--$0{,}96$; COMPA $0{,}87$--$0{,}91$; kontekst
-$0{,}83$--$0{,}93$) i przy każdej głębokości ($0{,}93$--$0{,}97$
-dla $\mathrm{max\_hops}\in[1,5]$); sygnał odbiorczy nie znika przy
-realistycznie niskiej zakaźności, a hierarchia jest własnością
-sygnału, nie jednego reżimu kaskady. \emph{Szum etykiet} (\texttt{cb\_labelnoise.csv},
+Sygnał odbiorczy trzyma się
+w całym zakresie $p_{\mathrm{inf}}\in[0{,}05,0{,}9]$ (kontekst ręczny
+prowadzi: AUC $0{,}80$--$0{,}88$; GNN temporalny $0{,}71$--$0{,}86$;
+COMPA $0{,}74$--$0{,}81$) i przy każdej głębokości (kontekst
+$0{,}76$--$0{,}86$ dla $\mathrm{max\_hops}\in[1{,}5]$); sygnał
+odbiorczy nie znika przy realistycznie niskiej zakaźności, a
+hierarchia jest własnością cech, nie jednego reżimu kaskady. \emph{Szum etykiet} (\texttt{cb\_labelnoise.csv},
 tab.~\ref{tab:k-noise}). Odwracanie rosnącej frakcji etykiet
 treningowych degraduje najszybciej model nauczony (temporalny
-$0{,}72\to0{,}59$ przy $20\%$ szumu; COMPA tylko $0{,}60\to0{,}57$).
+$0{,}70\to0{,}58$ przy $20\%$ szumu; COMPA tylko $0{,}59\to0{,}57$,
+kontekst $0{,}61\to0{,}56$).
 Przy realistycznym szumie etykiet przewaga modelu nauczonego się
 kurczy. \emph{Podział indukcyjny po organizacjach}
 (\texttt{exp\_cascade\_org\_weeks3.csv}; skale 240/1600 kont w
-\texttt{exp\_cascade\_scale*\_org\_weeks3.csv}). Na 19 firmach
-niewidzianych w treningu trzy detektory zbiegają w AUC
-(kontekst $0{,}90$, temporalny i COMPA po $0{,}89$), ale ze skalą
-nauczony model traci przewagę ($0{,}81$--$0{,}83$ przy 30/200
-firmach wobec $0{,}90$--$0{,}92$ kontekstu ręcznego i
-$0{,}89$--$0{,}91$ COMPA), a jego punkt pracy degraduje
-(r@1\% $0{,}25\to0{,}12$), gdy kontekstu rośnie ($0{,}12\to0{,}27$).
-COMPA trzyma najlepszą czułość na każdej skali ($0{,}33$--$0{,}40$).
+\texttt{exp\_cascade\_scale*\_org\_weeks3.csv}). Ręczny kontekst
+prowadzi na każdej skali: na 19 firmach niewidzianych w treningu
+$0{,}86$ wobec $0{,}83$ temporalnego i $0{,}77$ COMPA, a ze skalą
+przewaga nie znika ($0{,}84$ przy 30 i $0{,}87$ przy 200 firmach
+wobec $0{,}79$--$0{,}81$ nauczonego modelu); jego punkt pracy rośnie
+ze skalą (r@1\% $0{,}12\to0{,}17$), gdy modelu nauczonego degraduje
+($0{,}11\to0{,}07$).
+COMPA trzyma najlepszą czułość na każdej skali ($0{,}22$--$0{,}29$).
 Uczciwy wniosek indukcyjny: nauczona część sygnału jest
-najmniej przenośna; benchmarkiem transferu pozostaje czułość
+najmniej przenośna --- w rankingu tak samo jak w punkcie pracy;
+benchmarkiem transferu pozostaje czułość
 wolumetryczna.
 
 \begin{table}[htbp]\centering
@@ -502,15 +536,16 @@ wolumetryczna.
 \toprule
 Szum etykiet & COMPA & hopper & ręczny & temporalny \\
 \midrule
-$0\%$   & $0{,}60$ & $0{,}66$ & $0{,}66$ & $\mathbf{0{,}72}$ \\
-$5\%$   & $0{,}59$ & $0{,}66$ & $0{,}65$ & $\mathbf{0{,}68}$ \\
-$10\%$  & $0{,}58$ & $0{,}65$ & $0{,}64$ & $\mathbf{0{,}64}$ \\
-$20\%$  & $0{,}57$ & $\mathbf{0{,}63}$ & $0{,}61$ & $0{,}59$ \\
+$0\%$   & $0{,}59$ & $0{,}59$ & $0{,}61$ & $\mathbf{0{,}70}$ \\
+$5\%$   & $0{,}59$ & $0{,}58$ & $0{,}60$ & $\mathbf{0{,}66}$ \\
+$10\%$  & $0{,}59$ & $0{,}58$ & $0{,}59$ & $\mathbf{0{,}63}$ \\
+$20\%$  & $0{,}57$ & $0{,}57$ & $0{,}56$ & $\mathbf{0{,}58}$ \\
 \bottomrule
 \end{tabular}
 \caption[Szum etykiet treningowych]{Szum etykiet treningowych (AUC, 20 ziaren;
-\texttt{cb\_labelnoise.csv}): model nauczony degraduje najszybciej
-($0{,}72\to0{,}59$ przy $20\%$), baseline wolumetryczny najwolniej.}
+\texttt{cb\_labelnoise.csv}, uprząż bez bitu rytmu): model nauczony degraduje
+najszybciej ($0{,}70\to0{,}58$ przy $20\%$), baseline wolumetryczny
+najwolniej.}
 \label{tab:k-noise}
 \end{table}
 
@@ -670,10 +705,12 @@ Graf (reżim) & Detektor & AUC & czułość@1\% \\
 \midrule
 \texttt{CollegeMsg} (blast) & COMPA / temporalny & $0{,}87$ / $\mathbf{0{,}90}$ & $0{,}11$ / $\mathbf{0{,}18}$ \\
 \texttt{CollegeMsg} (skryty emp) & COMPA / temporalny & $\mathbf{0{,}92}$ / $0{,}71$ & $\mathbf{0{,}22}$ / $0{,}04$ \\
-\texttt{CollegeMsg} (adaptacyjny) & COMPA / temporalny & $\mathbf{0{,}82}$ / $0{,}77$ & $\mathbf{0{,}12}$ / $0{,}05$ \\
+\texttt{CollegeMsg} (adapt. nieogran.) & COMPA / temporalny & $\mathbf{0{,}82}$ / $0{,}78$ & $\mathbf{0{,}12}$ / $0{,}05$ \\
+\texttt{CollegeMsg} (adapt. ograniczony) & COMPA / temporalny & $\mathbf{0{,}78}$ / $0{,}72$ & --- / --- \\
 \texttt{email-Eu-core} (blast) & COMPA / temporalny & $\mathbf{0{,}92}$ / $0{,}71$ & $\mathbf{0{,}29}$ / $0{,}03$ \\
 \texttt{email-Eu-core} (skryty emp) & COMPA / temporalny & $\mathbf{0{,}92}$ / $0{,}67$ & $\mathbf{0{,}24}$ / $0{,}08$ \\
-\texttt{email-Eu-core} (adaptacyjny) & COMPA / temporalny & $\mathbf{0{,}87}$ / $0{,}64$ & $\mathbf{0{,}17}$ / $0{,}04$ \\
+\texttt{email-Eu-core} (adapt. nieogran.) & COMPA / temporalny & $\mathbf{0{,}87}$ / $0{,}64$ & $\mathbf{0{,}17}$ / $0{,}04$ \\
+\texttt{email-Eu-core} (adapt. ograniczony) & COMPA / temporalny & $\mathbf{0{,}75}$ / $0{,}62$ & --- / --- \\
 \bottomrule
 \end{tabular}
 \caption[Replikacja na dwóch grafach SNAP]{Replikacja na dwóch grafach SNAP z prawdziwymi znacznikami
@@ -681,7 +718,15 @@ czasu (10 ziaren; \texttt{exp\_cascade\_realgraphs\_temporal.csv}):
 wolumetryczny wygrywa wszystkie bloki oprócz blastu
 \texttt{CollegeMsg}, gdzie temporalny GNN prowadzi
 ($0{,}90$, kontrola permutacji $0{,}66$ --- sygnał porządku);
-reżim adaptacyjny ścina marżę wolumetrycznego na obu grafach.}
+reżim adaptacyjny ścina marżę wolumetrycznego na obu grafach, a
+wariant ograniczony (najbliższe aktywne kubełki, $H\le7$ dni) jeszcze
+głębiej ($0{,}78$/$0{,}75$). Audyt sondy czasu pokazuje jednak, że
+czymś łagodniejszym odbrzmia niż brzmi: mediana opóźnienia iniekcji
+to zaledwie $1{,}2$--$1{,}4$ dnia (wobec $14$--$51$ dni w wariancie
+nieograniczonym), a sam czas iniekcji rozdziela strumienie na poziomie
+$0{,}73$--$0{,}86$ AUC --- część przewagi wolumetrycznego nad
+insiderem adaptacyjnym to struktura czasu wstrzyknięcia, nie odchyłka
+profilu konta.}
 \label{tab:k-snap}
 \end{table}
 
@@ -691,11 +736,13 @@ reżim adaptacyjny ścina marżę wolumetrycznego na obu grafach.}
 \paragraph{Arytmetyka bazy.} Czułość przy danym FPR jest niezależna
 od prewalencji, ale precyzja spada, gdy atak jest rzadki. Z
 arytmetyki Bayesa (stw. o~bazie, rozdz.~\ref{rozd:formalny}). Przy
-punkcie pracy (czułość $r{=}0{,}25$, FPR $\alpha{=}1\%$) i realnej
+punkcie pracy (czułość $r{=}0{,}26$ --- najlepszy punkt pracy
+kaskady domyślnej, należący do COMPA; detektory odbiorcze pracują
+niżej, $r{=}0{,}10$--$0{,}11$, FPR $\alpha{=}1\%$) i realnej
 prewalencji $1{:}10^4$ każde wykryte zdarzenie ataku niesie
-${\sim}4\cdot10^2$ fałszywych alarmów; w reżimie skrytym, gdzie
-$r\approx0{,}06$, na każde wykrycie przypada ${\sim}1{,}7\cdot10^3$
-fałszywych alarmów. Nasz punkt pracy ($\alpha=10^{-2}$) jest przy tym
+${\sim}3{,}9\cdot10^2$ fałszywych alarmów; w reżimie skrytym, gdzie
+$r\le0{,}15$, na każde wykrycie przypada co najmniej
+$7\cdot10^2$ fałszywych alarmów. Nasz punkt pracy ($\alpha=10^{-2}$) jest przy tym
 \emph{liberalny} wobec progu operacyjnego realnej poczty
 ($<\!4$ FP na milion, \citealp{ho2019detecting}; różnica trzech
 rzędów wielkości). Konsekwencją jest, że przy realnej prewalencji detektory
