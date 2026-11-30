@@ -27,7 +27,9 @@ def _resolve_weeks(weeks):
     return WEEKS
 
 
-def split_events(events, seed, split="victim", weeks=None, t_week=28, twins=None):
+def split_events(
+    events, seed, split="victim", weeks=None, t_week=28, twins=None, org_map=None
+):
     """Maski (tr, te) dla strumienia zdarzen (sender, recipient, bucket, label).
 
     Podzial jak dotychczas (po ofiarach albo po organizacjach — ten sam rng
@@ -38,9 +40,15 @@ def split_events(events, seed, split="victim", weeks=None, t_week=28, twins=None
     weeks = _resolve_weeks(weeks)
     rng = np.random.default_rng(seed)
     if split == "org":
-        from exp_cascade import _org_map
+        if org_map is not None:
+            # R11 fix: przy uruchomieniu `python exp_cascade.py` modul jest
+            # __main__, a import exp_cascade w eval_split tworzylby DRUGI
+            # egzemplarz z pustym _ORG_CACHE (scale mode) -> pusty zbior testowy.
+            omap = org_map
+        else:
+            from exp_cascade import _org_map
 
-        omap = _org_map()
+            omap = _org_map()
         pool = (
             twins
             if twins is not None

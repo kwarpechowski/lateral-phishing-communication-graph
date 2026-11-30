@@ -416,7 +416,13 @@ def run_seed(seed):
     # zostaja w strumieniu jako HISTORIA dla cech (rytm, liczniki, kontekst,
     # pamiec GNN), nie jako przyklady.
     tr, te = split_events(
-        events, seed, split=SPLIT, weeks=WEEKS, t_week=T_BUCKETS, twins=twins
+        events,
+        seed,
+        split=SPLIT,
+        weeks=WEEKS,
+        t_week=T_BUCKETS,
+        twins=twins,
+        org_map=(_org_map() if SPLIT == "org" else None),
     )
     hist = history_mask(events, weeks=WEEKS, t_week=T_BUCKETS)
     # R11-A1: audit NaN rytmu estymowanego w tygodniu ataku (osobno klasy)
