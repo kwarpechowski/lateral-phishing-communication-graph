@@ -44,6 +44,7 @@ from graph.build_temporal_overlay import (  # noqa: E402
     is_consistent_abs,
 )
 from rhythm_est import estimated_rhythm, permutation_invariance  # noqa: E402
+from eval_split import split_events, history_mask  # noqa: E402
 
 SEEDS = list(range(5))
 T_BUCKETS = 28  # kubełkow na tydzien (jak rytm w P1)
@@ -164,7 +165,9 @@ def _simulate(seed):
         actives_by_slot = {b: [] for b in range(T_BUCKETS)}
         inactive_by_slot = {b: [] for b in range(T_BUCKETS)}
         for t in twins:
-            act = weekly_active(t, T_BUCKETS, 0)
+            # R11-A2: rytm biezacego seeda (wyrocznia pyta o ten sam rytm);
+            # poprzednio seed 0 -> dla seedow >= 1 wyrocznia byla losowa
+            act = weekly_active(t, T_BUCKETS, seed)
             for slot in range(T_BUCKETS):
                 (actives_by_slot if slot in act else inactive_by_slot)[slot].append(t)
         for bucket in range(T_ABS):
@@ -266,20 +269,13 @@ def _features(events, nbr, recv_by_bucket, sent_by_bucket, seed, rhythm_mode="es
     return (np.array(X1, np.float32), np.array(Xc, np.float32), np.array(y, np.float32))
 
 
-def _rhythm_impute_multiweek(X1, Xc):
-    """Amendmant do prerejestracji multi-week (2026-11-26): w trybie WEEKS>1 ataki
-    (ostatni tydzien) nigdy nie maja NaN w rytmie estymowanym, a benign z tygodnia 0
-    prawie zawsze — surowy NaN w LGBM stalby sie separowalnym markerem benign.
-    Imputujemy neutralnie 0.5 tak samo jak w sciezce torch."""
-    if WEEKS > 1:
-        for X in (X1, Xc):
-            X[:, 1] = np.nan_to_num(X[:, 1], nan=0.5)
-    return X1, Xc
-
-
 def _torch_safe(X1):
     """R9-A-E1: kopia cech 1-hop dla torch — NaN rytmu estymowanego (brak historii)
-    imputowany neutralnie na 0.5 (torch nie toleruje NaN; LGBM dostaje NaN)."""
+    imputowany neutralnie na 0.5 (torch nie toleruje NaN; LGBM dostaje NaN).
+
+    R11-A1: LGBM dostaje surowy NaN (LightGBM obsluguje braki natywnie);
+    poprzednia imputacja 0.5 dla LGBM w trybie WEEKS>1 czynila NaN markerem
+    klasy (ataki w tygodniu ataku mialy historie, benign z tygodnia 0 nie)."""
     X = np.array(X1, np.float32)
     X[:, 1] = np.nan_to_num(X[:, 1], nan=0.5)
     return X
@@ -411,37 +407,65 @@ def run_seed(seed):
     recv_b, sent_b = _index_traffic(events)
     # R9-A-E1: dwie wersje cech — rytm ESTYMOWANY (glowny) i z WYROCZNI (kontrola)
     X1, Xc, y = _features(events, nbr, recv_b, sent_b, seed, rhythm_mode="est")
-    X1, Xc = _rhythm_impute_multiweek(X1, Xc)
     X1o, Xco_, _y = _features(events, nbr, recv_b, sent_b, seed, rhythm_mode="oracle")
     idx = {t: i for i, t in enumerate(twins)}
     n = len(twins)
 
-    # split: po ofiarach (domyslny) lub po ORGANIZACJACH (indukcyjny: niewidziane firmy)
-    rng = np.random.default_rng(seed)
-    if SPLIT == "org":
-        omap = _org_map()
-        orgs = sorted({omap[t] for t in twins if t in omap})
-        te_orgs = set(
-            np.array(orgs)[rng.permutation(len(orgs))[: max(1, len(orgs) // 3)]]
+    # R11-A1: podzial jak dotychczas (po ofiarach / organizacjach), ale przy
+    # WEEKS>1 zarowno tr, jak i te ograniczone do tygodnia ataku; tygodnie 1-2
+    # zostaja w strumieniu jako HISTORIA dla cech (rytm, liczniki, kontekst,
+    # pamiec GNN), nie jako przyklady.
+    tr, te = split_events(
+        events, seed, split=SPLIT, weeks=WEEKS, t_week=T_BUCKETS, twins=twins
+    )
+    hist = history_mask(events, weeks=WEEKS, t_week=T_BUCKETS)
+    # R11-A1: audit NaN rytmu estymowanego w tygodniu ataku (osobno klasy)
+    est = estimated_rhythm(events)
+    att_wk = (
+        np.array([e[2] // T_BUCKETS == WEEKS - 1 for e in events])
+        if WEEKS > 1
+        else np.ones(len(events), bool)
+    )
+    nan_att = float(
+        np.mean(
+            [est[i] != est[i] for i in range(len(events)) if att_wk[i] and y[i] == 1]
         )
-        te = np.array([omap.get(e[1]) in te_orgs for e in events])
-        tr = ~te
-    else:
-        vics = sorted({e[1] for e in events})
-        te_v = set(np.array(vics)[rng.permutation(len(vics))[: max(1, len(vics) // 3)]])
-        te = np.array([e[1] in te_v for e in events])
-        tr = ~te
+        or 0.0
+    )
+    _nan_b = [est[i] != est[i] for i in range(len(events)) if att_wk[i] and y[i] == 0]
+    nan_ben = float(np.mean(_nan_b)) if _nan_b else 0.0
 
     out = {}
+    # R11-A1: kontrola time_only — LightGBM na samym bezwzglednym numerze
+    # kubełka (jawnie pokazuje, ile struktury czasu siedzi w podziale)
+    Xt = np.array([[float(e[2])] for e in events], dtype=np.float32)
+    ct = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
+        Xt[tr], y[tr]
+    )
+    st = ct.predict_proba(Xt[te])[:, 1]
+    out["time_only"] = (roc_auc_score(y[te], st), _recall_at_fpr(y[te], st))
+    # R11-A4: warianty bez bitu rytmu (kolumna 1) — teza T1 (sygnal
+    # odbiorczy) musi byc widoczna bez bitu rytmu, ktory po R11-A2/A3 stal
+    # sie silnym sygnalem sam w sobie
+    X1_nr = np.delete(X1, 1, axis=1)
+    Xc_nr = np.delete(Xc, 1, axis=1)
     # 1-hop tabelaryczny (est = glowny; oracle = kontrola)
-    for tag, X in (("tab_1hop", X1), ("tab_1hop_oracle", X1o)):
+    for tag, X in (
+        ("tab_1hop", X1),
+        ("tab_1hop_oracle", X1o),
+        ("tab_1hop_norhythm", X1_nr),
+    ):
         c1 = LGBMClassifier(
             n_jobs=1, random_state=42, n_estimators=200, verbose=-1
         ).fit(X[tr], y[tr])
         s1 = c1.predict_proba(X[te])[:, 1]
         out[tag] = (roc_auc_score(y[te], s1), _recall_at_fpr(y[te], s1))
     # kontekst-sasiedztwa tabelaryczny
-    for tag, X in (("tab_ctx", Xc), ("tab_ctx_oracle", Xco_)):
+    for tag, X in (
+        ("tab_ctx", Xc),
+        ("tab_ctx_oracle", Xco_),
+        ("tab_ctx_norhythm", Xc_nr),
+    ):
         cc = LGBMClassifier(
             n_jobs=1, random_state=42, n_estimators=200, verbose=-1
         ).fit(X[tr], y[tr])
@@ -457,7 +481,9 @@ def run_seed(seed):
     )
     sv = cv.predict_proba(Xco[te])[:, 1]
     out["compa"] = (roc_auc_score(y[te], sv), _recall_at_fpr(y[te], sv))
-    Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr)
+    # R11-A1: stopnie strumieniowe z tygodni historii + treningowych (BEZ
+    # zbioru testowego — stary fix leak-aware zostaje)
+    Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr | hist)
     s_idx = torch.tensor([idx[e[0]] for e in events])
     v_idx = torch.tensor([idx[e[1]] for e in events])
     # R9-A-E1: torch nie toleruje NaN w cechach krawedzi — rytm estymowany z brakiem
@@ -468,6 +494,9 @@ def run_seed(seed):
         X1_t, dtype=torch.float32
     )  # cechy krawedzi = 1-hop (bez kontekstu recznego)
     efo = torch.tensor(X1o, dtype=torch.float32)  # kontrola: rytm z wyroczni
+    ef_nr = torch.tensor(  # R11-A4: bez bitu rytmu (teza T1 bez rytmu)
+        np.delete(X1_t, 1, axis=1), dtype=torch.float32
+    )
     yt = torch.tensor(y)
     tr_t = torch.tensor(tr)
     te_t = torch.tensor(te)
@@ -492,7 +521,8 @@ def run_seed(seed):
     # --- Temporalny GNN: pamiec aktualizowana per mini-batch zdarzen w porzadku
     #     czasowym (kubelek, pozycja na liscie) — przyczynowosc zdarzeniowa ---
     def _train_tgn(_ef, _batches, epochs):
-        tmodel = TemporalGNN(Xn.shape[1], X1.shape[1])
+        # R11-A4: edge_dim z cech faktycznie uzywanych (norhythm ma o 1 mniej)
+        tmodel = TemporalGNN(Xn.shape[1], _ef.shape[1])
         topt = torch.optim.Adam(tmodel.parameters(), lr=0.01, weight_decay=5e-4)
         for _ in range(epochs):
             tmodel.train()
@@ -512,22 +542,44 @@ def run_seed(seed):
     out["gnn_temporal"] = (roc_auc_score(y[te], st), _recall_at_fpr(y[te], st))
     sto = _train_tgn(efo, batches, 80 if SCALE_N else 120)
     out["gnn_temporal_oracle"] = (roc_auc_score(y[te], sto), _recall_at_fpr(y[te], sto))
+    snr = _train_tgn(ef_nr, batches, 80 if SCALE_N else 120)
+    out["gnn_temporal_norhythm"] = (
+        roc_auc_score(y[te], snr),
+        _recall_at_fpr(y[te], snr),
+    )
 
     if (
         SCALE_N is not None
     ):  # przy skali: kontrola shuffle pominieta (udowodniona przy N=150)
-        n_att = int(y.sum())
-        n_tot = len(y)
-        return out, n_att, n_tot
+        n_att = int(y[att_wk].sum())
+        n_tot = int(att_wk.sum())
+        return out, n_att, n_tot, nan_att, nan_ben
 
     # --- KONTROLA PRZYCZYNOWA: przetasowany czas (te same zdarzenia/cechy, losowa kolejnosc
     # bucketow) niszczy strukture kaskady -> przewaga temporalnego GNN musi zniknac ---
+    # R11-A1: przy WEEKS>1 tasujemy SLOTY w obrebie tygodnia ataku (zdarzenia
+    # historii bez zmian) — pelne tasowanie absolutne wywaloby zdarzenia poza
+    # tydzien oceny i zmienilo sklad tr/te.
     rngs = np.random.default_rng(1000 + seed)
-    shuf_b = rngs.integers(0, T_BUCKETS, size=len(events))
-    ev_shuf = [
-        (events[i][0], events[i][1], int(shuf_b[i]), events[i][3])
-        for i in range(len(events))
-    ]
+    if WEEKS > 1:
+        wk0 = (WEEKS - 1) * T_BUCKETS
+        ev_shuf = [
+            (
+                events[i][0],
+                events[i][1],
+                wk0 + int(rngs.integers(0, T_BUCKETS))
+                if events[i][2] >= wk0
+                else events[i][2],
+                events[i][3],
+            )
+            for i in range(len(events))
+        ]
+    else:
+        shuf_b = rngs.integers(0, T_BUCKETS, size=len(events))
+        ev_shuf = [
+            (events[i][0], events[i][1], int(shuf_b[i]), events[i][3])
+            for i in range(len(events))
+        ]
     pb_shuf = _event_batches_local(ev_shuf, idx)
     ss = _train_tgn(ef, pb_shuf, 120)
     out["gnn_temporal_shuf"] = (roc_auc_score(y[te], ss), _recall_at_fpr(y[te], ss))
@@ -537,14 +589,15 @@ def run_seed(seed):
         _recall_at_fpr(y[te], sso),
     )
 
-    n_att = int(y.sum())
-    n_tot = len(y)
-    return out, n_att, n_tot
+    n_att = int(y[att_wk].sum())
+    n_tot = int(att_wk.sum())
+    return out, n_att, n_tot, nan_att, nan_ben
 
 
 def main():
     agg = {}
     perseed = []
+    nan_rows = []
     seeds = SEEDS[:3] if SCALE_N else SEEDS
     # R9-A-E1: test etykietowo-sleposci rytmu estymowanego — macierz cech
     # (kolumna rytmu) identyczna po permutacji etykiet zdarzen
@@ -570,7 +623,8 @@ def main():
             w.writerow([seed, int(ok)])
     print(f"[rhythm-invariance] {sum(inv_ok)}/{len(inv_ok)} PASS -> {inv_out}")
     for seed in seeds:
-        res, na, nt = run_seed(seed)
+        res, na, nt, nan_a, nan_b = run_seed(seed)
+        nan_rows.append([seed, round(nan_a, 4), round(nan_b, 4)])
         for k, (a, r) in res.items():
             agg.setdefault(k, {"auc": [], "r1": []})
             agg[k]["auc"].append(a)
@@ -604,16 +658,29 @@ def main():
         w.writerow(["seed", "model", "auc", "recall_fpr1"])
         w.writerows(perseed)
     print(f"[cascade-perseed] -> {out_ps}")
+    # R11-A1: audit NaN rytmu estymowanego w tygodniu ataku (osobno klasy)
+    out_nan = RESULTS / f"exp_cascade{tag_ps}_rhythm_nan.csv"
+    with out_nan.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(
+            ["seed", "nan_rhythm_attacks_attackweek", "nan_rhythm_benign_attackweek"]
+        )
+        w.writerows(nan_rows)
+    print(f"[cascade-rhythm-nan] -> {out_nan}")
     for k in [
+        "time_only",
         "tab_1hop",
         "tab_1hop_oracle",
+        "tab_1hop_norhythm",
         "tab_ctx",
         "tab_ctx_oracle",
+        "tab_ctx_norhythm",
         "compa",
         "gnn_static",
         "gnn_static_oracle",
         "gnn_temporal",
         "gnn_temporal_oracle",
+        "gnn_temporal_norhythm",
         "gnn_temporal_shuf",
         "gnn_temporal_shuf_oracle",
     ]:

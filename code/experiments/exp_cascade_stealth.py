@@ -40,6 +40,7 @@ from exp_cascade import (
 )
 from exp_cascade_sweep import _compa_features, _event_batches  # noqa: E402
 from rhythm_est import estimated_rhythm, permutation_invariance  # noqa: E402
+from eval_split import split_events, history_mask  # noqa: E402
 
 SEEDS = list(range(20))  # 20 ziaren (recenzja r1 pkt 13: stealth/baselines = 20 seedow)
 EPOCHS = 100
@@ -126,14 +127,19 @@ def _simulate_stealth(seed, K, timing="det"):
         actives_by_slot = {b: [] for b in range(T_BUCKETS)}
         inactive_by_slot = {b: [] for b in range(T_BUCKETS)}
         for tt in twins:
-            act = weekly_active(tt, T_BUCKETS, 0)
+            # R11-A2: rytm biezacego seeda (zgodny z wyrocznia is_consistent_abs)
+            act = weekly_active(tt, T_BUCKETS, seed)
             for slot in range(T_BUCKETS):
                 (actives_by_slot if slot in act else inactive_by_slot)[slot].append(tt)
         for _ in range(3 * n_att):
+            # R11-A3: slot losowany RAZ — kubełek zdarzenia z rytmu nadawcy
+            # (bucket = week * T_BUCKETS + slot). Poprzednio kubełek byl
+            # losowany niezaleznie od slotu -> legalne w rytmie tylko 28-30%.
+            slot = int(rng.integers(T_BUCKETS))
             if rng.random() >= OFF_RHYTHM_FRAC:
-                pool = actives_by_slot[int(rng.integers(T_BUCKETS))]
+                pool = actives_by_slot[slot]
             else:
-                pool = inactive_by_slot[int(rng.integers(T_BUCKETS))]
+                pool = inactive_by_slot[slot]
             if not pool:
                 continue
             u = pool[int(rng.integers(len(pool)))]
@@ -141,9 +147,7 @@ def _simulate_stealth(seed, K, timing="det"):
             if not tg:
                 continue
             w = tg[int(rng.integers(len(tg)))]
-            bucket = int(rng.integers(WEEKS)) * T_BUCKETS + int(
-                rng.integers(T_BUCKETS)
-            )
+            bucket = int(rng.integers(WEEKS)) * T_BUCKETS + slot
             events.append((u, w, bucket, 0))
     else:
         for _ in range(3 * n_att):  # benign: dopasowane krawedzie, rozproszone
@@ -156,11 +160,18 @@ def _simulate_stealth(seed, K, timing="det"):
 def _tc_stats(events, seed):
     """Udzial zdarzen OFF-rhythm per klasa — audyt bitu rytmu (recenzja r2, pkt 3).
     R9-A-E1: dwie wersje — wyrocznia (is_consistent) i rytm ESTYMOWANY
-    (etykietowo-slepy; NaN = brak historii liczony osobno jako 'no_history')."""
+    (etykietowo-slepy; NaN = brak historii liczony osobno jako 'no_history').
+    R11-A1: przy WEEKS>1 statystyki benign liczone w obrebie tygodnia ataku
+    (zdarzenia tygodni historii sa z definicji w rytmie i z NaN — zawyzalyby
+    audyt)."""
     from exp_cascade import is_consistent, is_consistent_abs
 
     att = [e for e in events if e[3] == 1]
-    ben = [e for e in events if e[3] == 0]
+    if WEEKS > 1:
+        wk0 = (WEEKS - 1) * T_BUCKETS
+        ben = [e for e in events if e[3] == 0 and e[2] >= wk0]
+    else:
+        ben = [e for e in events if e[3] == 0]
     off = lambda ev: (
         sum(
             1
@@ -184,7 +195,11 @@ def _tc_stats(events, seed):
         return known / max(1, tot)
 
     att_idx = [i for i, e in enumerate(events) if e[3] == 1]
-    ben_idx = [i for i, e in enumerate(events) if e[3] == 0]
+    if WEEKS > 1:
+        wk0 = (WEEKS - 1) * T_BUCKETS
+        ben_idx = [i for i, e in enumerate(events) if e[3] == 0 and e[2] >= wk0]
+    else:
+        ben_idx = [i for i, e in enumerate(events) if e[3] == 0]
     no_hist_att = sum(1 for i in att_idx if est[i] != est[i]) / max(1, len(att_idx))
     no_hist_ben = sum(1 for i in ben_idx if est[i] != est[i]) / max(1, len(ben_idx))
     return (
@@ -251,18 +266,30 @@ def _eval(seed, K, timing="det"):
     idx = {t: i for i, t in enumerate(twins)}
     n = len(twins)
     y = np.array([e[3] for e in events], dtype=np.float32)
-    vics = sorted({e[1] for e in events})
-    rng = np.random.default_rng(seed)
-    te_v = set(np.array(vics)[rng.permutation(len(vics))[: max(1, len(vics) // 3)]])
-    te = np.array([e[1] in te_v for e in events])
-    tr = ~te
+    # R11-A1: podzial po ofiarach, ale przy WEEKS>1 ocena wylacznie na
+    # tygodniu ataku (tygodnie 1-2 = historia dla cech)
+    tr, te = split_events(events, seed, split="victim", weeks=WEEKS, t_week=T_BUCKETS)
+    hist = history_mask(events, weeks=WEEKS, t_week=T_BUCKETS)
     out = {}
+    # R11-A1: kontrola time_only — LightGBM na samym numerze kubełka
+    Xt = np.array([[float(e[2])] for e in events], dtype=np.float32)
+    cto = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
+        Xt[tr], y[tr]
+    )
+    sto = cto.predict_proba(Xt[te])[:, 1]
+    out["time_only"] = (roc_auc_score(y[te], sto), _recall_at_fpr(y[te], sto))
+    # R11-A4: warianty bez bitu rytmu (kolumna 1) — teza T1 (sygnal
+    # odbiorczy) bez bitu rytmu, ktory po R11-A2/A3 nosi silny sygnal
+    X1_nr = np.delete(X1, 1, axis=1)
+    Xc_nr = np.delete(Xc, 1, axis=1)
     for tag, X in (
         ("compa", Xco_c),
         ("tab_ctx", Xc),
         ("tab_ctx_oracle", Xco),
+        ("tab_ctx_norhythm", Xc_nr),
         ("tab_1hop", X1),
         ("tab_1hop_oracle", X1o),
+        ("tab_1hop_norhythm", X1_nr),
         ("rhythm_only", Xro),
         ("rhythm_only_oracle", Xro_o),
     ):
@@ -271,7 +298,7 @@ def _eval(seed, K, timing="det"):
         )
         s = c.predict_proba(X[te])[:, 1]
         out[tag] = (roc_auc_score(y[te], s), _recall_at_fpr(y[te], s))
-    Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr)
+    Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr | hist)
     s_idx = torch.tensor([idx[e[0]] for e in events])
     v_idx = torch.tensor([idx[e[1]] for e in events])
     # torch: NaN rytmu estymowanego imputowany neutralnie (0.5); LGBM widzi NaN
@@ -285,7 +312,8 @@ def _eval(seed, K, timing="det"):
     pb = _event_batches(events, idx)
 
     def _tgn(_ef, epochs=EPOCHS):
-        m = TemporalGNN(Xn.shape[1], X1.shape[1])
+        # R11-A4: edge_dim z cech faktycznie uzywanych (norhythm ma o 1 mniej)
+        m = TemporalGNN(Xn.shape[1], _ef.shape[1])
         opt = torch.optim.Adam(m.parameters(), lr=0.01, weight_decay=5e-4)
         lossf = nn.BCEWithLogitsLoss()
         for _ in range(epochs):
@@ -302,6 +330,12 @@ def _eval(seed, K, timing="det"):
     out["gnn_temporal"] = (roc_auc_score(y[te], sg), _recall_at_fpr(y[te], sg))
     sgo = _tgn(efo)
     out["gnn_temporal_oracle"] = (roc_auc_score(y[te], sgo), _recall_at_fpr(y[te], sgo))
+    ef_nr = torch.tensor(np.delete(X1_t, 1, axis=1), dtype=torch.float32)
+    sgn = _tgn(ef_nr)
+    out["gnn_temporal_norhythm"] = (
+        roc_auc_score(y[te], sgn),
+        _recall_at_fpr(y[te], sgn),
+    )
     oa, ob, oea, oeb, nha, nhb = _tc_stats(events, seed)
     ks, kp, probe = _timing_stats(events)
     return out, int(y.sum()), len(y), (oa, ob, oea, oeb, nha, nhb), ks, kp, probe
@@ -396,7 +430,10 @@ def main():
         timing, K = args.worker.split(",")
         K = int(K)
         rows, tc_row, timing_row, perseed_block, na, nt = _run_block(timing, K)
-        part = RESULTS / f"exp_cascade_stealth_part_{timing}_{K}{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
+        part = (
+            RESULTS
+            / f"exp_cascade_stealth_part_{timing}_{K}{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
+        )
         with part.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["kind", "timing", "K", "model", "auc", "recall_fpr1"])
@@ -413,7 +450,14 @@ def main():
     if args.merge:
         import glob
 
-        parts = sorted(glob.glob(str(RESULTS / f"exp_cascade_stealth_part_*{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv")))
+        parts = sorted(
+            glob.glob(
+                str(
+                    RESULTS
+                    / f"exp_cascade_stealth_part_*{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
+                )
+            )
+        )
         rows, tc_rows, timing_rows, perseed = [], [], [], []
         for p in parts:
             with open(p, encoding="utf-8") as f:
@@ -428,12 +472,18 @@ def main():
                         timing_rows.append(r[1:5])
                     elif r[0] == "perseed":
                         perseed.append(r[1:7])
-        out = RESULTS / f"exp_cascade_stealth{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
+        out = (
+            RESULTS
+            / f"exp_cascade_stealth{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
+        )
         with out.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["timing", "K", "model", "auc", "recall_fpr1"])
             w.writerows(rows)
-        out_tc = RESULTS / f"exp_cascade_stealth_tc{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
+        out_tc = (
+            RESULTS
+            / f"exp_cascade_stealth_tc{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
+        )
         with out_tc.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(
@@ -449,12 +499,18 @@ def main():
                 ]
             )
             w.writerows(tc_rows)
-        out_t = RESULTS / f"exp_cascade_stealth_timing{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
+        out_t = (
+            RESULTS
+            / f"exp_cascade_stealth_timing{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
+        )
         with out_t.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["timing", "K", "ks_mean", "probe_auc"])
             w.writerows(timing_rows)
-        out_ps = RESULTS / f"exp_cascade_stealth_perseed{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
+        out_ps = (
+            RESULTS
+            / f"exp_cascade_stealth_perseed{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
+        )
         with out_ps.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["timing", "K", "seed", "model", "auc", "recall_fpr1"])

@@ -30,12 +30,14 @@ RESULTS = CODE / "results"
 import exp_cascade as XC  # noqa: E402
 from exp_cascade import (
     T_BUCKETS,
+    WEEKS,
     _features,
     _index_traffic,  # noqa: E402
     _node_features,
     _recall_at_fpr,
     TemporalGNN,
 )
+from eval_split import split_events, history_mask  # noqa: E402
 
 SEEDS = list(range(8))
 EPOCHS = 100
@@ -122,13 +124,18 @@ def _eval_point(seed):
     idx = {t: i for i, t in enumerate(twins)}
     n = len(twins)
     y = np.array([e[3] for e in events], dtype=np.float32)
-    vics = sorted({e[1] for e in events})
-    rng = np.random.default_rng(seed)
-    te_v = set(np.array(vics)[rng.permutation(len(vics))[: max(1, len(vics) // 3)]])
-    te = np.array([e[1] in te_v for e in events])
-    tr = ~te
+    # R11-A1: ocena tylko na tygodniu ataku (przy WEEKS>1)
+    tr, te = split_events(events, seed, split="victim", weeks=WEEKS, t_week=T_BUCKETS)
+    hist = history_mask(events, weeks=WEEKS, t_week=T_BUCKETS)
 
     out = {}
+    # R11-A1: kontrola time_only
+    Xt = np.array([[float(e[2])] for e in events], dtype=np.float32)
+    cto = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
+        Xt[tr], y[tr]
+    )
+    sto = cto.predict_proba(Xt[te])[:, 1]
+    out["time_only"] = (roc_auc_score(y[te], sto), _recall_at_fpr(y[te], sto))
     for tag, X in (("tab_1hop", X1), ("compa", Xco), ("tab_ctx", Xc)):
         c = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
             X[tr], y[tr]
@@ -136,7 +143,7 @@ def _eval_point(seed):
         s = c.predict_proba(X[te])[:, 1]
         out[tag] = (roc_auc_score(y[te], s), _recall_at_fpr(y[te], s))
 
-    Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr)
+    Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr | hist)
     s_idx = torch.tensor([idx[e[0]] for e in events])
     v_idx = torch.tensor([idx[e[1]] for e in events])
     # R9-A-E1: rytm estymowany (NaN w kolumnie rytmu) — torch: imputacja 0.5

@@ -40,8 +40,10 @@ RESULTS = CODE / "results"
 
 sys.argv = [sys.argv[0]]  # wyczysc argv przed importem exp_cascade (SPLIT/SCALE_N)
 
-from exp_cascade import (_torch_safe, 
+from exp_cascade import (
+    _torch_safe,
     T_BUCKETS,
+    WEEKS,
     N_CASCADES,
     MAX_HOPS,
     P_INFECT,  # noqa: E402
@@ -55,6 +57,7 @@ from exp_cascade import (_torch_safe,
     is_consistent,
 )
 from exp_cascade_sweep import _compa_features, _event_batches  # noqa: E402
+from eval_split import split_events, history_mask  # noqa: E402
 
 SEEDS = list(range(20))
 EPOCHS = 100
@@ -208,14 +211,19 @@ def run_seed(seed, with_legal, legal_hard=False, stealth=False):
     n = len(twins)
     ya = np.asarray(y, dtype=np.float32)
 
-    # split po ofiarach (jak exp_cascade domyslnie)
-    vics = sorted({e[1] for e in events})
-    rng = np.random.default_rng(seed)
-    te_v = set(np.array(vics)[rng.permutation(len(vics))[: max(1, len(vics) // 3)]])
-    te = np.array([e[1] in te_v for e in events])
-    tr = ~te
+    # R11-A1: podzial po ofiarach (jak dotychczas; ocena na tygodniu ataku
+    # tylko gdy harness biegnie przy WEEKS>1)
+    tr, te = split_events(events, seed, split="victim", weeks=WEEKS, t_week=T_BUCKETS)
+    hist = history_mask(events, weeks=WEEKS, t_week=T_BUCKETS)
 
     out = {}
+    # R11-A1: kontrola time_only
+    Xt = np.array([[float(e[2])] for e in events], dtype=np.float32)
+    cto = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
+        Xt[tr], ya[tr]
+    )
+    sto = cto.predict_proba(Xt[te])[:, 1]
+    out["time_only"] = (roc_auc_score(ya[te], sto), _recall_at_fpr(ya[te], sto))
     for tag, X in (("compa", Xco), ("reczny-kontekst", Xc)):
         c = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
             X[tr], ya[tr]
@@ -223,7 +231,7 @@ def run_seed(seed, with_legal, legal_hard=False, stealth=False):
         s = c.predict_proba(X[te])[:, 1]
         out[tag] = (roc_auc_score(ya[te], s), _recall_at_fpr(ya[te], s))
 
-    Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr)
+    Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr | hist)
     s_idx = torch.tensor([idx[e[0]] for e in events])
     v_idx = torch.tensor([idx[e[1]] for e in events])
     ef = torch.tensor(_torch_safe(X1), dtype=torch.float32)

@@ -39,6 +39,8 @@ RESULTS = CODE / "results"
 
 import exp_cascade as XC  # noqa: E402
 from exp_cascade import (
+    T_BUCKETS,
+    WEEKS,
     _simulate,
     _features,
     _index_traffic,  # noqa: E402
@@ -46,6 +48,7 @@ from exp_cascade import (
     _recall_at_fpr,
     TemporalGNN,
 )
+from eval_split import split_events, history_mask  # noqa: E402
 
 SEEDS = list(range(3))
 MEM_DIM = 32
@@ -96,15 +99,34 @@ def _events_tensors(seed):
     y = torch.tensor([float(e[3]) for e in events])
     recv_b, sent_b = _index_traffic(events)
     X1, Xc, _y = _features(events, nbr, recv_b, sent_b, seed)
-    msg = torch.tensor(XC._torch_safe(X1), dtype=torch.float32)  # raw message = cechy 1-hop
-    vics = sorted({e[1] for e in events})
-    rng = np.random.default_rng(seed)
-    te_v = set(np.array(vics)[rng.permutation(len(vics))[: max(1, len(vics) // 3)]])
-    te = torch.tensor([e[1] in te_v for e in events])
-    return twins, nbr, idx, events, src, dst, t, y, msg, te, X1, Xc, recv_b, sent_b
+    msg = torch.tensor(
+        XC._torch_safe(X1), dtype=torch.float32
+    )  # raw message = cechy 1-hop
+    # R11-A1: ocena tylko na tygodniu ataku (przy WEEKS>1)
+    tr_np, te_np = split_events(
+        events, seed, split="victim", weeks=WEEKS, t_week=T_BUCKETS
+    )
+    te = torch.tensor(te_np)
+    return (
+        twins,
+        nbr,
+        idx,
+        events,
+        src,
+        dst,
+        t,
+        y,
+        msg,
+        te,
+        X1,
+        Xc,
+        recv_b,
+        sent_b,
+        tr_np,
+    )
 
 
-def _run_pyg_tgn(n_nodes, src, dst, t, y, msg, te, seed):
+def _run_pyg_tgn(n_nodes, src, dst, t, y, msg, te, tr, seed):
     torch.manual_seed(seed)
     raw_dim = msg.size(-1)
     memory = TGNMemory(
@@ -124,7 +146,7 @@ def _run_pyg_tgn(n_nodes, src, dst, t, y, msg, te, seed):
     lossf = torch.nn.BCEWithLogitsLoss()
     nl = LastNeighborLoader(n_nodes, size=10)
     assoc = torch.empty(n_nodes, dtype=torch.long)
-    tr = ~te
+    # R11-A1: tr przekazany z zewnatrz (tydzien ataku, bez historii)
     E = src.size(0)
 
     def pass_(train):
@@ -174,14 +196,36 @@ def _run_pyg_tgn(n_nodes, src, dst, t, y, msg, te, seed):
 
 
 def run_seed(seed):
-    (twins, nbr, idx, events, src, dst, t, y, msg, te, X1, Xc, recv_b, sent_b) = (
-        _events_tensors(seed)
-    )
+    (
+        twins,
+        nbr,
+        idx,
+        events,
+        src,
+        dst,
+        t,
+        y,
+        msg,
+        te,
+        X1,
+        Xc,
+        recv_b,
+        sent_b,
+        tr_np,
+    ) = _events_tensors(seed)
     n = len(twins)
     yt = y.numpy()
     tem = te.numpy()
-    trm = ~tem
+    trm = tr_np  # R11-A1: trening wylacznie na tygodniu ataku (bez historii)
+    hist = history_mask(events, weeks=WEEKS, t_week=T_BUCKETS)
     out = {}
+    # R11-A1: kontrola time_only
+    Xt = np.array([[float(e[2])] for e in events], dtype=np.float32)
+    cto = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
+        Xt[trm], yt[trm]
+    )
+    sto = cto.predict_proba(Xt[tem])[:, 1]
+    out["time_only"] = (roc_auc_score(yt[tem], sto), _recall_at_fpr(yt[tem], sto))
     # reczny kontekst
     c = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
         Xc[trm], yt[trm]
@@ -190,7 +234,7 @@ def run_seed(seed):
     out["tab_ctx"] = (roc_auc_score(yt[tem], sc), _recall_at_fpr(yt[tem], sc))
     # nasza TGN-lite
     torch.manual_seed(seed)
-    Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=trm)
+    Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=trm | hist)
     ef = torch.tensor(XC._torch_safe(X1), dtype=torch.float32)
     m = TemporalGNN(Xn.shape[1], X1.shape[1])
     pb = XC._event_batches_local(events, idx)  # przyczynowosc zdarzeniowa (fix A1)
@@ -211,7 +255,7 @@ def run_seed(seed):
         _recall_at_fpr(yt[tem], sl[tem]),
     )
     # biblioteczna PyG TGN
-    out["tgn_pyg"] = _run_pyg_tgn(n, src, dst, t, y, msg, te, seed)
+    out["tgn_pyg"] = _run_pyg_tgn(n, src, dst, t, y, msg, te, torch.tensor(tr_np), seed)
     return out
 
 
