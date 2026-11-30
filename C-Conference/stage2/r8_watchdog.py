@@ -18,7 +18,7 @@ BASE2 = "https://api.ai.nask.pl/p/angryglm/tst/glm-5-2/v1"
 
 # R9 tory rownolegle per-seed (merge_eval_rows scala eval_rows_s*_{ds}.json)
 RUNS = [
-    ("nq", "4", HERE / "sup_nq_b.log", BASE2, KEY2),  # K1 nie wyrabia pod loadem
+    ("nq", "4", HERE / "sup_nq_b.log", BASE2, KEY2),
     ("hotpotqa", "1,2", HERE / "sup_hp_a.log", BASE2, KEY2),
     ("hotpotqa", "3,4", HERE / "sup_hp_b.log", BASE2, KEY2),
 ]  # wszystkie tory na kluczu 2 (ezd-spinacz/dev zdławiony: 0,2 dok./min vs 2,8 na angryglm/tst)
