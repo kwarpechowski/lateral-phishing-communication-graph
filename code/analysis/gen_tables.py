@@ -235,6 +235,21 @@ def stealth(timing_main="emp"):
     )
     print("ok: tab_stealth_controls.tex")
 
+    # R11-A4: wiersze rhythm-only do glownej tabeli (est/oracle z generatora;
+    # zastepuja recznie wpisywane wiersze w results.tex)
+    rh = []
+    for k, lab in ks:
+        ro = by.get((k, "rhythm_only"), {})
+        roo = by.get((k, "rhythm_only_oracle"), {})
+        if ro and roo:
+            rh.append(
+                f"{lab} (rhythm bit est/oracle) & "
+                f"\\multicolumn{{3}}{{c}}{{$ {ro['auc']} $ / $ {roo['auc']} $}}"
+                f" & \\multicolumn{{3}}{{c}}{{$ {ro['recall_fpr1']} $ / $ {roo['recall_fpr1']} $}} \\\\"
+            )
+    (OUT / "tab_stealth_rhythm.tex").write_text("\n".join(rh), encoding="utf-8")
+    print("ok: tab_stealth_rhythm.tex")
+
 
 def baselines():
     """Tab. 5 (A): baselines (a) stealth sweep (b) surgical (timing=det) + CI AUC.
