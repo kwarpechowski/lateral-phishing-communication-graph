@@ -24,8 +24,14 @@ class Detector:
     # R9-A-E1: est = rytm estymowany etykietowo-slepo (glowny); False = bit z
     # wyroczni (in_rhythm z generatora) — jawna kontrola
     use_est_rhythm = True
+    # R11-A5 wariant 2: rhythm_off=True -> detektor bez bitu rytmu (kolumna
+    # stala 0.5); dla uprzęży cb (jeden okres -> est = wszystkie NaN,
+    # wyrocznia z inversja mimikry) bit byt zrodlo artefaktu
+    rhythm_off = False
 
     def _rhythm(self, sc):
+        if self.rhythm_off:
+            return "off"
         r = getattr(sc, "rhythm_est", None) if self.use_est_rhythm else None
         return r if r else None  # puste (np. Scenario z shuffle_time) -> oracle
 
@@ -185,3 +191,12 @@ PANEL = [
 
 def get_panel():
     return [d() for d in PANEL]
+
+
+def panel_no_rhythm():
+    """R11-A5 wariant 2: standardowy panel bez bitu rytmu (rhythm_off=True).
+    Nazwy detektorow bez zmian (dziedziczone) -> CSV-ki zachowuja wiersze."""
+    return [
+        type(f"{d.__name__}NoRhythm", (d,), {"rhythm_off": True})()
+        for d in PANEL
+    ]

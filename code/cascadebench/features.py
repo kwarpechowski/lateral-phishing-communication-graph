@@ -32,7 +32,9 @@ def onehop(graph: Graph, events: List, seed: int, rhythm=None) -> np.ndarray:
     X = []
     for i, (s, v, b, _l) in enumerate(events):
         cs = graph.neighbors(v)
-        if rhythm is not None:
+        if rhythm == "off":  # R11-A5 wariant 2: bit rytmu usuniety z uprzęży
+            fr = 0.5
+        elif rhythm is not None:
             fr = rhythm[i]
         else:
             fr = 1.0 if in_rhythm(graph, s, b, seed) else 0.0
@@ -75,7 +77,9 @@ def context(graph: Graph, events: List, seed: int, rhythm=None) -> np.ndarray:
         s, v, b, _l = events[i]
         cs = graph.neighbors(v)
         deg_v = max(1, len(cs))
-        if rhythm is not None:
+        if rhythm == "off":  # R11-A5 wariant 2
+            fr = 0.5
+        elif rhythm is not None:
             fr = rhythm[i]
         else:
             fr = 1.0 if in_rhythm(graph, s, b, seed) else 0.0
@@ -194,7 +198,9 @@ def hopper(graph: Graph, events: List, seed: int, rhythm=None) -> np.ndarray:
             fan_set |= out_b.get((bb, s), set())
         fan = float(len(fan_set))
         rare_dest = 1.0 / (1.0 + dest_cnt[v])
-        if rhythm is not None:
+        if rhythm == "off":  # R11-A5 wariant 2: bit rytmu usuniety
+            unexplained = 0.5
+        elif rhythm is not None:
             r = rhythm[i]
             unexplained = (1.0 - r) if r == r else r  # NaN -> NaN
         else:

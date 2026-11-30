@@ -30,7 +30,7 @@ from cascadebench.detect import COMPA, Hopper, HandContext, TemporalGNN  # noqa:
 from cascadebench.features import hopper as hopper_feat  # noqa: E402
 
 
-class HopperNoPrecursor(Hopper):
+class HopperNoPrecursor(_HopperNR):
     """Ablacja po recenzji zewnetrznej: cecha precursor jest identyczna z freshness
     kontekstu recznego, wiec wynik hoppera przy K=1 moze byc wnoszony przez nia.
     Wersja bez precursor (i bez pochodnego hop_sig = precursor*unexplained)."""
@@ -49,18 +49,24 @@ class HopperNoPrecursor(Hopper):
         return X
 
 
-class HandContextOracle(HandContext):
-    """R9-A-E1: kontrola jawna — reczny kontekst z bitem rytmu z WYROCZNI."""
+# R11-A5 (wariant 2, decyzja udokumentowana w R11_CHANGES.md): uprząż cb
+# jest jedno-okresowa — estymator rytmu zwraca tam same NaN, a bit z wyroczni
+# jest ODWROCONY przez mimikre ataku (ataki w rytmie 45-48% vs legalne 18-20%),
+# wiec bit rytmu w tej uprzęży jest artefaktem. Zdejmujemy bit ze WSZYSTKICH
+# detektorow (rhythm_off=True, kolumna stala 0.5) i wyrzucamy kontrole oracle
+# (nie ma bitu, nie ma czego kontrolowac).
 
-    name = "reczny-kontekst-oracle"
-    use_est_rhythm = False
+
+class _HopperNR(Hopper):
+    rhythm_off = True
 
 
-class TemporalGNNOracle(TemporalGNN):
-    """R9-A-E1: kontrola jawna — temporalny GNN z bitem rytmu z WYROCZNI."""
+class _HandContextNR(HandContext):
+    rhythm_off = True
 
-    name = "temporalny-GNN-oracle"
-    use_est_rhythm = False
+
+class _TemporalGNNNR(TemporalGNN):
+    rhythm_off = True
 
 
 from cascadebench.evaluate import evaluate, victim_split, recall_at_fpr  # noqa: E402
@@ -73,12 +79,10 @@ NOISE_GRID = [0.0, 0.05, 0.1, 0.2]
 OFF_HOURS = 0.15
 PANEL = [
     COMPA,
-    Hopper,
+    _HopperNR,
     HopperNoPrecursor,
-    HandContext,
-    TemporalGNN,
-    HandContextOracle,
-    TemporalGNNOracle,
+    _HandContextNR,
+    _TemporalGNNNR,
 ]
 NAMES = [d().name for d in PANEL]
 

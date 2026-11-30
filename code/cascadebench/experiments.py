@@ -622,18 +622,12 @@ def headline_ci(
     from .stats import mean_ci, paired_wilcoxon, cliffs_delta, min_two_sided_wilcoxon_p
 
     g = load(graph)
-    # R9-A-E1: panel glowny (rytm estymowany) + kontrole jawne z wyroczni
-    from .detect import HandContext, TemporalGNN
+    # R11-A5 (wariant 2): caly panel bez bitu rytmu (uprząż jedno-okresowa:
+    # est = same NaN, wyrocznia odwrócona mimikra); kontrole oracle bez
+    # przedmiotu -> usuniete. Patrz R11_CHANGES.md.
+    from .detect import panel_no_rhythm
 
-    class _CtxOracle(HandContext):
-        name = "reczny-kontekst-oracle"
-        use_est_rhythm = False
-
-    class _TgnOracle(TemporalGNN):
-        name = "temporalny-GNN-oracle"
-        use_est_rhythm = False
-
-    panel = get_panel() + [_CtxOracle(), _TgnOracle()]
+    panel = panel_no_rhythm()
     names = [d.name for d in panel]
     regimes = {
         "skryty": CascadeStrategy(fanout=2, spread=8, mimicry=0.3, timing=timing),
@@ -662,6 +656,10 @@ def headline_ci(
         ("temporalny-GNN", "reczny-kontekst"),
         ("temporalny-GNN", "COMPA"),
         ("reczny-kontekst", "COMPA"),
+        # R11-A5: statyczny GCN w kontrastach (w punkcie kontrastu 0.80 vs
+        # 0.68 temporal GNN; wczesniej nieobecny w tekscie)
+        ("GCN-statyczny", "temporalny-GNN"),
+        ("GCN-statyczny", "COMPA"),
     ]
     crows = []
     print(
