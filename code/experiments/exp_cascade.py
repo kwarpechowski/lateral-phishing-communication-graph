@@ -444,6 +444,35 @@ def run_seed(seed):
     )
     st = ct.predict_proba(Xt[te])[:, 1]
     out["time_only"] = (roc_auc_score(y[te], st), _recall_at_fpr(y[te], st))
+    # R11-A4: sam bit rytmu (est z NaN dla LGBM; oracle) — dla Tab. 3/bramki
+    Xro = np.array(
+        [
+            [(1.0 - est[i]) if est[i] == est[i] else float("nan")]
+            for i in range(len(events))
+        ],
+        dtype=np.float32,
+    )
+    Xro_o = np.array(
+        [
+            [
+                0.0
+                if (
+                    is_consistent_abs(s, b, T_BUCKETS, seed)
+                    if WEEKS > 1
+                    else is_consistent(s, b, seed)
+                )
+                else 1.0
+            ]
+            for s, _v, b, _l in events
+        ],
+        dtype=np.float32,
+    )
+    for tag, X in (("rhythm_only", Xro), ("rhythm_only_oracle", Xro_o)):
+        cro = LGBMClassifier(
+            n_jobs=1, random_state=42, n_estimators=200, verbose=-1
+        ).fit(X[tr], y[tr])
+        sro = cro.predict_proba(X[te])[:, 1]
+        out[tag] = (roc_auc_score(y[te], sro), _recall_at_fpr(y[te], sro))
     # R11-A4: warianty bez bitu rytmu (kolumna 1) — teza T1 (sygnal
     # odbiorczy) musi byc widoczna bez bitu rytmu, ktory po R11-A2/A3 stal
     # sie silnym sygnalem sam w sobie
@@ -669,6 +698,8 @@ def main():
     print(f"[cascade-rhythm-nan] -> {out_nan}")
     for k in [
         "time_only",
+        "rhythm_only",
+        "rhythm_only_oracle",
         "tab_1hop",
         "tab_1hop_oracle",
         "tab_1hop_norhythm",
