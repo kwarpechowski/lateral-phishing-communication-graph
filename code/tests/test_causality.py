@@ -162,13 +162,18 @@ with torch.no_grad():
         )
 RESULTS.append(("cascadebench/TGATLite (pamiec per batch)", "OK"))
 
-# ================= podsumowanie =================
-print("\n=== TESTY ANTY-WYCIEK (A1) ===")
-for name, status in RESULTS:
-    print(f"  [{status}] {name}")
-print(
-    f"\nLacznie: {len(RESULTS)} detektorow/modelow, wszystkie OK"
-    if all(s == "OK" for _n, s in RESULTS)
-    else "\nPORAZKA"
-)
-sys.exit(0 if all(s == "OK" for _n, s in RESULTS) else 1)
+def main():
+    # ================= podsumowanie =================
+    print("\n=== TESTY ANTY-WYCIEK (A1) ===")
+    for name, status in RESULTS:
+        print(f"  [{status}] {name}")
+    print(
+        f"\nLacznie: {len(RESULTS)} detektorow/modelow, wszystkie OK"
+        if all(s == "OK" for _n, s in RESULTS)
+        else "\nPORAZKA"
+    )
+    sys.exit(0 if all(s == "OK" for _n, s in RESULTS) else 1)
+
+
+if __name__ == "__main__":
+    main()
