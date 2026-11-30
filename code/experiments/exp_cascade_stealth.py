@@ -293,9 +293,11 @@ def _eval(seed, K, timing="det"):
         ("rhythm_only", Xro),
         ("rhythm_only_oracle", Xro_o),
     ):
-        c = LGBMClassifier(random_state=42, n_estimators=200, verbose=-1).fit(
-            X[tr], y[tr]
-        )
+        # R11: n_jobs=1 — przy 10 rownoleglych workerach domyslne n_jobs=-1
+        # (wszystkie rdzenie) powodowalo OMP-thrash (load ~270 na 32 vCPU)
+        c = LGBMClassifier(
+            n_jobs=1, random_state=42, n_estimators=200, verbose=-1
+        ).fit(X[tr], y[tr])
         s = c.predict_proba(X[te])[:, 1]
         out[tag] = (roc_auc_score(y[te], s), _recall_at_fpr(y[te], s))
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr | hist)
@@ -360,6 +362,7 @@ def _run_block(timing, K):
     perseed_block = []
     for seed in SEEDS:
         res, na, nt, tcs, ks, kp, probe = _eval(seed, K, timing)
+        print(f"    [{timing} K={K}] seed {seed} done", flush=True)
         for kk, vv in zip(
             (
                 "off_att_oracle",
