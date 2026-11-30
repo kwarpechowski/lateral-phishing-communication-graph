@@ -30,25 +30,6 @@ from cascadebench.detect import COMPA, Hopper, HandContext, TemporalGNN  # noqa:
 from cascadebench.features import hopper as hopper_feat  # noqa: E402
 
 
-class HopperNoPrecursor(_HopperNR):
-    """Ablacja po recenzji zewnetrznej: cecha precursor jest identyczna z freshness
-    kontekstu recznego, wiec wynik hoppera przy K=1 moze byc wnoszony przez nia.
-    Wersja bez precursor (i bez pochodnego hop_sig = precursor*unexplained)."""
-
-    name = "hopper-bez-precursor"
-
-    def _X(self, sc, seed):
-        import numpy as _np
-
-        X = _np.array(
-            hopper_feat(sc.graph, sc.events, seed, rhythm=self._rhythm(sc)),
-            dtype=_np.float32,
-        ).copy()
-        X[:, 0] = 0.0
-        X[:, 4] = 0.0
-        return X
-
-
 # R11-A5 (wariant 2, decyzja udokumentowana w R11_CHANGES.md): uprząż cb
 # jest jedno-okresowa — estymator rytmu zwraca tam same NaN, a bit z wyroczni
 # jest ODWROCONY przez mimikre ataku (ataki w rytmie 45-48% vs legalne 18-20%),
@@ -67,6 +48,26 @@ class _HandContextNR(HandContext):
 
 class _TemporalGNNNR(TemporalGNN):
     rhythm_off = True
+
+
+class HopperNoPrecursor(_HopperNR):
+    """Ablacja po recenzji zewnetrznej: cecha precursor jest identyczna z freshness
+    kontekstu recznego, wiec wynik hoppera przy K=1 moze byc wnoszony przez nia.
+    Wersja bez precursor (i bez pochodnego hop_sig = precursor*unexplained)."""
+
+    name = "hopper-bez-precursor"
+
+    def _X(self, sc, seed):
+        import numpy as _np
+
+        X = _np.array(
+            hopper_feat(sc.graph, sc.events, seed, rhythm=self._rhythm(sc)),
+            dtype=_np.float32,
+        ).copy()
+        X[:, 0] = 0.0
+        X[:, 4] = 0.0
+        return X
+
 
 
 from cascadebench.evaluate import evaluate, victim_split, recall_at_fpr  # noqa: E402
