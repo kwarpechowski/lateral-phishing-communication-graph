@@ -46,7 +46,78 @@ Zdanie abstraktu o „slot-indistinguishable… rhythm-only control stays at cha
 było artefaktem błędu A2 (rytm generatora z seeda 0 vs wyrocznia bieżącego
 seeda). **Przepisywanie abstraktu wstrzymane** do decyzji autora (reguła 3).
 
-## Tabela przed/po — liczby do tekstu (uzupełniane po pełnych przeliczeniach)
+## Tabela przed/po — PEŁNE WYNIKI (po przeliczeniach z poda, 14:50–15:00)
+
+Pełna tabela przed/po w `results/R11_numbers_po.csv`. Najważniejsze zmiany:
+
+### Tab. 3 (hierarchia, cascade blast, attack-week eval)
+
+| Detektor | Przed | Po |
+|---|---|---|
+| Hand-crafted context | 0.91 | **0.858** (r1 0.108) |
+| Static GNN | 0.81 | 0.845 |
+| Temporal GNN (est) | **0.92 ± 0.03** | **0.818** (norhythm 0.740; oracle 0.857) |
+| 1-hop | 0.86 | 0.816 |
+| COMPA | 0.83 | 0.777 (r1 0.257 — nadal najwyższa czujność operacyjna) |
+| Library TGN (PyG) | 0.91 | 0.827 |
+| Temporal (time-shuffled) | 0.81 | 0.820 — **kontrola shuffle już niczego nie niszczy, bo przewagi nie ma** |
+| rhythm-only oracle | 0.50 („slot-indistinguishable") | **0.775** — artefakt błędu A2 |
+| rhythm-only est | 0.61–0.69 („dormant marker") | 0.707 |
+| time_only (nowy) | — | 0.663 |
+
+### Tab. 4 (stealth, 20 seedów) — kluczowe
+
+| Wiersz | Przed | Po |
+|---|---|---|
+| COMPA K=1: AUC / czujność | 0.61 / 0.00 | 0.508 / 0.002 |
+| ctx K=1 (det): AUC / czujność | ~0.61 / ? | **0.722 / 0.148** |
+| temporal GNN K=1 (det) | 0.61 / 0.05 | 0.584 / 0.050 |
+| det K=2: ctx vs tgn | ? | **ctx 0.809 > tgn 0.718** |
+| det blast: ctx vs tgn | ? | tgn 0.833 > ctx 0.820 |
+| benign off-rhythm (tc) | 28–30% (bug A3) | **0.150** (85/15 zgodne z metodologią) |
+| ataki off-rhythm (tc) | ~30% | 0.698 (atak przejmuje sygnał rytmu) |
+| no-history ataków K=1 | 43% („dormancy marker") | 0.437 — zostaje jako audyt K=1, znika w blast |
+
+### Indukcyjnie (org / scale)
+
+| Skala | Przed | Po |
+|---|---|---|
+| N=150 org: ctx/compa/tgn | remis 0.89–0.90 | **ctx 0.855** / 0.770 / 0.827 |
+| scale240 | ctx 0.90 / tgn 0.81 | **ctx 0.841** / tgn 0.789 |
+| scale1600 | ctx 0.92 / tgn 0.83 | **ctx 0.867** / tgn 0.805 |
+
+### FPR harness (10 seedów) i legal cascades (20 seedów)
+
+- blast: ctx 0.853 / compa 0.766 / tgn 0.811; stealthy: **ctx 0.802** / tgn 0.711 / compa 0.533.
+- Legal cascades: **temporal GNN najlepszy** (0.860 baseline → 0.879 legal-hard — trudne negatywy pomagają GNN; wcześniej „koszt ≤ 0.013 AUC").
+
+## Wnioski do decyzji autora (reguła 3 — STOP przed A7)
+
+1. **Teza T1 (sygnał odbiorczy > wolumen) WZMOCNIONA**: COMPA w stealth jest
+   wszędzie ślepy (0.49–0.61, czujność ~0.00), kontekst odbiorczy 0.61–0.82.
+   Wcześniej COMPA miał 0.76–0.83 w blast — po A2/A3 (benign w rytmie) nie ma
+   już z czego liczyć sygnału.
+2. **„Temporal GNN > ręczny kontekst" NIE POTWIERDZA SIĘ** pod uczciwą oceną:
+   w blast-cascade tab_ctx 0.858 > tgn 0.818; indukcyjnie tab_ctx wygrywa na
+   każdej skali; w stealth tgn wygrywa tylko od K=3/blast (0.833 vs 0.820),
+   przy K≤2 ctx lepszy (0.809 vs 0.718 det K=2). GNN pozostaje najlepszy
+   dopiero w legal-cascades (0.86–0.88). Claim abstraktu „0.92±0.03" i zdanie
+   o time-shuffle niszczącym przewagę przepadają.
+3. **Bit rytmu po A2/A3 jest silnym sygnałem sam w sobie** (oracle 0.77–0.79,
+   est 0.48–0.71) — zdanie abstraktu „slot-indistinguishable… stays at chance"
+   było artefaktem błędu A2 i musi wypaść. Wiersze norhythm pokazują, że
+   sygnał odbiorczy żyje bez bitu (ctx_norhythm 0.813 w blast vs 0.858 z bitem).
+4. Czujność operacyjna COMPA (0.26–0.29) pozostaje najwyższa w blast —
+   claim „0.36 vs 0.25" do weryfikacji w A7: obecnie 0.257 (COMPA) vs 0.103
+   (GNN) — kierunek zachowany, wartość 0.36 nieaktualna.
+
+**Rekomendacja**: przepisać tezę A z „temporal GNN wykrywa to, czego wolumen
+nie widzi" na „sygnał ODBIORCZY (kontekst ręczny, wzmocniony czasem) wykrywa
+to, czego wolumen nie widzi; nauczony temporal GNN nie daje już przewagi nad
+cechami ręcznymi pod uczciwą oceną, pozostaje najlepszy wobec fal legalnych".
+Abstrakt i Tab. 3/4 do przepisania po akceptacji.
+
+## Tabela przed/po — (poprzednia wersja robocza)
 
 ### A / Tab. 3 (hierarchia, `exp_cascade_weeks3.csv`)
 
