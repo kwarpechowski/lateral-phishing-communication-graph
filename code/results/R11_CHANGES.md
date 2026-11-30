@@ -205,7 +205,16 @@ Abstrakt i Tab. 3/4 do przepisania po akceptacji.
    (przejściowe, wiażą sie z bundlem tectonic-default, nie z zrodłami).
 6. PDFy prac A/B i rozprawy wypchniete do repo (-force-add przez gitignore *.pdf).
 
+Dodatkowo zamknięte (2. iteracja R11):
+- figury A przeliczone z nowych danych (fig_cascade_detectors/scale/enron/fpr/
+  realgraphs/stealth/graph); fig_enron naprawiony (filtr timing=det po R9);
+  skopiowane do A-Journal/figures; supplementary.pdf przebudowany z nowymi figurami.
+- redakcja myślników: wszystkie „---" usunięte z results/methodology/conclusion/main
+  A (49+9+4+8 linii → 0); abstrakt przepisany bez utraty treści.
+- komentarz roboczy w results.tex (stare 0.72/0.097) zaktualizowany do liczb R11.
+
 Pozostałe do decyzji autora (poza zakresem R11):
 - dopieszczanie E (venue SaTML/AISec/NDSS-WS), wysyłka A (JNCA) i D (Neurocomputing),
-- figury A (plot_cascade.py) nie byly przeliczane w R11 — figure fig:stealth
-  pokazuje stare proporcje detektorow; przeliczyc przed wysylka.
+- TODO w main.tex: grant (L172) i Zenodo (L177) przed wysyłką,
+- Overfull \hbox 117pt przy \maketitle (puste boxy, anchor hyperref) — występuje
+  też na HEAD pod tectonic 0.15; bez wizualnego efektu, benign.

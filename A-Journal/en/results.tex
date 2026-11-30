@@ -39,7 +39,7 @@ non-empty active-bucket set; the difference is therefore a filter serving a diff
 
 We divide each week into $28$ buckets ($7$~days $\times$ 4~six-hour blocks); the observed stream spans three
 such weeks ($T{=}84$ buckets): two weeks of background history, in which the detectors can learn every
-sender's rhythm label-blind from prior weeks only, and a final week in which the attacks run---and in which,
+sender's rhythm label-blind from prior weeks only, and a final week in which the attacks run, and in which,
 alone, all training and test examples are scored (the history weeks feed the estimators, never the
 evaluation; Sec.~\ref{sec:m-events}). An account's
 rhythm $\tau$ is the
@@ -59,7 +59,7 @@ is what T1 must catch. Beyond the default cascade we probe three \emph{extreme} 
 % study) — i wlasnie dlatego reżim skryty jest tym, ktory go lamie: te same liczniki
 % nie maja czego liczyc, gdy nosiciel wysyla raz na kubełek.
 a specific claim rather than to represent typical traffic. \emph{(i)~Naive blast}: one carrier infects all
-contacts at once, the maximally bursty case and the easy end of the scale---with event-causal counters the
+contacts at once, the maximally bursty case and the easy end of the scale; with event-causal counters the
 volumetric detector \emph{does} catch it (AUC $0.87$--$0.92$ on the SNAP blast regimes, Tab.~\ref{tab:realgraphs}),
 which is exactly what makes the stealthy regime the informative one.
 \emph{(ii)~Stealthy spread} ($K$~carriers, one send per interval, down to $K{=}1$): the burst is smeared out,
@@ -122,18 +122,18 @@ signal must therefore lie in the dynamics. Table~\ref{tab:detectors} tests T1 on
 Fig.~\ref{fig:casestudy}, scored on the attack week only (Sec.~\ref{sec:m-events}): local 1-hop
 features rank attacks but barely fire at the operating point (AUC $0.82$, sensitivity $0.03$ at
 FPR~$1\%$), while the hand-crafted multi-hop context leads the table ($0.86$, sensitivity $0.11$).
-The volumetric baseline---evaluated in the same pass---ranks the naive cascade lower ($0.78$) with a
+The volumetric baseline, evaluated in the same pass, ranks the naive cascade lower ($0.78$) with a
 different trade-off: it keeps the higher raw sensitivity at FPR~$1\%$ ($0.26$ vs $0.10$), so under the
 default, visible cascade the volumetric features remain the better operational detector. The learned
 temporal GNN, however, no longer leads: under the attack-week protocol it lands at $0.82$, below the
 hand-crafted context ($0.86$) and level with the 1-hop baseline, and a time permutation does not move
-it ($0.82\!\to\!0.82$)---the earlier lead ($0.92$ vs $0.91$) and its destruction by shuffling were an
+it ($0.82\!\to\!0.82$); the earlier lead ($0.92$ vs $0.91$) and its destruction by shuffling were an
 artifact of scoring on all three weeks, in which the bucket index alone separates attack from
 background (the bucket-number-only control reaches $0.66$). Under the oracle rhythm the ordering is
 unchanged ($0.86$ vs $0.89$), so the gap is not the rhythm estimate. Architecture choice matters
 less than the paradigm; the library TGN
 \citep{rossi2020temporal} reaches $0.83$ AUC on the same multi-week
-stream ($3$~seeds)---statistically level with the main temporal
+stream ($3$~seeds), statistically level with the main temporal
 GNN, confirming that the paradigm, not a specific architecture, carries the
 signal (the library-TGN row of Tab.~\ref{tab:detectors}). Without the rhythm bit the hand-crafted
 context keeps most of its ranking ($0.81$) while the temporal GNN drops to the 1-hop level ($0.74$),
@@ -153,10 +153,10 @@ Detector & AUC & sensitivity@FPR$1\%$ \\
 \caption{Cascade detectors on the case-study graph (victim split, $5$~seeds, scored on the attack week
 only; library TGN row: $3$~seeds; AUC reported as mean $\pm$~half-width of the bootstrap $95\%$ CI):
 the hand-crafted context leads on AUC ($0.86{\pm}0.01$), and on the operating point the picture
-splits---the volumetric baseline, which ranks the naive cascade at only $0.78{\pm}0.01$, keeps the
+splits: the volumetric baseline, which ranks the naive cascade at only $0.78{\pm}0.01$, keeps the
 better raw sensitivity at FPR~$1\%$ ($0.26$ vs $0.10$), so its advantage in the default cascade is
 operational volume, not ranking quality. The temporal GNN does not separate from the 1-hop baseline
-($0.82$), and a time permutation does not move it---rows without the rhythm bit (control block) show
+($0.82$), and a time permutation does not move it. Rows without the rhythm bit (control block) show
 the context keeps most of its signal without the bit while the temporal GNN does not, and the
 rhythm-only rows bound the bit itself ($0.71$ estimated, $0.77$ oracle). The bucket-number-only
 control ($0.66$) quantifies the residual within-week time structure.}
@@ -178,7 +178,7 @@ control ($0.66$) quantifies the residual within-week time structure.}
 Table~\ref{tab:stealth} is the headline test of T1: the stealthy attacker removes the burst, but not the wave.
 Against an attacker who evades detection by spreading its sends over time ($K$~carriers, one per interval),
 the volume detector never develops a usable signal at any level
-(AUC $0.49$--$0.59$, sensitivity $0.00$--$0.03$ at FPR~$1\%$---its event-causal
+(AUC $0.49$--$0.59$, sensitivity $0.00$--$0.03$ at FPR~$1\%$; its event-causal
 counters see the burst that builds up within a bucket, but one send per bucket leaves every causal
 window empty), while the hand-crafted context leads in the deepest stealth
 ($K{=}1$: $0.72$ deterministic, $0.61$ background-drawn; sensitivity $0.15$/$0.04$) and the
@@ -191,18 +191,18 @@ so the volumetric weakness is not a train--test regime shift. We also report rhy
 both the true-rhythm oracle and the label-blind prior-weeks estimate (rows of Tab.~\ref{tab:stealth}).
 Under the oracle the rhythm bit alone marks the attack at every level ($0.77$--$0.79$ AUC,
 sensitivity up to $0.07$): once the benign traffic follows each sender's own rhythm
-($85\%$ in rhythm, Tab.~\ref{tab:stealth} caption), the stealthy attacks---which spread over
-whatever buckets the carrier finds---are $70\%$ off-rhythm, and the bit carries real ranking signal.
+($85\%$ in rhythm, Tab.~\ref{tab:stealth} caption), the stealthy attacks, which spread over
+whatever buckets the carrier finds, are $70\%$ off-rhythm, and the bit carries real ranking signal.
 The label-blind estimate stays at chance in the deepest stealth ($0.53$ at $K{=}1$) and recovers only
 partially ($0.69$ at blast): at $K{=}1$, $44\%$ of attack sends come from carriers with no prior-week
 activity, and $40$--$47\%$ of legitimate attack-week traffic shares that blindness, so the estimated
-bit cannot separate the classes there---a property of the estimator's data hunger, not a slot-rhythm
+bit cannot separate the classes there, a property of the estimator's data hunger, not a slot-rhythm
 signal, and one the main detectors do not need: under the attack-week protocol the
 estimated-rhythm detectors track their oracle controls closely (context $0.61$/$0.61$ at $K{=}1$,
 $0.79$/$0.79$ at blast; temporal $0.52$/$0.60$ and $0.82$/$0.87$). At $K{=}1$ the temporal signal is weak in absolute
 terms, and the hand-crafted context is the strongest single detector ($0.61{\pm}0.05$, sensitivity
-$0.04$; deterministic schedule: $0.72{\pm}0.03$, sensitivity $0.15$); the claim is the relative one---the receiving-side signal does not
-collapse---which Table~\ref{tab:baselines} then qualifies. The temporal AUC climbs monotonically with reach
+$0.04$; deterministic schedule: $0.72{\pm}0.03$, sensitivity $0.15$); the claim is the relative one: the receiving-side signal does not
+collapse, which Table~\ref{tab:baselines} then qualifies. The temporal AUC climbs monotonically with reach
 ($0.52 \to 0.63 \to 0.71 \to 0.77 \to 0.82$ from $K{=}1$ to the no-limit level $K{=}999$), as does the
 operating point ($0.05 \to 0.02 \to 0.04 \to 0.06 \to 0.08$). The same
 sweep repeated with deterministically scheduled attack gaps sharpens the receiving-side contrast
@@ -214,10 +214,11 @@ edges ahead from $K{=}5$, so the
 contrast is a property of the stealthy attack model, not of the gap distribution. The $K$ sweep also
 locates the attacker's stealth optimum: the receiving-side signal is hardest to read at $K{=}1$--$2$
 (temporal $0.52$--$0.63$), recovers at moderate reach, and at $K{=}999$ the attack is again
-fully visible (temporal $0.82$) --- unbounded fan-out destroys the very stealth it was meant to maximize.
+fully visible (temporal $0.82$); unbounded fan-out destroys the very stealth it was meant to maximize.
 
 \begin{table}[pos=tbp]\centering
-% (0.72 AUC, czulosc 0.097) i ukrywanie go w tekscie czynilo teze o GNN silniejsza niz dane.
+% R11: time_only = 0.66 AUC / 0.103 czulosci (attack-week eval); przed R11 ocena wszystkich
+% tygodni dawala 0.72/0.097 i zawyzala temporalny GNN.
 \begin{tabular}{lcccccc}
 \toprule
 & \multicolumn{3}{c}{AUC} & \multicolumn{3}{c}{sensitivity@FPR$1\%$} \\
@@ -235,7 +236,7 @@ Level & vol. & manual & temp. & vol. & manual & temp. \\
 attack gaps drawn from the background's own gap distribution): the
 volumetric detector never develops a usable signal ($0.49$--$0.59$ AUC, sensitivity
 ${\le}0.03$), the hand-crafted context is the strongest detector at $K{=}1$--$2$ ($0.61$--$0.71$),
-and the temporal GNN edges ahead from $K{=}5$ ($0.82$ at blast)---the headline result behind T1
+and the temporal GNN edges ahead from $K{=}5$ ($0.82$ at blast); the headline result behind T1
 is the receiving-side signal, read equally well by the learned model and by the hand-crafted
 features, not the superiority of either. The no-limit level
 ($K{=}999$) shows the reach-dependence of stealth: unbounded fan-out is the easiest target for the
@@ -284,7 +285,7 @@ the label-blind estimator without prior weeks, and the true-rhythm bit is invert
 rhythm mimicry, so the bit is an artifact here and we remove it from every detector
 (Sec.~\ref{sec:m-detectors}); the remaining features are identical in both harnesses. Two remarks on
 reading this table. First, the path-based baseline keeps its
-score although the look-ahead is removed: the corrected momentum counts \emph{past} targets---a different
+score although the look-ahead is removed: the corrected momentum counts \emph{past} targets, a different
 signal, not a subset of the uncorrected one. Second, the $K{=}1$ row has no
 single winner among path-based and hand-crafted detectors ($0.66$ vs $0.66$); neither should be read as
 the regime's best detector without per-seed intervals. The ablation column ``path (no precursor)''
@@ -312,14 +313,14 @@ pattern and the temporal memory accumulates the staggered sends.
 (newsletters, HR announcements, incident communications). We inject two classes of them
 ($20$~seeds; \texttt{exp\_legal\_cascade.csv}). \emph{Easy waves}: contact-preserving, in-rhythm, fan-out~$2$,
 $30\%$ of the attack volume. \emph{Hard waves}: deliberately off-rhythm, fan-out~$6$, three hops through
-the contact graph including the inter-firm partnership edges---structurally as wave-like as the attack, and
+the contact graph including the inter-firm partnership edges, structurally as wave-like as the attack, and
 differing only in intent. Both cost almost nothing in the default cascade: volume moves $0.834\!\to\!0.830$
-(easy) $\to\!0.817$ (hard), hand-crafted $0.805\!\to\!0.801\!\to\!0.792$, temporal $0.868\!\to\!0.870\!\to\!0.879$---the
+(easy) $\to\!0.817$ (hard), hand-crafted $0.805\!\to\!0.801\!\to\!0.792$, temporal $0.868\!\to\!0.870\!\to\!0.879$; the
 learned model is \emph{more} accurate with the extra negatives to learn from. Under the stealthy attack the
 same holds with the hard waves present: temporal $0.75$ vs volume $0.53$ and hand-crafted $0.65$. The
 legal waves are sender-initiated and paced like the background, so they look exactly like what the
-receiving-side features expect of legitimate traffic; the contrast with the stealthy \emph{attack}---which
-hits the same contact pattern but paces its sends to hide the burst---comes from timing, not topology. The
+receiving-side features expect of legitimate traffic; the contrast with the stealthy \emph{attack}, which
+hits the same contact pattern but paces its sends to hide the burst, comes from timing, not topology. The
 measured boundary of the threat model is therefore two-sided: the detectors do not need a malicious cascade
 to fire, but they also do not fire on a merely synchronized legal one, even off-rhythm and multi-hop.
 
@@ -374,7 +375,7 @@ The candid reading is that T1's inductive boundary has moved with the honest est
 receiving-side wave still wins in-distribution and under the stealthy attacker, and at every
 inductive scale it is the hand-crafted context that transfers best ($0.84$--$0.87$), with the
 volumetric features keeping the raw-sensitivity lead
-($0.22$--$0.29$), while the learned temporal GNN loses its edge everywhere ($0.79$--$0.83$)---the
+($0.22$--$0.29$), while the learned temporal GNN loses its edge everywhere ($0.79$--$0.83$); the
 learned part of the signal is the least portable.
 
 \noindent Cascade dynamics thus overcome the blindness of static relations to a compromise and, unlike the
@@ -435,7 +436,7 @@ background's own gap distribution.
 On the full Enron stream (block~a) the volumetric detector is at the ceiling
 against the naive and the plain stealthy attacker: AUC $0.98{\pm}0.00$ under
 the blast and $0.98{\pm}0.01$/$0.99{\pm}0.01$ under the stealthy attacker in
-both timings, with the operating point to match --- sensitivity@1\%FPR
+both timings, with the operating point to match: sensitivity@1\%FPR
 $0.52$ (blast), $0.85$ (stealthy, det) and $0.81$ (stealthy, emp). A
 low-volume mimic cannot hide against the natural per-account variance of a
 real high-density stream: in the full background, quiet attack accounts are
@@ -445,13 +446,13 @@ $0.79{\pm}0.02$ in the stealthy blocks, and the temporal GNN sits at
 $0.75$--$0.84$ throughout. The full-permuted-time controls again keep the
 reading grounded: the context control falls from $0.94$ to $0.88{\pm}0.01$
 under the blast (a real temporal-order component), and the GNN control to
-$0.77$--$0.79$ --- a substantial share of what the learned memory reads is
+$0.77$--$0.79$: a substantial share of what the learned memory reads is
 co-occurrence structure, not ordering.
 
 The \emph{adaptive attacker} row is the measured boundary of that headline.
 When the compromised account additionally restricts itself to its own
-historically active buckets and its own past recipients only --- the
-strongest behavioral mimicry available inside the causal-contact fix --- the
+historically active buckets and its own past recipients only, the
+strongest behavioral mimicry available inside the causal-contact fix, the
 volumetric detector falls from $0.99$ to $0.86{\pm}0.03$ and its
 sensitivity@1\%FPR drops four-fold ($0.81\!\to\!0.20$); the hand-crafted
 context ($0.73{\pm}0.03$) and the temporal GNN ($0.75{\pm}0.08$) do not
@@ -460,8 +461,8 @@ adaptive, unbounded rows): volume keeps the lead ($0.82{\pm}0.05$ on
 \texttt{CollegeMsg}, $0.87{\pm}0.03$ on \texttt{email-Eu-core}, sensitivity
 $0.12$/$0.17$) but at a visibly reduced margin over the plain stealthy
 regime ($0.92{\pm}0.01$ and $0.92{\pm}0.01$ on both graphs; blast $0.87$ and
-$0.92{\pm}0.00$). The bounded-horizon variant of the adaptive attacker --- who
-must send within his nearest active buckets ($H{\le}7$~days) or stay silent ---
+$0.92{\pm}0.00$). The bounded-horizon variant of the adaptive attacker, who
+must send within his nearest active buckets ($H{\le}7$~days) or stay silent,
 degrades volume further on both graphs ($0.78{\pm}0.06$ on
 \texttt{CollegeMsg}, $0.75{\pm}0.08$ on \texttt{email-Eu-core}, $10$~seeds
 each), with the temporal GNN at $0.72$/$0.62$ and the context at
@@ -476,12 +477,12 @@ lost operating point.
 Two further details of the SNAP blocks deserve scrutiny. First, on
 \texttt{CollegeMsg} under the naive blast the temporal GNN is the only
 detector that beats volume on a real graph ($0.90{\pm}0.02$ vs
-$0.87{\pm}0.00$) --- and its full-permuted control collapses to
+$0.87{\pm}0.00$), and its full-permuted control collapses to
 $0.66{\pm}0.01$, so that advantage is genuinely temporal-order signal, not
 co-occurrence; the receiving-side story of the synthetic harness does
 replicate in this one regime. Second, on \texttt{email-Eu-core} the ordered
 and permuted GNN are within noise of each other in the stealthy and adaptive blocks
-($0.67$ vs $0.72$; $0.64$ vs $0.68$) --- there the learned memory reads
+($0.67$ vs $0.72$; $0.64$ vs $0.68$); there the learned memory reads
 co-occurrence, not order.
 
 The publication-critical observation is therefore the \emph{density}
@@ -492,12 +493,12 @@ entire operating point in the stealthy regime (sensitivity $0.000$), and the
 receiving side looked like the only survivor; under the full-density stream
 that the real graph actually provides, the hierarchy inverts and volume
 dominates the plain stealthy regimes at both timings. Background density is
-a first-order experimental design choice --- a detector validated only on a
+a first-order experimental design choice: a detector validated only on a
 sparsified background can be wrongly rejected, and one validated only on a
 dense stream can be wrongly certified for the sparse core of a targeted
 campaign. The practical takeaway is three-fold: volume scales with the
-background the attacker must hide in; the adaptive attacker --- who paces
-inside his own rhythm and writes only to his own past contacts --- cuts
+background the attacker must hide in; the adaptive attacker, who paces
+inside his own rhythm and writes only to his own past contacts, cuts
 volume's AUC by ${\approx}0.13$ and its operating point four-fold while
 staying detectable, not invisible; and the learned temporal features are
 robust but ceiling-free, partly co-occurrence-driven, and win a real-graph
@@ -528,8 +529,8 @@ protocol): the volumetric detector is at the ceiling against the naive and
 plain stealthy attacker ($0.98$--$0.99$, sensitivity up to $0.85$), while the
 receiving-side detectors trail at $0.73$--$0.94$ and their full-permuted-time
 controls expose the co-occurrence share of their signal; the \emph{adaptive}
-attacker --- writing only in his own active buckets to his own past
-recipients --- cuts volume to $0.86{\pm}0.03$ and its sensitivity four-fold.
+attacker, writing only in his own active buckets to his own past
+recipients, cuts volume to $0.86{\pm}0.03$ and its sensitivity four-fold.
 (b)~On both SNAP graphs with their true event timestamps volume keeps the
 lead in every block ($0.82$--$0.92$), with the temporal GNN the only
 real-graph winner of a block (CollegeMsg blast, $0.90$, order-driven under
@@ -571,13 +572,13 @@ protocol; the hand-crafted context beats the volume detector under all three
 ($+0.265$/$+0.200$/$+0.046$, $p\le0.001$). The temporal GNN and the hand-crafted context, in turn, are
 near-equivalent readers of the same signal at this point: the context is ahead on the main harness
 (deterministic $-0.090$, $\delta{=}-0.92$; empirical $-0.086$, $\delta{=}-0.81$; both $p{<}0.001$), while
-on the second harness the pair is statistically indistinguishable ($+0.026$, $p{=}0.20$)---neither
+on the second harness the pair is statistically indistinguishable ($+0.026$, $p{=}0.20$); neither
 receiving-side detector consistently dominates, and their difference on the real graphs
 (Sec.~\ref{sec:res-realgraphs}) comes from robustness to the injected
 background, not from the learned model reading a richer signal. One further contrast the second
 harness contributes after the rhythm bit is removed: the \emph{static} GCN leads the stealthy regime
 there ($0.79$ vs $0.66$ temporal, $+0.126$, $p{<}10^{-4}$, $\delta{=}0.92$; vs COMPA $+0.198$,
-$\delta{=}1.00$)---on that graph the attack is readable from static node features alone, a reminder that
+$\delta{=}1.00$); on that graph the attack is readable from static node features alone, a reminder that
 the learned-temporal advantage is a property of the harness, not a law. Under a stealthy attack, then, it is the
 receiving-side signal that surpasses volume detection. For the whole curve, instead of a single threshold we report the
 sensitivity--FPR curve (Supplementary Fig.~S5): at a realistically low FPR ($0.1\%$) the sensitivities fall to
@@ -586,11 +587,11 @@ $0.031$--$0.061$ in the blast regime and $0.006$--$0.036$ in the stealthy regime
 \smallskip\noindent\textbf{The volumetric weakness is structural, not a tuning artifact.} The volumetric baseline has no
 window or threshold to tune: its three features are counts over the observed stream (recipient novelty, time
 novelty, sender activity; Supplementary Sec.~S7) fed to the same learner as every other tabular detector.
-Its counters are event-causal---an event's features may use earlier events of the same bucket, so a burst
+Its counters are event-causal: an event's features may use earlier events of the same bucket, so a burst
 that builds up within a bucket \emph{is} visible to it (this is why it wins the naive blast on the SNAP
 graphs, Tab.~\ref{tab:realgraphs}). Its weakness under the stealthy attacker is therefore a property of the
-attack model---one send per bucket per carrier leaves every causal window without a surge to
-see---rather than of a baseline configuration.
+attack model, one send per bucket per carrier leaves every causal window without a surge to
+see, rather than of a baseline configuration.
 
 \smallskip\noindent\textbf{Why the blast inverts on real graphs, measured.}
 % (exp_blast_inversion.csv): odsetek zdarzen ataku z fala w strict-past (0.21-0.25),
@@ -604,8 +605,8 @@ $0.58$--$0.64$ of attack victims are hit multiple times \emph{within the same bu
 (\texttt{exp\_blast\_inversion.csv}). The receiving-side windows are therefore almost empty exactly
 where the volumetric counters fill up: the freshness feature separates perfectly in the ranking sense
 ($0.98$ vs $0.66$ mean for attack vs benign) but at event-causal granularity the wave arrives inside a
-single bucket, where only the volumetric prefix counters---and, on the dense synthetic cliques, the
-within-bucket contacts feature---can read it. Under the stealthy schedule the sends are staggered
+single bucket, where only the volumetric prefix counters, and on the dense synthetic cliques the
+within-bucket contacts feature, can read it. Under the stealthy schedule the sends are staggered
 across buckets and the memory fills; on the sparse real graphs (clustering coefficient $0.369$ for
 Enron) the blast compresses the wave into the within-bucket window.
 
@@ -622,15 +623,15 @@ The stealthy regimes of Tab.~\ref{tab:realgraphs} are evaluated under the empiri
 Tab.~\ref{tab:injection} shows why that control is necessary: injected times can carry an artifact, because
 the sends of a stealthy carrier arrive at deterministic, evenly spaced gaps that the background traffic
 never produces. A two-sample KS test confirms the signature on all three real graphs (statistics
-$0.70$--$0.76$ on the deterministic variant, matched-core protocol), and a purely temporal probe---a LightGBM over nothing but
-inter-send gaps, their regularity, and sender activity, with no graph feature at all---reaches AUC
+$0.70$--$0.76$ on the deterministic variant, matched-core protocol), and a purely temporal probe: a LightGBM over nothing but
+inter-send gaps, their regularity, and sender activity, with no graph feature at all, reaches AUC
 $0.70$--$0.75$ there: much of the apparent margin rides on \emph{when} the injections
 happen, not on the receiving-side wave. With the attack send times drawn from the background's empirical
 gap distribution the KS distance collapses to $0.13$--$0.24$ and the probe to $0.56$--$0.62$. In the
 matched-core sampled protocol the learned temporal GNN then kept a margin over volume on all three
 graphs ($0.69$--$0.77$ vs $0.59$--$0.67$, disjoint bootstrap intervals); under the
-full-density stream of Tab.~\ref{tab:realgraphs} that margin inverts --- the volumetric detector
-dominates every regime --- so the margin itself is a property of background density rather than
+full-density stream of Tab.~\ref{tab:realgraphs} that margin inverts: the volumetric detector
+dominates every regime, so the margin itself is a property of background density rather than
 a robust advantage of the learned model. Two synthetic-harness controls extend this: the same replacement in
 both harnesses of Tabs.~\ref{tab:stealth}--\ref{tab:baselines} leaves the temporal-vs-volume contrast
 intact at every stealth level under the deterministic schedule ($+0.07$--$0.12$ AUC, $\delta\ge0.76$)
@@ -642,7 +643,7 @@ background only the learned memory reads it, and on the full-density stream volu
 A residual timing-marginal persists on
 Enron (probe $0.62$; single-feature analysis attributes it to the sender's inter-send gap
 statistics, single-feature AUC up to $0.72$), and adding the probe's features to the temporal GNN's
-input changes its AUC by less than $0.01$---the model already reads what the probe reads.
+input changes its AUC by less than $0.01$: the model already reads what the probe reads.
 
 \begin{table}[pos=tbp]\centering\small
 \begin{tabular}{llccccc}
@@ -671,14 +672,14 @@ over volume survives the signature's removal only in the learned temporal GNN (b
 
 \smallskip\noindent\textbf{Label noise.} Flipping an increasing fraction of training labels (Supplementary
 Tab.~S5) shows that the learned GNN degrades fastest (temporal $0.70\!\to\!0.58$ at $20\%$ noise, volume only
-$0.59\!\to\!0.57$, hand-crafted $0.61\!\to\!0.56$). Under realistic label noise the advantage of the learned model shrinks---another boundary
+$0.59\!\to\!0.57$, hand-crafted $0.61\!\to\!0.56$). Under realistic label noise the advantage of the learned model shrinks, another boundary
 of T2.
 
 \smallskip\noindent\textbf{Base rate.} Sensitivity at a given FPR is independent of prevalence, but
 precision drops when the attack is rare. From Bayes' theorem
 $\mathrm{prec}(\pi)=r\pi/(r\pi+\alpha(1-\pi))$
-(\ref{eq:baserate}): at the best operating point of the default cascade---the volumetric
-detector's sensitivity $r{=}0.26$ at FPR $\alpha{=}1\%$---and a real prevalence of
+(\ref{eq:baserate}): at the best operating point of the default cascade, the volumetric
+detector's sensitivity $r{=}0.26$ at FPR $\alpha{=}1\%$, and a real prevalence of
 $1{:}10^4$, each detected attack comes with ${\sim}390$ false alarms (Tab.~\ref{tab:baserate}; the
 receiving-side detectors operate lower, $r{=}0.10$--$0.11$ in the blast regime, ${\sim}1{,}000$ false
 alarms per detection, and in the stealthy regime every point weakens further, $r{\le}0.15$); in terms of

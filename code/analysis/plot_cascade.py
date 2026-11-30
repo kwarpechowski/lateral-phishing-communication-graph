@@ -114,6 +114,8 @@ def fig_scale():
 def fig_enron():
     """Enron: blast vs stealthy (2 rezymy z exp_cascade_enron.csv po dorysowaniu rezymu)."""
     df = pd.read_csv(RESULTS / "exp_cascade_enron.csv")
+    if "timing" in df.columns:  # R9: stealthy w 2 harmonogramach -> glowny = det
+        df = df[df.timing == "det"]
     order = ["tab_1hop", "tab_ctx", "gnn_temporal", "gnn_temporal_shuf"]
     labels = ["1-hop", "hand-crafted\ncontext", "temporal\nGNN", "temporal\n(shuffle)"]
     regimes = ["blast", "stealthy"]
