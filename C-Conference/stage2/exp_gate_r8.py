@@ -157,8 +157,10 @@ def make_rag(workdir):
             "temperature": 0.1,
         },
         embedding_func=EmbeddingFunc(embedding_dim=384, max_token_size=512, func=embed),
-        # R9: backend ma sufit ~12 rownoleglych (24 = timeouty na obu kluczach;
-        # 12 = sprawdzone 10 dok./min/tor). 3 tory x 4 = 12.
+        # R9 FINAL: 12 rownoleglych = optimum (przetestowane: 18 i 24 na K2
+        # obnizaja tempo przez kongestie timeoutow; 12 = max, ktory backend
+        # obsluguje bez degradacji — dalsze przyspieszanie zalezy od mocy
+        # serwera w danym momencie, nie od naszej wspolbieznosci)
         llm_model_max_async=4,
     )
 
