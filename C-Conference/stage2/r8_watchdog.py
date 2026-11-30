@@ -12,13 +12,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KEY = Path(r"C:\Users\kamilwa_admin\.secrets\nask-api-key").read_text().strip()
+KEY2 = Path(r"C:\Users\kamilwa_admin\.secrets\nask-api-key-2").read_text().strip()
+BASE1 = "https://api.ai.nask.pl/p/ezd-spinacz/dev/glm-5-2/v1"
+BASE2 = "https://api.ai.nask.pl/p/angryglm/tst/glm-5-2/v1"
+
 # R9 tory rownolegle per-seed (merge_eval_rows scala eval_rows_s*_{ds}.json)
 RUNS = [
-    ("nq", "4", HERE / "sup_nq_b.log"),
-    ("hotpotqa", "1,2", HERE / "sup_hp_a.log"),
-    ("hotpotqa", "3,4", HERE / "sup_hp_b.log"),
-]
-
+    ("nq", "4", HERE / "sup_nq_b.log", BASE2, KEY2),
+    ("hotpotqa", "1,2", HERE / "sup_hp_a.log", BASE2, KEY2),
+    ("hotpotqa", "3,4", HERE / "sup_hp_b.log", BASE2, KEY2),
+]  # wszystkie tory na kluczu 2 (ezd-spinacz/dev zdławiony: 0,2 dok./min vs 2,8 na angryglm/tst)
 DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 
 
@@ -38,7 +41,7 @@ def alive_count(dataset, seeds):
 
 
 def main():
-    for dataset, seeds, log in RUNS:
+    for dataset, seeds, log, base, key in RUNS:
         try:
             n = alive_count(dataset, seeds)
         except Exception as e:
@@ -53,8 +56,8 @@ def main():
         env = dict(
             os.environ,
             PYTHONUTF8="1",
-            LLM_BASE_URL="https://api.ai.nask.pl/p/ezd-spinacz/dev/glm-5-2/v1",
-            LLM_API_KEY=KEY,
+            LLM_BASE_URL=base,
+            LLM_API_KEY=key,
             LLM_MODEL="glm-5-2",
             PR_ROOT=r"C:\Users\kamilwa_admin\Desktop\doktorat\artykuly_bogdan\C-Conference\pr_data",
         )

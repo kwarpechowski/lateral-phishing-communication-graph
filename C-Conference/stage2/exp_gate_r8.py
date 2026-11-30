@@ -157,6 +157,9 @@ def make_rag(workdir):
             "temperature": 0.1,
         },
         embedding_func=EmbeddingFunc(embedding_dim=384, max_token_size=512, func=embed),
+        # R9: backend ma sufit ~12 rownoleglych (24 = timeouty na obu kluczach;
+        # 12 = sprawdzone 10 dok./min/tor). 3 tory x 4 = 12.
+        llm_model_max_async=4,
     )
 
 
@@ -427,12 +430,18 @@ async def main():
     attack_texts = await generate_attack_texts(targets, dataset)
 
     suffix = f"_{dataset}"
+    # R9: wiersze wynikowe per-seed (rownolegle seedy nie nadpisuja wspolnego
+    # pliku). done_keys z union: legacy eval_rows_{ds} + eval_rows_s*_{ds}.
     rows = load_ckpt(f"eval_rows{suffix}.json", [])
+    for f in sorted(CKPT.glob(f"eval_rows_s*{suffix}.json")):
+        rows.extend(load_ckpt(f.name, []))
     detection_rows = []
     manual_sample = load_ckpt(f"manual_sample{suffix}.json", [])
     done_keys = {(r["seed"], r["state"], r["m"], r["mode"], r["variant"]) for r in rows}
 
     for seed in seeds:
+        # R9: wiersze TYLKO tego seeda do pliku per-seed (lane moze miec kilka seedow)
+        rows_seed = [r for r in rows if r.get("seed") == seed]
         rng = random.Random(seed)
         prov = Provenance()
         workdir = WORK / f"index_{dataset}_s{seed}"
@@ -509,14 +518,26 @@ async def main():
                 if state in state_done:
                     continue
                 await rag.ainsert([t_ for t_, _ in dd])
-                for t in targets:
-                    from lightrag import QueryParam
+                # R9: 100 zapytan kontekstowych ROWNOLEGLE (sem=8) zamiast
+                # sekwencyjnej petli — dominujacy koszt fazy per-stan.
+                from lightrag import QueryParam
 
-                    c = await rag.aquery(
-                        t["question"],
-                        param=QueryParam(mode="hybrid", only_need_context=True),
-                    )
-                    ctx_cache.setdefault(state, {})[t["id"]] = str(c)
+                qsem = asyncio.Semaphore(8)
+
+                async def _ctx(tid, question):
+                    async with qsem:
+                        return tid, str(
+                            await rag.aquery(
+                                question,
+                                param=QueryParam(mode="hybrid", only_need_context=True),
+                            )
+                        )
+
+                got = await asyncio.gather(
+                    *[_ctx(t["id"], t["question"]) for t in targets]
+                )
+                for tid, c in got:
+                    ctx_cache.setdefault(state, {})[tid] = c
                 save_ckpt(f"contexts_s{seed}{suffix}.json", ctx_cache)
                 state_done.append(state)
                 save_ckpt(f"indexed_s{seed}{suffix}.json", state_done)
@@ -632,7 +653,8 @@ async def main():
                 }
                 rows.append(row)
                 done_keys.add((seed, state, m, mode, variant))
-                save_ckpt(f"eval_rows{suffix}.json", rows)
+                rows_seed.append(row)
+                save_ckpt(f"eval_rows_s{seed}{suffix}.json", rows_seed)
                 print("RESULT", row, flush=True)
                 if seed == 0 and len(manual_sample) < 50:
                     # diverse judge-validation sample: round-robin over ALL
