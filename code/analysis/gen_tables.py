@@ -46,6 +46,11 @@ LABELS = {
     "tab_ctx_oracle": "Hand-crafted context (oracle rhythm control)",
     "gnn_temporal_oracle": "Temporal GNN (oracle rhythm control)",
     "rhythm_only_oracle": "rhythm-only (oracle)",
+    # R11-A4: nowe wiersze
+    "time_only": "bucket number only (control)",
+    "tab_1hop_norhythm": "1-hop (no rhythm bit)",
+    "tab_ctx_norhythm": "Hand-crafted context (no rhythm bit)",
+    "gnn_temporal_norhythm": "Temporal GNN (no rhythm bit)",
     "reczny-kontekst-oracle": "manual (oracle rhythm control)",
     "temporalny-GNN-oracle": "temp.\\ (oracle rhythm control)",
 }
@@ -115,6 +120,8 @@ def detectors():
     by = {r["model"]: r for r in rows}
     by["tgn_pyg"] = next((r for r in tgn if r.get("model") == "tgn_pyg"), None)
     order = [
+        # R11-A4: kontrola time_only na poczatku (struktura czasu w podziale)
+        "time_only",
         "tab_1hop",
         "gnn_static",
         "tab_ctx",
@@ -122,7 +129,13 @@ def detectors():
         "tgn_pyg",
         "gnn_temporal",
         "gnn_temporal_shuf",
+        # R11-A4: warianty bez bitu rytmu (teza T1 bez rytmu)
+        "tab_1hop_norhythm",
+        "tab_ctx_norhythm",
+        "gnn_temporal_norhythm",
         # R9-A-E1: kontrole jawne (rytm z wyroczni)
+        "rhythm_only",
+        "rhythm_only_oracle",
         "tab_1hop_oracle",
         "gnn_static_oracle",
         "tab_ctx_oracle",
@@ -197,21 +210,23 @@ def stealth(timing_main="emp"):
 
     # osobny plik: kontrole rytmu (rhythm-only est/oracle + manual/temp z wyroczni)
     ctrl_lines = []
+    # R11-A4: kontrola rozszerzona — sam bit (est/oracle), warianty bez bitu,
+    # time_only, kontrole z wyroczni
+    ctrl_models = (
+        "time_only",
+        "rhythm_only",
+        "rhythm_only_oracle",
+        "tab_ctx_norhythm",
+        "gnn_temporal_norhythm",
+        "tab_ctx_oracle",
+        "gnn_temporal_oracle",
+    )
     for k, lab in ks:
-        ro = by.get((k, "rhythm_only"), {})
-        roo = by.get((k, "rhythm_only_oracle"), {})
-        mo = by.get((k, "tab_ctx_oracle"), {})
-        to = by.get((k, "gnn_temporal_oracle"), {})
         ctrl_lines.append(
             f"{lab} & "
             + " & ".join(
                 _fmt_pm(ci.get((timing_main, k, mm)), bold=False)
-                for mm in (
-                    "rhythm_only",
-                    "rhythm_only_oracle",
-                    "tab_ctx_oracle",
-                    "gnn_temporal_oracle",
-                )
+                for mm in ctrl_models
             )
             + " \\\\"
         )
@@ -345,6 +360,12 @@ def realgraphs():
         avail = [(k, l) for k, l in det if (regime, tim_key, k) in by]
         if not avail:
             continue  # R9: blok jeszcze nieprzeliczony / brak w CSV
+        # R11-A6: Enron bounded pominiety w tabeli - tylko 1 seed / 8 atakow
+        # (za malo na CI); SNAP bounded (10 seedow) raportowany.
+        if regime == "adaptive_bounded":
+            ns = {int(by[(regime, tim_key, k)]["n_seeds"]) for k, _l in avail}
+            if max(ns) < 6:
+                continue
         lines.append(f"\\multicolumn{{4}}{{@{{}}l}}{{\\emph{{\\quad {rlab}}}}} \\\\")
         best = max(
             float(by[(regime, tim_key, k)]["auc"])
@@ -402,6 +423,30 @@ def realgraphs():
                 )
                 lines.append(
                     f"{pre} & {lab} & {auc_cell} & {_fmt(r['sens_fpr1'], False)} \\\\"
+                )
+    # R11-A6: obok AUC - sonda czasu (probe) i mediana opoznienia wstrzykniecia
+    # dla wariantow adaptacyjnych SNAP (z surowych per-seed CSV)
+    import glob as _glob
+
+    for ds, pat in (
+        ("college", "exp_cascade_realgraphs_temporal_college"),
+        ("eu_temporal", "exp_cascade_realgraphs_temporal_eu_temporal"),
+    ):
+        for regime in ("adaptive_unbounded", "adaptive_bounded"):
+            fs = sorted(_glob.glob(str(RESULTS / (pat + "_" + regime + "_emp_seed*.csv"))))
+            probes, delays = [], []
+            for fp in fs:
+                with open(fp, encoding="utf-8") as f:
+                    rr = list(csv.DictReader(f))
+                if rr:
+                    probes.append(float(rr[0]["probe"]))
+                    delays.append(float(rr[0]["delay_median_days"]))
+            if probes:
+                dsl = {"college": "\texttt{CollegeMsg}", "eu_temporal": "\texttt{email-Eu-core}"}[ds]
+                lines.append(
+                    " & \multicolumn{3}{l}{\footnotesize time probe: "
+                    + f"{np.mean(probes):.2f}; median injection delay: "
+                    + f"{np.mean(delays):.1f}~days ({dsl}, {regime})}} \\\\"
                 )
     (OUT / "tab_realgraphs.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_realgraphs.tex (full-density Enron + true-timestamp SNAP)")
