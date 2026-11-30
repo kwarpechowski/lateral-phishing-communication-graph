@@ -295,9 +295,9 @@ def _eval(seed, K, timing="det"):
     ):
         # R11: n_jobs=1 — przy 10 rownoleglych workerach domyslne n_jobs=-1
         # (wszystkie rdzenie) powodowalo OMP-thrash (load ~270 na 32 vCPU)
-        c = LGBMClassifier(
-            n_jobs=1, random_state=42, n_estimators=200, verbose=-1
-        ).fit(X[tr], y[tr])
+        c = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
+            X[tr], y[tr]
+        )
         s = c.predict_proba(X[te])[:, 1]
         out[tag] = (roc_auc_score(y[te], s), _recall_at_fpr(y[te], s))
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr | hist)
@@ -512,7 +512,7 @@ def main():
             w.writerows(timing_rows)
         out_ps = (
             RESULTS
-            / f"exp_cascade_stealth_perseed{'_weeks%d' % WEEKS if WEEKS > 1 else ''}.csv"
+            / f"exp_cascade_stealth{'_weeks%d' % WEEKS if WEEKS > 1 else ''}_perseed.csv"
         )
         with out_ps.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)

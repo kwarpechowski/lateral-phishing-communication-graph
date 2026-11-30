@@ -427,6 +427,7 @@ def realgraphs():
     # R11-A6: obok AUC - sonda czasu (probe) i mediana opoznienia wstrzykniecia
     # dla wariantow adaptacyjnych SNAP (z surowych per-seed CSV)
     import glob as _glob
+    import numpy as _np
 
     for ds, pat in (
         ("college", "exp_cascade_realgraphs_temporal_college"),
@@ -442,11 +443,11 @@ def realgraphs():
                     probes.append(float(rr[0]["probe"]))
                     delays.append(float(rr[0]["delay_median_days"]))
             if probes:
-                dsl = {"college": "\texttt{CollegeMsg}", "eu_temporal": "\texttt{email-Eu-core}"}[ds]
+                dsl = {"college": "\\texttt{CollegeMsg}", "eu_temporal": "\\texttt{email-Eu-core}"}[ds]
                 lines.append(
-                    " & \multicolumn{3}{l}{\footnotesize time probe: "
-                    + f"{np.mean(probes):.2f}; median injection delay: "
-                    + f"{np.mean(delays):.1f}~days ({dsl}, {regime})}} \\\\"
+                    " & \multicolumn{3}{l}{\\footnotesize time probe: "
+                    + f"{_np.mean(probes):.2f}; median injection delay: "
+                    + f"{_np.mean(delays):.1f}~days ({dsl}, {regime})}} \\\\"
                 )
     (OUT / "tab_realgraphs.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_realgraphs.tex (full-density Enron + true-timestamp SNAP)")

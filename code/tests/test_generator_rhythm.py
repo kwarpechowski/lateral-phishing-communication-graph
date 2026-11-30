@@ -23,6 +23,17 @@ import numpy as np  # noqa: E402
 import pytest  # noqa: E402
 
 import exp_cascade as XC  # noqa: E402
+import exp_cascade_stealth as XS  # noqa: E402
+
+# Odpornosc na kolejnosc importow w combined run (np. test_smoke importuje
+# exp_cascade z WEEKS=1 zanim ten modul ustawi env) — reload przy WEEKS!=3
+if XC.WEEKS != 3:
+    import importlib
+
+    os.environ["R9_WEEKS"] = "3"
+    importlib.reload(XC)
+    importlib.reload(XS)
+
 from exp_cascade_stealth import _simulate_stealth  # noqa: E402
 
 SEEDS = range(5)
