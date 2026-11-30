@@ -91,6 +91,25 @@ Pełna tabela przed/po w `results/R11_numbers_po.csv`. Najważniejsze zmiany:
 - blast: ctx 0.853 / compa 0.766 / tgn 0.811; stealthy: **ctx 0.802** / tgn 0.711 / compa 0.533.
 - Legal cascades: **temporal GNN najlepszy** (0.860 baseline → 0.879 legal-hard — trudne negatywy pomagają GNN; wcześniej „koszt ≤ 0.013 AUC").
 
+### Uprząż cb po wariantcie 2 (headline, 20 seedów, bez bitu rytmu)
+
+| Detektor | skryty [CI95] | naiwny [CI95] |
+|---|---|---|
+| 1-hop | 0.522 | 0.699 |
+| COMPA | 0.588 | 0.696 |
+| hopper | 0.635 | 0.821 |
+| anomaly-forest | 0.664 | 0.644 |
+| **GCN-statyczny** | **0.786** [0.774–0.797] | 0.787 |
+| reczny-kontekst | 0.634 | 0.755 |
+| temporalny-GNN | 0.660 | 0.839 |
+| temporalny-GNN-uwaga | 0.645 | 0.844 |
+
+Kontrasty (skryty, Wilcoxon n=20): temporal vs COMPA **+0.072, p=0.0004, δ=0.73**
+(teza główna POTWIERDZONA); reczny vs COMPA +0.046, p=0.001, δ=0.62; temporal vs
+reczny +0.026, p=0.20 (remis); **GCN-statyczny vs temporal +0.126, p<1e-4, δ=0.92**
+(static GCN dominuje reżim skryty — zgodnie z przewidywaniem specyfikacji R11-A5
+„0.80 vs 0.68"); GCN vs COMPA +0.198, p<1e-4, δ=1.00.
+
 ## Wnioski do decyzji autora (reguła 3 — STOP przed A7)
 
 1. **Teza T1 (sygnał odbiorczy > wolumen) WZMOCNIONA**: COMPA w stealth jest
@@ -107,7 +126,10 @@ Pełna tabela przed/po w `results/R11_numbers_po.csv`. Najważniejsze zmiany:
    est 0.48–0.71) — zdanie abstraktu „slot-indistinguishable… stays at chance"
    było artefaktem błędu A2 i musi wypaść. Wiersze norhythm pokazują, że
    sygnał odbiorczy żyje bez bitu (ctx_norhythm 0.813 w blast vs 0.858 z bitem).
-4. Czujność operacyjna COMPA (0.26–0.29) pozostaje najwyższa w blast —
+4. **W uprzęży cb (bez bitu rytmu) statyczny GCN wygrywa reżim skryty** (0.786
+   vs 0.660 temporal) — wcześniej ten wynik był maskowany odwróconym bitem
+   wyroczni; kontrast główny (sygnał odbiorczy > wolumen) pozostaje mocny.
+5. Czujność operacyjna COMPA (0.26–0.29) pozostaje najwyższa w blast —
    claim „0.36 vs 0.25" do weryfikacji w A7: obecnie 0.257 (COMPA) vs 0.103
    (GNN) — kierunek zachowany, wartość 0.36 nieaktualna.
 
