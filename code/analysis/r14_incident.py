@@ -29,9 +29,11 @@ DETECTORS = ("compa", "ctx", "gnn", "hybrid", "stack")
 
 
 def threshold(benign_scores: np.ndarray, budget: int) -> float:
-    allowed = max(1, int(round(budget / 1000.0 * len(benign_scores))))
-    s = np.sort(benign_scores)[::-1]
-    return float(s[min(allowed, len(s)) - 1])
+    # R15/0.5: prog kwantylowy z interpolacja (oczekiwany FP = budget/1000 legalnych,
+    # niezaleznie od N). Wczesniej: max(1, round(budget/1000*N)) — przy N~66
+    # (stealth K=1) wszystkie budzety 1/5/10 zaokraglaly sie do 1 alarmu -> identyczne
+    # progi i identyczny detected_frac (anomalia B3 z R14_RESULTS).
+    return float(np.quantile(np.asarray(benign_scores), 1.0 - budget / 1000.0))
 
 
 def main():

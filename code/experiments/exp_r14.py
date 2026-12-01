@@ -146,7 +146,7 @@ def _stack_scores(base_scores, tr, y):
     return lr_m.predict_proba(meta)[:, 1]
 
 
-def core_eval(seed, mode, regime, cfg=None, dump=None):
+def core_eval(seed, mode, regime, cfg=None, dump=None, variant="default"):
     if dump is None:
         dump = os.environ.get("R14_DUMP", "1") == "1"
     """Wspolny rdzen: simulate -> cechy -> 5 detektorow -> metryki (+dump)."""
@@ -263,7 +263,8 @@ def core_eval(seed, mode, regime, cfg=None, dump=None):
                 **{f"score_{d}": scores[d][att] for d in scores},
             }
         )
-        df.to_parquet(SCORES / f"{mode}_{regime}_seed{seed}.parquet", index=False)
+        # R15/0.4: nazwa dumpu z wariantem (default/tuned/shipped/oof...), bez nadpisywania
+        df.to_parquet(SCORES / f"{mode}_{variant}_{regime}_seed{seed}.parquet", index=False)
     return rows
 
 
