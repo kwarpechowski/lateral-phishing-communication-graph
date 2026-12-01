@@ -38,7 +38,7 @@ sys.path.insert(0, str(CODE / "experiments"))
 from exp_cascade import T_BUCKETS, _recall_at_fpr  # noqa: E402
 from exp_cascade_sweep import _compa_features  # noqa: E402
 from exp_legal_cascade import _features  # noqa: E402
-from exp_cascade_split import split_events, history_mask  # noqa: E402
+from eval_split import history_mask, split_events  # noqa: E402
 import exp_cascade as EC  # noqa: E402
 import exp_cascade_stealth as ST  # noqa: E402
 import exp_legal_cascade as LG  # noqa: E402
@@ -60,7 +60,7 @@ def _simulate(mode, regime, seed):
     if mode == "cascade":
         return EC._simulate(seed, return_cids=True)
     if mode == "stealth":
-        return ST._simulate_stealth(seed, K=regime, timing="emp", return_cids=True)
+        return ST._simulate_stealth(seed, K=int(regime), timing="emp", return_cids=True)
     if mode == "legal":
         kw = {
             "baseline": dict(with_legal=False),
