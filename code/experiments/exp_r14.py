@@ -360,10 +360,15 @@ def tune():
 
 
 def tuned_cfg():
+    # R14/D: zrodlo prawdy = wybor LCB (r14_selection.json); fallback = r14_tuned.json
+    sel = RESULTS / "r14_selection.json"
     p = RESULTS / "r14_tuned.json"
-    if not p.exists():
+    if sel.exists():
+        t = {k: v["chosen"] for k, v in json.loads(sel.read_text(encoding="utf-8")).items()}
+    elif p.exists():
+        t = json.loads(p.read_text(encoding="utf-8"))
+    else:
         return {}
-    t = json.loads(p.read_text(encoding="utf-8"))
     g = t["gnn"].replace("gnn_", "").split("_")
     cfg = {
         "gnn_dim": int(g[0][3:]),
