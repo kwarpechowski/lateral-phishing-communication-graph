@@ -142,6 +142,11 @@ def core_eval(seed, mode, regime, cfg=None, dump=None):
         dump = os.environ.get("R14_DUMP", "1") == "1"
     """Wspolny rdzen: simulate -> cechy -> 5 detektorow -> metryki (+dump)."""
     cfg = cfg or {}
+    if cfg.get("gnn_epochs") is None:
+        # R14: epoki jak w eksperymentach bazowych danych uprzęży (cascade 200,
+        # stealth/legal 100) — odnotowane w PREREG
+        cfg = dict(cfg)
+        cfg["gnn_epochs"] = 200 if mode == "cascade" else 100
     if mode == "cascade":
         twins, nbr, events, cids = EC._simulate(seed, return_cids=True)
     elif mode == "stealth":
@@ -171,45 +176,58 @@ def core_eval(seed, mode, regime, cfg=None, dump=None):
     tr, te = split_events(events, seed, split="victim", weeks=WEEKS, t_week=T_BUCKETS)
     hist = history_mask(events, weeks=WEEKS, t_week=T_BUCKETS)
 
+    only = cfg.get("only")
+    want = lambda d: only is None or d in only  # noqa: E731
     scores = {}
-    scores["compa"] = _lgbm_scores(Xco, tr, ya, cfg.get("lgbm_compa"))
-    scores["ctx"] = _lgbm_scores(Xc, tr, ya, cfg.get("lgbm_ctx"))
-    scores["gnn"] = _gnn_scores(
-        seed,
-        X1,
-        None,
-        events,
-        nbr,
-        idx,
-        n,
-        recv_b,
-        sent_b,
-        tr,
-        hist,
-        dim=cfg.get("gnn_dim"),
-        lr=cfg.get("gnn_lr"),
-        epochs=cfg.get("gnn_epochs"),
-    )
-    scores["hybrid"] = _gnn_scores(
-        seed,
-        X1,
-        Xc,
-        events,
-        nbr,
-        idx,
-        n,
-        recv_b,
-        sent_b,
-        tr,
-        hist,
-        dim=cfg.get("gnn_dim"),
-        lr=cfg.get("gnn_lr"),
-        epochs=cfg.get("gnn_epochs"),
-    )
-    scores["stack"] = _stack_scores(scores, tr, ya)
+    if want("compa"):
+        scores["compa"] = _lgbm_scores(Xco, tr, ya, cfg.get("lgbm_compa"))
+    if want("ctx"):
+        scores["ctx"] = _lgbm_scores(Xc, tr, ya, cfg.get("lgbm_ctx"))
+    if want("gnn") or want("stack"):
+        scores["gnn"] = _gnn_scores(
+            seed,
+            X1,
+            None,
+            events,
+            nbr,
+            idx,
+            n,
+            recv_b,
+            sent_b,
+            tr,
+            hist,
+            dim=cfg.get("gnn_dim"),
+            lr=cfg.get("gnn_lr"),
+            epochs=cfg.get("gnn_epochs"),
+        )
+    if want("hybrid"):
+        scores["hybrid"] = _gnn_scores(
+            seed,
+            X1,
+            Xc,
+            events,
+            nbr,
+            idx,
+            n,
+            recv_b,
+            sent_b,
+            tr,
+            hist,
+            dim=cfg.get("gnn_dim"),
+            lr=cfg.get("gnn_lr"),
+            epochs=cfg.get("gnn_epochs"),
+        )
+    if want("stack"):
+        if "compa" not in scores:
+            scores["compa"] = _lgbm_scores(Xco, tr, ya, cfg.get("lgbm_compa"))
+        if "ctx" not in scores:
+            scores["ctx"] = _lgbm_scores(Xc, tr, ya, cfg.get("lgbm_ctx"))
+        scores["stack"] = _stack_scores(scores, tr, ya)
 
     rows = []
     for d in ("compa", "ctx", "gnn", "hybrid", "stack"):
+        if d not in scores:
+            continue
         rows.append(
             (
                 mode,
@@ -265,7 +283,7 @@ def run(mode, seeds, out_tag):
                 + " | ".join(f"{d}={a:.3f}" for _, _, _, d, a, _s in r),
                 flush=True,
             )
-    out = RESULTS / f"r14_{out_tag}_perseed.csv"
+    out = RESULTS / f"r14_{out_tag}_{seeds[0]}-{seeds[-1]}_perseed.csv"
     with out.open("w", encoding="utf-8", newline="") as f:
         f.write("mode,regime,seed,detector,auc,sens_fpr1\n")
         for mode_, regime_, seed_, d, a, s in rows:
@@ -285,7 +303,12 @@ def tune():
                 seed,
                 "cascade",
                 "default",
-                cfg={"gnn_dim": g["dim"], "gnn_lr": g["lr"], "gnn_epochs": g["epochs"]},
+                cfg={
+                    "gnn_dim": g["dim"],
+                    "gnn_lr": g["lr"],
+                    "gnn_epochs": g["epochs"],
+                    "only": ["gnn"],
+                },
                 dump=False,
             )
             aucs.append([x[4] for x in r if x[3] == "gnn"][0])
@@ -296,7 +319,9 @@ def tune():
             tag = f"{det}_leaves{p['num_leaves']}_est{p['n_estimators']}"
             aucs = []
             for seed in val:
-                r = core_eval(seed, "cascade", "default", cfg={key: p}, dump=False)
+                r = core_eval(
+                    seed, "cascade", "default", cfg={key: p, "only": [det]}, dump=False
+                )
                 aucs.append([x[4] for x in r if x[3] == det][0])
             res[tag] = float(np.mean(aucs))
             print(f"[tune] {tag}: {res[tag]:.4f}", flush=True)
@@ -354,7 +379,7 @@ def main():
                 + " | ".join(f"{d}={a:.3f}" for _, _, _, d, a, _s in r),
                 flush=True,
             )
-        out = RESULTS / "r14_cascade_tuned_perseed.csv"
+        out = RESULTS / f"r14_cascade_tuned_{seeds[0]}-{seeds[-1]}_perseed.csv"
         with out.open("w", encoding="utf-8", newline="") as f:
             f.write("mode,regime,seed,detector,auc,sens_fpr1\n")
             for mode_, regime_, seed_, d, a, s in rows:

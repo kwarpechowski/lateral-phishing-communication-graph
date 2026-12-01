@@ -77,4 +77,10 @@ pliku będzie dopisane w sekcji „Odstępstwa" z datą.
 
 ## Odstępstwa
 
-(brak — wypełniane w trakcie)
+1. (1.12.2026) B0: zapis zdarzeniowy zrealizowany w exp_r14.py (runner) + `return_cids`
+   w 3 uprzężach syntetycznych, a nie jako flaga w main() każdego eksperymentu —
+   ta sama funkcjonalność, mniejsza inwazyjność; agregaty main nietknięte.
+2. (1.12.2026) Epoki GNN w runach R14 per-uprząż zgodnie z bazowymi: cascade 200,
+   stealth/legal 100 (EPOCHS z exp_cascade/exp_cascade_stealth/exp_legal_cascade).
+3. (1.12.2026) Tune uruchamiany równolegle na podzie (podział seedów/konfiguracji na
+   workerów, OMP=1, torch threads=1/worker); wybór nadal wyłącznie na 100–104.
