@@ -179,7 +179,9 @@ def stealth(timing_main="emp"):
         r = by.get((k, model), {})
         if not r:
             return "--"
-        b = float(r["auc"]) == max(aucs)
+        b = round(float(r["auc"]), 2) == round(
+            max(aucs.values()), 2
+        )  # R12: remis po zaokragleniu (2dp) tez bold
         return _fmt_pm(ci.get((timing_main, k, model)), bold=b)
 
     for k, lab in ks:
@@ -225,8 +227,7 @@ def stealth(timing_main="emp"):
         ctrl_lines.append(
             f"{lab} & "
             + " & ".join(
-                _fmt_pm(ci.get((timing_main, k, mm)), bold=False)
-                for mm in ctrl_models
+                _fmt_pm(ci.get((timing_main, k, mm)), bold=False) for mm in ctrl_models
             )
             + " \\\\"
         )
@@ -237,6 +238,7 @@ def stealth(timing_main="emp"):
 
     # R11-A4: wiersze rhythm-only do glownej tabeli (est/oracle z generatora;
     # zastepuja recznie wpisywane wiersze w results.tex)
+    # R12-A2: format 2 miejsc jak w pozostałych tabelach (_fmt zamiast surowych)
     rh = []
     for k, lab in ks:
         ro = by.get((k, "rhythm_only"), {})
@@ -244,8 +246,8 @@ def stealth(timing_main="emp"):
         if ro and roo:
             rh.append(
                 f"{lab} (rhythm bit est/oracle) & "
-                f"\\multicolumn{{3}}{{c}}{{$ {ro['auc']} $ / $ {roo['auc']} $}}"
-                f" & \\multicolumn{{3}}{{c}}{{$ {ro['recall_fpr1']} $ / $ {roo['recall_fpr1']} $}} \\\\"
+                f"\\multicolumn{{3}}{{c}}{{{_fmt(ro['auc'])} / {_fmt(roo['auc'])}}}"
+                f" & \\multicolumn{{3}}{{c}}{{{_fmt(ro['recall_fpr1'])} / {_fmt(roo['recall_fpr1'])}}} \\\\"
             )
     (OUT / "tab_stealth_rhythm.tex").write_text("\n".join(rh), encoding="utf-8")
     print("ok: tab_stealth_rhythm.tex")
@@ -449,7 +451,9 @@ def realgraphs():
         ("eu_temporal", "exp_cascade_realgraphs_temporal_eu_temporal"),
     ):
         for regime in ("adaptive_unbounded", "adaptive_bounded"):
-            fs = sorted(_glob.glob(str(RESULTS / (pat + "_" + regime + "_emp_seed*.csv"))))
+            fs = sorted(
+                _glob.glob(str(RESULTS / (pat + "_" + regime + "_emp_seed*.csv")))
+            )
             probes, delays = [], []
             for fp in fs:
                 with open(fp, encoding="utf-8") as f:
@@ -458,7 +462,10 @@ def realgraphs():
                     probes.append(float(rr[0]["probe"]))
                     delays.append(float(rr[0]["delay_median_days"]))
             if probes:
-                dsl = {"college": "\\texttt{CollegeMsg}", "eu_temporal": "\\texttt{email-Eu-core}"}[ds]
+                dsl = {
+                    "college": "\\texttt{CollegeMsg}",
+                    "eu_temporal": "\\texttt{email-Eu-core}",
+                }[ds]
                 lines.append(
                     " & \multicolumn{3}{l}{\\footnotesize time probe: "
                     + f"{_np.mean(probes):.2f}; median injection delay: "

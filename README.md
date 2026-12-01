@@ -51,8 +51,8 @@ Przed/po w `code/results/R11_CHANGES.md` + `R11_numbers_po.csv`.
   czujność 0.22–0.29 — nauczona część sygnału najmniej przenośna, w rankingu również.
 - **Walidacja na prawdziwych topologiach** (bez zmian w R11 — real-grafo nie przeliczane):
   Full-density Enron (~228/kubełek): volume (COMPA) 0.98–0.99 dominuje reżimy plain (czujność do
-  0.85); reżim adaptive (nieograniczony) scina volume do 0.86 z czterokrotną degradacją punktu
-  pracy (0.81→0.20) i żaden detektor nie odzyskuje straty. SNAP (prawdziwy zegar, 10 seedów):
+  0.85); reżim adaptive (nieograniczony) scina volume do 0.86 z prawie czterokrotną degradacją punktu
+  pracy (0.81→0.22) i żaden detektor nie odzyskuje straty. SNAP (prawdziwy zegar, 10 seedów):
   volume prowadzi 0.82–0.92, GNN wygrywa jedyny blok (CollegeMsg blast 0.90, kontrola permutacji
   0.66); **adaptive bounded** (najbliższe aktywne kubełki, H≤7 dni) degraduje volume dalej
   (0.78/0.75), ale sonda czasu pokazuje: mediana opóźnienia iniekcji tylko 1.2–1.4 dnia (vs
