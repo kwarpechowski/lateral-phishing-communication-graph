@@ -201,7 +201,9 @@ def stealth(timing_main="emp"):
             f"{lab} & {cell(k, 'compa', aucs)} & {cell(k, 'tab_ctx', aucs)} & "
             f"{cell(k, 'gnn_temporal', aucs)} & "
             + " & ".join(
-                _fmt(r1s[mm], r1s[mm] == br)
+                _fmt(
+                    r1s[mm], round(r1s[mm], 2) == round(br, 2)
+                )  # R13: remis 2dp tez bold
                 for mm in ("compa", "tab_ctx", "gnn_temporal")
                 if mm in r1s
             )

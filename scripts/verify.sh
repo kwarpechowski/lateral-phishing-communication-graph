@@ -32,7 +32,10 @@ done
 # 2) tests (python script, not pytest)
 try "code/tests" "$PYTHON" "$REPO/code/tests/test_causality.py"
 
-# 3) local pattern scan (tree + full history)
+# 3) highlights: main.tex spojny z highlights.txt (jedno zrodlo, R13-A3)
+try "highlights sync" "$PYTHON" "$REPO/scripts/sync_highlights.py" --check
+
+# 4) local pattern scan (tree + full history)
 try "pattern scan" "$PYTHON" "$REPO/scripts/scan_patterns.py"
 
 echo "VERIFY: OK"
