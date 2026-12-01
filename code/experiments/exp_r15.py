@@ -68,7 +68,7 @@ def _simulate(mode, regime, seed):
             "baseline": dict(with_legal=False),
             "legal-easy": dict(with_legal=True),
             "legal-hard": dict(with_legal=True, legal_hard=True),
-            "stealth": dict(stealth=True),
+            "stealth": dict(with_legal=False, stealth=True),
             "stealth+legal-hard": dict(with_legal=True, legal_hard=True, stealth=True),
         }[regime]
         return LG._simulate(seed, return_cids=True, **kw)
