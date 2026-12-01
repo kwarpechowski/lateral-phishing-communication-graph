@@ -44,6 +44,8 @@ from exp_cascade import (
     _torch_safe,
     T_BUCKETS,
     WEEKS,
+    T_ABS,
+    OFF_RHYTHM_FRAC,
     N_CASCADES,
     MAX_HOPS,
     P_INFECT,  # noqa: E402
@@ -58,6 +60,7 @@ from exp_cascade import (
 )
 from exp_cascade_sweep import _compa_features, _event_batches  # noqa: E402
 from eval_split import split_events, history_mask  # noqa: E402
+from graph.build_temporal_overlay import weekly_active  # noqa: E402
 
 SEEDS = list(range(20))
 EPOCHS = 100
@@ -75,16 +78,22 @@ STEALTH_K = 2  # rezym ataku stealth: <=2 wyslania nosiciela, po 1 na kubelek
 
 
 def _simulate(seed, with_legal, legal_hard=False, stealth=False):
-    """Atak jak w exp_cascade + (opcjonalnie) legalne fale jako trudne negatywy."""
+    """Atak jak w exp_cascade + (opcjonalnie) legalne fale jako trudne negatywy.
+
+    R13-A1: protokół wielotygodniowy jak exp_cascade._simulate — atak i fale
+    legalne w OSTATNIM tygodniu (offset (WEEKS-1)*T_BUCKETS), tło przez wszystkie
+    tygodnie z nadawcą i kubełkiem z rytmu nadawcy (weekly_active, 15%
+    off-rhythm). Przy WEEKS=1 zachowuje zachowanie jednotygodniowe."""
     twins, nbr = _contact_graph()
     rng = np.random.default_rng(seed)
     events = []
+    off = (WEEKS - 1) * T_BUCKETS if WEEKS > 1 else 0
 
     # --- atak (label=1): protokol jak exp_cascade._simulate; stealth=True -> A4:
     #     <=STEALTH_K wyslan nosiciela, po JEDNYM na kubelek (brak burstu nadawczego)
     seeds0 = [twins[i] for i in rng.permutation(len(twins))[:N_CASCADES]]
     for s0 in seeds0:
-        t0 = int(rng.integers(0, T_BUCKETS - MAX_HOPS))
+        t0 = off + int(rng.integers(0, T_BUCKETS - MAX_HOPS))
         if stealth:
             infected = {s0}
             frontier = [(s0, t0)]
@@ -97,7 +106,8 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
                     for v in targets:
                         if v in infected or sent_n >= STEALTH_K:
                             continue
-                        bucket = (tu + 1 + sent_n) % T_BUCKETS
+                        # R13: sloty w tygodniu ataku (tu bezwzgledny, >= off)
+                        bucket = off + (tu - off + 1 + sent_n) % T_BUCKETS
                         events.append((u, v, bucket, 1))
                         sent_n += 1
                         if rng.random() < P_INFECT:
@@ -131,15 +141,15 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
         n_legal = max(2, int(round(LEGAL_FRAC * N_CASCADES)))
         lseeds = [twins[i] for i in rng.permutation(len(twins))[:n_legal]]
         for s0 in lseeds:
-            t0 = int(rng.integers(0, T_BUCKETS - LEGAL_HOPS * LEGAL_STEP))
+            t0 = off + int(rng.integers(0, T_BUCKETS - LEGAL_HOPS * LEGAL_STEP))
             seen = {s0}
             frontier = [s0]
             for hop in range(LEGAL_HOPS):
                 nxt = []
-                bucket = t0 + hop * LEGAL_STEP
+                bucket = t0 + hop * LEGAL_STEP  # bezwzgledny; slot = bucket % T_BUCKETS
                 for u in frontier:
-                    # nadawca fali legalnej jest w rytmie (typowy nadawca)
-                    if not is_consistent(u, bucket, seed):
+                    # nadawca fali legalnej jest w rytmie (typowy nadawca; slot tygodnia)
+                    if not is_consistent(u, bucket % T_BUCKETS, seed):
                         continue
                     targets = sorted(nbr.get(u, ()))
                     rng.shuffle(targets)
@@ -162,7 +172,7 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
         n_hard = max(2, int(round(HARD_FRAC * N_CASCADES)))
         hseeds = [twins[i] for i in rng.permutation(len(twins))[:n_hard]]
         for s0 in hseeds:
-            t0 = int(rng.integers(0, T_BUCKETS - HARD_HOPS))
+            t0 = off + int(rng.integers(0, T_BUCKETS - HARD_HOPS))
             seen = {s0}
             frontier = [s0]
             for hop in range(HARD_HOPS):
@@ -174,7 +184,7 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
                     ]
                     if not u_off:
                         continue
-                    ub = u_off[hop % len(u_off)]
+                    ub = off + u_off[hop % len(u_off)]  # R13: slot -> kubelek absolutny
                     targets = sorted(nbr.get(u, ()))
                     rng.shuffle(targets)
                     for v in targets[:HARD_FANOUT]:
@@ -188,14 +198,31 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
                 if not frontier:
                     break
 
-    # --- benign punktowy (label=0): znany kontakt, w rytmie ---
-    for bucket in range(T_BUCKETS):
+    # --- benign punktowy (label=0): znany kontakt; R13: przez wszystkie tygodnie,
+    #     nadawca i kubelek z rytmu nadawcy (jak exp_cascade._simulate), 15% off-rhythm
+    actives_by_slot = {b: [] for b in range(T_BUCKETS)}
+    inactive_by_slot = {b: [] for b in range(T_BUCKETS)}
+    for t in twins:
+        act = weekly_active(t, T_BUCKETS, seed)
+        for slot in range(T_BUCKETS):
+            (actives_by_slot if slot in act else inactive_by_slot)[slot].append(t)
+    for bucket in range(T_ABS):
+        slot = bucket % T_BUCKETS
         for _ in range(BENIGN_PER_BUCKET):
-            v = twins[int(rng.integers(len(twins)))]
-            cs = sorted(nbr.get(v, ()))
+            if rng.random() >= OFF_RHYTHM_FRAC:
+                pool = actives_by_slot[slot]
+                if not pool:
+                    continue
+                s = pool[int(rng.integers(len(pool)))]
+            else:
+                pool = inactive_by_slot[slot]
+                if not pool:
+                    continue
+                s = pool[int(rng.integers(len(pool)))]
+            cs = sorted(nbr.get(s, ()))
             if not cs:
                 continue
-            s = cs[int(rng.integers(len(cs)))]
+            v = cs[int(rng.integers(len(cs)))]
             events.append((s, v, bucket, 0))
     rng.shuffle(events)
     return twins, nbr, events
