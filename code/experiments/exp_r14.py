@@ -417,7 +417,8 @@ def main():
     sys.argv = ARGV_BACKUP
     ap = argparse.ArgumentParser()
     ap.add_argument(
-        "mode", choices=["cascade", "stealth", "legal", "tune", "cascade_tuned"]
+        "mode",
+        choices=["cascade", "stealth", "legal", "tune", "cascade_tuned", "retest"],
     )
     ap.add_argument("--seeds", default="0-19")
     args = ap.parse_args()
