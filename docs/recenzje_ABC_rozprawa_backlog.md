@@ -257,6 +257,16 @@ Przed uruchomieniem wielotygodniowych przebiegow (wg rekomendacji recenzji 26.11
 - [x] A: abstrakt ≤250 (187 słów; długi R11 w abstract_long_r11.txt; **autor przepisze sam — szkic**); GNN jak w tabelach (prowadzi K=5, 0.77 vs 0.73; fale 0.88/0.78); ctx 0.61–0.79 (Tab. 4); highlights 5×≤85 znaków; "honest"→label-blind/strict/attack-week-only.
 - [x] A-P2: tab_stealth_rhythm 2 miejsca; Tab. 4 bold AUC + remis K=3 (fix w generatorze: max po wartościach + remis 2dp); Zenodo future-tense; scripts/make_submission.sh + strip_comments.py (A/B submission/ — tekst PDF identyczny z oryginałem); rozprawa/README zsynchronizowane (adaptive 0,22/prawie 4×, tab k-enron 6 ziaren).
 - [x] B-P1: akapit inv1 przepisany (0.88=mux bez rytmu / 0.90=est / 0.95=oracle z exp_multiplex; 0.70 = audit-mix exp_osint_shuffle, nazwany); 2 miejsca po przecinku w całej pracy (przyrosty z surowych; wyjątki ≤0.002 i 0.006 — decyzja autora); 36 myślników→0.
-- [x] B-P2: submission/ ( komentarze usunięte, PDF identyczny); limit stron eCrime 2027 — **CFP nieopublikowany (2.12.2026), pytanie otwarte**; tekstu nie skracano.
+- [x] B-P2: submission/ ( komentarze usunięte, PDF identyczny); limit stron eCrime 2027 — **CFP nieopublikowany (1.12.2026), pytanie otwarte**; tekstu nie skracano.
 - [ ] **Autor**: grant (main.tex l.~172), depozyt Zenodo (l.~177 + DOI), ostateczny abstrakt A, decyzja przyrostu oracle +0.08 vs display 0.07, SCAN_PATTERNS_FILE dla verify.sh, limit stron eCrime po CFP.
 - Pełna tabela było→jest→źródło: `code/results/R12_CHANGES.md`. verify.sh: 5 buildów OK + testy anty-wyciek PASS (pattern-scan wymaga pliku wzorców poza repo).
+
+## Runda 13 (recenzja 1.12.2026) — wykonana
+- [x] A1 (przeliczenie, wariant główny): exp_legal_cascade na protokół WEEKS=3 (offset ataku/fal, tło z rytmu nadawcy, time_only); test_weeks_protocol.py (3 uprzęże, 4 passed); 20 seedów × 5 warunków przeliczone na Runpod; akapit fal przepisany (GNN 0.81→0.81→0.79 — **stary claim "more accurate with negatives" upadł**; wiersz bazowy zbieżny z Tab. 3); klauzula fal usunięta z abstraktu (GNN nie prowadzi przy falach).
+- [x] A2: wc_abstract.py naprawiony (regex (?<!\)% + licznik PDF); abstrakt **245/242 słów** (było 318/316); Tab. 4 ref usunięty; liczby rytmu z tej samej uprzęży (oracle 0.77–0.79, est 0.53–0.69); stara wersja w abstract_r12_long.tex.
+- [x] A3: sync_highlights.py (jedno źródło highlights.txt → main.tex; check w verify.sh); stary 6-punktowy blok usunięty.
+- [x] A4: Zenodo 10.5281/zenodo.24708875 opublikowany/open ✓ (bez zmian w tekście); ORCID-y autorów w szablonie (\orcidauthor, z rekordu Zenodo); Tab. 4 remisy czułości bold (K=3/5, blast).
+- [x] B: 0.875→0.88 w Conclusion; "with the rhythm" usunięte z akapitu mechanism (0.88 = mux bez rytmu).
+- [x] Kontrole: pypdf 0×oindent/extbf (A/A-supp/B); verify.sh: 5 buildów + testy + highlights-sync OK (pattern-scan wymaga SCAN_PATTERNS_FILE — autor); strony A 25 / supp 10 / B 10.
+- [ ] **Autor**: potwierdzenie procedury A1 (Runpod: ~$2.5; perseed md5 3ad4479…), przy nowych wersjach pakietu Zenodo użyć concept-doi 10.5281/zenodo.24708874.
+- Szczegóły i tabela przed/po: `code/results/R13_CHANGES.md`.
