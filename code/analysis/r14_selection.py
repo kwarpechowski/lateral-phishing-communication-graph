@@ -110,12 +110,18 @@ def main():
         else:
             # przewaga nad domyślną (jesli domyślna w gridzie)
             if dflt in stats:
-                dd = (
-                    sub[(sub.config == dflt) & sub.seed.isin(common)]
+                common_d = sorted(set(s1["seeds"]) & set(stats[dflt]["seeds"]))
+                a2 = (
+                    sub[(sub.config == c1) & sub.seed.isin(common_d)]
                     .sort_values("seed")
                     .auc.to_numpy()
                 )
-                lo2, hi2, dm2 = _paired_boot_diff(a, dd)
+                dd = (
+                    sub[(sub.config == dflt) & sub.seed.isin(common_d)]
+                    .sort_values("seed")
+                    .auc.to_numpy()
+                )
+                lo2, hi2, dm2 = _paired_boot_diff(a2, dd)
                 if lo2 < 0 < hi2:
                     chosen, why = (
                         dflt,
