@@ -332,7 +332,9 @@ class TemporalGNN(nn.Module):
 
     def forward(self, Xn, batches, n, edge_feat, s_all, v_all):
         M = torch.relu(self.proj(Xn))
-        logits = torch.zeros(len(s_all))
+        logits = torch.zeros(
+            len(s_all), device=Xn.device
+        )  # R14: device-agnosticzne (CUDA w exp_r14)
         for _b, sb, vb, gidx in batches:
             if len(gidx) == 0:
                 continue
