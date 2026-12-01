@@ -179,14 +179,7 @@ def run_seed(seed, mode, regime, epochs, dump=True):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["synthetic"])
-    ap.add_argument(
-        "--mode2",
-        "--simmode",
-        dest="simmode",
-        default="cascade",
-        choices=["cascade", "stealth", "legal"],
-    )
+    ap.add_argument("simmode", choices=["cascade", "stealth", "legal"])
     ap.add_argument("--regime", default="default")
     ap.add_argument("--seeds", default="100")
     ap.add_argument("--no-dump", action="store_true")
