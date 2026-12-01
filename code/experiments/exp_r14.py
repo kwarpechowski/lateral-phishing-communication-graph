@@ -361,6 +361,34 @@ def tuned_cfg():
     return cfg
 
 
+def retest():
+    """R14-D: re-test finalistow (top-2 wg LCB z r14_selection.json) na seedach 105-109."""
+    sel = json.loads((RESULTS / "r14_selection.json").read_text(encoding="utf-8"))
+    rows = []
+    for det in ("gnn", "ctx", "compa"):
+        for cfg_name in [c for c, _ in sel[det]["top5_lcb"][:2]]:
+            if det == "gnn":
+                g = cfg_name.replace("gnn_", "").split("_")
+                cfg = {"gnn_dim": int(g[0][3:]), "gnn_lr": float(g[1][2:]), "gnn_epochs": int(g[2][2:]), "only": ["gnn"]}
+            else:
+                parts = cfg_name.replace(det + "_", "").split("_")
+                key = "lgbm_ctx" if det == "ctx" else "lgbm_compa"
+                cfg = {key: {"num_leaves": int(parts[0][6:]), "n_estimators": int(parts[1][3:])}, "only": [det]}
+            for seed in range(105, 110):
+                r = core_eval(seed, "cascade", "default", cfg=cfg, dump=False)
+                auc = [x[4] for x in r if x[3] == det][0]
+                rows.append((cfg_name, seed, auc))
+                print(f"[retest] {cfg_name} seed={seed}: {auc:.4f}", flush=True)
+    out = RESULTS / "r14_retest_perseed.csv"
+    with out.open("w", encoding="utf-8", newline="") as f:
+        f.write("config,seed,auc
+")
+        for c, seed, a in rows:
+            f.write(f"{c},{seed},{a:.4f}
+")
+    print("[retest] ->", out)
+
+
 def main():
     sys.argv = ARGV_BACKUP
     ap = argparse.ArgumentParser()
@@ -373,6 +401,8 @@ def main():
     seeds = list(range(lo, hi + 1))
     if args.mode == "tune":
         tune()
+    elif args.mode == "retest":
+        retest()
     elif args.mode == "cascade_tuned":
         global_cfg = tuned_cfg()
         print("[r14] tuned cfg:", global_cfg, flush=True)
