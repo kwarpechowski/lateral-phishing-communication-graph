@@ -31,6 +31,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold
 
+os.environ.setdefault("R9_WEEKS", "3")  # 3 tygodnie jak w R14 (symulacja + split)
 ARGV_BACKUP = list(sys.argv)  # exp_legal_cascade czysci sys.argv przy imporcie
 CODE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(CODE))
