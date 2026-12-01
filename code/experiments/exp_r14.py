@@ -350,6 +350,12 @@ def tune():
     (RESULTS / "r14_tuned.json").write_text(
         json.dumps(best, indent=2), encoding="utf-8"
     )
+    with (RESULTS / "r14_tune_perseed.csv").open(
+        "w", encoding="utf-8", newline=""
+    ) as f:
+        f.write("config,seed,auc\n")
+        for tag, seed, a in perseed_rows:
+            f.write(f"{tag},{seed},{a:.4f}\n")
     print("[tune] -> r14_tuned.json:", best["gnn"], best["ctx"], best["compa"])
 
 
