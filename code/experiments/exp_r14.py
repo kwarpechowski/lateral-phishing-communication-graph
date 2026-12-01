@@ -105,19 +105,27 @@ def _gnn_scores(
 ):
     torch.manual_seed(seed)
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr | hist)
+    Xn = torch.tensor(np.asarray(Xn, dtype=np.float32), device=dev)
     ef_np = np.array(X1, dtype=np.float32)
     if Xc_opt is not None:
         ef_np = np.hstack([ef_np, np.array(Xc_opt, dtype=np.float32)])
     ef_np = np.nan_to_num(ef_np, nan=0.5)  # jak _torch_safe dla rytmu est
-    ef = torch.tensor(ef_np, dtype=torch.float32)
-    s_idx = torch.tensor([idx[e[0]] for e in events])
-    v_idx = torch.tensor([idx[e[1]] for e in events])
-    yt = torch.tensor(np.asarray([e[3] for e in events], dtype=np.float32))
-    tr_t = torch.tensor(tr)
-    m = TemporalGNN(Xn.shape[1], ef.shape[1], dim=dim or DIM)
+    # R14: opcjonalnie CUDA (env R14_DEVICE=cuda); tiny model => przyrost
+    # ograniczony pythonowa petla po kubełkach, ale zdejmuje GNN z CPU
+    dev = os.environ.get("R14_DEVICE", "cpu")
+    if dev == "cuda" and not torch.cuda.is_available():
+        dev = "cpu"
+    ef = torch.tensor(ef_np, dtype=torch.float32, device=dev)
+    s_idx = torch.tensor([idx[e[0]] for e in events], device=dev)
+    v_idx = torch.tensor([idx[e[1]] for e in events], device=dev)
+    yt = torch.tensor(np.asarray([e[3] for e in events], dtype=np.float32), device=dev)
+    tr_t = torch.tensor(tr, device=dev)
+    m = TemporalGNN(Xn.shape[1], ef.shape[1], dim=dim or DIM).to(dev)
     opt = torch.optim.Adam(m.parameters(), lr=lr or 0.01, weight_decay=5e-4)
     lf = nn.BCEWithLogitsLoss()
     pb = _event_batches(events, idx)
+    if dev != "cpu":
+        pb = [(b, sb.to(dev), vb.to(dev), gi) for b, sb, vb, gi in pb]
     for _ in range(epochs or EPOCHS):
         m.train()
         opt.zero_grad()
@@ -126,7 +134,8 @@ def _gnn_scores(
         opt.step()
     m.eval()
     with torch.no_grad():
-        return torch.sigmoid(m(Xn, pb, n, ef, s_idx, v_idx)).numpy()
+        out = torch.sigmoid(m(Xn, pb, n, ef, s_idx, v_idx))
+        return out.cpu().numpy()
 
 
 def _stack_scores(base_scores, tr, y):
@@ -369,11 +378,22 @@ def retest():
         for cfg_name in [c for c, _ in sel[det]["top5_lcb"][:2]]:
             if det == "gnn":
                 g = cfg_name.replace("gnn_", "").split("_")
-                cfg = {"gnn_dim": int(g[0][3:]), "gnn_lr": float(g[1][2:]), "gnn_epochs": int(g[2][2:]), "only": ["gnn"]}
+                cfg = {
+                    "gnn_dim": int(g[0][3:]),
+                    "gnn_lr": float(g[1][2:]),
+                    "gnn_epochs": int(g[2][2:]),
+                    "only": ["gnn"],
+                }
             else:
                 parts = cfg_name.replace(det + "_", "").split("_")
                 key = "lgbm_ctx" if det == "ctx" else "lgbm_compa"
-                cfg = {key: {"num_leaves": int(parts[0][6:]), "n_estimators": int(parts[1][3:])}, "only": [det]}
+                cfg = {
+                    key: {
+                        "num_leaves": int(parts[0][6:]),
+                        "n_estimators": int(parts[1][3:]),
+                    },
+                    "only": [det],
+                }
             for seed in range(105, 110):
                 r = core_eval(seed, "cascade", "default", cfg=cfg, dump=False)
                 auc = [x[4] for x in r if x[3] == det][0]
@@ -381,11 +401,9 @@ def retest():
                 print(f"[retest] {cfg_name} seed={seed}: {auc:.4f}", flush=True)
     out = RESULTS / "r14_retest_perseed.csv"
     with out.open("w", encoding="utf-8", newline="") as f:
-        f.write("config,seed,auc
-")
+        f.write("config,seed,auc\n")
         for c, seed, a in rows:
-            f.write(f"{c},{seed},{a:.4f}
-")
+            f.write(f"{c},{seed},{a:.4f}\n")
     print("[retest] ->", out)
 
 
