@@ -32,10 +32,13 @@ done
 # 2) tests (python script, not pytest)
 try "code/tests" "$PYTHON" "$REPO/code/tests/test_causality.py"
 
-# 3) highlights: main.tex spojny z highlights.txt (jedno zrodlo, R13-A3)
+# 3) zduplikowane linie .tex (R14-A2)
+try "tex duplines" "$PYTHON" "$REPO/scripts/check_tex_duplines.py" "$REPO"
+
+# 4) highlights: main.tex spojny z highlights.txt (jedno zrodlo, R13-A3)
 try "highlights sync" "$PYTHON" "$REPO/scripts/sync_highlights.py" --check
 
-# 4) local pattern scan (tree + full history)
+# 5) local pattern scan (tree + full history)
 try "pattern scan" "$PYTHON" "$REPO/scripts/scan_patterns.py"
 
 echo "VERIFY: OK"
