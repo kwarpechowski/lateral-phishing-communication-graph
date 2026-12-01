@@ -65,71 +65,26 @@ Cascade Dynamics and Leak-Aware Evaluation}
 
 %% Abstract (inlined -- CAS abstract environment does not expand \input reliably)
 \begin{abstract}
-Modern email filters detect mass phishing with high accuracy ($\sim$98\%) from content and reputation, yet
-the residual traffic, spear phishing and Business Email Compromise (BEC), is the most costly. Its hardest case
-is lateral phishing from a compromised internal account: the sender is a known contact, the address is real,
-and the content can be clean. We argue that such an attack is a violation of the organization's communication
-graph in time. The compromised account writes off-rhythm and, decisively, propagates, so the cascade leaves a
-receiving-side wave signature that no single message reveals.
-
-% przyczynowosc zdarzeniowa (liczniki widza wczesniejsze zdarzenia TEGO kubełka). Powod: przy podziale na
-% poziomie kubełka detektor wolumetryczny nie widzial rozwijajacego sie burstu — byl
-% slomiana kuka, a to zbyt latwe twierdzenie. Po naprawie widzi burst (0.63 w blast na
-% grafie case study, 0.83 na SNAP), ale w reżimie skrytym nadal nie ma z czego liczyc
-% sygnalu (0.50 przy K=1), wiec teza zostaje, tylko uczciwiejsza.
-% Powod: w liczbach absolutnych temporal traci WIECEJ (0.86->0.57 od blast do K=1, volume 0.63->0.50),
-% prawdziwe jest tylko to, ze temporal jest powyzej volume na kazdym poziomie K. Enron ma teraz
-% oba reżimy (blast i stealth), wiec hierarchia replikuje sie tam w obu.
-% tla (Enron: pelny rdzen 1998-2002, 228 tla/kubelek; SNAP: prawdziwe znacz-
-% niki czasu). Wynik: volume dominuje wszystkie rezymy na obu (0.85-0.99, sens
-% do 0.92) — inwersja rezymow z protokolu matched-core NIE przetrwala pelnej
-% gestosci. Abstrakt przepisany: przewaga odbiorcza zostaje na harnessie
-% syntetycznym (tam nic sie nie zmienilo), a ograniczenie z realnych grafow
-% staje sie wkadem metodologicznym: gestosc tla jest wyborem pierwszorzednym.
-% R11 (30.11.2026): ocena WYLACZNIE na tygodniu ataku (eval_split), rytm generatora
-% per-seed (A2), kubełek benign z rytmu nadawcy w stealth (A3), bit rytmu usuniety z
-% uprzęzy cb (A5 wariant 2). Liczby z code/results/*_weeks3.csv + cb_headline_*.
-% Zmiana hierarchii: kontekst ręczny 0.86 > temporal GNN 0.82 (wcześniej 0.92±0.03
-% przy ocenie na wszystkich tygodniach = wyciek struktury czasu).
-The main result is that the receiving-side signal survives an honest audit, and that the
-audit moves it from the learned model to the features. Evaluated only on the attack week of
-the multi-week harness, the signal stays above the volumetric detector under a stealthy
-attacker: volume-based detection, the class of methods deployed in practice, never develops
-a usable signal (sensitivity $0.00$--$0.03$ at FPR~$1\%$ at every stealth level), while the
-hand-crafted receiving-side context carries the signal everywhere ($0.61$--$0.82$ AUC) and
-the learned temporal graph network adds nothing over it (temporal $0.82$ vs context $0.86$ on
-the visible cascade; under the oracle rhythm control, $0.86$ vs $0.89$). Two audit corrections reshape the mechanism story.
-First, once benign traffic follows each sender's own rhythm, the true-rhythm oracle bit alone
-marks stealth attacks (AUC $0.77$): the earlier slot-indistinguishability claim was an
-artifact of a generator rhythm mismatched to the oracle, while the label-blind estimate
-stays far below its oracle ($0.71$), starved by dormant senders with no weekly history
-($44\%$ of stealth sends at $K{=}1$). Second, in the independent path-based harness the
-the static GCN, not the temporal network, leads the stealth regime ($0.79$ vs $0.66$), while
-the receiving-side-versus-volume contrast holds ($+0.07$ AUC, $p{=}4{\cdot}10^{-4}$,
-Cliff's $\delta{=}0.73$). The full-density real-graph replication then bounds the claim:
-on the entire trimmed Enron stream ($1.67$M messages, ${\approx}228$ background
-messages per bucket) and on two SNAP graphs with their true event timestamps,
-against a causally targeted attacker, the
-volumetric detector dominates every plain-attacker regime (AUC $0.87$--$0.99$,
-sensitivity up to $0.85$), so the stealthy-regime inversion observed under the
-matched-core sampled background (volume sensitivity $0.000$) is a property of
-background density, not of the detector alone, an experimental-design boundary
-this paper makes explicit rather than hides. The adaptive insider, who paces
-inside his own rhythm and writes only to his own past contacts, is the honest
-limit: he cuts the volumetric detector from $0.99$ to $0.86$ AUC and four-fold
-in operating point, and no detector in the panel recovers the lost margin. The boundaries are
-stated symmetrically: in the visible default cascade the volumetric features have the better raw
-sensitivity ($0.26$ vs $0.10$ at FPR~$1\%$), on the inductive organization split the hand-crafted
-context stays ahead at every scale ($0.84$--$0.87$ AUC) while the learned model falls behind
-($0.79$--$0.83$) with volume ahead in raw sensitivity throughout ($0.22$--$0.29$), and a
-single-recipient attack without propagation is invisible to every detector.
-
-The methodological contribution is a leak-aware evaluation protocol built from four
-controls, matched design, causal time-shuffle, an inductive organization split, and a
-label-noise audit, with explicit base-rate accounting: at a
-realistic prevalence each detected attack comes with hundreds to thousands of false alarms, so detectors of this class are
-triage instruments, not autonomous defenses. The work reframes lateral phishing as a measurable property of
-the communication graph: measurable, though not yet operationally solved.
+Modern email filters stop mass phishing from content and reputation, yet the residual
+traffic, spear phishing and Business Email Compromise (BEC), is the most costly. Its hardest case is
+lateral phishing from a compromised internal account: the sender is a known contact, the address is
+real, and the content can be clean. We treat such an attack as a violation of the organization's
+communication graph in time: the compromised account writes off-rhythm and propagates, leaving a
+receiving-side wave signature that no single message reveals. Evaluated on the attack week only,
+under a stealthy attacker the hand-crafted receiving-side context carries the signal at every stealth
+level ($0.61$--$0.79$ AUC, Tab.~4) while volume-based detection never develops a usable one
+(sensitivity $0.00$--$0.03$ at FPR~$1\%$), and the learned temporal GNN leads only at high reach
+($0.77$ vs $0.73$ at $K{=}5$) and under legal broadcast waves ($0.88$; $0.78$ under the stealthy
+attack). The true-rhythm oracle alone marks stealth attacks (AUC $0.77$); the label-blind estimate
+stays below it ($0.71$). On full-density real streams the claim is bounded: on the entire trimmed
+Enron graph and two SNAP graphs with true timestamps the volumetric detector dominates every
+plain-attacker regime (AUC $0.87$--$0.99$), so the stealthy-regime inversion seen under a sparse
+matched core is a property of background density, and the adaptive insider, writing only to past
+contacts inside his own rhythm, cuts volume from $0.99$ to $0.86$ AUC and nearly four-fold in
+operating point. A leak-aware evaluation protocol, matched design, causal time-shuffle, an
+inductive organization split, and a label-noise audit with base-rate accounting, is the second
+contribution: at realistic prevalence these detectors are triage instruments, not autonomous
+defenses.
 \end{abstract}
 
 %% Research highlights (each <= 85 characters incl. spaces)
