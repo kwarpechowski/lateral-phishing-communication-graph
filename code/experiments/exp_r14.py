@@ -381,7 +381,11 @@ def retest():
     sel = json.loads((RESULTS / "r14_selection.json").read_text(encoding="utf-8"))
     rows = []
     for det in ("gnn", "ctx", "compa"):
-        for cfg_name in [c for c, _ in sel[det]["top5_lcb"][:2]]:
+        cands = [c for c, _ in sel[det]["top5_lcb"][:2]]
+        dflt = {"gnn": "gnn_dim24_lr0.01_ep200", "ctx": "ctx_leaves31_est200", "compa": "compa_leaves31_est200"}[det]
+        if dflt not in cands:
+            cands.append(dflt)
+        for cfg_name in cands:
             if det == "gnn":
                 g = cfg_name.replace("gnn_", "").split("_")
                 cfg = {
