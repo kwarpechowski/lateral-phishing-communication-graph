@@ -72,7 +72,18 @@ def _pct_rank(x):
 
 
 def _gnn_scores_full(
-    seed, Xn, pb, n, ef_all, s_idx, v_idx, yt, tr_lab_pos, score_pos, epochs=EPOCHS
+    seed,
+    Xn,
+    pb,
+    n,
+    ef_all,
+    s_idx,
+    v_idx,
+    yt,
+    tr_local,
+    tr_lab_pos,
+    score_pos,
+    epochs=EPOCHS,
 ):
     """TemporalGNNFull: trening na tr_lab_pos (strumien), scoring score_pos."""
     torch.manual_seed(seed)
@@ -83,9 +94,7 @@ def _gnn_scores_full(
         m.train()
         opt.zero_grad()
         logits = m(Xn, pb, n, ef_all, s_idx, v_idx)
-        loss = lossf(
-            logits[tr_lab_pos], yt[tr_local]
-        )
+        loss = lossf(logits[tr_lab_pos], yt[tr_local])
         loss.backward()
         opt.step()
     m.eval()
