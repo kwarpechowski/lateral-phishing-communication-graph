@@ -44,8 +44,9 @@ Przed/po w `code/results/R11_CHANGES.md` + `R11_numbers_po.csv`.
 - **Granica modelu zagrożeń**: sygnał wymaga fan-outu ≥ 2 — atak chirurgiczny na jednego
   odbiorcę jest niewidoczny (0.48–0.53). Propagacja nie jest konieczna (volume 0.69–0.83,
   temporal 0.75–0.93 przy p_inf=0). Precursor nosi sygnał stealth hoppera (0.66→0.51 przy K=1
-  bez cechy). Trudne negywy (fale legalne): temporal GNN najlepszy 0.86–0.88 (legal-hard
-  pomaga, nie szkodzi).
+  bez cechy). Trudne negywy (fale legalne, R13 po przeniesieniu na protokół 3-tygodniowy):
+  kontekst ręczny odporny (0.85→0.86→0.84), temporal GNN 0.81→0.81→0.79 (hard waves
+  już nie pomagają), volume 0.77→0.75.
 - **Indukcyjnie (niezależne organizacje)**: kontekst ręczny najlepszy na każdej skali
   (0.86 / 0.84 / 0.87 przy 19/30/200 firmach), nauczony GNN 0.83/0.79/0.81, volume trzyma
   czujność 0.22–0.29 — nauczona część sygnału najmniej przenośna, w rankingu również.
