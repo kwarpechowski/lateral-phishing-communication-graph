@@ -84,3 +84,16 @@ pliku będzie dopisane w sekcji „Odstępstwa" z datą.
    stealth/legal 100 (EPOCHS z exp_cascade/exp_cascade_stealth/exp_legal_cascade).
 3. (1.12.2026) Tune uruchamiany równolegle na podzie (podział seedów/konfiguracji na
    workerów, OMP=1, torch threads=1/worker); wybór nadal wyłącznie na 100–104.
+4. (28.12.2026) **Selekcja wg teorii pracy D (Kuraś et al.)**: wybór konfiguracji B4
+   rozszerzony z argmax średniej (100–104) do LCB + evidence gate + re-test finalistów
+   na DODATKOWYCH seedach walidacyjnych 105–109 (analog „re-training finalists" z D).
+   Seedy 105–109 nigdy nie dotykają zbioru testowego 0–19; wybór nadal wyłącznie
+   walidacyjny. Motywacja: winner's curse przy selekcji na średniej (praca D).
+5. (28.12.2026) **Wariant cascade_shipped** (eksploracyjny, po obejrzeniu wyników
+   testowych B4): domyślny GNN + strojone LGBM. Decyzja „nie wysyłaj strojonego GNN"
+   oparta na wynikach testowych → wariant oznaczony EKSPLORACYJNY w R14_RESULTS.md,
+   nie wchodzi do analizy preregistrowanej (primary = tuned wg odstępstwa 4).
+6. (28.12.2026) CUDA testowane na A40 (R14_DEVICE=cuda): wolniejsze niż CPU
+   (86 s vs 54 s/seed; tiny model + pętla po kubełkach) → obliczenia na CPU.
+7. (28.12.2026) Metryki incydentowe liczone lokalnie z parquet scores (r14_incident.py),
+   nie na podzie; tune pisze per-seed AUC (r14_tune_perseed.csv) pod analizę LCB.

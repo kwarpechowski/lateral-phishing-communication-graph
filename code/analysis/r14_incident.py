@@ -43,10 +43,8 @@ def main():
     for f in files:
         # <mode>_<regime>_seed<N>.parquet
         stem = f.stem
-        mode, regime, seed_s = stem.rsplit("_", 1)
+        mode, regime, seed_s = stem.rsplit("_", 2)
         seed = int(seed_s.replace("seed", ""))
-        regime = mode.split("_", 1)[1]
-        mode = mode.split("_", 1)[0]
         df = pd.read_parquet(f)
         benign = df[df.label == 0]
         attacks = df[(df.label == 1) & (df.cascade_id >= 0)]
