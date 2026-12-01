@@ -58,7 +58,7 @@ Zakres: rundy tekstowo-spójnościowe; **żaden eksperyment nie był uruchamiany
 
 ## Decyzje dla autora
 
-1. **Grant TODO** (main.tex l.~172) i **depozyt Zenodo** (l.~177 TODO + Data availability w future-tense „will be archived; DOI to be inserted") — do wykonania przed wysyłką.
+1. ~~**Grant TODO**~~ — ZAMKNIĘTE (2.12.2026): autor potwierdził, że praca nie miała finansowania; zdanie Funding pozostaje, TODO usunięte. Pozostaje **depozyt Zenodo** (TODO w sekcji Data availability, future-tense) — do wykonania przed wysyłką.
 2. **Limit stron eCrime 2027**: CFP eCrime 2027 **nie jest jeszcze opublikowany** (sprawdzone 2.12.2026: brak strony ecrime 2027; ACM DL ma tylko archiwalne proceedings). **Pytanie otwarte**: B ma obecnie 10 stron; docelowo sprawdzić limit po publikacji CFP. Tekst nie skracany w tej rundzie (zgodnie z instrukcją).
 3. **Zaokrąglenia a przyrosty (B)**: przyrost oracle +0.08 liczony z surowych (0.954−0.875=0.079); po zaokrągleniu widoczna różnica 0.95−0.88=0.07. Zostawione „+0.08" (z surowych, zgodnie z instrukcją); przy display 0.07 — **do decyzji autora**. Analogicznie zostawione 3 miejsca tam, gdzie 2dp niszczy sens: „leave-one-out ≤ 0.002" i „0.006 at 20%" (zaokrąglenie dało by 0.00).
 4. **Deklaracja AI / Funding / tytuły** — nietkane (decyzja autora).
