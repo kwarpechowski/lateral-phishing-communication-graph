@@ -100,43 +100,37 @@ def main():
         )
         lo, hi, dmean = _paired_boot_diff(a, b)
         tie = lo < 0 < hi
-        # remis lub brak istotnej przewagi nad domyślną -> domyślna
+        # R14/D: ship by LCB; odchylenie od domyślnej tylko przy istotnej przewadze
+        # (remis top-2 nie neguje przewagi LCB-winnera nad domyślną)
         dflt = DEFAULTS[det]
-        if tie:
-            chosen, why = (
-                dflt,
-                f"remis top-2 LCB ({c1} vs {c2}, d={dmean:+.4f}, CI[{lo:+.4f},{hi:+.4f}]) — zostaje domyślna",
+        if dflt in stats:
+            common_d = sorted(set(s1["seeds"]) & set(stats[dflt]["seeds"]))
+            a2 = (
+                sub[(sub.config == c1) & sub.seed.isin(common_d)]
+                .sort_values("seed")
+                .auc.to_numpy()
             )
-        else:
-            # przewaga nad domyślną (jesli domyślna w gridzie)
-            if dflt in stats:
-                common_d = sorted(set(s1["seeds"]) & set(stats[dflt]["seeds"]))
-                a2 = (
-                    sub[(sub.config == c1) & sub.seed.isin(common_d)]
-                    .sort_values("seed")
-                    .auc.to_numpy()
+            dd = (
+                sub[(sub.config == dflt) & sub.seed.isin(common_d)]
+                .sort_values("seed")
+                .auc.to_numpy()
+            )
+            lo2, hi2, dm2 = _paired_boot_diff(a2, dd)
+            if lo2 < 0 < hi2:
+                chosen, why = (
+                    dflt,
+                    f"{c1} nie bije domyślnej istotnie (d={dm2:+.4f}, CI[{lo2:+.4f},{hi2:+.4f}]) — zostaje domyślna",
                 )
-                dd = (
-                    sub[(sub.config == dflt) & sub.seed.isin(common_d)]
-                    .sort_values("seed")
-                    .auc.to_numpy()
-                )
-                lo2, hi2, dm2 = _paired_boot_diff(a2, dd)
-                if lo2 < 0 < hi2:
-                    chosen, why = (
-                        dflt,
-                        f"{c1} nie bije domyślnej istotnie (d={dm2:+.4f}, CI[{lo2:+.4f},{hi2:+.4f}]) — zostaje domyślna",
-                    )
-                else:
-                    chosen, why = (
-                        c1,
-                        f"{c1} LCB-best i istotnie > domyślna (d={dm2:+.4f}, CI[{lo2:+.4f},{hi2:+.4f}])",
-                    )
             else:
                 chosen, why = (
                     c1,
-                    f"{c1} LCB-best, istotnie > {c2} (d={dmean:+.4f}, CI[{lo:+.4f},{hi:+.4f}])",
+                    f"{c1} LCB-best i istotnie > domyślna (d={dm2:+.4f}, CI[{lo2:+.4f},{hi2:+.4f}])",
                 )
+        else:
+            chosen, why = (
+                c1,
+                f"{c1} LCB-best (domyślna poza gridem); vs {c2}: d={dmean:+.4f}, CI[{lo:+.4f},{hi:+.4f}], remis={tie}",
+            )
         out[det] = dict(
             chosen=chosen,
             why=why,
