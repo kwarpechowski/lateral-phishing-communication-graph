@@ -469,7 +469,7 @@ def realgraphs():
                 lines.append(
                     " & \multicolumn{3}{l}{\\footnotesize time probe: "
                     + f"{_np.mean(probes):.2f}; median injection delay: "
-                    + f"{_np.mean(delays):.1f}~days ({dsl}, {regime})}} \\\\"
+                    + f"{_np.mean(delays):.1f}~days ({dsl}, \\texttt{{{regime.replace('_', chr(92) + '_')}}})}} \\\\"
                 )
     (OUT / "tab_realgraphs.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_realgraphs.tex (full-density Enron + true-timestamp SNAP)")

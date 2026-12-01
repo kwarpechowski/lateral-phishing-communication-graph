@@ -20,12 +20,12 @@ make_one() {
         "$PYTHON" "$REPO/scripts/strip_comments.py" "$f" "$DST/$rel"
     done
     # pozostale pliki builda (bbl/cls/bst/tabele/figury/highlights)
-    for pat in '*.bbl' '*.cls' '*.bst' '*.bib'; do
+    for pat in '*.bbl' '*.cls' '*.bst' '*.bib' '*.sty' '*.aux'; do
         for f in "$SRC"/$pat; do
             [ -f "$f" ] && cp "$f" "$DST/"
         done
     done
-    for d in figures tables; do
+    for d in figures tables thumbnails; do
         [ -d "$SRC/$d" ] && cp -r "$SRC/$d" "$DST/"
     done
     [ -f "$SRC/highlights.txt" ] && cp "$SRC/highlights.txt" "$DST/"

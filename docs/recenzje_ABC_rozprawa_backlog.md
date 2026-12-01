@@ -250,3 +250,13 @@ Przed uruchomieniem wielotygodniowych przebiegow (wg rekomendacji recenzji 26.11
 - NQ 5/5 ~2.12 (s4 w toku); HotpotQA komplet ~4-5.12 (degradowane tempo API ~1,3 dok./min/tor).
 - Finalize-czekacz uzbrojony: sam policzy analysis_r8 (nq+hotpot) przy 5/5 obu zbiorow.
 - W miedzyczasie: brak zadan blokujacych — A/B/rozprawa/README dopracowane, czerwone markery w C czekaja na liczby.
+
+## Runda 12 (recenzja 1.12.2026) — tekstowo-spójnościowa, wykonana
+- [x] P0: naprawa zepsutych `\noindent`/`\textbf` (A methodology, B l.774; przyczyna: jednorazowy heredoc R11 bez raw-string — `\n`/`\t` stały się znakami sterującymi); skan wszystkich .tex czysty; pypdf: 0 trafień `oindent|extbf` w A/A-supp/B.
+- [x] A-P1: liczby z CSV (fale legalne 0.804/0.790/0.860–0.864–0.879 + stealth+legal-hard 0.78/0.53/0.64 + wyjaśnienie rozjazdu z Tab. 3 — uprząż ocenia attack-week, STOP-warunek NIE zadziałał; adaptive Enron 0.22/0.75/0.71, SNAP ±z CI; kubełek 0.89–0.90 all-weeks vs 0.66 attack-week; usunięte zdanie o "paradygmacie").
+- [x] A: abstrakt ≤250 (187 słów; długi R11 w abstract_long_r11.txt; **autor przepisze sam — szkic**); GNN jak w tabelach (prowadzi K=5, 0.77 vs 0.73; fale 0.88/0.78); ctx 0.61–0.79 (Tab. 4); highlights 5×≤85 znaków; "honest"→label-blind/strict/attack-week-only.
+- [x] A-P2: tab_stealth_rhythm 2 miejsca; Tab. 4 bold AUC + remis K=3 (fix w generatorze: max po wartościach + remis 2dp); Zenodo future-tense; scripts/make_submission.sh + strip_comments.py (A/B submission/ — tekst PDF identyczny z oryginałem); rozprawa/README zsynchronizowane (adaptive 0,22/prawie 4×, tab k-enron 6 ziaren).
+- [x] B-P1: akapit inv1 przepisany (0.88=mux bez rytmu / 0.90=est / 0.95=oracle z exp_multiplex; 0.70 = audit-mix exp_osint_shuffle, nazwany); 2 miejsca po przecinku w całej pracy (przyrosty z surowych; wyjątki ≤0.002 i 0.006 — decyzja autora); 36 myślników→0.
+- [x] B-P2: submission/ ( komentarze usunięte, PDF identyczny); limit stron eCrime 2027 — **CFP nieopublikowany (2.12.2026), pytanie otwarte**; tekstu nie skracano.
+- [ ] **Autor**: grant (main.tex l.~172), depozyt Zenodo (l.~177 + DOI), ostateczny abstrakt A, decyzja przyrostu oracle +0.08 vs display 0.07, SCAN_PATTERNS_FILE dla verify.sh, limit stron eCrime po CFP.
+- Pełna tabela było→jest→źródło: `code/results/R12_CHANGES.md`. verify.sh: 5 buildów OK + testy anty-wyciek PASS (pattern-scan wymaga pliku wzorców poza repo).

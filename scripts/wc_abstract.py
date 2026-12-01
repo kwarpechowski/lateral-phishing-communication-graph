@@ -3,7 +3,9 @@
 
 import re
 
-s = open("A-Journal/main.tex", encoding="utf-8").read()
+import sys
+from pathlib import Path
+s = (Path(__file__).resolve().parent.parent / "A-Journal" / "main.tex").read_text(encoding="utf-8")
 b = s[s.find(r"\begin{abstract}") + 16 : s.find(r"\end{abstract}")]
 b = re.sub(r"%.*", "", b)  # komentarze
 b = re.sub(r"\$\S\S?to\S\S?\$", " to ", b)  # \to w math
