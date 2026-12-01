@@ -1,6 +1,6 @@
 # R14 — Wyniki eksperymentów ulepszających (B1–B4)
 
-Data: 2026-07-28 | Tryb: 3 tygodnie, 20 seedów testowych (0–19), walidacja 100–109
+Data: 1.12.2026 (data poprawiona 1.12.2026; wcześniej błędnie 2026-07-28) | Tryb: 3 tygodnie, 20 seedów testowych (0–19), walidacja 100–109
 Infrastruktura: RunPod A40 (CPU), 2 workery; CUDA testowane — wolniejsze (86s vs 54s/seed), odrzucone.
 
 ## Metodologia selekcji wg teorii pracy D (Kuraś et al.)

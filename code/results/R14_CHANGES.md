@@ -23,7 +23,7 @@ wyniki w `code/results/R14_RESULTS.md`, propozycje w `code/results/R14_PROPOSAL.
 
 ## Część B — patrz R14_RESULTS.md / R14_PROPOSAL.md (gałąź r14-improvements)
 
-Zrealizowane (28.12.2026), selekcja konfiguracji wg teorii pracy D (LCB + evidence
+Zrealizowane (1.12.2026; data poprawiona 1.12.2026; wcześniej błędnie 28.12.2026), selekcja konfiguracji wg teorii pracy D (LCB + evidence
 gate + re-test finalistów na 105–109; odstępstwa 4–7 w R14_PREREG.md):
 
 | Bx | Zrobione | Wynik |
