@@ -364,7 +364,10 @@ def tuned_cfg():
     sel = RESULTS / "r14_selection.json"
     p = RESULTS / "r14_tuned.json"
     if sel.exists():
-        t = {k: v["chosen"] for k, v in json.loads(sel.read_text(encoding="utf-8")).items()}
+        t = {
+            k: v["chosen"]
+            for k, v in json.loads(sel.read_text(encoding="utf-8")).items()
+        }
     elif p.exists():
         t = json.loads(p.read_text(encoding="utf-8"))
     else:
@@ -387,7 +390,11 @@ def retest():
     rows = []
     for det in ("gnn", "ctx", "compa"):
         cands = [c for c, _ in sel[det]["top5_lcb"][:2]]
-        dflt = {"gnn": "gnn_dim24_lr0.01_ep200", "ctx": "ctx_leaves31_est200", "compa": "compa_leaves31_est200"}[det]
+        dflt = {
+            "gnn": "gnn_dim24_lr0.01_ep200",
+            "ctx": "ctx_leaves31_est200",
+            "compa": "compa_leaves31_est200",
+        }[det]
         if dflt not in cands:
             cands.append(dflt)
         for cfg_name in cands:
@@ -454,7 +461,8 @@ def main():
         with out.open("w", encoding="utf-8", newline="") as f:
             f.write("mode,regime,seed,detector,auc,sens_fpr1\n")
             for mode_, regime_, seed_, d, a, s in rows:
-                f.write(f"{mode_},{regime_},{seed_},{d},{a:.4f},{s:.4f}\n")
+                # core_eval zwraca mode="cascade"; oznaczamy wariant tuned
+                f.write(f"cascade_tuned,{regime_},{seed_},{d},{a:.4f},{s:.4f}\n")
         print(f"[r14:cascade_tuned] -> {out} ({(time.time() - t0) / 60:.1f} min)")
     else:
         run(args.mode, seeds, args.mode)
