@@ -39,8 +39,15 @@ Różnica argmax vs LCB (ep200 vs ep100) — ilustracja "selection > discovery" 
 
 **Wniosek B4:** strojenie LightGBM (ctx/compa) pomaga i transferuje; strojenie GNN
 (walidacyjnie istotne +0.0063) **regresuje na testach (−0.0090)** — klasyczna luka
-generalizacji przy selekcji (praca D). Wariant **shipped** (tylko strojenie LGBM)
-jest najlepszy: stack AUC 0.8930, sens@FPR1% 0.362 vs 0.340 (default).
+generalizacji przy selekcji (praca D).
+
+### Eksploracyjne (poza analizą preregistrowaną)
+
+Wariant **shipped** (domyślny GNN + strojone LGBM) powstał PO obejrzeniu wyników
+testowych (decyzja o niewysyłaniu strojonego GNN), więc nie jest wynikiem
+preregistrowanym i nie powinien być cytowany jako główny wynik. Obserwacja
+eksploracyjna: zachowuje on AUC gnn/hybrid z default i strojone ctx/compa;
+stack 0.8930, sens@FPR1% 0.362 vs 0.340 (default) — patrz tabela B4.
 
 ## Werdykty H1/H2 (bootstrap po seedach, kryteria z PREREG)
 
@@ -54,7 +61,7 @@ jest najlepszy: stack AUC 0.8930, sens@FPR1% 0.362 vs 0.340 (default).
 
 ## B3: metryki incydentowe (budżet 1/10 fałszywych alarmów na 1000)
 
-- Kaskada/budżet 1: stack wykrywa 95.3% kaskad (default), shipped ~96%*; compa 87%,
+- Kaskada/budżet 1: stack wykrywa 95.3% kaskad (default), tuned 95.5% (dumpy tuned na podzie nadpisane — patrz uwaga); compa 87%,
   ctx 63%, gnn 21%, hybrid 43%. Stack = najszybsze i najpewniejsze wykrycie.
 - Budżet 10: stack/compa ~100% w kaskadzie; w stealth (podprogowe) wszystkie spadają
   (stack 30–55%) — zgodnie z R8/R9 reżim stealth pozostaje trudny dla wszystkich detektorów.
@@ -70,6 +77,4 @@ Rekomendacja do artykułu: w sekcji limitations dodać 1–2 zdania o niestabiln
 strojenia małych GNN na symulacji; fuzja pozostaje metodą z wyboru w reżimach
 nominalnych, ale jej przewaga nie jest globalna (stealth).
 
----
-*) incident metrics dla wariantu shipped nie były liczone (R14_DUMP=0 w finalnym przebiegu);
-szacunek z tuned (stack) + identycznych składowych ctx/compa.
+Uwaga: incident metrics dla wariantów tuned/shipped nie były liczone (R14_DUMP=0 w finalnym przebiegu tuned; shipped bez dumpów).
