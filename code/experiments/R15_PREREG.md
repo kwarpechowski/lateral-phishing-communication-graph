@@ -1,0 +1,92 @@
+# R15_PREREG — fuzja out-of-fold, prawdziwe grafy, metryki incydentowe w A
+
+Data: 1.12.2026. Gałąź: `r15-fusion` (część 0 i 3 na main). Stan startowy: 189cdb7.
+
+## Hipotezy
+
+- **H3 (fuzja out-of-fold):** regresja logistyczna na wynikach out-of-fold trzech
+  detektorów (COMPA/wolumen, kontekst odbiorczy, temporalny GNN). Jest najlepsza
+  albo nieistotnie gorsza od najlepszego pojedynczego detektora — kryterium:
+  górna granica 95% CI różnicy „najlepszy pojedynczy minus fuzja” ≥ 0
+  (sparany bootstrap po seedach, 5000 replikacji) — w każdym reżimie z listy.
+- **H4 (fuzja rangowa bez uczenia):** średnia rang percentylowych trzech wyników.
+  To samo kryterium. Punkt odniesienia odporny na przeuczenie.
+- **H5 (poziom incydentu):** przy budżecie 1 fałszywego alarmu na 1000 legalnych
+  wiadomości tygodnia ataku fuzja z H3 wykrywa co najmniej tyle kaskad co
+  najlepszy pojedynczy detektor (to samo kryterium CI), w każdym reżimie.
+
+## Werdykty (każda hipoteza osobno)
+
+- **potwierdzona:** kryterium spełnione we wszystkich reżimach;
+- **niepotwierdzona:** w którymkolwiek reżimie fuzja istotnie gorsza;
+- **niejednoznaczna:** pozostałe przypadki.
+
+Raport per reżim, bez korekty na wielokrotne porównania + liczba reżimów spełniających
+kryterium.
+
+## Reżimy
+
+- **Syntetyczne** (20 seedów, 0–19; te same co R14): kaskada widoczna (cascade
+  default); legal: baseline / easy / hard / stealth / stealth+hard; stealth K=1, 2, 3, 5, 999 (blast).
+- **Prawdziwe grafy** (seedy jak w Tab. 6: Enron 0–7, CollegeMsg i email-Eu-core 0–9):
+  - Enron full-density (`exp_cascade_realtime_enron_full`): blast (det), stealthy (det),
+    stealthy (emp), adaptive_unbounded (emp), adaptive_bounded (emp);
+  - CollegeMsg, email-Eu-core-temporal (`exp_cascade_realgraphs_temporal`): te samych
+    5 konfiguracji ataku.
+
+## Budowa fuzji out-of-fold (H3) — dokładny zapis
+
+1. Część treningowa tygodnia ataku (podział po ofiarach jak `split_events`,
+   `split="victim"`) dzielona `GroupKFold` **po ofiarach** na **5** foldów.
+   Dla prawdziwych grafów: analogicznie po ofiarach ocenianych (podział ofiarami
+   jak w `run_full`).
+2. W każdym foldzie trzy detektory bazowe uczą się na 4/5 treningu i oceniają 1/5
+   → wyniki out-of-fold dla całego treningu. Detektory bazowe: konfiguracje domyślne
+   (bez strojenia z R14).
+3. Regresja logistyczna (`C=1.0`, `class_weight="balanced"`) uczona na **rangach
+   percentylowych** wyników OOF (per detektor, rangi liczone na treningu OOF).
+4. Na teście: detektory bazowe uczone na **całym** treningu oceniają test; wyniki
+   przechodzą **tę samą transformację rang** (rangi percentylowe na zbiorze testowym)
+   i model LR z pkt 3.
+5. Fuzja rangowa (H4): średnia rang percentylowych trzech wyników **na zbiorze
+   ocenianym**, bez uczenia.
+6. EKSPLORACYJNE (oznaczyć, nie cytować w A): fuzja OOF z czterema wejściami
+   (+ hybryda z R14).
+
+## Metryki
+
+- AUC i czułość przy FPR 1% (per seed, agregaty mean ± bootstrap 95% CI po seedach,
+  jak `boot_ci.py`, 5000 replikacji);
+- odsetek wykrytych kaskad przy budżetach 1, 5, 10 na 1000 legalnych wiadomości
+  tygodnia ataku (próg kwantylowy po R15-0.5) + mediana czasu do pierwszego alarmu
+  (kubełka 6h) — z dumpów zdarzeniowych z wariantem w nazwie (`{mode}_{variant}_{regime}_seed{N}.parquet`);
+- dla prawdziwych grafów metryki incydentowe tylko tam, gdzie przypisanie kaskad
+  jest jednoznaczne (identyfikator kampanii ataku); opisać w wynikach.
+
+## Kontrola poprawności (PRZED pełnym przebiegiem, seed walidacyjny 100)
+
+- wyniki OOF detektorów bazowych **nie mogą być bliskie 1.0 AUC** na części
+  walidacyjnej foldów (przeciek); oczekiwane ~ AUC detektora bazowego ±;
+- fuzja rangowa musi mieścić się **między najsłabszym a najlepszym** detektorem;
+- w razie naruszenia: STOP i raport, bez uruchamiania 20 seedów.
+
+## Budżet Runpod (limit 10 USD) — oszacowanie PRZED startem
+
+- Syntetyczne: 1 kaskada + 10 reżimów × 20 seedów. OOF = 5 treningów GNN na 4/5
+  + 1 pełny = 6 treningów GNN/seed ≈ 4 min (kaskada, ep200) / 2 min (ep100).
+  Razem ≈ 480 min / 8 workerów ≈ 60–75 min.
+- Prawdziwe grafy: CollegeMsg/Eu-core 2×10×5 + Enron 8×5 = 140 przebiegów;
+  6 treningów GNN-full na przebieg ≈ 10–20 min/przebieg (Eu-core najdroższy)
+  ≈ 23–47 h / 8 workerów ≈ 3–6 h.
+- Pod A40 ($0.59/h) + zapas: **≈ 3–5 USD**. Mieści się w limicie.
+- **Fallback:** jeśli pomiar z seedy 100 wykaże >30 min/przebieg na prawdziwych
+  grafach — redukcja foldów do 3 (odstępstwo zapisane PRZED pełnym uruchomieniem,
+  zgodnie z zasadami rundy); kolejność priorytetu: CollegeMsg → Eu-core → Enron.
+- STOP przy wyczerpaniu budżetu + raport z tego, co gotowe.
+
+## Zasady selekcji
+
+- Seedy testowe 0–19 (prawdziwe: 0–7/0–9) nie biorą udziału w żadnym wyborze.
+- Żadnych wariantów wybieranych po obejrzeniu testu; jeśli coś takiego powstanie —
+  oznaczenie EKSPLORACYJNE i brak cytowania w A.
+- Sanity-check na seedzie walidacyjnym 100 (nie testowy).
