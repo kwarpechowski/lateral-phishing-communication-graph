@@ -77,7 +77,7 @@ HARD_HOPS = 3  # wielohop: forwardy przez graf kontaktow (takze partnerstwa)
 STEALTH_K = 2  # rezym ataku stealth: <=2 wyslania nosiciela, po 1 na kubelek
 
 
-def _simulate(seed, with_legal, legal_hard=False, stealth=False):
+def _simulate(seed, with_legal, legal_hard=False, stealth=False, return_cids=False):
     """Atak jak w exp_cascade + (opcjonalnie) legalne fale jako trudne negatywy.
 
     R13-A1: protokół wielotygodniowy jak exp_cascade._simulate — atak i fale
@@ -87,12 +87,13 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
     twins, nbr = _contact_graph()
     rng = np.random.default_rng(seed)
     events = []
+    cids = []  # R14: atak 0.., fale easy -100-i, hard -200-i, benign -1
     off = (WEEKS - 1) * T_BUCKETS if WEEKS > 1 else 0
 
     # --- atak (label=1): protokol jak exp_cascade._simulate; stealth=True -> A4:
     #     <=STEALTH_K wyslan nosiciela, po JEDNYM na kubelek (brak burstu nadawczego)
     seeds0 = [twins[i] for i in rng.permutation(len(twins))[:N_CASCADES]]
-    for s0 in seeds0:
+    for ci, s0 in enumerate(seeds0):
         t0 = off + int(rng.integers(0, T_BUCKETS - MAX_HOPS))
         if stealth:
             infected = {s0}
@@ -109,6 +110,7 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
                         # R13: sloty w tygodniu ataku (tu bezwzgledny, >= off)
                         bucket = off + (tu - off + 1 + sent_n) % T_BUCKETS
                         events.append((u, v, bucket, 1))
+                        cids.append(ci)
                         sent_n += 1
                         if rng.random() < P_INFECT:
                             infected.add(v)
@@ -129,6 +131,7 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
                         if v in infected:
                             continue
                         events.append((u, v, bucket, 1))
+                        cids.append(ci)
                         if rng.random() < P_INFECT:
                             infected.add(v)
                             nxt.append(v)
@@ -140,7 +143,7 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
     if with_legal:
         n_legal = max(2, int(round(LEGAL_FRAC * N_CASCADES)))
         lseeds = [twins[i] for i in rng.permutation(len(twins))[:n_legal]]
-        for s0 in lseeds:
+        for li, s0 in enumerate(lseeds):
             t0 = off + int(rng.integers(0, T_BUCKETS - LEGAL_HOPS * LEGAL_STEP))
             seen = {s0}
             frontier = [s0]
@@ -158,6 +161,7 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
                         if v in seen or sent >= LEGAL_FANOUT:
                             continue
                         events.append((u, v, bucket, 0))
+                        cids.append(-100 - li)
                         sent += 1
                         if rng.random() < LEGAL_P_INFECT:
                             seen.add(v)
@@ -171,7 +175,7 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
     if legal_hard:
         n_hard = max(2, int(round(HARD_FRAC * N_CASCADES)))
         hseeds = [twins[i] for i in rng.permutation(len(twins))[:n_hard]]
-        for s0 in hseeds:
+        for hi, s0 in enumerate(hseeds):
             t0 = off + int(rng.integers(0, T_BUCKETS - HARD_HOPS))
             seen = {s0}
             frontier = [s0]
@@ -191,6 +195,7 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
                         if v in seen:
                             continue
                         events.append((u, v, ub, 0))
+                        cids.append(-200 - hi)
                         if rng.random() < HARD_P_INFECT:
                             seen.add(v)
                             nxt.append(v)
@@ -224,7 +229,12 @@ def _simulate(seed, with_legal, legal_hard=False, stealth=False):
                 continue
             v = cs[int(rng.integers(len(cs)))]
             events.append((s, v, bucket, 0))
-    rng.shuffle(events)
+            cids.append(-1)
+    _perm = rng.permutation(len(events))
+    events = [events[i] for i in _perm]
+    cids = [cids[i] for i in _perm]
+    if return_cids:
+        return twins, nbr, events, cids
     return twins, nbr, events
 
 

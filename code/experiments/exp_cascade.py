@@ -113,12 +113,14 @@ def _contact_graph():
     return twins, nbr
 
 
-def _simulate(seed):
+def _simulate(seed, return_cids=False):
     """Zwraca liste zdarzen (sender, recipient, bucket, label) + graf kontaktow.
-    Atak = propagacja kaskady po kontaktach w czasie; benign = punktowy ruch znanych kontaktow."""
+    Atak = propagacja kaskady po kontaktach w czasie; benign = punktowy ruch znanych kontaktow.
+    R14: return_cids=True dodaje 4. element — liste cascade_id (atak: 0..n-1, benign: -1)."""
     twins, nbr = _contact_graph()
     rng = np.random.default_rng(seed)
     events = []
+    cids = []  # R14: parallel do events (przesortowane identycznie)
     # skalowanie ruchu proporcjonalne do N (zachowuje proporcje atak/benign)
     n_casc = N_CASCADES if SCALE_N is None else max(N_CASCADES, len(twins) // 8)
     ben_pb = (
@@ -148,6 +150,7 @@ def _simulate(seed):
                     if v in infected:
                         continue
                     events.append((u, v, bucket, 1))  # malicious send u->v
+                    cids.append(ci)
                     if rng.random() < P_INFECT:
                         infected.add(v)
                         nxt.append(v)
@@ -188,6 +191,7 @@ def _simulate(seed):
                     continue
                 v = cs[int(rng.integers(len(cs)))]
                 events.append((s, v, bucket, 0))
+                cids.append(-1)
     else:
         for bucket in range(T_BUCKETS):
             for _ in range(ben_pb):
@@ -197,7 +201,13 @@ def _simulate(seed):
                     continue
                 s = cs[int(rng.integers(len(cs)))]
                 events.append((s, v, bucket, 0))
-    rng.shuffle(events)
+                cids.append(-1)
+    # R14: identyczna permutacja events i cids
+    _perm = rng.permutation(len(events))
+    events = [events[i] for i in _perm]
+    cids = [cids[i] for i in _perm]
+    if return_cids:
+        return twins, nbr, events, cids
     return twins, nbr, events
 
 
@@ -322,7 +332,9 @@ class TemporalGNN(nn.Module):
 
     def forward(self, Xn, batches, n, edge_feat, s_all, v_all):
         M = torch.relu(self.proj(Xn))
-        logits = torch.zeros(len(s_all))
+        logits = torch.zeros(
+            len(s_all), device=Xn.device
+        )  # R14: device-agnosticzne (CUDA w exp_r14)
         for _b, sb, vb, gidx in batches:
             if len(gidx) == 0:
                 continue
@@ -340,10 +352,10 @@ class TemporalGNN(nn.Module):
             logits[gidx] = self.clf(e).squeeze(1)
             # aktualizacja pamieci odbiorcow z nadawcow (ruch, bez etykiet)
             msg = torch.relu(self.msg(M[sb]))
-            agg = torch.zeros(n, msg.shape[1]).index_add_(0, vb, msg)
+            agg = torch.zeros(n, msg.shape[1], device=M.device).index_add_(0, vb, msg)
             cnt = (
-                torch.zeros(n)
-                .index_add_(0, vb, torch.ones(len(vb)))
+                torch.zeros(n, device=M.device)
+                .index_add_(0, vb, torch.ones(len(vb), device=M.device))
                 .clamp(min=1)
                 .unsqueeze(1)
             )
