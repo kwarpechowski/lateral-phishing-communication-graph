@@ -31,6 +31,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold
 
+ARGV_BACKUP = list(sys.argv)  # exp_legal_cascade czysci sys.argv przy imporcie
 CODE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(CODE))
 sys.path.insert(0, str(CODE / "experiments"))
@@ -178,6 +179,7 @@ def run_seed(seed, mode, regime, epochs, dump=True):
 
 
 def main():
+    sys.argv = ARGV_BACKUP
     ap = argparse.ArgumentParser()
     ap.add_argument("simmode", choices=["cascade", "stealth", "legal"])
     ap.add_argument("--regime", default="default")
