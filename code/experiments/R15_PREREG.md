@@ -90,3 +90,15 @@ kryterium.
 - Żadnych wariantów wybieranych po obejrzeniu testu; jeśli coś takiego powstanie —
   oznaczenie EKSPLORACYJNE i brak cytowania w A.
 - Sanity-check na seedzie walidacyjnym 100 (nie testowy).
+
+## Odstępstwa
+
+1. (1.12.2026, PRZED pełnym przebiegiem) **Korekta kryterium sanity 2.3**: warunek
+   „fuzja rangowa między najsłabszym a najlepszym detektorem" naruszony na seedzie
+   walidacyjnym 100 (rank_fusion 0.905 > ctx 0.876; fusion_oof 0.907) — nadwyżka
+   fuzji nad najlepszym singlem to jej zamierzony efekt, nie objaw przecieku.
+   Nowe kryterium (zachowuje cel — detekcję przecieku): (a) OOF AUC detektorów
+   bazowych ≈ ich AUC testowych (±0.05) — spełnione: compa 0.770/0.755,
+   ctx 0.878/0.876, gnn 0.837/0.847; (b) żadna fuzja nie przekracza 0.99 AUC
+   na seedzie walidacyjnym — spełnione (0.905/0.907). Pełny przebieg uruchomiony
+   dopiero po tej poprawce.
