@@ -69,7 +69,7 @@ def _benign_gap_pool(seed):
     return pool or [1]
 
 
-def _simulate_stealth(seed, K, timing="det"):
+def _simulate_stealth(seed, K, timing="det", return_cids=False):
     """Kaskada stealthy: <=K wyslan na nosiciela, po jednym na bucket (brak burstu).
 
     R4-A1: timing="emp" — odstepy kolejnych wyslan nosiciela losowane z
@@ -78,9 +78,10 @@ def _simulate_stealth(seed, K, timing="det"):
     rng = np.random.default_rng(seed)
     gap_pool = _benign_gap_pool(seed) if timing == "emp" else None
     events = []
+    cids = []  # R14: atak 0.., benign -1
     week_off = (WEEKS - 1) * T_BUCKETS  # prerejestracja: atak w OSTATNIM tygodniu
     seeds0 = [twins[i] for i in rng.permutation(len(twins))[:N_CASCADES]]
-    for s0 in seeds0:
+    for ci, s0 in enumerate(seeds0):
         t0 = int(rng.integers(0, max(1, T_BUCKETS - MAX_HOPS - K)))
         infected = {s0}
         frontier = [(s0, t0 + week_off)]
@@ -109,6 +110,7 @@ def _simulate_stealth(seed, K, timing="det"):
                             tu - week_off + 1 + sent
                         ) % T_BUCKETS  # rozproszenie: 1 wyslanie / bucket
                     events.append((u, v, bucket + week_off, 1))
+                    cids.append(ci)
                     sent += 1
                     if rng.random() < P_INFECT:
                         infected.add(v)
@@ -149,11 +151,17 @@ def _simulate_stealth(seed, K, timing="det"):
             w = tg[int(rng.integers(len(tg)))]
             bucket = int(rng.integers(WEEKS)) * T_BUCKETS + slot
             events.append((u, w, bucket, 0))
+            cids.append(-1)
     else:
         for _ in range(3 * n_att):  # benign: dopasowane krawedzie, rozproszone
             u, w = edges[int(rng.integers(len(edges)))]
             events.append((u, w, int(rng.integers(T_BUCKETS)), 0))
-    rng.shuffle(events)
+            cids.append(-1)
+    _perm = rng.permutation(len(events))
+    events = [events[i] for i in _perm]
+    cids = [cids[i] for i in _perm]
+    if return_cids:
+        return twins, nbr, events, cids
     return twins, nbr, events
 
 

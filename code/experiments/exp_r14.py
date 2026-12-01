@@ -1,0 +1,368 @@
+# -*- coding: utf-8 -*-
+"""R14 (branch r14-improvements): hybryda GNN+ctx (H1), stacking (H2), zapis
+zdarzeniowy (B0) i strojenie (B4). Prerejestracja: R14_PREREG.md.
+
+Mode:
+  cascade  — kaskada domyślna (protokół Tab. 3), seeds (default 0-19) [B1/H1, B5]
+  stealth  — sweep K=1,2,3,5,999, timing=emp (protokół Tab. 4), seeds 0-19
+  legal    — 5 warunków uprzęży fal (protokół R13), seeds 0-19
+  tune     — siatki GNN/LGBM na seedach walidacyjnych 100-104 (kaskada domyślna)
+
+Detektory: compa, ctx (ręczny), gnn (TemporalGNN na X1), hybrid (TemporalGNN na
+concat(X1,Xc)), stack (LR na [compa, ctx, gnn] — fit na tr&attack-week).
+Dump zdarzeniowy: code/results/scores/<mode>_<regime>_seed<N>.parquet (tylko attack-week,
+kolumny: event_id, seed, cascade_id, bucket, label, is_train, score_*).
+Wyjścia: code/results/r14_perseed.csv (długi format) + r14_tuned.json (mode tune).
+
+Agregaty istniejących eksperymentów na main NIETKNIĘTE.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+ARGV_BACKUP = list(sys.argv)  # exp_legal_cascade czysci sys.argv przy imporcie
+
+os.environ.setdefault("R9_WEEKS", "3")
+
+import numpy as np
+import torch
+import torch.nn as nn
+from lightgbm import LGBMClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+
+CODE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(CODE))
+sys.path.insert(0, str(CODE / "experiments"))
+RESULTS = CODE / "results"
+SCORES = RESULTS / "scores"
+SCORES.mkdir(exist_ok=True)
+
+from exp_cascade import (  # noqa: E402
+    DIM,
+    EPOCHS,
+    T_BUCKETS,
+    WEEKS,
+    _contact_graph,
+    _features,
+    _index_traffic,
+    _node_features,
+    _recall_at_fpr,
+    _torch_safe,
+    TemporalGNN,
+)
+from exp_cascade_sweep import _compa_features, _event_batches  # noqa: E402
+from eval_split import history_mask, split_events  # noqa: E402
+import exp_cascade as EC  # noqa: E402
+import exp_cascade_stealth as ST  # noqa: E402
+import exp_legal_cascade as LG  # noqa: E402
+
+torch.set_num_threads(int(os.environ.get("R14_TORCH_THREADS", "4")))
+
+# R14-B4: siatki strojenia (prerejestracja)
+GNN_GRID = [
+    {"dim": d, "lr": l, "epochs": e}
+    for d in (24, 48, 64)
+    for l in (0.01, 0.003)
+    for e in (100, 200)
+]
+LGBM_GRID = [
+    {"num_leaves": nl, "n_estimators": ne} for nl in (31, 63) for ne in (100, 200)
+]
+
+
+def _lgbm_scores(X, tr, y, params=None):
+    p = dict(n_jobs=1, random_state=42, n_estimators=200, verbose=-1)
+    if params:
+        p.update(params)
+    Xa = np.asarray(X, dtype=np.float32)
+    Xa = np.nan_to_num(Xa, nan=0.5) if not isinstance(X, np.ndarray) else Xa
+    c = LGBMClassifier(**p).fit(Xa[tr], y[tr])
+    return c.predict_proba(Xa)[:, 1]
+
+
+def _gnn_scores(
+    seed,
+    X1,
+    Xc_opt,
+    events,
+    nbr,
+    idx,
+    n,
+    recv_b,
+    sent_b,
+    tr,
+    hist,
+    dim=None,
+    lr=None,
+    epochs=None,
+):
+    torch.manual_seed(seed)
+    Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr | hist)
+    ef_np = np.array(X1, dtype=np.float32)
+    if Xc_opt is not None:
+        ef_np = np.hstack([ef_np, np.array(Xc_opt, dtype=np.float32)])
+    ef_np = np.nan_to_num(ef_np, nan=0.5)  # jak _torch_safe dla rytmu est
+    ef = torch.tensor(ef_np, dtype=torch.float32)
+    s_idx = torch.tensor([idx[e[0]] for e in events])
+    v_idx = torch.tensor([idx[e[1]] for e in events])
+    yt = torch.tensor(np.asarray([e[3] for e in events], dtype=np.float32))
+    tr_t = torch.tensor(tr)
+    m = TemporalGNN(Xn.shape[1], ef.shape[1], dim=dim or DIM)
+    opt = torch.optim.Adam(m.parameters(), lr=lr or 0.01, weight_decay=5e-4)
+    lf = nn.BCEWithLogitsLoss()
+    pb = _event_batches(events, idx)
+    for _ in range(epochs or EPOCHS):
+        m.train()
+        opt.zero_grad()
+        loss = lf(m(Xn, pb, n, ef, s_idx, v_idx)[tr_t], yt[tr_t])
+        loss.backward()
+        opt.step()
+    m.eval()
+    with torch.no_grad():
+        return torch.sigmoid(m(Xn, pb, n, ef, s_idx, v_idx)).numpy()
+
+
+def _stack_scores(base_scores, tr, y):
+    """LR na trzech wynikach; fit wylacznie na tr (attack-week, podzial po ofiarach)."""
+    meta = np.column_stack([base_scores[d] for d in ("compa", "ctx", "gnn")])
+    lr_m = LogisticRegression(C=1.0, max_iter=1000)
+    lr_m.fit(meta[tr], y[tr])
+    return lr_m.predict_proba(meta)[:, 1]
+
+
+def core_eval(seed, mode, regime, cfg=None, dump=None):
+    if dump is None:
+        dump = os.environ.get("R14_DUMP", "1") == "1"
+    """Wspolny rdzen: simulate -> cechy -> 5 detektorow -> metryki (+dump)."""
+    cfg = cfg or {}
+    if mode == "cascade":
+        twins, nbr, events, cids = EC._simulate(seed, return_cids=True)
+    elif mode == "stealth":
+        K = regime
+        twins, nbr, events, cids = ST._simulate_stealth(
+            seed, K=K, timing="emp", return_cids=True
+        )
+    elif mode == "legal":
+        cond = regime
+        kw = {
+            "baseline": dict(with_legal=False),
+            "legal-easy": dict(with_legal=True),
+            "legal-hard": dict(with_legal=True, legal_hard=True),
+            "stealth": dict(with_legal=False, stealth=True),
+            "stealth+legal-hard": dict(with_legal=True, legal_hard=True, stealth=True),
+        }[cond]
+        twins, nbr, events, cids = LG._simulate(seed, return_cids=True, **kw)
+    else:
+        raise ValueError(mode)
+
+    recv_b, sent_b = _index_traffic(events)
+    X1, Xc, y = _features(events, nbr, recv_b, sent_b, seed, rhythm_mode="est")
+    Xco = _compa_features(events)
+    idx = {t: i for i, t in enumerate(twins)}
+    n = len(twins)
+    ya = np.asarray(y, dtype=np.float32)
+    tr, te = split_events(events, seed, split="victim", weeks=WEEKS, t_week=T_BUCKETS)
+    hist = history_mask(events, weeks=WEEKS, t_week=T_BUCKETS)
+
+    scores = {}
+    scores["compa"] = _lgbm_scores(Xco, tr, ya, cfg.get("lgbm_compa"))
+    scores["ctx"] = _lgbm_scores(Xc, tr, ya, cfg.get("lgbm_ctx"))
+    scores["gnn"] = _gnn_scores(
+        seed,
+        X1,
+        None,
+        events,
+        nbr,
+        idx,
+        n,
+        recv_b,
+        sent_b,
+        tr,
+        hist,
+        dim=cfg.get("gnn_dim"),
+        lr=cfg.get("gnn_lr"),
+        epochs=cfg.get("gnn_epochs"),
+    )
+    scores["hybrid"] = _gnn_scores(
+        seed,
+        X1,
+        Xc,
+        events,
+        nbr,
+        idx,
+        n,
+        recv_b,
+        sent_b,
+        tr,
+        hist,
+        dim=cfg.get("gnn_dim"),
+        lr=cfg.get("gnn_lr"),
+        epochs=cfg.get("gnn_epochs"),
+    )
+    scores["stack"] = _stack_scores(scores, tr, ya)
+
+    rows = []
+    for d in ("compa", "ctx", "gnn", "hybrid", "stack"):
+        rows.append(
+            (
+                mode,
+                regime,
+                seed,
+                d,
+                float(roc_auc_score(ya[te], scores[d][te])),
+                float(_recall_at_fpr(ya[te], scores[d][te])),
+            )
+        )
+
+    if dump:
+        import pandas as pd  # lazy (pyarrow tylko przy dumpie)
+
+        att = te | tr  # attack week only (split_events weeks=3 zaweza oba)
+        df = pd.DataFrame(
+            {
+                "event_id": np.arange(len(events))[att],
+                "seed": seed,
+                "cascade_id": np.asarray(cids)[att],
+                "bucket": np.asarray([e[2] for e in events])[att],
+                "label": ya[att],
+                "is_train": tr[att],
+                **{f"score_{d}": scores[d][att] for d in scores},
+            }
+        )
+        df.to_parquet(SCORES / f"{mode}_{regime}_seed{seed}.parquet", index=False)
+    return rows
+
+
+def run(mode, seeds, out_tag):
+    t0 = time.time()
+    rows = []
+    regimes = {
+        "cascade": ["default"],
+        "stealth": [1, 2, 3, 5, 999],
+        "legal": [
+            "baseline",
+            "legal-easy",
+            "legal-hard",
+            "stealth",
+            "stealth+legal-hard",
+        ],
+        "tune": ["default"],
+    }[mode]
+    for regime in regimes:
+        print(f"=== [r14:{mode}] regime={regime} ===", flush=True)
+        for seed in seeds:
+            r = core_eval(seed, mode, regime)
+            rows += r
+            print(
+                f"  seed={seed}: "
+                + " | ".join(f"{d}={a:.3f}" for _, _, _, d, a, _s in r),
+                flush=True,
+            )
+    out = RESULTS / f"r14_{out_tag}_perseed.csv"
+    with out.open("w", encoding="utf-8", newline="") as f:
+        f.write("mode,regime,seed,detector,auc,sens_fpr1\n")
+        for mode_, regime_, seed_, d, a, s in rows:
+            f.write(f"{mode_},{regime_},{seed_},{d},{a:.4f},{s:.4f}\n")
+    print(f"[r14:{mode}] -> {out} ({(time.time() - t0) / 60:.1f} min)")
+
+
+def tune():
+    """B4: wyb konfiguracji na seedach 100-104 (kaskada domyślna)."""
+    val = list(range(100, 105))
+    res = {}
+    for g in GNN_GRID:
+        tag = f"gnn_dim{g['dim']}_lr{g['lr']}_ep{g['epochs']}"
+        aucs = []
+        for seed in val:
+            r = core_eval(
+                seed,
+                "cascade",
+                "default",
+                cfg={"gnn_dim": g["dim"], "gnn_lr": g["lr"], "gnn_epochs": g["epochs"]},
+                dump=False,
+            )
+            aucs.append([x[4] for x in r if x[3] == "gnn"][0])
+        res[tag] = float(np.mean(aucs))
+        print(f"[tune] {tag}: {res[tag]:.4f}", flush=True)
+    for p in LGBM_GRID:
+        for det, key in (("ctx", "lgbm_ctx"), ("compa", "lgbm_compa")):
+            tag = f"{det}_leaves{p['num_leaves']}_est{p['n_estimators']}"
+            aucs = []
+            for seed in val:
+                r = core_eval(seed, "cascade", "default", cfg={key: p}, dump=False)
+                aucs.append([x[4] for x in r if x[3] == det][0])
+            res[tag] = float(np.mean(aucs))
+            print(f"[tune] {tag}: {res[tag]:.4f}", flush=True)
+    best = {
+        "gnn": max((k for k in res if k.startswith("gnn_")), key=res.get),
+        "ctx": max((k for k in res if k.startswith("ctx_")), key=res.get),
+        "compa": max((k for k in res if k.startswith("compa_")), key=res.get),
+        "all": res,
+    }
+    (RESULTS / "r14_tuned.json").write_text(
+        json.dumps(best, indent=2), encoding="utf-8"
+    )
+    print("[tune] -> r14_tuned.json:", best["gnn"], best["ctx"], best["compa"])
+
+
+def tuned_cfg():
+    p = RESULTS / "r14_tuned.json"
+    if not p.exists():
+        return {}
+    t = json.loads(p.read_text(encoding="utf-8"))
+    g = t["gnn"].replace("gnn_", "").split("_")
+    cfg = {
+        "gnn_dim": int(g[0][3:]),
+        "gnn_lr": float(g[1][2:]),
+        "gnn_epochs": int(g[2][2:]),
+    }
+    for det, key in (("ctx", "lgbm_ctx"), ("compa", "lgbm_compa")):
+        parts = t[det].replace(det + "_", "").split("_")
+        cfg[key] = {"num_leaves": int(parts[0][6:]), "n_estimators": int(parts[1][3:])}
+    return cfg
+
+
+def main():
+    sys.argv = ARGV_BACKUP
+    ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "mode", choices=["cascade", "stealth", "legal", "tune", "cascade_tuned"]
+    )
+    ap.add_argument("--seeds", default="0-19")
+    args = ap.parse_args()
+    lo, hi = (int(x) for x in args.seeds.split("-"))
+    seeds = list(range(lo, hi + 1))
+    if args.mode == "tune":
+        tune()
+    elif args.mode == "cascade_tuned":
+        global_cfg = tuned_cfg()
+        print("[r14] tuned cfg:", global_cfg, flush=True)
+        t0 = time.time()
+        rows = []
+        for seed in seeds:
+            r = core_eval(seed, "cascade", "default", cfg=global_cfg)
+            rows += r
+            print(
+                f"  seed={seed}: "
+                + " | ".join(f"{d}={a:.3f}" for _, _, _, d, a, _s in r),
+                flush=True,
+            )
+        out = RESULTS / "r14_cascade_tuned_perseed.csv"
+        with out.open("w", encoding="utf-8", newline="") as f:
+            f.write("mode,regime,seed,detector,auc,sens_fpr1\n")
+            for mode_, regime_, seed_, d, a, s in rows:
+                f.write(f"{mode_},{regime_},{seed_},{d},{a:.4f},{s:.4f}\n")
+        print(f"[r14:cascade_tuned] -> {out} ({(time.time() - t0) / 60:.1f} min)")
+    else:
+        run(args.mode, seeds, args.mode)
+
+
+if __name__ == "__main__":
+    main()
