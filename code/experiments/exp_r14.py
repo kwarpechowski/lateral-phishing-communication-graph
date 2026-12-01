@@ -104,17 +104,17 @@ def _gnn_scores(
     epochs=None,
 ):
     torch.manual_seed(seed)
+    # R14: opcjonalnie CUDA (env R14_DEVICE=cuda); tiny model => przyrost
+    # ograniczony pythonowa petla po kubełkach, ale zdejmuje GNN z CPU
+    dev = os.environ.get("R14_DEVICE", "cpu")
+    if dev == "cuda" and not torch.cuda.is_available():
+        dev = "cpu"
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr | hist)
     Xn = torch.tensor(np.asarray(Xn, dtype=np.float32), device=dev)
     ef_np = np.array(X1, dtype=np.float32)
     if Xc_opt is not None:
         ef_np = np.hstack([ef_np, np.array(Xc_opt, dtype=np.float32)])
     ef_np = np.nan_to_num(ef_np, nan=0.5)  # jak _torch_safe dla rytmu est
-    # R14: opcjonalnie CUDA (env R14_DEVICE=cuda); tiny model => przyrost
-    # ograniczony pythonowa petla po kubełkach, ale zdejmuje GNN z CPU
-    dev = os.environ.get("R14_DEVICE", "cpu")
-    if dev == "cuda" and not torch.cuda.is_available():
-        dev = "cpu"
     ef = torch.tensor(ef_np, dtype=torch.float32, device=dev)
     s_idx = torch.tensor([idx[e[0]] for e in events], device=dev)
     v_idx = torch.tensor([idx[e[1]] for e in events], device=dev)
