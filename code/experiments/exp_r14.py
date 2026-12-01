@@ -292,9 +292,12 @@ def run(mode, seeds, out_tag):
 
 
 def tune():
-    """B4: wyb konfiguracji na seedach 100-104 (kaskada domyślna)."""
+    """B4: wyb konfiguracji na seedach 100-104 (kaskada domyślna).
+    R14/D (praca Kuraś et al.): zapis per-seed, wybór finalny przez LCB
+    (analysis/r14_selection.py), nie przez maks średniej."""
     val = list(range(100, 105))
     res = {}
+    perseed_rows = []
     for g in GNN_GRID:
         tag = f"gnn_dim{g['dim']}_lr{g['lr']}_ep{g['epochs']}"
         aucs = []
@@ -312,6 +315,8 @@ def tune():
                 dump=False,
             )
             aucs.append([x[4] for x in r if x[3] == "gnn"][0])
+        for seed, a in zip(val, aucs):
+            perseed_rows.append((tag, seed, a))
         res[tag] = float(np.mean(aucs))
         print(f"[tune] {tag}: {res[tag]:.4f}", flush=True)
     for p in LGBM_GRID:
@@ -323,6 +328,8 @@ def tune():
                     seed, "cascade", "default", cfg={key: p, "only": [det]}, dump=False
                 )
                 aucs.append([x[4] for x in r if x[3] == det][0])
+            for seed, a in zip(val, aucs):
+                perseed_rows.append((tag, seed, a))
             res[tag] = float(np.mean(aucs))
             print(f"[tune] {tag}: {res[tag]:.4f}", flush=True)
     best = {
