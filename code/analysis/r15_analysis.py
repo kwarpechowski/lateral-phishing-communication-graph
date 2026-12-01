@@ -38,6 +38,7 @@ def _incident(seed_files, det):
     out = {}
     for sf in seed_files:
         d = pd.read_parquet(sf)
+        d = d[~d.is_train]  # R15/odst.2: metryki incydentowe na TEST (uczciwe dla fuzji)
         if f"score_{det}" not in d.columns or d[f"score_{det}"].isna().all():
             return None
         s = d[f"score_{det}"].to_numpy()
@@ -102,7 +103,7 @@ def main():
         for hyp, det in (("H3", "fusion_oof"), ("H4", "rank_fusion")):
             dd = by_det[best_name] - by_det[det]
             lo, hi = _paired_ci(dd)
-            ok = hi >= 0  # fuzja najlepsza lub nieistotnie gorsza
+            ok = lo <= 0  # kryterium: CI obejmuje 0 lub fuzja lepsza (lo<=0)
             rec[f"{hyp}_d"] = round(float(dd.mean()), 4)
             rec[f"{hyp}_ci"] = f"[{lo:+.4f},{hi:+.4f}]"
             rec[f"{hyp}_ok"] = ok
@@ -130,7 +131,7 @@ def main():
         }
         rec["H5_d"] = round(float(dd.mean()), 4)
         rec["H5_ci"] = f"[{lo:+.4f},{hi:+.4f}]"
-        rec["H5_ok"] = hi >= 0
+        rec["H5_ok"] = lo <= 0
         rows.append(rec)
         print(
             f"{mode}/{regime}: best={best_name} "

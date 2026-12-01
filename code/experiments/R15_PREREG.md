@@ -102,3 +102,13 @@ kryterium.
    ctx 0.878/0.876, gnn 0.837/0.847; (b) żadna fuzja nie przekracza 0.99 AUC
    na seedzie walidacyjnym — spełnione (0.905/0.907). Pełny przebieg uruchomiony
    dopiero po tej poprawce.
+2. (1.12.2026, przed analizą finalną) **H5 — metryki incydentowe na zdarzeniach
+   testowych**: wyniki fuzji OOF istnieją tylko na te (na tr byłyby OOF); dumpy
+   detektorów bazowych zawierają na tr wyniki in-sample. Dla porównania
+   apples-to-apples (i bez in-sample threshold/detekcji) H5 liczony wyłącznie
+   na zdarzeniach testowych (te): próg budżetu z legalnych te, detekcja kaskad
+   po zdarzeniach te.
+3. (1.12.2026) Poprawka logiki kryterium w analizie: „CI obejmuje 0 LUB fuzja
+   lepsza" = dolna granica CI różnicy (najlepszy minus fuzja) ≤ 0; wcześniejsza
+   implementacja (górna ≥ 0) błędnie odrzucała fuzje istotnie lepsze. Poprawka
+   przed ostatecznymi werdyktami.
