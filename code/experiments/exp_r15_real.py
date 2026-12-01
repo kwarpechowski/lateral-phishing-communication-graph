@@ -84,7 +84,7 @@ def _gnn_scores_full(
         opt.zero_grad()
         logits = m(Xn, pb, n, ef_all, s_idx, v_idx)
         loss = lossf(
-            logits[tr_lab_pos], yt[tr_lab_pos_mask_idx] if False else yt[tr_lab_pos]
+            logits[tr_lab_pos], yt[tr_local]
         )
         loss.backward()
         opt.step()
@@ -134,7 +134,7 @@ def _prep(dataset, rezym, timing, seed, horizon=28):
             stealth_k, timing = None, timing
         else:
             stealth_k, timing = 2, timing
-        attacks, _ = _attacks(
+        attacks = _attacks(
             nbr,
             sent,
             dens,
@@ -211,7 +211,8 @@ def run_seed(dataset, rezym, timing, seed, dump=True):
             v_idx,
             yt,
             torch.tensor(f_tr),
-            torch.tensor(f_val),
+            torch.tensor([pos_sorted[k] for k in f_tr]),
+            torch.tensor([pos_sorted[k] for k in f_val]),
         )
         oof["gnn"][f_val_local] = g
 
@@ -244,7 +245,8 @@ def run_seed(dataset, rezym, timing, seed, dump=True):
         v_idx,
         yt,
         torch.tensor(tr_pos),
-        torch.tensor(te_pos),
+        torch.tensor([pos_sorted[k] for k in tr_pos]),
+        torch.tensor([pos_sorted[k] for k in te_pos]),
     )
 
     R_te = np.column_stack([_pct_rank(full[d]) for d in ("compa", "ctx", "gnn")])
