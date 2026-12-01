@@ -23,4 +23,19 @@ wyniki w `code/results/R14_RESULTS.md`, propozycje w `code/results/R14_PROPOSAL.
 
 ## Część B — patrz R14_RESULTS.md / R14_PROPOSAL.md (gałąź r14-improvements)
 
-(wypełnione po zakończeniu części B)
+Zrealizowane (28.12.2026), selekcja konfiguracji wg teorii pracy D (LCB + evidence
+gate + re-test finalistów na 105–109; odstępstwa 4–7 w R14_PREREG.md):
+
+| Bx | Zrobione | Wynik |
+|---|---|---|
+| B0 | exp_r14.py (runner core_eval; uprzęże syntetyczne nietknięte) | ✓ |
+| B1/B2 | 5 detektorów × 3 tygodnie × reżimy cascade/stealth/legal, seedy 0–19, AUC+sens@1% per-seed | ✓ (r14_*_perseed.csv) |
+| B3 | r14_incident.py — detected_frac / czas-do-alarmu / FP-per-detected z parquet scores (220 plików) | ✓ (r14_incident.csv, 3300 wierszy) |
+| B4 | tune per-seed → LCB-selekcja → cascade_tuned + cascade_shipped (eksplor.) | ✓ — LGBM: +0.007–0.010 istotne; GNN tuned: −0.009 (regresja testowa); shipped stack AUC 0.893 |
+| H1 | hybryda ≥ max(ctx,gnn) | NIEPOTWIERDZONA (tylko reżimy legal; stealth kontrprzykłady) |
+| H2 | fuzja najlepsza/w CI najlepszego | NIEPOTWIERDZONA (dominuje w nominalnych, przegrywa w stealth) |
+
+Infra: RunPod A40, 2 workery CPU (CUDA wolniejsze — odrzucone); budżet mieścił się w limicie.
+Uwaga: dumpy cascade_tuned nadpisały scores/cascade_default_seed*.parquet NA PODZIE
+(nazwa dumpu nie rozróżnia wariantu) — lokalne kopie (default) pobrane PRZED nadpisaniem,
+metryki B3 liczone z nich; tuned nie ma metryk incydentowych (oznaczone w R14_RESULTS.md).
