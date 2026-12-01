@@ -196,8 +196,11 @@ def main():
         r, oof_auc = run_seed(s, a.simmode, a.regime, epochs, dump=not a.no_dump)
         rows += r
         print(
-            f"[r15:{a.simmode}/{a.regime}] seed={s} oof_auc={ {k: round(v, 3) for k, v in oof_auc.items()} } "
-            f"te: " + " | ".join(f"{d}={x[4]:.3f}" for x in r),
+            f"[r15:{a.simmode}/{a.regime}] seed={s} "
+            + "oof_auc="
+            + str({k: round(v, 3) for k, v in oof_auc.items()})
+            + " te: "
+            + " | ".join(f"{x[3]}={x[4]:.3f}" for x in r),
             flush=True,
         )
     out = RESULTS / f"r15_{a.simmode}_{a.regime}_{seeds[0]}-{seeds[-1]}_perseed.csv"
