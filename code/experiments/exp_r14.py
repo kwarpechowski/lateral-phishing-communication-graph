@@ -434,7 +434,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "mode",
-        choices=["cascade", "stealth", "legal", "tune", "cascade_tuned", "retest"],
+        choices=["cascade", "stealth", "legal", "tune", "cascade_tuned", "cascade_shipped", "retest"],
     )
     ap.add_argument("--seeds", default="0-19")
     args = ap.parse_args()
@@ -444,6 +444,32 @@ def main():
         tune()
     elif args.mode == "retest":
         retest()
+    elif args.mode == "cascade_shipped":
+        # R14/D eksploracyjnie: strojenie tylko tam, gdzie transferowalo (LGBM);
+        # GNN domyslny (strojenie GNN nie przeszlo walidacji testowej — patrz CHANGES)
+        global_cfg = {
+            "lgbm_ctx": {"num_leaves": 31, "n_estimators": 100},
+            "lgbm_compa": {"num_leaves": 31, "n_estimators": 100},
+        }
+        print("[r14] shipped cfg:", global_cfg, flush=True)
+        t0 = time.time()
+        rows = []
+        for seed in seeds:
+            r = core_eval(seed, "cascade", "default", cfg=global_cfg)
+            rows += r
+            print(
+                f"  seed={seed}: "
+                + " | ".join(f"{d}={a:.3f}" for _, _, _, d, a, _s in r),
+                flush=True,
+            )
+        out = RESULTS / f"r14_cascade_shipped_{seeds[0]}-{seeds[-1]}_perseed.csv"
+        with out.open("w", encoding="utf-8", newline="") as f:
+            f.write("mode,regime,seed,detector,auc,sens_fpr1
+")
+            for mode_, regime_, seed_, d, a, s in rows:
+                f.write(f"cascade_shipped,{regime_},{seed_},{d},{a:.4f},{s:.4f}
+")
+        print(f"[r14:cascade_shipped] -> {out} ({(time.time() - t0) / 60:.1f} min)")
     elif args.mode == "cascade_tuned":
         global_cfg = tuned_cfg()
         print("[r14] tuned cfg:", global_cfg, flush=True)
