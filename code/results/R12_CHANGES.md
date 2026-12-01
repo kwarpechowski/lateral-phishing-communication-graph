@@ -58,7 +58,7 @@ Zakres: rundy tekstowo-spójnościowe; **żaden eksperyment nie był uruchamiany
 
 ## Decyzje dla autora
 
-1. ~~**Grant TODO**~~ — ZAMKNIĘTE (2.12.2026): autor potwierdził, że praca nie miała finansowania; zdanie Funding pozostaje, TODO usunięte. Pozostaje **depozyt Zenodo** (TODO w sekcji Data availability, future-tense) — do wykonania przed wysyłką.
+1. ~~**Grant TODO**~~ — ZAMKNIĘTE (2.12.2026): autor potwierdził, że praca nie miała finansowania; zdanie Funding pozostaje, TODO usunięte. **Depozyt Zenodo** — ZAMKNIĘTE (2.12.2026): DOI 10.5281/zenodo.24708875 wstawione do Data availability (present tense), TODO usunięte, main.pdf przebudowany.
 2. **Limit stron eCrime 2027**: CFP eCrime 2027 **nie jest jeszcze opublikowany** (sprawdzone 2.12.2026: brak strony ecrime 2027; ACM DL ma tylko archiwalne proceedings). **Pytanie otwarte**: B ma obecnie 10 stron; docelowo sprawdzić limit po publikacji CFP. Tekst nie skracany w tej rundzie (zgodnie z instrukcją).
 3. ~~**Zaokrąglenia a przyrosty (B)**~~ — ZAMKNIĘTE (2.12.2026): autor zaakceptował przyrosty z surowych („+0.08" liczone z 0.954−0.875=0.079 mimo display 0.95−0.88=0.07); tekst bez zmian. Wyjątki 3-miejscowe zostają: „leave-one-out ≤ 0.002" i „0.006 at 20%" (2dp dałoby 0.00 i niszczy sens).
 4. ~~**Deklaracja AI**~~ — ZAMKNIĘTE (2.12.2026): autor zaakceptował rozszerzenie pkt (i) do „drafted, translated, and revised the prose (including whole sections of the results and discussion)” w A i B + akapit „Role of the AI agent” w Methods A zsynchronizowany. Funding zamknięte (brak finansowania); tytuły nietkane.
