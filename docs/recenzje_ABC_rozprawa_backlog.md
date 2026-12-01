@@ -245,3 +245,8 @@ Przed uruchomieniem wielotygodniowych przebiegow (wg rekomendacji recenzji 26.11
 - [x] B: finalny pass (P1-7 w conclusion, tytuł już coherence-led, OSINT margines 0.08 est/0.03 oracle zgodny).
 - [x] README: "Odkrycia A" na weeks3, nagłówek B 0.70→0.875 (I2-P1-16).
 - [ ] C: NQ s3-4 + HotpotQA s1-4 w toku; po 5 seedach analysis_r8 → % TODO(final); pipeline-2 GraphRAG po pipeline-1.
+
+### Decyzja autora 1.12 (04:15): opcja B — czekamy na pelne 5/5 HotpotQA
+- NQ 5/5 ~2.12 (s4 w toku); HotpotQA komplet ~4-5.12 (degradowane tempo API ~1,3 dok./min/tor).
+- Finalize-czekacz uzbrojony: sam policzy analysis_r8 (nq+hotpot) przy 5/5 obu zbiorow.
+- W miedzyczasie: brak zadan blokujacych — A/B/rozprawa/README dopracowane, czerwone markery w C czekaja na liczby.
