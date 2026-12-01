@@ -352,10 +352,10 @@ class TemporalGNN(nn.Module):
             logits[gidx] = self.clf(e).squeeze(1)
             # aktualizacja pamieci odbiorcow z nadawcow (ruch, bez etykiet)
             msg = torch.relu(self.msg(M[sb]))
-            agg = torch.zeros(n, msg.shape[1]).index_add_(0, vb, msg)
+            agg = torch.zeros(n, msg.shape[1], device=M.device).index_add_(0, vb, msg)
             cnt = (
-                torch.zeros(n)
-                .index_add_(0, vb, torch.ones(len(vb)))
+                torch.zeros(n, device=M.device)
+                .index_add_(0, vb, torch.ones(len(vb), device=M.device))
                 .clamp(min=1)
                 .unsqueeze(1)
             )
