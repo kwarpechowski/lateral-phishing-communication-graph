@@ -434,7 +434,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "mode",
-        choices=["cascade", "stealth", "legal", "tune", "cascade_tuned", "cascade_shipped", "retest"],
+        choices=[
+            "cascade",
+            "stealth",
+            "legal",
+            "tune",
+            "cascade_tuned",
+            "cascade_shipped",
+            "retest",
+        ],
     )
     ap.add_argument("--seeds", default="0-19")
     args = ap.parse_args()
@@ -464,11 +472,9 @@ def main():
             )
         out = RESULTS / f"r14_cascade_shipped_{seeds[0]}-{seeds[-1]}_perseed.csv"
         with out.open("w", encoding="utf-8", newline="") as f:
-            f.write("mode,regime,seed,detector,auc,sens_fpr1
-")
+            f.write("mode,regime,seed,detector,auc,sens_fpr1\n")
             for mode_, regime_, seed_, d, a, s in rows:
-                f.write(f"cascade_shipped,{regime_},{seed_},{d},{a:.4f},{s:.4f}
-")
+                f.write(f"cascade_shipped,{regime_},{seed_},{d},{a:.4f},{s:.4f}\n")
         print(f"[r14:cascade_shipped] -> {out} ({(time.time() - t0) / 60:.1f} min)")
     elif args.mode == "cascade_tuned":
         global_cfg = tuned_cfg()
