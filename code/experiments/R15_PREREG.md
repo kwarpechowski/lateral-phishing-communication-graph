@@ -112,3 +112,9 @@ kryterium.
    lepsza" = dolna granica CI różnicy (najlepszy minus fuzja) ≤ 0; wcześniejsza
    implementacja (górna ≥ 0) błędnie odrzucała fuzje istotnie lepsze. Poprawka
    przed ostatecznymi werdyktami.
+4. (1.12.2026, przed analizą real graphs) **H5 ograniczone do reżimów
+   syntetycznych**: na prawdziwych grafach benign to dobrana próba
+   (BENIGN_RATIO=3 × ataki, ~150 wierszy), za mała do oszacowania progu
+   1/1000 (kwantyl 0.999 z ~150 próbek ≈ maksimum); pełne tło nie jest
+   punktowane w protokole full-density. H3/H4 (AUC) liczone na real graphs
+   normalnie; H5 raportowane tylko dla syntetycznych.
