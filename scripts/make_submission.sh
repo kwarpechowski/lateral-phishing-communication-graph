@@ -16,6 +16,7 @@ make_one() {
     # tex bez komentarzy
     find "$SRC" -maxdepth 2 -name '*.tex' -not -path '*/submission/*' | while read -r f; do
         rel="${f#"$SRC"/}"
+        case "$rel" in abstract_*long*) continue ;; esac  # R16/J9: bez plików roboczych
         mkdir -p "$DST/$(dirname "$rel")"
         "$PYTHON" "$REPO/scripts/strip_comments.py" "$f" "$DST/$rel"
     done
