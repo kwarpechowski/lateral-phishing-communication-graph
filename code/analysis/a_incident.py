@@ -1,0 +1,148 @@
+# -*- coding: utf-8 -*-
+"""R16/I: kanoniczne metryki incydentowe dla A (tab:incident) — ZASTĘPUJE r14_incident.py.
+
+Zasady (R16, ustalone z góry):
+* Prog budzetu kalibrowany na ruchu legalnym POŁĄCZONYM z 20 seedów danego reżimu
+  (dumpy są tylko z tygodnia ataku; >=1000 wiadomości) — "kalibracja na porównywalnych
+  organizacjach".
+* Remisy na progu (COMPA w K=1 ma ~2% odrębnych wyników) liczone jako WARTOŚĆ
+  OCZEKIWANA: p_tie = (budżet_liczba − #legalnych_powyżej) / #legalnych_na_progu
+  (na puli). Kampania: wykryta=1 gdy ma zdarzenie > prog; p_tie gdy jej maksimum
+  równa się progowi. Bez RNG, deterministycznie.
+* Faktyczny odsetek fałszywych alarmów na 1000 (średnia po seedach) zapisany w CSV;
+  komórka n/a gdy > 1.5 × budżet.
+* Czas do alarmu: mediana po kampaniach wykrytych OSTRZE (score > prog) w seedzie,
+  potem mediana po seedach (kubełka 6h).
+
+Wejście: code/results/scores/{cascade_default,stealth_{K},legal_{regime}}_seed*.parquet
+(detektory bazowe: score_compa / score_ctx / score_gnn — pełnotygodniowe wyniki
+detektorów z R14, wariant default).
+Wyjście: code/results/a_incident.csv (mode,regime,detector,budget,detected_frac,
+fp_rate_per_1000,med_time_buckets,na).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+CODE = Path(__file__).resolve().parents[1]
+SCORES = CODE / "results" / "scores"
+OUT = CODE / "results" / "a_incident.csv"
+BUDGETS = (1, 5, 10)
+DETS = ("compa", "ctx", "gnn")
+REGIMES = {
+    ("cascade", "default"): "cascade_default_seed*.parquet",
+    ("stealth", "1"): "stealth_1_seed*.parquet",
+    ("stealth", "2"): "stealth_2_seed*.parquet",
+    ("stealth", "3"): "stealth_3_seed*.parquet",
+    ("stealth", "5"): "stealth_5_seed*.parquet",
+    ("stealth", "999"): "stealth_999_seed*.parquet",
+    ("legal", "baseline"): "legal_baseline_seed*.parquet",
+    ("legal", "legal-hard"): "legal_legal-hard_seed*.parquet",
+    ("legal", "stealth"): "legal_stealth_seed*.parquet",
+}
+
+
+def load(regime_glob):
+    per_seed = []
+    for f in sorted(SCORES.glob(regime_glob)):
+        d = pd.read_parquet(f)
+        if "score_compa" not in d.columns:
+            continue
+        per_seed.append(d)
+    return per_seed
+
+
+def calibrate(pool_scores, budget):
+    """Prog + p_tie na puli legalnej (wartość oczekiwana alarmów = budżet)."""
+    k = budget / 1000.0 * len(pool_scores)  # oczekiwana liczba alarmów na puli
+    s = np.sort(pool_scores)[::-1]
+    thr = float(np.quantile(pool_scores, 1.0 - budget / 1000.0))
+    n_above = int((pool_scores > thr).sum())
+    n_tie = int((pool_scores == thr).sum())
+    p_tie = max(0.0, (k - n_above)) / n_tie if n_tie else 0.0
+    p_tie = min(1.0, p_tie)
+    return thr, p_tie
+
+
+def main():
+    rows = []
+    for (mode, regime), pat in REGIMES.items():
+        per_seed = load(pat)
+        if len(per_seed) < 20:
+            print(f"[skip] {mode}/{regime}: {len(per_seed)} dumpow < 20")
+            continue
+        legal_pool = np.concatenate(
+            [d[d.label == 0].score_compa.to_numpy() for d in per_seed]
+        )
+        for det in DETS:
+            pool_det = np.concatenate(
+                [d[d.label == 0][f"score_{det}"].to_numpy() for d in per_seed]
+            )
+            for b in BUDGETS:
+                thr, p_tie = calibrate(pool_det, b)
+                det_frac, fps, times = [], [], []
+                for d in per_seed:
+                    s = d[f"score_{det}"].to_numpy()
+                    lab = d.label.to_numpy()
+                    cids = d.cascade_id.to_numpy()
+                    bk = d.bucket.to_numpy()
+                    ben = s[lab == 0]
+                    n_above = int((ben > thr).sum())
+                    n_tie = int((ben == thr).sum())
+                    fps.append((n_above + p_tie * n_tie) / max(1, len(ben)) * 1000)
+                    camps = pd.unique(cids[lab == 1])
+                    val, tm = [], []
+                    for c in camps:
+                        m = np.where((cids == c) & (lab == 1))[0]
+                        m = m[np.argsort(bk[m])]
+                        sc = s[m]
+                        if (sc > thr).any():
+                            val.append(1.0)
+                            tm.append(bk[m][np.where(sc > thr)[0][0]] - bk[m][0])
+                        elif (sc == thr).any():
+                            val.append(p_tie)
+                        else:
+                            val.append(0.0)
+                    det_frac.append(np.mean(val) if val else np.nan)
+                    times.append(np.median(tm) if tm else np.nan)
+                fp_rate = float(np.mean(fps))
+                na = fp_rate > 1.5 * b
+                rows.append(
+                    (
+                        mode,
+                        regime,
+                        det,
+                        b,
+                        round(float(np.mean(det_frac)), 4),
+                        round(fp_rate, 2),
+                        round(float(np.nanmedian(times)), 1) if times else "",
+                        int(na),
+                    )
+                )
+                print(
+                    f"{mode}/{regime} {det} b={b}: det={np.mean(det_frac):.3f} "
+                    f"fp={fp_rate:.1f}/1000 med_t={rows[-1][6]} na={na}",
+                    flush=True,
+                )
+    pd.DataFrame(
+        rows,
+        columns=[
+            "mode",
+            "regime",
+            "detector",
+            "budget",
+            "detected_frac",
+            "fp_rate_per_1000",
+            "med_time_buckets",
+            "na",
+        ],
+    ).to_csv(OUT, index=False)
+    print("->", OUT)
+
+
+if __name__ == "__main__":
+    main()

@@ -773,6 +773,43 @@ def content():
     print("ok: tab_content.tex")
 
 
+def incident():
+    """R16/I: tab:incident z code/results/a_incident.csv (a_incident.py)."""
+    import csv as _csv
+
+    with (RESULTS / "a_incident.csv").open(encoding="utf-8") as f:
+        rows = list(_csv.DictReader(f))
+    by = {(r["mode"], r["regime"], r["detector"], int(r["budget"])): r for r in rows}
+
+    def cell(mode, regime, det, b):
+        r = by.get((mode, regime, det, b))
+        if r is None or r["na"] == "1":
+            return "n/a"
+        return f"{float(r['detected_frac']):.2f}"
+
+    def medt(mode, regime, det):
+        r = by.get((mode, regime, det, 1))
+        if r is None or r["na"] == "1" or not r["med_time_buckets"]:
+            return "n/a"
+        v = float(r["med_time_buckets"])
+        return f"{v:.0f}" if v == int(v) else f"{v:.1f}"
+
+    names = {
+        "compa": "Volumetric (COMPA)",
+        "ctx": "Hand-crafted context",
+        "gnn": "Temporal GNN",
+    }
+    lines = []
+    for det in ("compa", "ctx", "gnn"):
+        row = [names[det]]
+        row += [cell("cascade", "default", det, b) for b in (1, 5, 10)]
+        row += [medt("cascade", "default", det)]
+        row += [cell("stealth", k, det, 1) for k in ("1", "2", "3", "5", "999")]
+        lines.append(" & ".join(row) + " \\\\")
+    (OUT / "tab_incident.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("ok: tab_incident.tex")
+
+
 if __name__ == "__main__":
     detectors()
     stealth()
@@ -787,3 +824,4 @@ if __name__ == "__main__":
     topo()
     susc()
     content()
+    incident()
