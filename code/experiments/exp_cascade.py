@@ -46,7 +46,7 @@ from graph.build_temporal_overlay import (  # noqa: E402
 from rhythm_est import estimated_rhythm, permutation_invariance  # noqa: E402
 from eval_split import split_events, history_mask  # noqa: E402
 
-SEEDS = list(range(5))
+SEEDS = list(range(int(__import__("os").environ.get("R15_SEEDS", "5"))))  # R15/B5: 20 seedow
 T_BUCKETS = 28  # kubełkow na tydzien (jak rytm w P1)
 # R9 multi-week (prerejestracja 2026-11-26): WEEKS=3 -> 2 tyg. historii + tydzien
 # ataku; WEEKS=1 zachowuje dotychczasowe jedno-okresowe przebiegi.
