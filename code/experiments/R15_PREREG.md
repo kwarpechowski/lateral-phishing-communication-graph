@@ -118,3 +118,9 @@ kryterium.
    1/1000 (kwantyl 0.999 z ~150 próbek ≈ maksimum); pełne tło nie jest
    punktowane w protokole full-density. H3/H4 (AUC) liczone na real graphs
    normalnie; H5 raportowane tylko dla syntetycznych.
+5. (2.12.2026, decyzja autora w trakcie rundy) **Budżet powiększony ponad 10 USD**
+   (polecenie "kontynuuj w większym budżecie"). STOP przy budżecie zamieniony na
+   kontynuację; Enron uruchomiony wariantem równoległym per-seed (39 procesów),
+   bo przebieg sekwencyjny okazał się ~90 min/seed (próg redukcji foldów z
+   preregu osiągnięty, ale równoległość per-seed daje ten sam efekt czasowy
+   bez zmiany liczby foldów — protokół statystyczny bez zmian: 5 foldów).
