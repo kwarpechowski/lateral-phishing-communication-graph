@@ -217,7 +217,8 @@ def fig_cascade_graph():
 def fig_stealth():
     df = pd.read_csv(RESULTS / "exp_cascade_stealth_weeks3.csv")
     if "timing" in df.columns:
-        df = df[df.timing == "det"]  # R4-A1: glowna figura = timing deterministyczny
+        # R16-J2: figura = ten sam wariant co Tab. 4 (emp; gen_tables stealth(timing_main="emp"))
+        df = df[df.timing == "emp"]
     order = [1, 2, 3, 5, 999]
     xlab = ["K=1", "K=2", "K=3", "K=5", "blast"]
     xs = list(range(len(order)))
