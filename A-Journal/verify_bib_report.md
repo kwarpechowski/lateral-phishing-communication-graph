@@ -139,3 +139,16 @@ cited keys: 69; bib entries: 132
 | `zhang2018scalable` | DOI:10.24963/ijcai.2018/428 | OK | OK |  |
 | `zhang2021mcgc` | arXiv:2108.08456 | OK | OK |  |
 | `zhao2021graphsmote` | DOI:10.1145/3437963.3441720 | OK | OK |  |
+
+## R16 (2.12.2026) — rozstrzygnięcie 4 pozycji nierozstrzygniętych
+
+| Klucz | Stan po R16 | Uzasadnienie |
+|---|---|---|
+| `leskovec2014snap` | **OK (strona www)** | zbiór/strona bez DOI; dodano `urldate = {2026-12-02}`; strony zbiorów cytowane osobno jako [dataset] (`paranjape2017eucore`, `leskovec2017collegemsg`) |
+| `lin2021phishpedia` | **OK (venue bez DOI)** | USENIX Security 2021 — publikacja konferencyjna, DOI nie istnieje (USENIX nie rejestruje) |
+| `priebe2005scan` | **OK (DOI zweryfikowany)** | Crossref potwierdza `10.1007/s10588-005-5378-z` (CMOT 11(3):229–247, 2005); wpis w bib poprawny; wcześniejszy błąd = network error |
+| `zhang2018link` | **OK (wersja recenzowana)** | NeurIPS 2018 jako primary; arXiv:1802.09691 przeniesiony do `note = {Preprint: ...}` |
+
+Dodatkowo (R16/J7): 27 wpisów `@misc` z `eprint` ma teraz `doi = {10.48550/arXiv.<id>}` + `note = {Preprint}`;
+`arp2022dos` analogicznie (USENIX Sec 2022 primary); `fbi2024ic3` i `leskovec2014snap` mają `urldate`;
+dane jako wpisy `@dataset` (Enron CMU, SNAP ×2, Zenodo) + oprogramowanie (LightGBM, PyTorch, scikit-learn) cytowane w Data availability.
