@@ -29,6 +29,17 @@ make_one() {
         [ -d "$SRC/$d" ] && cp -r "$SRC/$d" "$DST/"
     done
     [ -f "$SRC/highlights.txt" ] && cp "$SRC/highlights.txt" "$DST/"
+    # R16/J9: abstrakt plain (formularz) + Fig 3/4 pod nazwami Elsevier + supplementary.pdf
+    [ -f "$SRC/abstract_plain.txt" ] && cp "$SRC/abstract_plain.txt" "$DST/"
+    if [ "$DIR" = "A-Journal" ]; then
+        [ -f "$SRC/figures/fig_org_case_study_cascade.pdf" ] && \
+            cp "$SRC/figures/fig_org_case_study_cascade.pdf" "$DST/Figure_3.pdf"
+        [ -f "$SRC/figures/fig_cascade_stealth.pdf" ] && \
+            cp "$SRC/figures/fig_cascade_stealth.pdf" "$DST/Figure_4.pdf"
+        ( cd "$DST" && "$TECTONIC" supplementary.tex > /tmp/r16_sub_supp.txt 2>&1 ) \
+            || { echo "SUPP BUILD FAIL"; tail -5 /tmp/r16_sub_supp.txt; exit 1; }
+        echo "   build OK: $DST/supplementary.pdf"
+    fi
     # build
     ( cd "$DST" && "$TECTONIC" "$MAIN.tex" > /tmp/r12_sub_build.txt 2>&1 ) \
         || { echo "BUILD FAIL"; tail -5 /tmp/r12_sub_build.txt; exit 1; }
@@ -64,4 +75,21 @@ for d in $DOCS; do
         *) echo "unknown: $d"; exit 1 ;;
     esac
 done
+# R16/J9: kontrola kompilacji z CZYSTEGO katalogu przez pdflatex+bibtex (jesli dostepne)
+if command -v pdflatex > /dev/null 2>&1 && command -v bibtex > /dev/null 2>&1; then
+    T=$(mktemp -d)
+    cp A-Journal/submission/*.tex A-Journal/submission/*.cls A-Journal/submission/*.sty \
+       A-Journal/submission/*.bst A-Journal/submission/*.bbl A-Journal/submission/*.bib \
+       A-Journal/submission/highlights.txt A-Journal/submission/abstract_plain.txt "$T/" 2>/dev/null
+    cp -r A-Journal/submission/en A-Journal/submission/tables A-Journal/submission/figures "$T/"
+    ( cd "$T" && pdflatex -interaction=nonstopmode main.tex > pdflatex1.log 2>&1 && \
+      bibtex main > bibtex.log 2>&1 ; \
+      pdflatex -interaction=nonstopmode main.tex > pdflatex2.log 2>&1 && \
+      pdflatex -interaction=nonstopmode main.tex > pdflatex3.log 2>&1 ) \
+        && echo "pdflatex+bibtex (czysty katalog): OK" \
+        || { echo "pdflatex+bibtex: FAIL (patrz $T)"; exit 1; }
+    rm -rf "$T"
+else
+    echo "pdflatex/bibtex niedostepne — kontrola czystego katalogu pominienta (tectonic build w submission/ jest wystarczajacy wg skryptu)"
+fi
 echo "make_submission: OK"

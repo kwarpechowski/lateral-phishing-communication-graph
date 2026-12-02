@@ -29,3 +29,21 @@ stack@1/1000 0.953 → 0.983) — nowy próg to kwantyl z interpolacją zamiast
 „top-1 legal score"; semantyka: oczekiwany FP = budget/1000 niezależnie od N.
 
 (wypełniane w trakcie rundy: część 1–3 poniżej)
+
+## Część R (R16, 2.12.2026) — stan i decyzje po rundzie 15
+
+**Stan faktyczny części 1–2 (rozbieżny z poleceniem R16):** części 1–2 ZOSTAŁY
+uruchomione — prerejestracja H3–H5 jest w `code/experiments/R15_PREREG.md` (commit przed
+pierwszym uruchomieniem), eksperymenty syntetyczne (11 reżimów × 20 seedów) i SNAP
+(CollegeMsg + Eu-core, 10 seedów × 5 ataków) są kompletne z werdyktami
+(R15_RESULTS.md: H3 niepotwierdzona 10/11 syntetyczne + 10/10 SNAP, kontrprzykład
+stealth K=1; H4 niepotwierdzona; H5 niepotwierdzona 10/11). Enron OOF pozostał
+nieukończony w chwili domknięcia R16 (22/40 seedów; kolejka na podzie, budżet
+powiększony decyzją autora — odst. 5 preregu R15). Fuzja NIE wchodzi do tez A
+(kryterium 3.3 z rundy 15 nie spełnione globalnie); Tab. 3 i metryki incydentowe
+z R15 są w A (commity R15-3.x na main).
+
+**TODO-AUTOR (decyzja, niepodjęta przez agenta):** czy fuzja out-of-fold
+(wyniki R15) przechodzi do rozprawy (rozdz. 4/7), czy do osobnej pracy.
+Materiał: code/results/R15_RESULTS.md, R15_PROPOSAL.md, r15_*_perseed.csv,
+r15_verdicts.csv, r15_real_verdicts.csv.
