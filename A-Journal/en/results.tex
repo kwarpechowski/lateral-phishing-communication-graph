@@ -695,9 +695,9 @@ of T2.
 precision drops when the attack is rare. From Bayes' theorem
 $\mathrm{prec}(\pi)=r\pi/(r\pi+\alpha(1-\pi))$
 (\ref{eq:baserate}): at the best operating point of the default cascade, the volumetric
-detector's sensitivity $r{=}0.26$ at FPR $\alpha{=}1\%$, and a real prevalence of
-$1{:}10^4$, each detected attack comes with ${\sim}390$ false alarms (Tab.~\ref{tab:baserate}; the
-receiving-side detectors operate lower, $r{=}0.10$--$0.11$ in the blast regime, ${\sim}1{,}000$ false
+detector's sensitivity $r{=}0.24$ at FPR $\alpha{=}1\%$, and a real prevalence of
+$1{:}10^4$, each detected attack comes with ${\sim}420$ false alarms (Tab.~\ref{tab:baserate}; the
+receiving-side detectors operate lower, $r{=}0.10$--$0.12$ in the blast regime, ${\sim}1{,}000$ false
 alarms per detection, and in the stealthy regime every point weakens further, $r{\le}0.15$); in terms of
 false-positive rate, our operating point ($10^{-2}$) is about three orders of magnitude (${\sim}2{,}500\times$)
 above the threshold of \citet{ho2019detecting} ($<\!4$/million, i.e.\ $4\cdot10^{-6}$). The consequence is that at a real
@@ -713,20 +713,49 @@ where $r$ is sensitivity, $\alpha$ is FPR, and $\pi$ is the attack prevalence (b
 \toprule
 Attack frequency & Precision & FP per detected attack \\
 \midrule
-$1{:}3$ (evaluation) & $0.90$ & $0.12$ \\
-$1{:}100$           & $0.21$ & $3.8$        \\
-$1{:}1000$          & $0.026$ & $38$      \\
-$1{:}10\,000$       & $0.0026$ & $385$     \\
-$1{:}10^6$          & $<\!0.001$ & $38\,500$ \\
+$1{:}3$ (evaluation) & $0.89$ & $0.13$ \\
+$1{:}100$           & $0.19$ & $4.2$        \\
+$1{:}1000$          & $0.023$ & $42$      \\
+$1{:}10\,000$       & $0.0024$ & $417$     \\
+$1{:}10^6$          & $<\!0.001$ & $41\,700$ \\
 \bottomrule
 \end{tabular}
-\caption{Base-rate arithmetic for the volumetric detector's operating point (sensitivity $0.26$, FPR$1\%$): at a
-realistic prevalence of $1{:}10^4$ each detected attack comes with $\sim\!390$ false alarms, three orders of
+\caption{Base-rate arithmetic for the volumetric detector's operating point (sensitivity $0.24$, FPR$1\%$): at a
+realistic prevalence of $1{:}10^4$ each detected attack comes with $\sim\!420$ false alarms, three orders of
 magnitude above the deployment threshold in FPR terms, which is why the detectors are triage instruments. ``FP per
 detected attack'' is $\alpha(1-\pi)/(r\pi)$, where $r$ is sensitivity, $\alpha$ is FPR, and $\pi$ is
 prevalence; ``$1{:}n$'' is the ratio of attack to legitimate events, i.e.\ $\pi=1/(n{+}1)$.}
 \label{tab:baserate}
 \end{table}
+
+\begin{table}[pos=tbp]\centering
+\begin{tabular}{lcccccccc}
+\toprule
+& \multicolumn{4}{c}{default cascade} & \multicolumn{5}{c}{stealthy ($K$), budget $1$/1000} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-10}
+Detector & $@1$ & $@5$ & $@10$ & med.\ time & $1$ & $2$ & $3$ & $5$ & $999$ \\
+\midrule
+Volumetric (COMPA) & $0.96$ & $1.00$ & $1.00$ & $0$ & $0.00$ & $0.04$ & $0.18$ & $0.38$ & $0.45$ \\
+Hand-crafted context & $0.65$ & $0.96$ & $0.99$ & $1.8$ & $0.16$ & $0.26$ & $0.41$ & $0.57$ & $0.62$ \\
+Temporal GNN & $0.25$ & $0.47$ & $0.64$ & $1.5$ & $0.15$ & $0.28$ & $0.28$ & $0.25$ & $0.36$ \\
+\bottomrule
+\end{tabular}
+\caption{Incident-level operating characteristics (20 seeds; detected campaigns at a
+false-alarm budget of $k$ per 1000 legal messages of the attack week, quantile threshold on
+the attack-week legal traffic; med.\ time: median time in 6-hour buckets from the campaign's
+first message to its first alarm at budget $1$). Left: the default cascade --- volume detects
+$96\%$ of campaigns immediately (median delay $0$ buckets), the context needs $1$--$2$ buckets
+but catches up by budget $5$. Right: under the stealthy attacker no detector exceeds $0.62$
+of campaigns at the strictest budget, and at $K{=}1$ volume detects none.}
+\label{tab:incident}
+\end{table}
+
+\smallskip\noindent For the analyst the incident view of Tab.~\ref{tab:incident} is the
+complement to the AUC hierarchy: at a one-per-1000 weekly false-alarm budget the volumetric
+detector raises an alarm within the first 6-hour bucket for $96\%$ of naive cascades (median
+delay $0$ buckets), so triage of the visible cascade is effectively solved by volume alone;
+in the stealthy regime the same budget yields at most $16\%$ of campaigns ($K{=}1$, context),
+and the context keeps its lead over volume up to $K{=}999$ ($0.62$ vs $0.45$).
 
 \noindent An operational method meets the standard of Sec.~\ref{sec:effectiveness}: its advantage vanishes
 under the time-shuffle control, transfers across topologies by the predictivity probe, and is measured at low
