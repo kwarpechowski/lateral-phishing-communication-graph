@@ -810,6 +810,28 @@ def incident():
     print("ok: tab_incident.tex")
 
 
+def permci():
+    """R16/J1: suplement — roznica AUC (model - pelna permutacja czasu) z 95% CI."""
+    import csv as _csv
+
+    with (RESULTS / "a_perm_ci.csv").open(encoding="utf-8") as f:
+        rows = list(_csv.DictReader(f))
+    names = {"gnn_temporal": "temporal GNN", "tab_ctx": "hand-crafted context"}
+    lines = []
+    for r in rows:
+        if r["n"] == "1":
+            continue  # pojedynczy seed — CI bez sensu; wykluczone (opisane w podpisie)
+        ds = r["dataset"] if r["dataset"] not in ("", "nan") else "--"
+        lines.append(
+            f"{r['protocol']} & {ds} & {r['regime']} ({r['timing']}) & "
+            f"{names[r['detector']]} & {float(r['mean_diff']):+.3f} & "
+            f"[{float(r['ci_lo']):+.3f}; {float(r['ci_hi']):+.3f}]"
+            + (" \\\\" if not r["order_dependent"] else " \\\\")
+        )
+    (OUT / "tab_permci.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("ok: tab_permci.tex")
+
+
 if __name__ == "__main__":
     detectors()
     stealth()
@@ -825,3 +847,4 @@ if __name__ == "__main__":
     susc()
     content()
     incident()
+    permci()
