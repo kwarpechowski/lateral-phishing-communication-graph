@@ -36,7 +36,9 @@ for pg in r.pages[:2]:  # abstrakt moze sie zaczac na str. 2
     t = pg.extract_text() or ""
     t = t.replace("\ufb01", "fi").replace("\ufb02", "fl").replace("\ufb00", "ff")
     txt += t + "\n"
-start = txt.find("Modern email filters")
+start = txt.find("Modern filters stop")
+if start < 0:
+    start = txt.find("Modern email filters")  # stary pierwszy wers abstraktu
 end_m = txt.find("1. Introduction")
 if end_m < 0:
     end_m = txt.find("Introduction")

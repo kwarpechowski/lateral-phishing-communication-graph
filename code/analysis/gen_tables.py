@@ -822,11 +822,11 @@ def permci():
         if r["n"] == "1":
             continue  # pojedynczy seed — CI bez sensu; wykluczone (opisane w podpisie)
         ds = r["dataset"] if r["dataset"] not in ("", "nan") else "--"
+        esc = lambda x: x.replace("_", "\\_")  # noqa: E731 — podkreślenia w nazwach reżimów
         lines.append(
-            f"{r['protocol']} & {ds} & {r['regime']} ({r['timing']}) & "
+            f"{esc(r['protocol'])} & {esc(ds)} & {esc(r['regime'])} ({r['timing']}) & "
             f"{names[r['detector']]} & {float(r['mean_diff']):+.3f} & "
-            f"[{float(r['ci_lo']):+.3f}; {float(r['ci_hi']):+.3f}]"
-            + (" \\\\" if not r["order_dependent"] else " \\\\")
+            f"[{float(r['ci_lo']):+.3f}; {float(r['ci_hi']):+.3f}] \\\\"
         )
     (OUT / "tab_permci.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_permci.tex")
