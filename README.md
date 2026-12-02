@@ -22,8 +22,8 @@ zgodny z wyroczną, benign 85/15 w rytmie, bit rytmu usunięty z uprzęży cb (w
 Przed/po w `code/results/R11_CHANGES.md` + `R11_numbers_po.csv`.
 
 - **Hierarchia detektorów** (kaskada, graf 150 kont, 5 seedów, attack-week eval): **ręczny
-  kontekst 0.86** prowadzi (czujność 0.11), statyczny GNN 0.85, temporal GNN 0.82 ≈ 1-hop 0.82,
-  COMPA 0.78 w rankingu ale z najlepszą czujnością (0.26). **Nauczony temporal GNN nie daje
+  kontekst 0.85** prowadzi (czujność 0.12), statyczny GNN 0.84, temporal GNN 0.81 ≈ 1-hop 0.81,
+  COMPA 0.77 w rankingu ale z najlepszą czujnością (0.24). **Nauczony temporal GNN nie daje
   przewagi nad cechami ręcznymi** (wyrocznia: 0.86 vs 0.89); tasowanie czasu go nie porusza
   (0.82→0.82) — stara przewaga 0.92±0.03 i jej znikanie po shuffle były artefaktem oceny na
   wszystkich tygodniach (kontrola samego numeru kubełka: 0.66). TGN z PyG: 0.83 (3 seedy).
