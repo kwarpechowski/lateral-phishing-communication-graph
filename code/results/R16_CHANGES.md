@@ -188,3 +188,34 @@ Wpisy @misc z doi 10.48550/arXiv.* miały także `eprint`/`archivePrefix` → re
 pokazywała arXiv:1908.02591 i doi 10.48550/arXiv.1908.02591 jednocześnie. Pole
 `eprint`/`archivePrefix` usunięte z tych wpisów (doi + note Preprint zostają);
 wpisy opublikowane (z własnym DOI wydania) bez zmian — to nie dublowanie.
+
+## Poprawka 2 (frakcyjny budżet — koniec z n/a)
+
+Recenzja: przy ~1270 legalnych/seed budżet 1/1000 = 1.27 alarmu; próg kwantylowy nie
+trafia ułamka → faktyczny FP 1.45–1.58/1000, a reguła 1.5× tniała dokładnie między
+detektorami (ctx 1.45 zostawał, COMPA 1.55 / GNN 1.58 → n/a), więc zdanie „tylko
+kontekst mieści się w budżecie" było artefaktem rozdzielczości progu, nie różnicy
+między detektorami; analogicznie n/a ctx przy K=1 (1.51).
+
+**Naprawa** (`a_incident.py: calibrate`): budżet frakcyjny k = b/1000·N rozdzielany
+W WARTOŚCI OCZEKIWANEJ po odrębnych wartościach malejąco — wartości odpalają całością
+dopóki mieszczą się w k, pierwsza niemieszcząca się odpala z p = (k−zużycie)/n_v.
+Każda komórka ma dokładnie budżet w oczekiwaniu (FP = 1.00/1000 per-seed wszędzie);
+reguła 1.5×, kolumna `na` i „n/a" w tabeli USUNIĘTE.
+
+Było → jest (budget 1/1000):
+
+| komórka | było (próg kwantylowy + reguła 1.5×) | jest (frakcyjny) |
+|---|---|---|
+| kaskada COMPA/kontekst/GNN | 0.96/0.64/0.25 | **0.87/0.58/0.21** |
+| K=1 kontekst | n/a (FP 1.51) | **0.00** (bez n/a) |
+| K=999 COMPA/kontekst/GNN | n/a / 0.74 / n/a | **0.46/0.68/0.26** |
+| K=2/3/5 (pula) | 0.03/0.06/0.03; 0.07/0.29/0.13; 0.21/0.38/0.12 | 0.03/0.06/0.03; 0.07/0.29/0.13; 0.20/0.38/0.12 (neliczne zmiany zaokrągleń) |
+
+Zdanie „at K=999 only the context keeps the budget" USUNIĘTE (artefakt progu);
+podpis i akapit analityka przeliczone (kaskada 87%; K=999: kontekst 68% vs wolumen
+46% vs GNN 26%). Podpis opisuje teraz rozbiór frakcyjnego budżetu w wartości
+oczekiwanej zamiast reguły n/a.
+
+**Bibliografia**: „T. Opsahl" w tytule CollegeMsg wychodził małymi literami (bibtex
+lowercase poza klamrami) — dodane {T.~Opsahl}.

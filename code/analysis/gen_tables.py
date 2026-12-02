@@ -783,14 +783,14 @@ def incident():
 
     def cell(mode, regime, det, b):
         r = by.get((mode, regime, det, b))
-        if r is None or r["na"] == "1":
-            return "n/a"
+        if r is None:
+            return "--"
         return f"{float(r['detected_frac']):.2f}"
 
     def medt(mode, regime, det):
         r = by.get((mode, regime, det, 1))
-        if r is None or r["na"] == "1" or not r["med_time_buckets"]:
-            return "n/a"
+        if r is None or not r["med_time_buckets"]:
+            return "--"
         v = float(r["med_time_buckets"])
         return f"{v:.0f}" if v == int(v) else f"{v:.1f}"
 

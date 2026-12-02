@@ -10,7 +10,7 @@ Zasady (R16, ustalone z góry):
   (na puli). Kampania: wykryta=1 gdy ma zdarzenie > prog; p_tie gdy jej maksimum
   równa się progowi. Bez RNG, deterministycznie.
 * Faktyczny odsetek fałszywych alarmów na 1000 (średnia po seedach) zapisany w CSV;
-  komórka n/a gdy > 1.5 × budżet.
+  Budżet spełniony dokładnie w wartości oczekiwanej (próg frakcyjny).
 * Czas do alarmu: mediana po kampaniach wykrytych OSTRZE (score > prog) w seedzie,
   potem mediana po seedach (kubełka 6h).
 
@@ -56,16 +56,29 @@ def load(regime_glob):
     return per_seed
 
 
-def calibrate(pool_scores, budget):
-    """Prog + p_tie na puli legalnej (wartość oczekiwana alarmów = budżet)."""
-    k = budget / 1000.0 * len(pool_scores)  # oczekiwana liczba alarmów na puli
-    s = np.sort(pool_scores)[::-1]
-    thr = float(np.quantile(pool_scores, 1.0 - budget / 1000.0))
-    n_above = int((pool_scores > thr).sum())
-    n_tie = int((pool_scores == thr).sum())
-    p_tie = max(0.0, (k - n_above)) / n_tie if n_tie else 0.0
-    p_tie = min(1.0, p_tie)
-    return thr, p_tie
+def calibrate(scores, budget):
+    """Prog o FRAKCYJNYM budzecie, wariant oczekiwany (R16/poprawka 2).
+
+    k = budget/1000 * N legalnych (np. 1.27 przy N=1270). Schodzimy po
+    odrębnych wartościach malejąco: wartość v odpala w całości, dopóki
+    zmieści się w budżecie; pierwsza wartość, która już się nie mieści,
+    odpala z prawdopodobieństwem p = (k − już_rozdysponowane)/n_v.
+    Zwraca (v, p): zdarzenie odpala pewnie przy score > v, z p przy == v.
+    E[#alarmow] = k dokladnie — regula 1.5x budzetu i n/a przestaja byc
+    potrzebne.
+    """
+    s = np.sort(np.asarray(scores))[::-1]
+    k = budget / 1000.0 * len(s)
+    expected = 0.0
+    for v in np.unique(s)[::-1]:
+        n_v = int((s == v).sum())
+        if expected + n_v <= k + 1e-12:
+            expected += n_v
+            continue
+        p = (k - expected) / n_v
+        return float(v), min(1.0, max(0.0, p))
+    # budzet >= liczba legalnych: wszystko odpala
+    return float(s[-1]), 1.0
 
 
 def main():
@@ -119,7 +132,6 @@ def main():
                     det_frac.append(np.mean(val) if val else np.nan)
                     times.append(np.median(tm) if tm else np.nan)
                 fp_rate = float(np.mean(fps))
-                na = fp_rate > 1.5 * b
                 rows.append(
                     (
                         mode,
@@ -130,12 +142,11 @@ def main():
                         round(float(np.mean(det_frac)), 4),
                         round(fp_rate, 2),
                         round(float(np.nanmedian(times)), 1) if times else "",
-                        int(na),
                     )
                 )
                 print(
                     f"{mode}/{regime} {det} b={b}: det={np.mean(det_frac):.3f} "
-                    f"fp={fp_rate:.1f}/1000 med_t={rows[-1][6]} na={na}",
+                    f"fp={fp_rate:.2f}/1000 med_t={rows[-1][5]}",
                     flush=True,
                 )
     pd.DataFrame(
@@ -149,7 +160,6 @@ def main():
             "detected_frac",
             "fp_rate_per_1000",
             "med_time_buckets",
-            "na",
         ],
     ).to_csv(OUT, index=False)
     print("->", OUT)
