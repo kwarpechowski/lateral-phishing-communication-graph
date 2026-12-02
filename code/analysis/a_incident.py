@@ -82,8 +82,13 @@ def main():
             pool_det = np.concatenate(
                 [d[d.label == 0][f"score_{det}"].to_numpy() for d in per_seed]
             )
+            # R16/poprawka: prog per-seed tam, gdzie seed ma >=1000 legalnych
+            # (skala wynikow GNN rozni sie miedzy modelami z roznych seedow —
+            # wspolny prog zanzal GNN: 0 FP w 15/20 seedow). Pula tylko przy
+            # kilkudziesieciu/kilkuset legalnych (stealth K<=5).
+            n_legal = [int((d.label == 0).sum()) for d in per_seed]
+            per_seed_thr = float(np.median(n_legal)) >= 1000
             for b in BUDGETS:
-                thr, p_tie = calibrate(pool_det, b)
                 det_frac, fps, times = [], [], []
                 for d in per_seed:
                     s = d[f"score_{det}"].to_numpy()
@@ -91,6 +96,10 @@ def main():
                     cids = d.cascade_id.to_numpy()
                     bk = d.bucket.to_numpy()
                     ben = s[lab == 0]
+                    if per_seed_thr:
+                        thr, p_tie = calibrate(ben, b)
+                    else:
+                        thr, p_tie = calibrate(pool_det, b)
                     n_above = int((ben > thr).sum())
                     n_tie = int((ben == thr).sum())
                     fps.append((n_above + p_tie * n_tie) / max(1, len(ben)) * 1000)
@@ -117,6 +126,7 @@ def main():
                         regime,
                         det,
                         b,
+                        "per-seed" if per_seed_thr else "pooled",
                         round(float(np.mean(det_frac)), 4),
                         round(fp_rate, 2),
                         round(float(np.nanmedian(times)), 1) if times else "",
@@ -135,6 +145,7 @@ def main():
             "regime",
             "detector",
             "budget",
+            "calibration",
             "detected_frac",
             "fp_rate_per_1000",
             "med_time_buckets",

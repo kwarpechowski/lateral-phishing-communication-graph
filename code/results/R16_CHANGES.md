@@ -151,3 +151,40 @@ lub zdać się na tectonic-build paczki). Paczka zbudowana, tekst submission = o
 6. **Pattern scan**: SCAN_PATTERNS_FILE (jak w R12–R15).
 7. **Część R/R15**: czy fuzja out-of-fold idzie do rozprawy, czy do osobnej pracy
    (patrz R15_CHANGES.md).
+
+## Poprawki po przeglądzie (2.12.2026, wieczór)
+
+### P1 — próg per-seed tam, gdzie legal ≥ 1000/seed (zanizanie GNN)
+Wspólny próg zaniżał GNN (skala wyników różni się między modelami z seedów: przy puli
+GNN w kaskadzie miał 0 FP w 15/20 seedach, w jednym 10/1000 — detekcja spadała
+0.25→0.12). Zasada (a_incident.py): próg per-seed, gdy mediana legalnych ≥ 1000
+(kaskada 1680, legal ×3, K=999: mediana 1269); pula tylko przy K≤5 (66–941 legalnych).
+Kolumna `calibration` w a_incident.csv. Było → jest (budget 1/1000):
+
+| komórka | było (pula) | jest (per-seed) |
+|---|---|---|
+| kaskada COMPA | 0.87 | **0.96** |
+| kaskada kontekst | 0.53 | **0.64** |
+| kaskada GNN | 0.12 | **0.25** (zgodnie z diagnozą recenzji) |
+| K=999 COMPA/kontekst/GNN | 0.34/0.54/0.14 (pula) | **n/a/0.74/n/a** (per-seed; FP 1.55/1.45/1.58 — COMPA i GNN > 1,5× budżet → n/a) |
+| K≤5 | bez zmian (pula nadal) | jw. |
+
+Podpis tab:incident i akapit analityka przeliczone (96% kaskad; K=999: tylko kontekst
+trzyma budżet, 74%).
+
+### P2 — autorzy CollegeMsg
+Było: „Plexus et al.; Leskovec, Jure" (2006) — **błędne**. Jest (zweryfikowane na stronie
+SNAP): `@dataset{panzarasa2009collegemsg}` — **Panzarasa, Pietro and Opsahl, Tore and
+Carley, Kathleen M.** (2009, JASIST 60(5):911–932), zbiór w wersji pochodzącej od
+T. Opsahla; cite w Data availability zaktualizowane.
+
+### P3 — abstrakt, zdanie o rytmie
+Było: „Aligning attack timing with the sender's true rhythm flags it" (mylące).
+Jest: „A detector feature built on the sender's true rhythm flags attacks".
+Wyrównano liczbę słów (usunięto „nearly" przed „four-fold").
+
+### P4 — podwójny identyfikator arXiv (weber2019antimoney i pozostałe preprinty)
+Wpisy @misc z doi 10.48550/arXiv.* miały także `eprint`/`archivePrefix` → referencja
+pokazywała arXiv:1908.02591 i doi 10.48550/arXiv.1908.02591 jednocześnie. Pole
+`eprint`/`archivePrefix` usunięte z tych wpisów (doi + note Preprint zostają);
+wpisy opublikowane (z własnym DOI wydania) bez zmian — to nie dublowanie.
