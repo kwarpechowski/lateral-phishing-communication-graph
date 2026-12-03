@@ -141,6 +141,19 @@ def run_seed(seed, mode, regime, epochs, dump=True):
     scores["fusion_oof"][te] = fusion_oof
     scores["rank_fusion"] = np.full(len(events), np.nan)
     scores["rank_fusion"][te] = rank_fusion
+    # R17: fuzja na CALYM tygodniu ataku (dla metryk incydentowych, te same reguly
+    # progu co detektory bazowe w a_incident.py). tr = LR na rangach OOF (uczciwe,
+    # out-of-fold); te = LR na rangach pelnych detektorow (semantyka deploymentu).
+    R_tr = np.column_stack([_pct_rank(oof[d][tr]) for d in ("compa", "ctx", "gnn")])
+    scores["fusion_week"] = scores["fusion_oof"].copy()
+    scores["fusion_week"][tr] = lr.predict_proba(R_tr)[:, 1]
+    # rank_fusion na poziomie tygodnia: rangi wszystkich zdarzen tygodnia ataku
+    att_all = te | tr
+    R_week = np.column_stack(
+        [_pct_rank(np.where(att_all, full[d], np.nan)) for d in ("compa", "ctx", "gnn")]
+    )
+    scores["rank_fusion_week"] = R_week.mean(axis=1)
+    scores["rank_fusion_week"][~att_all] = np.nan
 
     rows = []
     for d in ("compa", "ctx", "gnn", "fusion_oof", "rank_fusion"):
