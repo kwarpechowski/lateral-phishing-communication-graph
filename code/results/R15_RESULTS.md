@@ -36,6 +36,8 @@ Werdykty (per reżim w r15_verdicts.csv):
 - **H3 (fuzja OOF): NIEPOTWIERDZONA — 10/11.** Fuzja istotnie lepsza od najlepszego
   singla w 10/11 reżimów, ale w stealth K=1 istotnie GORSZA (d=+0.061, CI [+0.010,+0.118]).
 - **H4 (fuzja rangowa): NIEPOTWIERDZONA — 9/11** (gorzej w stealth K=1 i K=999).
+  (Uwaga R17: po ponownym przeliczeniu 3.12 z aktualnym twin_network.csv — 8/11,
+  dodatkowo stealth K=2; patrz R17_CHANGES.md; kaskada i fale bit-identyczne.)
 - **H5 (poziom incydentu, budżet 1/1000, zdarzenia testowe — odst. 2/3):
   NIEPOTWIERDZONA — 10/11** (gorzej w legal stealth: d=+0.049, CI [+0.022,+0.078]).
 
