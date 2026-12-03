@@ -129,6 +129,20 @@ We implement their structural-temporal core rather than the full systems, which 
 the full systems add on top. Hyperparameters of all detectors are fixed uniformly, without intensive tuning,
 so that no detector enjoys a tuning advantage; the concrete settings are given in Supplementary Tab.~S1.
 
+\paragraph{Fusion of the three detectors.}
+\label{sec:m-fusion}
+Because the three detectors read different signals (receiver-context, sender-context, and propagation volume),
+we additionally evaluate a supervised fusion. On the training part of the attack week we produce
+out-of-fold scores for each base detector (default configuration) with $5$-fold \texttt{GroupKFold}
+grouped by victim, so that no victim's events appear in both sides of a fold. The three out-of-fold score
+vectors are converted to percentile ranks and combined by logistic regression
+(\texttt{C}$=1.0$, \texttt{class\_weight="balanced"}); at test time the model is applied to percentile
+ranks of the base scores on the evaluated set. We report this as \emph{Fusion (out-of-fold)} and
+use the parameter-free mean of the three percentile ranks (rank fusion) as a reference point.
+The fusion procedure and hypotheses were pre-registered in the project repository before the first
+experimental run; the strict success criterion (best or within the CI of the best in \emph{every} regime)
+is reported in Sec.~\ref{sec:r-fusion} regardless of outcome.
+
 \begin{figure}[pos=tbp]\centering
 \resizebox{0.92\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex, every node/.style={font=\small},

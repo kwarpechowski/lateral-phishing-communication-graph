@@ -172,13 +172,14 @@ ceiling in every regime.}
 
 % zdarzeniowa; dodano kolumne 'path (no precursor)' (ablacja z tabeli baselines).
 \begin{table}[h]\centering
+\resizebox{\textwidth}{!}{
 \begin{tabular}{lccccc}
 \toprule
 Label noise & vol. & path & path (no precursor) & manual & temp. \\
 \midrule
 \csname @@input\endcsname tables/tab_labelnoise 
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Audit of noisy training labels (AUC; stealthy attack at $K{=}3$ in the second harness
 (\texttt{cascadebench}, $600$-account organization; the baseline table of the main text);
 $20$~seeds): the learned temporal model
@@ -207,6 +208,7 @@ stays ahead of it under the stealthy attack.}
 \section*{S6. Seed counts per experiment}
 
 \begin{table}[h]\centering\small
+\resizebox{\textwidth}{!}{
 \begin{tabular}{llc}
 \toprule
 Experiment & Table / figure & Seeds \\
@@ -227,7 +229,7 @@ Sensitivity--FPR curve & Fig.~S5 & $10$ \\
 Enron cascade & main-text real-graph table (a), Fig.~S4 & $8$ \\
 SNAP graphs (\texttt{email-Eu-core}, \texttt{CollegeMsg}) & main-text real-graph table (b) & $10$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Number of random seeds behind every reported aggregate. The stealthy, baseline,
 label-noise, and contrast experiments use $20$~seeds; the detector hierarchy and architecture checks
 $5$; real-graph replications use $8$ (Enron) and $10$ (SNAP), and are reported as directional
@@ -239,13 +241,14 @@ confirmations.}
 \section*{S7. Time-order permutation controls with confidence intervals}
 
 \begin{table}[h]\centering\small
+\resizebox{\textwidth}{!}{
 \begin{tabular}{llllcc}
 \toprule
 Protocol & Graph & Regime (timing) & Detector & $\Delta$AUC & 95\% CI \\
 \midrule
 \csname @@input\endcsname tables/tab_permci
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Difference in AUC between each order-sensitive detector and its full-stream
 time-permutation control (model $-$ permuted), paired by seed, with the $95\%$ bootstrap CI
 over seeds (5000 resamples). The signal is order-dependent only where the lower CI bound is
@@ -328,5 +331,34 @@ headline-contrast tables) implement identical feature definitions.
   with an $8$-dimensional time encoding, in the spirit of TGAT (Xu et al., 2020). Training: Adam ($\mathrm{lr}{=}0.01$, weight decay $5\cdot10^{-4}$),
   $100$--$120$~epochs, binary cross-entropy.
 \end{itemize}
+
+\section*{S9. Fusion of the three detectors: per-regime results}
+\label{supp:fusion}
+Pre-registered procedure (repository file \texttt{R15\_PREREG.md}, committed before
+the first run): out-of-fold scores of the three base detectors on the training part of the attack
+week (5-fold \texttt{GroupKFold} by victim), percentile ranks, logistic regression
+(\texttt{C}$=1.0$, \texttt{class\_weight="balanced"}); at test time applied to ranks of the base scores
+on the evaluated set. Rank fusion = mean of the three ranks, no learning. AUC per regime
+(mean over seeds; $n$ = number of seeds); $\Delta$ = AUC of the best single detector minus AUC of the
+fusion, bootstrap $95\%$ CI over seeds; ``yes'' = the fusion is the best or within the CI of the
+best. Base rows in this table come from the same fusion runs (own base rows); on the case-study
+regimes they reproduce the main-text tables to $\pm0.01$ except the temporal GNN in the default
+cascade ($0.82$ vs.\ $0.81$, within-run retraining variance).
+
+\begin{table}[h]\centering
+\footnotesize
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lrlcccc}
+\toprule
+Regime & $n$ & best single & OOF fusion & rank fusion & $\Delta$OOF (CI) [ok] & $\Delta$rank (CI) [ok] \\
+\midrule
+\csname @@input\endcsname tables/tab_fusion
+\bottomrule
+\end{tabular}}
+\caption{Fusion of the three detectors, all regimes. Synthetic rows: $20$ seeds;
+SNAP and Enron rows: $10$ and $8$ seeds respectively, attack and benign draws identical to the
+harnesses of Sec.\ S4. $\Delta<0$ means the fusion beats the best single detector.}
+\label{supp:tab:fusion}
+\end{table}
 
 \end{document}

@@ -53,7 +53,11 @@ it rather than replace it. Two further boundaries shape deployment. The learned 
 noisy training labels, so retraining on analyst-confirmed labels matters more for it than for the volumetric
 baseline; and at a realistic base rate every detected attack comes with hundreds to thousands of false alarms, so the
 detectors are ranking instruments for analysts, not autonomous blockers. Combining header-only scoring on
-the graph with content and process controls is the realistic operating mode.
+the graph with content and process controls is the realistic operating mode. The fusion adds a
+practical middle ground: it inherits all three signals, keeps the best operating point of the
+panel on the naive cascade ($94\%$ of campaigns at one false alarm per thousand legal messages,
+rank variant, no labels required), and its failure mode is as concrete as its strengths ---
+wherever a single detector dominates, as in the single-medium attack, the fusion dilutes it.
 
 \subsection{Limitations}
 The limitations define the scope of these claims. First, the maliciousness is synthetic. No public corpus
@@ -82,7 +86,11 @@ matched-core sparsified background the volumetric detector loses its operating p
 regime, while under the full-density stream it dominates every regime --- so any deployment claim must
 state which background it assumes; the sparsified core models a targeted campaign inside a quiet
 sub-organization, the full stream models organization-wide monitoring, and neither setting should be
-extrapolated to the other. Finally, the operational threshold remains
+extrapolated to the other. A fifth limitation is specific to the fusion (Sec.~ef{sec:r-fusion}): it is supervised
+like the rest of the panel, so it needs labeled attacks for its logistic layer; it carries the
+temporal GNN's training cost; and it fails by construction wherever one detector dominates ---
+the single-medium attack ($K{=}1$) and the Enron stealthy regime are the measured instances.
+Finally, the operational threshold remains
 a gap. Even the best operating point (sensitivity@FPR$1\%$) is orders of magnitude from the deployment
 threshold on real mail (Ho et al.\ \citep{ho2019detecting}: $<\!4$~FP/M); we report that gap as the open
 requirement, not as a solved one.

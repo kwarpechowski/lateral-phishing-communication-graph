@@ -38,7 +38,9 @@ def _incident(seed_files, det):
     out = {}
     for sf in seed_files:
         d = pd.read_parquet(sf)
-        d = d[~d.is_train]  # R15/odst.2: metryki incydentowe na TEST (uczciwe dla fuzji)
+        d = d[
+            ~d.is_train
+        ]  # R15/odst.2: metryki incydentowe na TEST (uczciwe dla fuzji)
         if f"score_{det}" not in d.columns or d[f"score_{det}"].isna().all():
             return None
         s = d[f"score_{det}"].to_numpy()
@@ -72,6 +74,10 @@ def main():
         if "100-100" in f.name:
             continue
         d = pd.read_csv(f)
+        if (
+            "regime" not in d.columns
+        ):  # pliki real-graphs (dataset/rezym) — osobny skrypt
+            continue
         d["src"] = f.name
         d["regime"] = d["regime"].astype(str)
         frames.append(d)

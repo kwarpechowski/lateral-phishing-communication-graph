@@ -152,6 +152,29 @@ def detectors():
         b = (m,) in ci and float(r["auc"]) == best_auc
         pm = _fmt_pm(ci.get((m,)), bold=b) if (m,) in ci else _fmt(r["auc"], b)
         lines.append(f"{LABELS[m]} & {pm} & {_fmt(r['recall_fpr1'], False)} \\\\")
+    # R17: wiersz Fusion (out-of-fold) — z r15_cascade_default perseed (te same seedy
+    # i uprzaz; zgodnosc baz zweryfikowana r17_f2_check.py)
+    fp = RESULTS / "r15_cascade_default_0-19_perseed.csv"
+    if fp.exists():
+        import csv as _csv
+
+        with fp.open(encoding="utf-8") as f:
+            rr = [x for x in _csv.DictReader(f) if x["detector"] == "fusion_oof"]
+        if rr:
+            import numpy as _np
+
+            a = _np.array([float(x["auc"]) for x in rr])
+            sens = sum(float(x["sens_fpr1"]) for x in rr) / len(rr)
+            _np.random.seed(0)
+            bs = _np.array(
+                [_np.random.choice(a, len(a), replace=True).mean() for _ in range(5000)]
+            )
+            hw = (_np.percentile(bs, 97.5) - _np.percentile(bs, 2.5)) / 2
+            fusion_bold = float(a.mean()) >= best_auc
+            pm = f"${a.mean():.2f}{{\\pm}}{hw:.2f}$"
+            if fusion_bold:
+                pm = f"\\textbf{{{pm}}}"
+            lines.append(f"Fusion (out-of-fold) & {pm} & ${sens:.2f}$ \\\\")
     (OUT / "tab_detectors.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_detectors.tex")
 
@@ -798,9 +821,11 @@ def incident():
         "compa": "Volumetric (COMPA)",
         "ctx": "Hand-crafted context",
         "gnn": "Temporal GNN",
+        "fusion_oof": "Fusion (out-of-fold)",
+        "rank_fusion": "Rank fusion",
     }
     lines = []
-    for det in ("compa", "ctx", "gnn"):
+    for det in ("compa", "ctx", "gnn", "fusion_oof", "rank_fusion"):
         row = [names[det]]
         row += [cell("cascade", "default", det, b) for b in (1, 5, 10)]
         row += [medt("cascade", "default", det)]
@@ -830,6 +855,97 @@ def permci():
         )
     (OUT / "tab_permci.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_permci.tex")
+
+
+def fusion_supp():
+    """R17/F3: suplement — pelna tabela fuzji (reżim × detektory × różnica z CI).
+
+    Z r15_verdicts.csv (syntetyczne) + r15_real_verdicts.csv (real graphs).
+    Kolumny: najlepszy pojedynczy (AUC), fuzja OOF, fuzja rangowa, d = best−fusion
+    z 95% CI, werdykt (spelnia / nie spelnia kryterium CI).
+    """
+    import csv as _csv
+
+    rows = []
+    with (RESULTS / "r15_verdicts.csv").open(encoding="utf-8") as f:
+        for r in _csv.DictReader(f):
+            rows.append(
+                (
+                    f"{r['mode']}/{r['regime']}",
+                    r["best_single"],
+                    r["n_seeds"],
+                    r["H3_d"],
+                    r["H3_ci"],
+                    r["H3_ok"],
+                    r["H4_d"],
+                    r["H4_ci"],
+                    r["H4_ok"],
+                )
+            )
+    with (RESULTS / "r15_real_verdicts.csv").open(encoding="utf-8") as f:
+        for r in _csv.DictReader(f):
+            ds = {
+                "college": "CollegeMsg",
+                "eu_temporal": "email-Eu-core",
+                "enron": "Enron",
+            }.get(r["dataset"], r["dataset"])
+            rows.append(
+                (
+                    f"{ds}/{r['rezym']} ({r['timing']})",
+                    r["best_single"],
+                    r["n"],
+                    r["H3_d"],
+                    r["H3_ci"],
+                    r["H3_ok"],
+                    r["H4_d"],
+                    r["H4_ci"],
+                    r["H4_ok"],
+                )
+            )
+    # AUC fuzji per reżim (do kolumn liczbowych)
+    import pandas as pd
+
+    auc = {}
+    for pat in sorted(RESULTS.glob("r15_*_perseed.csv")):
+        try:
+            d = pd.read_csv(pat)
+        except Exception:
+            continue
+        if "detector" not in d.columns or "auc" not in d.columns:
+            continue
+        for det in ("compa", "ctx", "gnn", "fusion_oof", "rank_fusion"):
+            g = d[d.detector == det]
+            if len(g):
+                key = None
+                if "mode" in d.columns:
+                    key = f"{d['mode'].iloc[0]}/{d['regime'].iloc[0]}"
+                elif "dataset" in d.columns:
+                    ds = {
+                        "college": "CollegeMsg",
+                        "eu_temporal": "email-Eu-core",
+                        "enron": "Enron",
+                    }.get(d["dataset"].iloc[0], d["dataset"].iloc[0])
+                    key = f"{ds}/{d['rezym'].iloc[0]} ({d['timing'].iloc[0]})"
+                if key:
+                    auc.setdefault(key, {})[det] = float(g.auc.mean())
+    lines = []
+    for regime, best, n, h3d, h3ci, h3ok, h4d, h4ci, h4ok in rows:
+        regime = regime.replace("_", "\\_")
+        a = auc.get(regime, {})
+        b_auc = a.get(best)
+        b_auc = f"{b_auc:.2f}" if b_auc is not None else "--"
+        f_oof = a.get("fusion_oof", "")
+        f_rank = a.get("rank_fusion", "")
+        f_oof = f"{f_oof:.2f}" if f_oof != "" else "--"
+        f_rank = f"{f_rank:.2f}" if f_rank != "" else "--"
+        v3 = "yes" if h3ok == "True" else "no"
+        lines.append(
+            f"{regime} & {n} & {best} {b_auc} & {f_oof} & {f_rank} & "
+            f"$\\Delta${float(h3d):+.3f} {h3ci} [{'yes' if h3ok == 'True' else 'no'}] & "
+            f"$\\Delta${float(h4d):+.3f} {h4ci} [{'yes' if h4ok == 'True' else 'no'}] \\\\"
+        )
+    (OUT / "tab_fusion.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("ok: tab_fusion.tex")
 
 
 if __name__ == "__main__":

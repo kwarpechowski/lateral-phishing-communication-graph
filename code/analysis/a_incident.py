@@ -149,6 +149,75 @@ def main():
                     f"fp={fp_rate:.2f}/1000 med_t={rows[-1][5]}",
                     flush=True,
                 )
+
+        # R17: fuzja (dumpy oof — score na CALYM tygodniu ataku: fusion_week =
+        # LR na rangach OOF na tr / LR na rangach pelnych na te; te same reguly progu).
+        oof_pat = pat.replace("cascade_default", "cascade_oof_default")
+        if mode != "cascade":
+            oof_pat = pat.replace(f"{mode}_", f"{mode}_oof_")
+        oof_files = sorted(SCORES.glob(oof_pat))
+        if (
+            len(oof_files) >= 20
+            and "score_fusion_week" in pd.read_parquet(oof_files[0]).columns
+        ):
+            per_seed_o = [pd.read_parquet(f) for f in oof_files]
+            for det, col in (
+                ("fusion_oof", "score_fusion_week"),
+                ("rank_fusion", "score_rank_fusion_week"),
+            ):
+                pool_det = np.concatenate(
+                    [d[d.label == 0][col].to_numpy() for d in per_seed_o]
+                )
+                n_legal = [int((d.label == 0).sum()) for d in per_seed_o]
+                per_seed_thr = float(np.median(n_legal)) >= 1000
+                for b in BUDGETS:
+                    det_frac, fps, times = [], [], []
+                    for d in per_seed_o:
+                        s = d[col].to_numpy()
+                        lab = d.label.to_numpy()
+                        cids = d.cascade_id.to_numpy()
+                        bk = d.bucket.to_numpy()
+                        ben = s[lab == 0]
+                        if per_seed_thr:
+                            thr, p_tie = calibrate(ben, b)
+                        else:
+                            thr, p_tie = calibrate(pool_det, b)
+                        n_above = int((ben > thr).sum())
+                        n_tie = int((ben == thr).sum())
+                        fps.append((n_above + p_tie * n_tie) / max(1, len(ben)) * 1000)
+                        camps = pd.unique(cids[lab == 1])
+                        val, tm = [], []
+                        for c in camps:
+                            m = np.where((cids == c) & (lab == 1))[0]
+                            m = m[np.argsort(bk[m])]
+                            sc = s[m]
+                            if (sc > thr).any():
+                                val.append(1.0)
+                                tm.append(bk[m][np.where(sc > thr)[0][0]] - bk[m][0])
+                            elif (sc == thr).any():
+                                val.append(p_tie)
+                            else:
+                                val.append(0.0)
+                        det_frac.append(np.mean(val) if val else np.nan)
+                        times.append(np.median(tm) if tm else np.nan)
+                    fp_rate = float(np.mean(fps))
+                    rows.append(
+                        (
+                            mode,
+                            regime,
+                            det,
+                            b,
+                            "per-seed" if per_seed_thr else "pooled",
+                            round(float(np.mean(det_frac)), 4),
+                            round(fp_rate, 2),
+                            round(float(np.nanmedian(times)), 1) if times else "",
+                        )
+                    )
+                    print(
+                        f"{mode}/{regime} {det} b={b}: det={np.mean(det_frac):.3f} "
+                        f"fp={fp_rate:.2f}/1000 med_t={rows[-1][5]}",
+                        flush=True,
+                    )
     pd.DataFrame(
         rows,
         columns=[
