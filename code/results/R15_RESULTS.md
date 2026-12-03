@@ -64,7 +64,18 @@ Werdykty real:
 - **H4: 5/10 OK na SNAP** (fuzja rangowa przegrywa w blokach stealthy/adaptive na
   Eu-core i stealthy na CollegeMsg, gdzie compa dominuje jednostronnie).
 - **H5: nie liczone dla real graphs** (odst. 4 — dobrana próba benign za mała na próg 1/1000).
-- Enron (8 seedów): [UZUPEŁNIĆ PO ZAKOŃCZENIU — kolejka na podzie]
+- Enron (8 seedów, komplet 3.12): fuzja OOF najlepsza/w CI najlepszego w 3/5 reżimów
+  (blast d=−0.009, adaptive_unbounded d=−0.021, adaptive_bounded CI obejmuje 0);
+  **kontrprzykład: stealthy det/emp — compa dominuje (0.91+) i fuzja jest istotnie
+  gorsza** (d=+0.010 CI[+0.001,+0.022] / d=+0.012 CI[+0.004,+0.023]).
+
+**Werdykty finalne (globalnie, syntetyczne + real):** H3 **NIEPOTWIERDZONA**
+(syntetyczne 10/11, SNAP 10/10, Enron 3/5 — kontrprzykłady: stealth K=1 oraz
+Enron stealthy det/emp); H4 **NIEPOTWIERDZONA** (fuzja rangowa przegrywa wszędzie
+tam, gdzie jeden detektor dominuje jednostronnie); H5 **NIEPOTWIERDZONA** (10/11,
+legal stealth). Fuzja OOF to najsilniejszy wariant fuzji w całym projekcie
+(w Enron blast 0.99 vs compa 0.98; CollegeMsg blast 0.96 vs 0.92), ale jej przewaga
+nie jest uniwersalna — nie wchodzi do tez A (kryterium 3.3), materiał do rozprawy.
 
 ## Obserwacje
 
