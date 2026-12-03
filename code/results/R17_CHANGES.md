@@ -128,4 +128,5 @@ bazowe — tab_fusion.tex z r15_verdicts + r15_real_verdicts).
    a) „Lateral Phishing as a Violation of the Communication Graph: Cascade
       Dynamics, Detector Fusion, and Leak-Aware Evaluation"
    b) zostawić bez zmian (fuzja jako wynik sekcyjny, nie teza).
-3. Highlight wymieniony (true-rhythm → fusion): potwierdzić wybór punktu do wymiany.
+3. ~~Highlight wymieniony~~ ROZSTRZYGNIĘTE (3.12, decyzja autora): przywrócony punkt
+   o rytmie-wyroczni; fuzja NIE w highlights (wynik sekcyjny, H3 niepotwierdzona).
