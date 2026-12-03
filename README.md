@@ -64,6 +64,17 @@ Przed/po w `code/results/R11_CHANGES.md` + `R11_numbers_po.csv`.
   ~390 fałszywych alarmów; detektory odbiorcze pracują niżej (r=0.10–0.11, ~1000 FA); reżim
   skryty r≤0.15 → narzędzie triage, nie autonomiczna obrona. Szum etykiet najszybciej degraduje
   model nauczony (temporal 0.70→0.58 przy 20% szumu, COMPA tylko 0.59→0.57).
+- **Fuzja detektorów (R15/R17, prerejestracja b11e7bf)**: regresja logistyczna na rangach
+  percentylowych trzech detektorów, uczona na wynikach out-of-fold (GroupKFold-5 po ofiarach);
+  fuzja rangowa (średnia rang, bez uczenia) jako punkt odniesienia. **H3 niepotwierdzona w
+  brzmieniu ścisłym**: fuzja OOF najlepsza/równa najlepszemu w 23/26 reżimów, ale istotnie
+  gorsza przy pojedynczym nośniku (K=1, Δ=+0.061) i na Enronie w reżimie skrytym (Δ≈+0.01,
+  kontekst 0.99 dominuje). H4 (fuzja rangowa wystarcza) niepotwierdzona: 15/26. H5 (incydentowa)
+  niepotwierdzona: 10/11. Kaskada domyślna: fuzja 0.892±0.008 AUC (więcej niż kontekst z wyrocznią
+  0.887), czujność 0.32; fale legalne 0.89/0.87; w metrykach incydentowych wariant rangowy
+  trzyma 94% kampanii przy budżecie 1/1000 (przeciwko COMPA 87%). Fuzja weszła do A (R17) jako
+  decyzja autorska post-hoc — pełna tabela w suplemencie S9; wyniki: `r15_*_perseed.csv`,
+  `r15_verdicts.csv`, `r15_real_verdicts.csv`, dumpy `scores/*_oof_*.parquet`.
 
 ### Artykuł B (IEEE) — multiplex grafu wiedzy i rhythm-leak pitfall
 

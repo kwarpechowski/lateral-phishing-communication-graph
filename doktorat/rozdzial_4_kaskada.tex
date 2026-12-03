@@ -730,7 +730,38 @@ profilu konta.}
 \label{tab:k-snap}
 \end{table}
 
-\section{Rygor: co znaczy, że detektor działa}
+\section{Fuzja detektorów}
+\label{sec:k-fuzja}
+
+Trzy detektory czytają komplementarne sygnały, więc testujemy nadzorowaną
+fuzję: regresja logistyczna na rangach percentylowych trzech wyników,
+uczona na wynikach out-of-fold części treningowej tygodnia ataku
+($5$-krotny 	exttt{GroupKFold} po ofiarach), w punkcie testowym stosowana
+do rang na ocenianym zbiorze; bezetykietowa średnia rang służy jako punkt
+odniesienia. Procedura i hipotezy były zarejestrowane w repozytorium
+przed pierwszym uruchomieniem.
+
+Ścisłe kryterium z prerejestracji --- najlepszy albo w~przedziale
+niepewności najlepszego w \emph{każdym} reżimie --- \emph{nie jest
+spełnione}: fuzja zawodzi tam, gdzie jeden detektor dominuje
+jednostronnie. Przy pojedynczym nośniku ataku ($K{=}1$) jest istotnie
+gorsza od kontekstu recznego ($\Delta$AUC $=+0{,}06$), a na Enronie
+w reżimie skrytym --- od kontekstu ($+0{,}01$), który tam osiąga
+$0{,}99$ i nie zostawia pola pozostałym sygnałom. Poza tymi wyjątkami
+fuzja jest najlepsza albo statystycznie równa najlepszemu w $23$ z~$26$
+reżimów: w kaskadzie domyślnej czyta $0{,}89$ AUC (więcej niż reczny
+kontekst z rytmem wyroczni), pod falami legalnymi trzyma $0{,}89/0{,}87$,
+a w metrykach incydentowych jej bezetykietowy wariant rangowy utrzymuje
+najsilniejszy punkt pracy panelu na kaskadzie domyślnej ($94\%$ kampanii
+przy budżecie $1$ fałszywego alarmu na $1000$ wiadomości legalnych).
+Fuzja rangowa bez uczenia wystarcza w $15$ z~$26$ reżimów; hipotezy
+$H_3$--$H_5$ pozostają \emph{niepotwierdzone} w brzmieniu ścisłym.
+Włączenie fuzji do pracy mimo niepotwierdzonej hipotezy jest decyzją
+autorską podjętą po wynikach, jawnie odstępującą od reguły z
+prerejestracji; pełna tabela per reżim z przedziałami ufności znajduje
+się w suplemencie artykułu~A (tab.~S9).
+
+\section{Rygor: co znacza, że detektor działa}
 \label{sec:k-rygor}
 
 \paragraph{Arytmetyka bazy.} Czułość przy danym FPR jest niezależna
@@ -817,6 +848,13 @@ przy skali studyjnej, a ze wzrostem skali najlepiej transferuje
 kontekst ręczny, przy czym COMPA trzyma najlepszą czułość. Przy
 realnej prewalencji detektory są instrumentem triażu (rzędu
 $10^2$--$10^3$ fałszywych alarmów na wykrycie).
+
+\paragraph{Fuzja (dopełnienie RQ1).} Praktycznym dopełnieniem panelu
+jest fuzja trzech detektorów (sek.~ef{sec:k-fuzja}): najlepsza albo
+równa najlepszemu w $23$ z~$26$ reżimów, z jawnymi wyjątkami tam,
+gdzie jeden detektor dominuje ($K{=}1$, Enron skryty); jej wariant
+rangowy --- bez etykiet --- utrzymuje najsilniejszy punkt pracy
+incydentowy na kaskadzie domyślnej.
 
 \paragraph{Wnioski graniczne dla RQ1--RQ2.} Zestawienie wyników
 wyznacza warunki ważności odpowiedzi, które warto wypowiedzieć
