@@ -113,7 +113,7 @@ def run_config(seed, adj, rows, twins, layer_subset, use_temporal=True, rhythm=N
     te = np.array([x in te_v for x in vic])
     tr = ~te
     X = []
-    for s, v, _l, _a, b, fab, _ab in rows:
+    for i, (s, v, _l, _a, b, fab, _ab) in enumerate(rows):
         per = [
             1.0 if (s in adj[L].get(v, set()) or L == fab) else 0.0
             for L in layer_subset

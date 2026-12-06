@@ -157,9 +157,18 @@ def run(seed):
 
 def main():
     acc = {}
+    perseed = []
     for seed in SEEDS:
-        for k, v in run(seed).items():
+        r = run(seed)
+        for k, v in r.items():
             acc.setdefault(k, []).append(v)
+        perseed.append([seed] + [round(r[k], 4) for k in sorted(r)])
+    out_ps = RESULTS / "exp_consistency_perseed.csv"
+    with out_ps.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["seed"] + sorted(acc))
+        w.writerows(perseed)
+    print(f"[consistency] perseed -> {out_ps}")
     agg = {k: float(np.mean(v)) for k, v in acc.items()}
     out = RESULTS / "exp_consistency.csv"
     with out.open("w", newline="", encoding="utf-8") as f:

@@ -736,32 +736,61 @@ def topo():
     print("ok: tab_topo.tex")
 
 
+NL = chr(10)
+
+
 def susc():
-    """Tab. V (B): susceptibility z bootstrap CI z per-seed."""
+    """Tab. V (B): susceptibility z bootstrap CI z per-seed.
+    BJ1/M2: wiersze z FILTREM KANALU (lateral = seniority:X|compromised),
+    globalny prog + prog kalibrowany w grupie seniority; CI z per-seed."""
     rows = _load("exp_susceptibility.csv")
     ci = _ci("exp_susceptibility", ["group"], metric="recall_fpr1")
-    order = [
-        ("channel:bec_off", " & External impers.\\ (cold BEC)"),
-        ("channel:compromised", " & Compromised acct (lateral)"),
-        ("exec", " & Executive"),
-        ("senior", " & Senior"),
-        ("mid", " & Mid-level"),
-        ("junior", " & Junior"),
-        ("bec_exec", " & Executive"),
-        ("bec_senior", " & Senior"),
-        ("bec_mid", " & Mid-level"),
-        ("bec_junior", " & Junior"),
-    ]
     by = {r["group"]: r for r in rows}
     lines = []
-    for k, lab in order:
-        if k not in by:
-            continue
-        r = by[k]
+    row_tpl = " & %s & %s & %s " + '\\\\'
+
+    def cell(k):
+        r = by.get(k)
+        if not r:
+            return None
         c = ci.get((k,))
-        cell = _fmt_pm(c) if c else _fmt(r["recall_fpr1"])
-        lines.append(f"{lab} & {cell} & {_fmt(r['susc'])} \\\\")
-    (OUT / "tab_susc.tex").write_text("\n".join(lines), encoding="utf-8")
+        rec = _fmt_pm(c) if c else _fmt(r["recall_fpr1"])
+        return rec, _fmt(r["susc"])
+
+    hdr = '\\' + "multicolumn{4}{l}{" + '\\' + "emph{%s}}" + '\\\\'
+    lines.append(hdr % "By attack channel (global threshold)")
+    for k, lab in [
+        ("channel:bec_off", "External impersonation (cold BEC)"),
+        ("channel:compromised", "Compromised account (lateral)"),
+        ("overall", "Overall"),
+    ]:
+        c = cell(k)
+        if c:
+            lines.append(row_tpl % (lab, c[0], c[1]))
+
+    lines.append(hdr % "Lateral channel by victim seniority (global threshold)")
+    for sv, lab in [
+        ("executive", "Executive"),
+        ("senior", "Senior manager"),
+        ("mid", "Mid-level"),
+        ("junior", "Junior"),
+    ]:
+        c = cell("seniority:" + sv + "|compromised")
+        if c:
+            lines.append(row_tpl % (lab, c[0], c[1]))
+
+    lines.append(hdr % "Seniority-calibrated threshold (both channels)")
+    for sv, lab in [
+        ("executive", "Executive"),
+        ("senior", "Senior manager"),
+        ("mid", "Mid-level"),
+        ("junior", "Junior"),
+    ]:
+        c = cell("seniority:" + sv + "|per_group_thr")
+        if c:
+            lines.append(row_tpl % (lab, c[0], c[1]))
+
+    (OUT / "tab_susc.tex").write_text(NL.join(lines), encoding="utf-8")
     print("ok: tab_susc.tex")
 
 

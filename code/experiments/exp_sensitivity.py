@@ -168,7 +168,7 @@ def main():
         w = csv.writer(f); w.writerow(["mimic", "full_auc", "full_r1", "static_auc", "contact_auc", "oracle_auc"])
         print("[sens] sweep mimic (off_hours=0.15, N=150):")
         for mm in (0.0, 0.10, 0.25, 0.40, 0.60, 0.80, 1.0):
-            fa, fr, sa, ca = _run(0.15, mm, None)
+            fa, fr, sa, ca, oa = _run(0.15, mm, None)
             w.writerow([mm, round(fa, 4), round(fr, 4), round(sa, 4), round(ca, 4), round(oa, 4)])
             print(f"  mimic={mm:.2f}: full={fa:.3f} R@1%={fr:.3f} static={sa:.3f} contact={ca:.3f}", flush=True)
     # 3) sweep N
@@ -176,7 +176,7 @@ def main():
         w = csv.writer(f); w.writerow(["N", "full_auc", "full_r1", "static_auc", "contact_auc"])
         print("[sens] sweep N (off_hours=0.15, mimic=0.25):")
         for n in (40, 80, 120, 150):
-            fa, fr, sa, ca = _run(0.15, 0.25, n)
+            fa, fr, sa, ca, oa = _run(0.15, 0.25, n)
             w.writerow([n, round(fa, 4), round(fr, 4), round(sa, 4), round(ca, 4), round(oa, 4)])
             print(f"  N={n}: full={fa:.3f} R@1%={fr:.3f} static={sa:.3f} contact={ca:.3f}", flush=True)
     print("[sens] zapisano 3 pliki sensitivity. Wniosek: ordering full>static>contact trzyma sie jakosciowo.")
