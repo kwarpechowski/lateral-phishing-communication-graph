@@ -17,7 +17,7 @@ fail() { echo "VERIFY: FAIL ($STEP)"; exit 1; }
 try() { STEP="$1"; shift; echo "== $STEP"; "$@" || fail; }
 
 # 1) builds (tectonic; the latexmk -pdf equivalent used in this repo)
-for doc in A-Journal/main A-Journal/supplementary B-Conference/main \
+for doc in A-Journal/main A-Journal/supplementary B-Journal/main B-Conference/main \
             C-Conference/main doktorat/main; do
     d="$REPO/$(dirname "$doc")"
     f="$(basename "$doc").tex"
@@ -28,6 +28,18 @@ for doc in A-Journal/main A-Journal/supplementary B-Conference/main \
         STEP="build $doc"; fail
     fi
 done
+
+# 1b) BJ1: abstrakt B-Journal <= 250 slow (licznik jak wc_abstract)
+try "B-Journal abstract <=250" "$PYTHON" -c "
+import sys; sys.path.insert(0, '$REPO/B-Journal')
+import runpy
+runpy.run_path('$REPO/B-Journal/wc_abstract.py')
+import io, re
+src = io.open('$REPO/B-Journal/abstract_plain.txt', encoding='utf-8').read()
+n = len(src.split())
+print('abstract words:', n)
+assert n <= 250, f'abstract za dlugi: {n} > 250'
+"
 
 # 2) tests (python script, not pytest)
 try "code/tests" "$PYTHON" "$REPO/code/tests/test_causality.py"

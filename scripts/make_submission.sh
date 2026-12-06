@@ -73,6 +73,19 @@ for d in $DOCS; do
     case "$d" in
         A-Journal) make_one A-Journal main ;;
         B-Conference) make_one B-Conference main ;;
+        B-Journal) make_one B-Journal main
+            # BJ1: figury pod nazwami Elsevier Figure_N.pdf (kolejnosc w papierze:
+            # 1 = case study, 2 = layer ablation, 3 = by threat, 4 = Enron audit)
+            cp "$REPO/B-Journal/figures/fig_org_case_study_inv1.pdf" \
+               "$REPO/B-Journal/submission/Figure_1.pdf"
+            cp "$REPO/B-Journal/figures/fig_ablation.pdf" \
+               "$REPO/B-Journal/submission/Figure_2.pdf"
+            cp "$REPO/B-Journal/figures/fig_layer_by_threat.pdf" \
+               "$REPO/B-Journal/submission/Figure_3.pdf"
+            cp "$REPO/B-Journal/figures/fig_enron_audit.pdf" \
+               "$REPO/B-Journal/submission/Figure_4.pdf"
+            echo "   Figure_N.pdf: 4 figury skopiowane"
+            ;;
         *) echo "unknown: $d"; exit 1 ;;
     esac
 done
