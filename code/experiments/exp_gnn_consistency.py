@@ -40,6 +40,7 @@ from graph.build_layers import build_layers                          # noqa: E40
 from graph.build_osint_overlay import build_overlay                  # noqa: E402
 from graph.build_temporal_overlay import (coactivity_edges, in_bucket,  # noqa: E402
                                           is_consistent, off_bucket)
+from experiments.week_axis import eval_abs_bucket, hist_rows, week_rhythm  # noqa: E402
 
 SEEDS = list(range(5))
 EVENTS_PER_VICTIM = 24
@@ -166,12 +167,12 @@ def _events_and_graph(seed):
                 else:
                     s = off[h % len(off)]
                 b = off_bucket(s, salt, seed) if (h // 7) % 100 < 15 else in_bucket(s, salt, seed)
-                rows.append((s, v, 0, b))
+                rows.append((s, v, 0, b, eval_abs_bucket(b)))
             else:
                 mimic = (h // 5) % 100 < 25
                 s = off[h % len(off)] if (h // 11) % 2 == 0 else c[h % len(c)]
                 b = in_bucket(s, salt, seed) if mimic else off_bucket(s, salt, seed)
-                rows.append((s, v, 1, b))
+                rows.append((s, v, 1, b, eval_abs_bucket(b)))
     return twins_all, layers, names, rows
 
 
@@ -280,9 +281,10 @@ def _split(rows, twins, mode, seed):
     return tr, te, test_nodes
 
 
-def _hand_features(rows, layers, names, seed):
+def _hand_features(rows, layers, names, seed, twins, rhythm_est):
+    """BJ1/M1: bit rytmu = estymowany z wczesniejszych tygodni (estymator A)."""
     X = np.array([[1.0 if r[0] in _nb(layers[nm], r[1]) else 0.0 for nm in names]
-                  + [1.0 if is_consistent(r[0], r[3], seed) else 0.0] for r in rows],
+                  + [float(rhythm_est[i])] for i, r in enumerate(rows)],
                  dtype=np.float32)
     return X
 
@@ -331,6 +333,7 @@ def _train_featgnn(X, adjs_tr, adjs_ev, raw_adjs, s_idx, v_idx, tfeat, yt, tr_t,
 
 def run_seed(seed, mode):
     twins, layers, names, rows = _events_and_graph(seed)
+    rhythm_est = week_rhythm(hist_rows(twins, seed), rows, bucket_idx=4)
     idx = {t: i for i, t in enumerate(twins)}
     n, nL = len(twins), len(names)
     tr, te, test_nodes = _split(rows, twins, mode, seed)
@@ -350,7 +353,7 @@ def run_seed(seed, mode):
     if NO_TFEAT:   # zero -> oracle czasu wylaczony; sygnal musi przejsc przez warstwe/osadzenia
         tfeat = torch.zeros(len(rows), dtype=torch.float32)
     else:
-        tfeat = torch.tensor([1.0 if is_consistent(r[0], r[3], seed) else 0.0 for r in rows],
+        tfeat = torch.tensor([float(rhythm_est[i]) for i in range(len(rows))],
                              dtype=torch.float32)
     yt = torch.tensor(y)
     tr_t, te_t = torch.tensor(tr), torch.tensor(te)
@@ -368,7 +371,7 @@ def run_seed(seed, mode):
                                   _recall_at_fpr(y[te], s[te], 0.01),
                                   _recall_at_fpr(y[te], s[te], 0.001))
     # LightGBM reczne cechy (indukcyjny w przestrzeni cech)
-    Xh = _hand_features(rows, layers, names, seed)
+    Xh = _hand_features(rows, layers, names, seed, twins, rhythm_est)
     if NO_TFEAT:   # usun ostatnia kolumne (cecha spojnosci czasowej) dla uczciwego porownania
         Xh = Xh[:, :-1]
     clf = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(Xh[tr], y[tr])

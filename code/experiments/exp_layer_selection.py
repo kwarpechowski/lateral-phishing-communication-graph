@@ -64,8 +64,9 @@ def main():
         per_seed[seed] = (adj, rows, twins)
         # R8-B5: rytm estymowany z historii (etykietowo-slepy)
         from exp_tc_ablation import _in_rhythm_stream
+        from experiments.week_axis import hist_rows
 
-        rhythms[seed] = _in_rhythm_stream(rows)
+        rhythms[seed] = _in_rhythm_stream(rows, hist_rows(twins, seed))
         if candidates is None:
             candidates = [k for k in adj] + [TEMPORAL]   # wszystkie warstwy grafowe + temporal
 

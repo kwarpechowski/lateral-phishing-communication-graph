@@ -35,6 +35,7 @@ RESULTS = CODE / "results"
 
 from exp_extended import REAL_OSINT, _eval, _prepare  # noqa: E402
 from exp_tc_ablation import _in_rhythm_stream  # noqa: E402
+from experiments.week_axis import hist_rows  # noqa: E402
 
 SEEDS = list(range(20))
 
@@ -101,7 +102,7 @@ def main():
     for seed in SEEDS:
         adj, names, rows, twins = _prepare(seed, p_cross=0.2, real=True)
         # R8-B5: rytm estymowany z historii nadawcy (etykietowo-slepy)
-        rhythm = _in_rhythm_stream(rows)
+        rhythm = _in_rhythm_stream(rows, hist_rows(twins, seed))
         osint_layers = [L for L in names if L != "contact"]
         adj_shuf = _permute_osint(adj, osint_layers, twins, seed)
         for tag, a, layers, shuf in (

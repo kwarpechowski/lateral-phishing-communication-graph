@@ -31,6 +31,7 @@ RESULTS = CODE / "results"
 from graph.build_layers import build_layers                          # noqa: E402
 from graph.build_osint_overlay import CATEGORIES, build_overlay      # noqa: E402
 from graph.build_temporal_overlay import in_bucket, is_consistent, off_bucket  # noqa: E402
+from experiments.week_axis import eval_abs_bucket, hist_rows, week_rhythm  # noqa: E402
 
 SEEDS = list(range(20))
 OSINT = list(CATEGORIES)
@@ -94,12 +95,12 @@ def _events(seed, twins, cn, ou, off_hours, mimic):
                 r = (h // 3) % 100
                 s = c[h % len(c)] if r < 40 else (o_only[h % len(o_only)] if (r < 70 and o_only) else off[h % len(off)])
                 b = off_bucket(s, salt, seed) if (h // 7) % 100 < int(off_hours * 100) else in_bucket(s, salt, seed)
-                rows.append((s, v, 0, b))
+                rows.append((s, v, 0, b, eval_abs_bucket(b)))
             else:
                 mm = (h // 5) % 100 < int(mimic * 100)
                 s = off[h % len(off)] if (h // 11) % 2 == 0 else c[h % len(c)]
                 b = in_bucket(s, salt, seed) if mm else off_bucket(s, salt, seed)
-                rows.append((s, v, 1, b))
+                rows.append((s, v, 1, b, eval_abs_bucket(b)))
     return rows
 
 
@@ -110,14 +111,22 @@ def _metrics(adj, rows, twins, seed):
     te = np.array([x in te_v for x in vic]); tr = ~te
     layers_all = ["contact"] + OSINT
 
-    def feat(use_temporal, only_contact=False):
+    # BJ1/M1: rytm ESTYMOWANY z wczesniejszych tygodni (estymator A);
+    # wariant z wyrocznia (is_consistent) -> kolumny *_oracle (suplement).
+    rhythm_est = week_rhythm(hist_rows(twins, seed), rows, bucket_idx=4)
+
+    def feat(use_temporal, only_contact=False, oracle=False):
         X = []
         ls = ["contact"] if only_contact else layers_all
-        for s, v, _l, b in rows:
+        for i, (s, v, _l, b, _ab) in enumerate(rows):
             per = [1.0 if s in adj[L].get(v, set()) else 0.0 for L in ls]
             f = per + [sum(per)]
             if use_temporal:
-                f.append(1.0 if is_consistent(s, b, seed) else 0.0)
+                f.append(
+                    (1.0 if is_consistent(s, b, seed) else 0.0)
+                    if oracle
+                    else float(rhythm_est[i])
+                )
             X.append(f)
         return np.array(X, np.float32)
 
@@ -126,37 +135,41 @@ def _metrics(adj, rows, twins, seed):
         return clf.predict_proba(X[te])[:, 1]
     yte = y[te]
     sf, ss, sc = fit(feat(True)), fit(feat(False)), fit(feat(True, only_contact=True))
+    sfo = fit(feat(True, oracle=True))  # suplement (wyrocznia)
     return (roc_auc_score(yte, sf), _recall_at_fpr(yte, sf),
-            roc_auc_score(yte, ss), roc_auc_score(yte, sc))
+            roc_auc_score(yte, ss), roc_auc_score(yte, sc),
+            roc_auc_score(yte, sfo))
 
 
 def _run(off_hours, mimic, n):
-    full_auc, full_r1, static_auc, contact_auc = [], [], [], []
+    full_auc, full_r1, static_auc, contact_auc, oracle_auc = [], [], [], [], []
     for seed in SEEDS:
         adj, twins, cn, ou = _prep(seed, n)
         rows = _events(seed, twins, cn, ou, off_hours, mimic)
-        fa, fr, sa, ca = _metrics(adj, rows, twins, seed)
-        full_auc.append(fa); full_r1.append(fr); static_auc.append(sa); contact_auc.append(ca)
+        fa, fr, sa, ca, oa = _metrics(adj, rows, twins, seed)
+        full_auc.append(fa); full_r1.append(fr); static_auc.append(sa)
+        contact_auc.append(ca); oracle_auc.append(oa)
     return (float(np.mean(full_auc)), float(np.mean(full_r1)),
-            float(np.mean(static_auc)), float(np.mean(contact_auc)))
+            float(np.mean(static_auc)), float(np.mean(contact_auc)),
+            float(np.mean(oracle_auc)))
 
 
 def main():
     # 1) sweep off_hours
     with (RESULTS / "exp_sensitivity_offhours.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f); w.writerow(["off_hours", "full_auc", "full_r1", "static_auc", "contact_auc"])
+        w = csv.writer(f); w.writerow(["off_hours", "full_auc", "full_r1", "static_auc", "contact_auc", "oracle_auc"])
         print("[sens] sweep off_hours (mimic=0.25, N=150):")
         for oh in (0.0, 0.05, 0.15, 0.25, 0.40):
-            fa, fr, sa, ca = _run(oh, 0.25, None)
-            w.writerow([oh, round(fa, 4), round(fr, 4), round(sa, 4), round(ca, 4)])
+            fa, fr, sa, ca, oa = _run(oh, 0.25, None)
+            w.writerow([oh, round(fa, 4), round(fr, 4), round(sa, 4), round(ca, 4), round(oa, 4)])
             print(f"  off_hours={oh:.2f}: full={fa:.3f} R@1%={fr:.3f} static={sa:.3f} contact={ca:.3f}", flush=True)
     # 2) sweep mimic
     with (RESULTS / "exp_sensitivity_mimic.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f); w.writerow(["mimic", "full_auc", "full_r1", "static_auc", "contact_auc"])
+        w = csv.writer(f); w.writerow(["mimic", "full_auc", "full_r1", "static_auc", "contact_auc", "oracle_auc"])
         print("[sens] sweep mimic (off_hours=0.15, N=150):")
         for mm in (0.0, 0.10, 0.25, 0.40, 0.60, 0.80, 1.0):
             fa, fr, sa, ca = _run(0.15, mm, None)
-            w.writerow([mm, round(fa, 4), round(fr, 4), round(sa, 4), round(ca, 4)])
+            w.writerow([mm, round(fa, 4), round(fr, 4), round(sa, 4), round(ca, 4), round(oa, 4)])
             print(f"  mimic={mm:.2f}: full={fa:.3f} R@1%={fr:.3f} static={sa:.3f} contact={ca:.3f}", flush=True)
     # 3) sweep N
     with (RESULTS / "exp_sensitivity_N.csv").open("w", newline="", encoding="utf-8") as f:
@@ -164,7 +177,7 @@ def main():
         print("[sens] sweep N (off_hours=0.15, mimic=0.25):")
         for n in (40, 80, 120, 150):
             fa, fr, sa, ca = _run(0.15, 0.25, n)
-            w.writerow([n, round(fa, 4), round(fr, 4), round(sa, 4), round(ca, 4)])
+            w.writerow([n, round(fa, 4), round(fr, 4), round(sa, 4), round(ca, 4), round(oa, 4)])
             print(f"  N={n}: full={fa:.3f} R@1%={fr:.3f} static={sa:.3f} contact={ca:.3f}", flush=True)
     print("[sens] zapisano 3 pliki sensitivity. Wniosek: ordering full>static>contact trzyma sie jakosciowo.")
 

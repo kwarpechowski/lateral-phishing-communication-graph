@@ -37,6 +37,7 @@ RESULTS = CODE / "results"
 from graph.build_layers import build_layers                          # noqa: E402
 from graph.build_osint_overlay import CATEGORIES, build_overlay      # noqa: E402
 from graph.build_temporal_overlay import in_bucket, is_consistent, off_bucket  # noqa: E402
+from experiments.week_axis import eval_abs_bucket, hist_rows, week_rhythm  # noqa: E402
 
 SEEDS = list(range(20))
 # Warstwy OSINT z REALNYCH pol blizniaka (c3-c8), nie syntetyczne spolecznosci (spojnie z exp_fusion).
@@ -99,22 +100,24 @@ def _events(seed, twins, cn, ou):
                 r = (h // 3) % 100
                 s = c[h % len(c)] if r < 40 else (o_only[h % len(o_only)] if (r < 70 and o_only) else off[h % len(off)])
                 b = off_bucket(s, salt, seed) if (h // 7) % 100 < 15 else in_bucket(s, salt, seed)
-                rows.append((s, v, 0, b))
+                rows.append((s, v, 0, b, eval_abs_bucket(b)))
             else:
                 mimic = (h // 5) % 100 < 25
                 s = off[h % len(off)] if (h // 11) % 2 == 0 else c[h % len(c)]
                 b = in_bucket(s, salt, seed) if mimic else off_bucket(s, salt, seed)
-                rows.append((s, v, 1, b))
+                rows.append((s, v, 1, b, eval_abs_bucket(b)))
     return rows
 
 
-def _features(adj, rows, seed):
-    """Zwraca (X_concat, X_consistency)."""
+def _features(adj, rows, seed, twins):
+    """Zwraca (X_concat, X_consistency). BJ1/M1: tcon = rytm ESTYMOWANY
+    z wczesniejszych tygodni (estymator A; NaN bez historii)."""
+    rhythm_est = week_rhythm(hist_rows(twins, seed), rows, bucket_idx=4)
     Xc, Xk = [], []
-    for s, v, _l, b in rows:
+    for i, (s, v, _l, b, _ab) in enumerate(rows):
         contact = 1.0 if s in adj["contact"].get(v, set()) else 0.0
         osint = [1.0 if s in adj[L].get(v, set()) else 0.0 for L in OSINT]
-        tcon = 1.0 if is_consistent(s, b, seed) else 0.0
+        tcon = float(rhythm_est[i])
         cov = sum(osint)
         Xc.append([contact] + osint + [tcon])                     # surowa konkatenacja
         Xk.append([                                               # JAWNE score'y spojnosci
@@ -129,7 +132,7 @@ def _features(adj, rows, seed):
 def run(seed):
     adj, twins, cn, ou = _prep(seed)
     rows = _events(seed, twins, cn, ou)
-    Xc, Xk = _features(adj, rows, seed)
+    Xc, Xk = _features(adj, rows, seed, twins)
     y = np.array([r[2] for r in rows]); vic = [r[1] for r in rows]
     order = sorted(set(vic))
     te_v = set(np.array(order)[np.random.default_rng(seed).permutation(len(order))[:max(1, len(order)//3)]])

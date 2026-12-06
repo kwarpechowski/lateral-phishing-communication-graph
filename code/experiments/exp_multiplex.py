@@ -42,6 +42,7 @@ RESULTS = CODE / "results"
 from graph.build_layers import build_layers  # noqa: E402
 from graph.build_osint_overlay import build_overlay  # noqa: E402
 from graph.build_temporal_overlay import in_bucket, off_bucket, is_consistent  # noqa: E402
+from experiments.week_axis import eval_abs_bucket, hist_rows, week_rhythm  # noqa: E402
 
 SEEDS = list(range(20))  # >=20 ziaren dla istotnosci
 # Realistic two-sided noise (avoid the synthetic perfect-separability artifact):
@@ -133,13 +134,13 @@ def _events(
                 r = (h // 3) % 100
                 if r < P_KNOWN * 100 and c:
                     s = c[h % len(c)]
-                    rows.append((s, v, 0, "known", None, _b_benign(s)))
+                    rows.append((s, v, 0, "known", None, _b_benign(s), eval_abs_bucket(_b_benign(s))))
                 elif r < (P_KNOWN + P_NEW_OSINT) * 100 and o_only:
                     s = o_only[h % len(o_only)]
-                    rows.append((s, v, 0, "new_osint", None, _b_benign(s)))
+                    rows.append((s, v, 0, "new_osint", None, _b_benign(s), eval_abs_bucket(_b_benign(s))))
                 elif off:
                     s = off[h % len(off)]
-                    rows.append((s, v, 0, "new_cold", None, _b_benign(s)))
+                    rows.append((s, v, 0, "new_cold", None, _b_benign(s), eval_abs_bucket(_b_benign(s))))
             else:  # BEC attack
                 if not off:
                     continue
@@ -156,11 +157,11 @@ def _events(
                         prof = fab_profiles[t]
                         vs = sorted(prof)
                         vp = vs[(h // 7) % len(vs)]  # ofiara pokryta profilem
-                        rows.append((s, vp, 1, "bec_fab", ("PROFILE", t, vp), b_atk))
+                        rows.append((s, vp, 1, "bec_fab", ("PROFILE", t, vp), b_atk, eval_abs_bucket(b_atk)))
                     elif fab_pool:
                         # fallback R4-B2: slad z rozkladu sladow prawdziwych
                         rows.append(
-                            (s, v, 1, "bec_fab", fab_pool[h % len(fab_pool)], b_atk)
+                            (s, v, 1, "bec_fab", fab_pool[h % len(fab_pool)], b_atk, eval_abs_bucket(b_atk))
                         )
                     else:
                         rows.append(
@@ -179,11 +180,11 @@ def _events(
                         if (h // 11) % 100 < int(ATTACKER_MIMICS * 100)
                         else off_bucket(s, salt, seed)
                     )
-                    rows.append((s, v, 1, "bec_off", None, b_atk))
+                    rows.append((s, v, 1, "bec_off", None, b_atk, eval_abs_bucket(b_atk)))
     return rows
 
 
-def _features(rows, adj, layer_names, victim_map, seed):
+def _features(rows, adj, layer_names, victim_map, seed, hist):
     """contact-only X, multiplex X (bez rytmu), multiplex+rhythm (est/oracle).
     Honour per-event fabricated OSINT footprint (bec_fab, R4-B2: krotka warstw
     ze sladu). R9-B-E1: kolumna 5 wiersza = bucket czasu; dwie dodatkowe
@@ -212,7 +213,7 @@ def _features(rows, adj, layer_names, victim_map, seed):
 
     rhythm_est = _estimated_rhythm_stream(rows, bucket_idx=5)
     Xc, Xm, Xme, Xmo = [], [], [], []
-    for i, (s, v, _y, _st, fab, b) in enumerate(rows):
+    for i, (s, v, _y, _st, fab, b, _ab) in enumerate(rows):
         vv = victim_map(v)
         fab_set = set(fab) if fab else set()
         per = []
@@ -304,7 +305,7 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
         fab_pool = []
         fab_profiles = {}  # R8-B4: pelne profile prawdziwych legalnych nowych nadawcow
         new_sender_ids = set()
-        for s, v, lab, st, _f, _b in benign_probe:
+        for s, v, lab, st, _f, _b, _ab in benign_probe:
             if lab == 0 and st == "new_osint":
                 new_sender_ids.add(s)
                 tr = tuple(L for L in osint_layers if s in adj[L].get(v, set()))
@@ -334,7 +335,7 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
         # wraz z fabrykacja (kryterium akceptacji R4-B2)
         if fabrication_rate > 0:
             adj = {L: {t: set(nb) for t, nb in a.items()} for L, a in adj.items()}
-            for s, v, _lab, _st, fab, _b in rows:
+            for s, v, _lab, _st, fab, _b, _ab in rows:
                 if not fab:
                     continue
                 if isinstance(fab, tuple) and fab and fab[0] == "PROFILE":
@@ -348,7 +349,10 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
                 else:
                     for L in fab:
                         adj[L].setdefault(v, set()).add(s)
-        rows_feat = [(s, v, y_, st_, None, b_) for s, v, y_, st_, _f, b_ in rows]
+        rows_feat = [
+            (s, v, y_, st_, None, b_, ab_)
+            for s, v, y_, st_, _f, b_, ab_ in rows
+        ]
         rows = rows_feat
         y = np.array([r[2] for r in rows])
         stype = np.array([r[3] for r in rows])
@@ -366,8 +370,9 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
         tr = ~te
 
         # R9-B-E1: Xme = multiplex + rytm ESTYMOWANY, Xmo = + rytm z WYROCZNI
-        Xc, Xm, Xme, Xmo = _features(rows, adj, names, lambda v: v, seed)
-        _, Xs, _, _ = _features(rows, adj, names, lambda v: wrong[v], seed)
+        hist = hist_rows(twins, seed)
+        Xc, Xm, Xme, Xmo = _features(rows, adj, names, lambda v: v, seed, hist)
+        _, Xs, _, _ = _features(rows, adj, names, lambda v: wrong[v], seed, hist)
 
         def fit(X):
             clf = LGBMClassifier(

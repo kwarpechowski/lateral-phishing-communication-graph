@@ -30,6 +30,7 @@ RESULTS = CODE / "results"
 from graph.build_layers import build_layers                          # noqa: E402
 from graph.build_osint_overlay import CATEGORIES, build_overlay      # noqa: E402
 from graph.build_temporal_overlay import in_bucket, is_consistent, off_bucket  # noqa: E402
+from experiments.week_axis import eval_abs_bucket, hist_rows  # noqa: E402
 
 SEEDS = list(range(5))
 OSINT = ["osint_conference", "osint_certification", "osint_skill", "osint_routine",
@@ -83,18 +84,18 @@ def _events(task, seed, twins, cn, ou):
                 if h % 2 == 0:                               # benign known/new_osint/new_cold
                     r = (h // 3) % 100
                     s = c[h % len(c)] if r < 40 else (o_only[h % len(o_only)] if (r < 70 and o_only) else off[h % len(off)])
-                    rows.append((s, v, 0, in_bucket(s, salt, seed)))
+                    rows.append((s, v, 0, in_bucket(s, salt, seed), eval_abs_bucket(in_bucket(s, salt, seed))))
                 else:                                        # atak off-graph; ten SAM rozklad godzin co benign
                     s = off[h % len(off)]
-                    rows.append((s, v, 1, in_bucket(s, salt, seed)))
+                    rows.append((s, v, 1, in_bucket(s, salt, seed), eval_abs_bucket(in_bucket(s, salt, seed))))
             else:                                            # task B: przejecia
                 s = c[h % len(c)]
                 if h % 2 == 0:
-                    rows.append((s, v, 0, in_bucket(s, salt, seed)))          # benign w rytmie
+                    rows.append((s, v, 0, in_bucket(s, salt, seed), eval_abs_bucket(in_bucket(s, salt, seed))))          # benign w rytmie
                 else:
                     mimic = (h // 5) % 100 < 25
                     b = in_bucket(s, salt, seed) if mimic else off_bucket(s, salt, seed)
-                    rows.append((s, v, 1, b))                                  # przejecie poza rytmem
+                    rows.append((s, v, 1, b, eval_abs_bucket(b)))                                  # przejecie poza rytmem
     return rows
 
 
@@ -104,7 +105,7 @@ def _auc(adj, rows, twins, seed, graph_layers, temporal, rhythm=None):
     te_v = set(np.array(order)[np.random.default_rng(seed).permutation(len(order))[:max(1, len(order)//3)]])
     te = np.array([x in te_v for x in vic]); tr = ~te
     X = []
-    for i, (s, v, _l, b) in enumerate(rows):
+    for i, (s, v, _l, b, _ab) in enumerate(rows):
         per = [1.0 if s in adj[L].get(v, set()) else 0.0 for L in graph_layers]
         feat = per + [sum(per)]
         if temporal:
@@ -128,7 +129,7 @@ def group_ablation(task):
         rows = _events(task, seed, twins, cn, ou)
         # R8-B6: rytm estymowany z historii (etykietowo-slepy)
         from exp_tc_ablation import _in_rhythm_stream
-        rhythm = _in_rhythm_stream(rows, bucket_idx=3)
+        rhythm = _in_rhythm_stream(rows, hist_rows(twins, seed), abs_idx=4)
         acc["full"].append(_auc(adj, rows, twins, seed, full, True, rhythm=rhythm))
         acc["bez_OSINT"].append(_auc(adj, rows, twins, seed, ["contact"], True, rhythm=rhythm))
         acc["bez_czasu"].append(_auc(adj, rows, twins, seed, full, False))

@@ -31,6 +31,7 @@ RESULTS = CODE / "results"
 from graph.build_layers import build_layers                          # noqa: E402
 from graph.build_osint_overlay import build_overlay                  # noqa: E402
 from graph.build_temporal_overlay import in_bucket, is_consistent, off_bucket  # noqa: E402
+from experiments.week_axis import eval_abs_bucket, hist_rows, week_rhythm  # noqa: E402
 
 SEEDS = list(range(20))
 OSINT = ["osint_mailing_list", "osint_oss_project", "osint_affiliation"]
@@ -106,7 +107,7 @@ def run(seed, regime):
                 else:
                     s = off[h % len(off)]
                 b = off_bucket(s, salt, seed) if (h // 7) % 100 < 15 else in_bucket(s, salt, seed)
-                rows.append((btxt, 0, s, v, b))
+                rows.append((btxt, 0, s, v, b, eval_abs_bucket(b)))
             else:                                          # atak (bec_off / compromised)
                 mimic = (h // 5) % 100 < 25
                 s = off[h % len(off)] if (h // 11) % 2 == 0 else c[h % len(c)]
@@ -115,7 +116,7 @@ def run(seed, regime):
                     txt = at[v][h % len(at[v])]            # realny spear-phish (slad tresciowy)
                 else:
                     txt = btxt                             # mimikra: ten SAM rozklad co benign -> tresc slepa
-                rows.append((txt, 1, s, v, b))
+                rows.append((txt, 1, s, v, b, eval_abs_bucket(b)))
     texts = [r[0] for r in rows]; y = np.array([r[1] for r in rows])
     vic = [r[3] for r in rows]
     order = sorted(set(vic))
@@ -125,9 +126,11 @@ def run(seed, regime):
     vec = TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_features=20000).fit([t for t, m in zip(texts, tr) if m])
     Xc_tr = vec.transform([t for t, m in zip(texts, tr) if m])
     Xc_te = vec.transform([t for t, m in zip(texts, te) if m])
+    # BJ1/M1: rytm ESTYMOWANY z wczesniejszych tygodni (estymator A)
+    rhythm_est = week_rhythm(hist_rows(twins, seed), rows, bucket_idx=5)
     mux = np.array([[1.0 if s in adj[L].get(v, set()) else 0.0 for L in ["contact"] + OSINT]
-                    + [1.0 if is_consistent(s, b, seed) else 0.0]
-                    for _t, _l, s, v, b in rows], dtype=np.float32)
+                    + [float(rhythm_est[i])]
+                    for i, (_t, _l, s, v, b, _ab) in enumerate(rows)], dtype=np.float32)
     ytr, yte = y[tr], y[te]
 
     def fit(Xtr, Xte):

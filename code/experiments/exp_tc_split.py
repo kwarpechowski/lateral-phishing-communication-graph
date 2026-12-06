@@ -42,6 +42,7 @@ sys.argv = [sys.argv[0]]  # wyczysc argv przed importem exp_extended
 from exp_extended import REAL_OSINT, _prepare, _self_rows  # noqa: E402
 from exp_osint_shuffle import _permute_osint  # noqa: E402
 from exp_tc_ablation import _in_rhythm_stream  # noqa: E402
+from experiments.week_axis import hist_rows  # noqa: E402
 from graph.build_temporal_overlay import is_consistent  # noqa: E402
 
 
@@ -79,7 +80,7 @@ def _slices(rows, contact_nbr, seed, rhythm=None):
     R8-B5: plaster in-rhythm wg rytmu ESTYMOWANEGO z historii nadawcy (etykietowo-
     slepy; NaN = brak historii => poza plastrem), nie generatora."""
     known, inr, new = [], [], []
-    for i, (s, v, _l, st, b, _f) in enumerate(rows):
+    for i, (s, v, _l, st, b, _f, _ab) in enumerate(rows):
         is_known = (
             (s in contact_nbr.get(v, set())) or (st == "known") or (st == "compromised")
         )
@@ -112,7 +113,7 @@ def run_config(seed, adj, rows, twins, layer_subset, use_temporal=True, rhythm=N
     te = np.array([x in te_v for x in vic])
     tr = ~te
     X = []
-    for s, v, _l, _a, b, fab in rows:
+    for s, v, _l, _a, b, fab, _ab in rows:
         per = [
             1.0 if (s in adj[L].get(v, set()) or L == fab) else 0.0
             for L in layer_subset
@@ -148,7 +149,7 @@ def main():
     perseed = []
     for seed in SEEDS:
         adj, names, rows, twins = _prepare(seed, p_cross=0.2, real=True)
-        rhythm = _in_rhythm_stream(rows)  # R8-B5: rytm estymowany, nie z generatora
+        rhythm = _in_rhythm_stream(rows, hist_rows(twins, seed))  # BJ1/M1: z wczesniejszych tygodni
         osint_layers = [L for L in names if L != "contact"]
         adj_shuf = _permute_osint(adj, osint_layers, twins, seed)
         variants = {

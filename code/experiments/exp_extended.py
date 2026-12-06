@@ -32,6 +32,7 @@ RESULTS = CODE / "results"
 from graph.build_layers import build_layers  # noqa: E402
 from graph.build_osint_overlay import build_overlay  # noqa: E402
 from graph.build_temporal_overlay import in_bucket, is_consistent, off_bucket  # noqa: E402
+from experiments.week_axis import eval_abs_bucket, hist_rows  # noqa: E402
 
 SEEDS = list(range(5))
 EVENTS_PER_VICTIM = 24
@@ -125,7 +126,7 @@ def _prepare(seed, p_cross, attack_fab=0.0, real=False):
                     if (h // 7) % 100 < int(BENIGN_OFFHOURS * 100)
                     else in_bucket(s, salt, seed)
                 )
-                rows.append((s, v, 0, st, b, None))
+                rows.append((s, v, 0, st, b, None, eval_abs_bucket(b)))
             else:
                 mimic = (h // 5) % 100 < int(ATTACKER_MIMICS * 100)
                 if (h // 11) % 2 == 0:
@@ -136,11 +137,11 @@ def _prepare(seed, p_cross, attack_fab=0.0, real=False):
                         if (h // 13) % 100 < int(attack_fab * 100)
                         else None
                     )
-                    rows.append((s, v, 1, "bec_off", b, fab))
+                    rows.append((s, v, 1, "bec_off", b, fab, eval_abs_bucket(b)))
                 else:
                     s = c[h % len(c)]
                     b = in_bucket(s, salt, seed) if mimic else off_bucket(s, salt, seed)
-                    rows.append((s, v, 1, "compromised", b, None))
+                    rows.append((s, v, 1, "compromised", b, None, eval_abs_bucket(b)))
     return adj, names, rows, twins
 
 
@@ -169,7 +170,7 @@ def _eval(
     te = np.array([x in te_v for x in vic])
     tr = ~te
     X = []
-    for i, (s, v, _l, _a, b, fab) in enumerate(rows):
+    for i, (s, v, _l, _a, b, fab, _ab) in enumerate(rows):
         vv = wrong[v] if shuffle else v
         ss = wrong[s] if shuffle else s
         per = [
@@ -214,11 +215,11 @@ def ablation():
         )  # ostatnia (+zainteresowania) = wszystkie OSINT
     configs["+czasowa (pelny)"] = (["contact"] + osint, True)
     acc = {k: {"auc": [], "r1": []} for k in configs}
-    from exp_tc_ablation import _in_rhythm_stream  # R8-B5: rytm estymowany
+    from exp_tc_ablation import _in_rhythm_stream  # BJ1/M1: rytm z wczesniejszych tygodni
 
     for seed in SEEDS:
         adj, names, rows, twins = _prepare(seed, 0.5, 0.0, real=True)
-        rhythm = _in_rhythm_stream(rows)
+        rhythm = _in_rhythm_stream(rows, hist_rows(twins, seed))
         for k, (subset, temp) in configs.items():
             a, r = _eval(
                 adj, rows, twins, seed, subset, temp, rhythm=rhythm if temp else None
@@ -272,7 +273,7 @@ def sweep_fab():
             full, shuf = [], []
             for seed in SEEDS:
                 adj, names, rows, twins = _prepare(seed, 0.5, fab)
-                rhythm = _in_rhythm_stream(rows)
+                rhythm = _in_rhythm_stream(rows, hist_rows(twins, seed))
                 a, _ = _eval(
                     adj, rows, twins, seed, ["contact"] + osint, True, rhythm=rhythm
                 )

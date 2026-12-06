@@ -29,6 +29,7 @@ RESULTS = CODE / "results"
 sys.argv = [sys.argv[0]]
 
 from exp_extended import REAL_OSINT, _prepare  # noqa: E402
+from experiments.week_axis import hist_rows, week_rhythm  # noqa: E402
 
 SEEDS = list(range(20))
 N_BOOT = 5000
@@ -53,39 +54,28 @@ def _recall_at_fpr(y, s, t=FPR):
     return float(tpr[m].max()) if m.any() else 0.0
 
 
-def _in_rhythm_stream(rows, bucket_idx=4):
-    """R8-B1: in_rhythm BEZ ETYKIET - historia nadawcy to jego wiadomosci ze
-    strumienia STARCIE przed zdarzeniem (porzadek (kubelek, pozycja)), bez
-    wzgleddu na etykieta. Estymator empiryczny: in_rhythm = 1.0, jesli
-    zdarzenie wypada w kubelku, w ktorym nadawca juz wczesniej pisal;
-    0.0, jesli ma historie, ale w tym kubelku jeszcze nie pisal;
-    NaN, jesli nadawca nie ma ZADNEJ wczesniejszej wiadomosci.
-    bucket_idx: pozycja kubelka w krotce (4 w _prepare, 3 w
-    exp_layer_by_threat)."""
-    order = sorted(range(len(rows)), key=lambda i: (rows[i][bucket_idx], i))
-    seen: dict = {}
-    out = [None] * len(rows)
-    for i in order:
-        s, b = rows[i][0], rows[i][bucket_idx]
-        hist = seen.get(s)
-        if hist is None:
-            out[i] = float("nan")
-        else:
-            out[i] = 1.0 if b in hist else 0.0
-        seen.setdefault(s, set()).add(b)
-    return out
+def _in_rhythm_stream(rows, hist, abs_idx=6):
+    """BJ1/M1: bit rytmu per wiersz, estymowany WYLACZNIE z wczesniejszych
+    tygodni nadawcy (os 3-tygodniowa: tygodnie 0-1 historia, tydzien 2
+    eval; week_axis.week_rhythm -> rhythm_est.estimated_rhythm z pracy A,
+    week_length=20; NaN bez historii). Zastapienie transdukcyjnego
+    estymatora slotowego (strumien w jednym okresie widzial przyszle
+    sloty) — patrz Sec. 6 pracy (gorna granica).
+    rows: nadawca na [0], kubel ABSOLUTNY na [abs_idx]."""
+    return week_rhythm(hist, rows, bucket_idx=abs_idx)
 
 
-def _permute_labels_test(rows):
+def _permute_labels_test(rows, hist):
     """R8-B1 test: macierz cech identyczna po permutacji etykiet."""
     import copy as _copy
 
-    base = _in_rhythm_stream(rows)
+    base = _in_rhythm_stream(rows, hist)
     idx = np.random.default_rng(7).permutation(len(rows))
     rows2 = [
-        (r[0], r[1], rows[idx[k]][2], r[3], r[4], r[5]) for k, r in enumerate(rows)
+        (r[0], r[1], rows[idx[k]][2], r[3], r[4], r[5], r[6])
+        for k, r in enumerate(rows)
     ]
-    permuted = _in_rhythm_stream(rows2)
+    permuted = _in_rhythm_stream(rows2, hist)
     ok = np.array_equal(
         np.array(base, dtype=np.float64),
         np.array(permuted, dtype=np.float64),
@@ -94,7 +84,7 @@ def _permute_labels_test(rows):
     return ok, base
 
 
-def _score(adj, rows, twins, seed, layer_subset, use_temporal, rhythm=None):
+def _score(adj, rows, twins, seed, layer_subset, use_temporal, rhythm=None, hist=None):
     """Jak exp_extended._eval (split po ofiarach, LGBM).
 
     R8-B1: in_rhythm liczone z historii nadawcy w strumieniu (etykietowo
@@ -116,9 +106,9 @@ def _score(adj, rows, twins, seed, layer_subset, use_temporal, rhythm=None):
     # R8-B1: etykietowo slepa historia (NaN dla nadawcow bez zadnej wczesniejszej
     # wiadomosci w strumieniu); rhythm podawane z zewnatrz, bo nie zalezy od splitu
     if use_temporal and rhythm is None:
-        rhythm = _in_rhythm_stream(rows)
+        rhythm = _in_rhythm_stream(rows, hist)
     X = []
-    for i, (s, v, _l, _a, b, fab) in enumerate(rows):
+    for i, (s, v, _l, _a, b, fab, _ab) in enumerate(rows):
         per = [
             1.0 if (s in adj[L].get(v, set()) or L == fab) else 0.0
             for L in layer_subset
@@ -148,7 +138,8 @@ def main():
     for seed in SEEDS:
         adj, names, rows, twins = _prepare(seed, 0.5, 0.0, real=True)
         # R8-B1: test permutacji etykiet (macierz cech musi byc identyczna)
-        ok, rhythm = _permute_labels_test(rows)
+        hist = hist_rows(twins, seed)
+        ok, rhythm = _permute_labels_test(rows, hist)
         perm_ok_all = perm_ok_all and ok
         for name, ls, ut in configs:
             s, yte = _score(adj, rows, twins, seed, ls, ut, rhythm=rhythm)

@@ -39,6 +39,7 @@ sys.path.insert(0, str(CODE))
 RESULTS = CODE / "results"
 
 from graph.build_layers import build_layers  # noqa: E402
+from experiments.week_axis import eval_abs_bucket, hist_rows  # noqa: E402
 from graph.build_temporal_overlay import (
     in_bucket,
     is_consistent,  # noqa: E402
@@ -137,17 +138,17 @@ def run(seed, sen_map):
                     if (h // 7) % 100 < int(BENIGN_OFFHOURS * 100)
                     else in_bucket(s, salt, seed)
                 )
-                rows.append((s, v, 0, "benign", b))
+                rows.append((s, v, 0, "benign", b, eval_abs_bucket(b)))
             else:  # attack
                 mimic = (h // 5) % 100 < int(ATTACKER_MIMICS * 100)
                 if (h // 11) % 2 == 0:
                     s = off[h % len(off)]
                     b = in_bucket(s, salt, seed) if mimic else off_bucket(s, salt, seed)
-                    rows.append((s, v, 1, "bec_off", b))
+                    rows.append((s, v, 1, "bec_off", b, eval_abs_bucket(b)))
                 else:
                     s = c[h % len(c)]
                     b = in_bucket(s, salt, seed) if mimic else off_bucket(s, salt, seed)
-                    rows.append((s, v, 1, "compromised", b))
+                    rows.append((s, v, 1, "compromised", b, eval_abs_bucket(b)))
 
     y = np.array([r[2] for r in rows])
     atk = np.array([r[3] for r in rows])
@@ -166,9 +167,9 @@ def run(seed, sen_map):
     # full (fused) feature set only — the deployable detector
     # R8-B6: rytm estymowany z historii nadawcy (etykietowo-slepy)
     from exp_tc_ablation import _in_rhythm_stream
-    rhythm = _in_rhythm_stream(rows)
+    rhythm = _in_rhythm_stream(rows, hist_rows(twins, seed), abs_idx=5)
     Xf = []
-    for i, (s, v, _l, _a, b) in enumerate(rows):
+    for i, (s, v, _l, _a, b, _ab) in enumerate(rows):
         per = [1.0 if s in adj[L].get(v, set()) else 0.0 for L in names]
         cov = sum(per[1:])
         tcon = float(rhythm[i])
@@ -187,12 +188,16 @@ def run(seed, sen_map):
     thr = np.quantile(score[yte == 0], 0.99)  # FPR=1% operating point GLOBALNY
     auc = roc_auc_score(yte, score) if yte.sum() and (yte == 0).sum() else float("nan")
 
-    # B4 (recenzja wewnetrzna r2): dodatkowo prog PER GRUPA — kwantyl 99% benign
-    # wewnatrz danej grupy (FPR=1% kontrolowane w grupie, nie globalnie).
-    def thr_of(mask_benign):
-        s = score[mask_benign & (yte == 0)]
-        return np.quantile(s, 0.99) if len(s) >= 10 else thr
-
+    # B4 + BJ1/M2: prog PER GRUPA — kwantyl 99% benign w POPULACJI KALIBRACJI
+    # grupy. Populacja kalibracji nie moze zawierac kanalu ataku (zdarzenia
+    # benign nie maja kanalu), wiec:
+    #   seniority:sv            -> benign o ofierze o seniority sv
+    #   seniority:sv|channel    -> benign o ofierze o seniority sv  (FIX BJ1/M2:
+    #                               wczesniejsza wersja laczyla cala maske, ktora
+    #                               dla wierszy |channel nie miala zadnych benign
+    #                               i wracala do progu globalnego)
+    #   channel:*               -> prog globalny (kanal nie partycjonuje benign)
+    benign_all = yte == 0
     res = {
         "overall": (
             (float((score[(yte == 1)] >= thr).mean()), int((yte == 1).sum())),
@@ -200,12 +205,16 @@ def run(seed, sen_map):
         )
     }
     masks = {}
+    thr_masks = {}  # grupa -> populacja benign do kalibracji progu
     for a in ("bec_off", "compromised"):
         masks[f"channel:{a}"] = atk_te == a
+        thr_masks[f"channel:{a}"] = benign_all
     for sv in ("executive", "senior", "mid", "junior"):
         masks[f"seniority:{sv}"] = sen_te == sv
+        thr_masks[f"seniority:{sv}"] = (sen_te == sv) & benign_all
         for a in ("bec_off", "compromised"):
             masks[f"seniority:{sv}|{a}"] = (sen_te == sv) & (atk_te == a)
+            thr_masks[f"seniority:{sv}|{a}"] = (sen_te == sv) & benign_all
     for k, mask in masks.items():
         m = mask & (yte == 1)
         r_g = (
@@ -214,7 +223,8 @@ def run(seed, sen_map):
             else (float("nan"), 0)
         )
         res[k] = (r_g, auc)
-        thr_g = thr_of(mask)
+        s_cal = score[thr_masks[k]]
+        thr_g = np.quantile(s_cal, 0.99) if len(s_cal) >= 10 else thr
         r_pg = (
             (float((score[m] >= thr_g).mean()), int(m.sum()))
             if m.any()
