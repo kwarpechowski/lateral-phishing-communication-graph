@@ -65,13 +65,13 @@ def hist_rows(twins, seed: int):
     return out
 
 
-def week_rhythm(hist, eval_rows, bucket_idx: int):
+def week_rhythm(hist, eval_rows, bucket_idx: int, sender_idx: int = 0):
     """Bit rytmu per zdarzenie EVAL, liczony estymatorem A z WCZESNIEJSZYCH
     tygodni nadawcy (rhythm_est.estimated_rhythm, week_length=WEEK_LENGTH).
 
     hist   : sekwencja (sender, abs_kubel) z tygodni 0..1 (hist_rows)
-    eval_rows: wiersze zdarzen eval; nadawca na pozycji 0, kubel absolutny
-               (juz przez eval_abs_bucket) na pozycji bucket_idx
+    eval_rows: wiersze zdarzen eval; nadawca na pozycji sender_idx (domyslnie 0),
+               kubel absolutny (juz przez eval_abs_bucket) na pozycji bucket_idx
     Zwraca liste float (1.0/0.0/NaN) w kolejnosci eval_rows."""
     import sys
     from pathlib import Path

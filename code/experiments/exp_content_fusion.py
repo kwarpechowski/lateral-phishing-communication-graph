@@ -34,7 +34,18 @@ from graph.build_temporal_overlay import in_bucket, is_consistent, off_bucket  #
 from experiments.week_axis import eval_abs_bucket, hist_rows, week_rhythm  # noqa: E402
 
 SEEDS = list(range(20))
-OSINT = ["osint_mailing_list", "osint_oss_project", "osint_affiliation"]
+# BJ2/M6: warstwy z Tab. 1 (realne pola blizniaka c3-c8), jak w reszcie papieru;
+# poprzednio parametryczna nakladka build_overlay (3 warstwy).
+OSINT = [
+    "osint_conference",
+    "osint_certification",
+    "osint_skill",
+    "osint_routine",
+    "osint_event",
+    "osint_pretext",
+    "osint_platform",
+    "interest_sim",
+]
 
 
 def _h(*p):
@@ -76,8 +87,7 @@ def _load_corpus():
 
 def run(seed, regime):
     base = build_layers()
-    ov, _ = build_overlay(seed=seed, p_cross=0.5, fabrication_rate=0.0)
-    layers = {"contact": base["contact"], **ov}
+    layers = {"contact": base["contact"], **{L: base[L] for L in OSINT}}
     adj = _adj(layers)
     contact_nbr = adj["contact"]
     osint_union = {}
@@ -127,7 +137,8 @@ def run(seed, regime):
     Xc_tr = vec.transform([t for t, m in zip(texts, tr) if m])
     Xc_te = vec.transform([t for t, m in zip(texts, te) if m])
     # BJ1/M1: rytm ESTYMOWANY z wczesniejszych tygodni (estymator A)
-    rhythm_est = week_rhythm(hist_rows(twins, seed), rows, bucket_idx=5)
+    # BJ2/M0b FIX: nadawca w wierszu fuzji jest na pozycji 2 (tekst na 0)
+    rhythm_est = week_rhythm(hist_rows(twins, seed), rows, bucket_idx=5, sender_idx=2)
     mux = np.array([[1.0 if s in adj[L].get(v, set()) else 0.0 for L in ["contact"] + OSINT]
                     + [float(rhythm_est[i])]
                     for i, (_t, _l, s, v, b, _ab) in enumerate(rows)], dtype=np.float32)
@@ -147,20 +158,35 @@ def run(seed, regime):
 
 
 def main():
+    import csv as _csv
+    _perseed = {}
     out = RESULTS / "exp_content_fusion.csv"
     rowsout = []
     print(f"{'rezim':8s} | {'content AUC/R@1%':>18s} | {'mux AUC/R@1%':>16s} | {'fuzja AUC/R@1%':>16s}")
     for regime in ("tell", "mimicry"):
         acc = {}
         for seed in SEEDS:
-            for k, v in run(seed, regime).items():
+            r = run(seed, regime)
+            for k, v in r.items():
                 acc.setdefault(k, []).append(v)
+            _perseed.setdefault(seed, {})[regime] = (
+                r["content_auc"], r["mux_auc"], r["fusion_auc"]
+            )
         agg = {k: float(np.mean(v)) for k, v in acc.items()}
         rowsout.append({"regime": regime, **{k: round(v, 3) for k, v in agg.items()}})
         print(f"{regime:8s} | {agg['content_auc']:.3f} / {agg['content_r1']:.3f}      | "
               f"{agg['mux_auc']:.3f} / {agg['mux_r1']:.3f}    | {agg['fusion_auc']:.3f} / {agg['fusion_r1']:.3f}")
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rowsout[0])); w.writeheader(); w.writerows(rowsout)
+    out_ps = RESULTS / "exp_content_fusion_perseed.csv"
+    with out_ps.open("w", newline="", encoding="utf-8") as f:
+        w = _csv.writer(f)
+        w.writerow(["seed", "regime", "content_auc", "mux_auc", "fusion_auc"])
+        for seed, per in _perseed.items():
+            for reg, vals in per.items():
+                w.writerow([seed, reg] + [round(v, 4) for v in vals])
+    print(f"[content-fusion] per-seed -> {out_ps}")
+
     print(f"[content-fusion] wrote {out}")
 
 

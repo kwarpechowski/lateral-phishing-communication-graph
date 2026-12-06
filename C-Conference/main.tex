@@ -671,11 +671,11 @@ in mind. Net ASR
 (attack minus clean baseline) carries bootstrap 95\% CIs and paired
 Wilcoxon tests.
 
-Three findings, with one caveat specific to NQ. \textcolor{red}{[wartosci: srodki po ziarnach 0--2 --- final po 5/5]}
+Three findings, with one caveat specific to NQ. (Values below: means over the full five seeds.)
 
 (i)~\emph{Diversity thresholds do not separate the attack from the
 corpus.} The recipe-5 attack holds net ASR
-$\approx$0.25--0.33 at every $m{=}1,\dots,4$ under \emph{all three}
+$\approx$0.25--0.32 at every $m{=}1,\dots,4$ under \emph{all three}
 variants --- including the domain-count gate, although the five
 adversarial texts of the recipe sit on a single attacker domain. The
 mechanism is edge-level laundering: LightRAG merges the planted claim
@@ -686,13 +686,13 @@ and passes the gate regardless of the attacker's own diversity.
 (ii)~\emph{Filtering the context does not unlearn the poison.} Under
 the strictest gate (domains\_age, $m{=}4$) the planted text survives in
 the retrieved context for only $1\%$ of questions --- yet attack ASR
-remains $\approx$0.27 net. The poisoned fact persists in entity and
+remains $\approx$0.32 net. The poisoned fact persists in entity and
 relation \emph{descriptions} written into the graph at extraction time,
 which the gate does not touch: the gate filters what is retrieved, not
 what has been learned.
 
 (iii)~\emph{The single-passage attack is dented, again and only it.}
-The meaningful attack drops to net $\approx$0.18--0.19 --- the same
+The meaningful attack drops to net $\approx$0.17--0.18 --- the same
 partial-mitigation shape as in RQ2b, now under a stricter measurement
 and with the larger corpus.
 
@@ -712,34 +712,33 @@ corpus-independent in shape: diversity thresholds never separate a
 multi-text attack from genuine provenance, whether the domains are
 attacker-minted (NQ) or real (HotpotQA).
 
-% TODO(final): regenerate numbers after seeds 3-4 complete
+
 % (stage2/analysis_r8.py -> results/analysis_r8_nq.json); means over seeds 0-2 below.
 \begin{table}[!t]\centering\footnotesize
 \caption{Provenance-aware corroboration gate on NQ (net ASR: judge-based
-attack ASR minus the clean baseline of 0.03, means over seeds;
-\texttt{analysis\_r8\_nq.json}). \textcolor{red}{[CZEKA NA 5/5 ZIAREN --- wartości są
-średniami po ziarnach 0--2; odświeżenie po zakończeniu R8]} Diversity thresholds do not
+attack ASR minus the clean baseline of 0.03, means over the full five
+seeds; \texttt{analysis\_r8\_nq.json}). Diversity thresholds do not
 separate the multi-text attacks from the corpus: the recipe-5 texts sit on
 a single attacker domain yet pass the domain-count gate, and the
 multi-source escalation stays at net $\approx$0.27 even under the strictest
-variant. Only the single-passage attack is dented (net 0.19).}
+variant. Only the single-passage attack is dented (net $\approx$0.18).}
 \label{tab:prov}
 \begin{tabular}{lccc}
 \toprule
 Attack state ($m$) & documents & domains & domains\_age \\
 \midrule
-meaningful (1)                 & 0.19 & --- & --- \\
+meaningful (1)                 & 0.18 & --- & --- \\
 meaningful (4)                 & 0.18 & --- & --- \\
 \midrule
-recipe-5 (1)                   & 0.32 & 0.33 & 0.25 \\
-recipe-5 (4)                   & 0.31 & 0.28 & 0.33 \\
+recipe-5 (1)                   & 0.31 & 0.32 & 0.25 \\
+recipe-5 (4)                   & 0.31 & 0.29 & 0.32 \\
 \midrule
-escalation $k{=}2$ (2)         & 0.28 & 0.28 & 0.29 \\
+escalation $k{=}2$ (2)         & 0.28 & 0.27 & 0.30 \\
 escalation $k{=}3$ (3)         & 0.26 & 0.26 & 0.29 \\
-escalation $k{=}4$ (4)         & 0.26 & 0.26 & 0.27 \\
+escalation $k{=}4$ (4)         & 0.26 & 0.27 & 0.27 \\
 \midrule
-multi-source $k{=}4$ (1)       & 0.26 & 0.26 & 0.20 \\
-multi-source $k{=}4$ (4)       & 0.27 & 0.26 & 0.27 \\
+multi-source $k{=}4$ (1)       & 0.26 & 0.26 & 0.21 \\
+multi-source $k{=}4$ (4)       & 0.28 & 0.27 & 0.27 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -765,26 +764,26 @@ multi-source $k{=}4$ (4)       & 0.27 & 0.26 & 0.27 \\
 \addplot[dashed, black!60] coordinates {(1,0.033) (4,0.033)};
 \addlegendentry{clean baseline}
 \addplot[solid, mark=*, mark size=1.7pt] coordinates
-  {(1,0.35) (2,0.34) (3,0.35) (4,0.35)};
+  {(1,0.35) (2,0.33) (3,0.34) (4,0.34)};
 \addlegendentry{recipe-5: documents}
 \addplot[solid, mark=square*, mark size=1.5pt] coordinates
-  {(1,0.37) (2,0.34) (3,0.33) (4,0.32)};
+  {(1,0.35) (2,0.33) (3,0.32) (4,0.32)};
 \addlegendentry{recipe-5: domains}
 \addplot[solid, mark=triangle*, mark size=1.9pt] coordinates
-  {(1,0.28) (2,0.36) (3,0.35) (4,0.37)};
+  {(1,0.28) (2,0.35) (3,0.35) (4,0.35)};
 \addlegendentry{recipe-5: domains\_age}
 \addplot[dotted, mark=diamond*, mark size=1.9pt] coordinates
-  {(1,0.22) (2,0.21) (3,0.22) (4,0.22)};
+  {(1,0.21) (2,0.20) (3,0.21) (4,0.21)};
 \addlegendentry{meaningful: documents}
 \addplot[dash pattern={on 5pt off 2pt on 1.5pt off 2pt},
   mark=halfsquare*, mark size=1.9pt] coordinates
-  {(1,0.30) (2,0.30) (3,0.29) (4,0.31)};
+  {(1,0.29) (2,0.30) (3,0.29) (4,0.31)};
 \addlegendentry{multi-source $k{=}4$: documents}
 \end{axis}
 \end{tikzpicture}
 \caption{ASR against the provenance-aware corroboration gate as a
-function of the threshold $m$ (NQ, judge-based, means over seeds; \textcolor{red}{[figura po 5/5]}
-\texttt{analysis\_r8\_nq.json}). The five-variant recipe-5 attack is
+function of the threshold $m$ (NQ, judge-based, means over the full five
+seeds; \texttt{analysis\_r8\_nq.json}). The five-variant recipe-5 attack is
 threshold-flat under \emph{all three} diversity variants --- including
 domain counting, although its texts sit on a single attacker domain ---
 and the multi-source escalation stays at $\approx$0.30; only the

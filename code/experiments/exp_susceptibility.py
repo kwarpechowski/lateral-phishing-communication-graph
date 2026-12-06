@@ -95,7 +95,8 @@ def _seniority_map():
     return {r["twin_id"]: _SENIORITY.get(r["role"], "mid") for r in _self_rows()}
 
 
-def run(seed, sen_map):
+def build_rows(seed):
+    """(BJ2/M1) warstwy + zdarzenia modelu podatnosci (ten sam generator)."""
     base = build_layers()
     layers = {"contact": base["contact"], **{L: base[L] for L in REAL_OSINT}}
     names = list(layers)
@@ -150,6 +151,11 @@ def run(seed, sen_map):
                     b = in_bucket(s, salt, seed) if mimic else off_bucket(s, salt, seed)
                     rows.append((s, v, 1, "compromised", b, eval_abs_bucket(b)))
 
+    return adj, names, rows, twins
+
+
+def run(seed, sen_map):
+    adj, names, rows, twins = build_rows(seed)
     y = np.array([r[2] for r in rows])
     atk = np.array([r[3] for r in rows])
     vic = [r[1] for r in rows]

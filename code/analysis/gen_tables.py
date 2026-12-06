@@ -740,58 +740,42 @@ NL = chr(10)
 
 
 def susc():
-    """Tab. V (B): susceptibility z bootstrap CI z per-seed.
-    BJ1/M2: wiersze z FILTREM KANALU (lateral = seniority:X|compromised),
-    globalny prog + prog kalibrowany w grupie seniority; CI z per-seed."""
-    rows = _load("exp_susceptibility.csv")
-    ci = _ci("exp_susceptibility", ["group"], metric="recall_fpr1")
-    by = {r["group"]: r for r in rows}
+    """Tab. 7 (B): podatnosc CROSS-FIT (BJ2/M1) z results/exp_susceptibility_cf_agg.csv.
+    Trzy bloki dla kanalu lateral + wiersze kanalow; format wartosc [lo, hi]
+    (percentylowe CI po seedach); kolumna realized FPR dla progu globalnego."""
+    import csv as _csv
+    rows = list(_csv.DictReader(open(RESULTS / "exp_susceptibility_cf_agg.csv", encoding="utf-8")))
+    by = {(r["group"], r["channel"]): r for r in rows if not r["group"].startswith("HOLM")}
+
+    def cell(key):
+        r = by.get(key)
+        if not r or r["recall_mean"] == "":
+            return "--- & ---"
+        rec = float(r["recall_mean"])
+        lo, hi = float(r["ci_lo"]), float(r["ci_hi"])
+        return "$%.3f$ [$%.3f$, $%.3f$] & $%.2f$" % (rec, lo, hi, 1.0 - rec)
+
+    def fprcell(key):
+        r = by.get(key)
+        if not r or r["recall_mean"] == "":
+            return "---"
+        return "$%.4f$" % float(r["fpr_mean"])
+
+    HDR = '\\' + "multicolumn{5}{l}{" + '\\' + "emph{%s}}" + '\\\\'
     lines = []
-    row_tpl = " & %s & %s & %s " + '\\\\'
-
-    def cell(k):
-        r = by.get(k)
-        if not r:
-            return None
-        c = ci.get((k,))
-        rec = _fmt_pm(c) if c else _fmt(r["recall_fpr1"])
-        return rec, _fmt(r["susc"])
-
-    hdr = '\\' + "multicolumn{4}{l}{" + '\\' + "emph{%s}}" + '\\\\'
-    lines.append(hdr % "By attack channel (global threshold)")
-    for k, lab in [
-        ("channel:bec_off", "External impersonation (cold BEC)"),
-        ("channel:compromised", "Compromised account (lateral)"),
-        ("overall", "Overall"),
-    ]:
-        c = cell(k)
-        if c:
-            lines.append(row_tpl % (lab, c[0], c[1]))
-
-    lines.append(hdr % "Lateral channel by victim seniority (global threshold)")
-    for sv, lab in [
-        ("executive", "Executive"),
-        ("senior", "Senior manager"),
-        ("mid", "Mid-level"),
-        ("junior", "Junior"),
-    ]:
-        c = cell("seniority:" + sv + "|compromised")
-        if c:
-            lines.append(row_tpl % (lab, c[0], c[1]))
-
-    lines.append(hdr % "Seniority-calibrated threshold (both channels)")
-    for sv, lab in [
-        ("executive", "Executive"),
-        ("senior", "Senior manager"),
-        ("mid", "Mid-level"),
-        ("junior", "Junior"),
-    ]:
-        c = cell("seniority:" + sv + "|per_group_thr")
-        if c:
-            lines.append(row_tpl % (lab, c[0], c[1]))
-
+    lines.append(HDR % "Global threshold: channels")
+    lines.append(" & External impersonation (cold BEC) & " + cell(("overall", "bec_off")) + " & --- " + '\\\\')
+    lines.append(" & Lateral, overall & " + cell(("overall", "compromised")) + " & --- " + '\\\\')
+    lines.append(HDR % "Global threshold: lateral by seniority")
+    for sv, lab in [("executive", "Executive"), ("senior", "Senior manager"), ("mid", "Mid-level"), ("junior", "Junior")]:
+        k = ("seniority:" + sv, "compromised")
+        lines.append(" & " + lab + " & " + cell(k) + " & " + fprcell(k) + " " + '\\\\')
+    lines.append(HDR % "Per-group threshold (1\% in each seniority group): lateral")
+    for sv, lab in [("executive", "Executive"), ("senior", "Senior manager"), ("mid", "Mid-level"), ("junior", "Junior")]:
+        k = ("seniority:" + sv + "|per_group_thr", "compromised")
+        lines.append(" & " + lab + " & " + cell(k) + " & $0.0100$ " + '\\\\')
     (OUT / "tab_susc.tex").write_text(NL.join(lines), encoding="utf-8")
-    print("ok: tab_susc.tex")
+    print("ok: tab_susc.tex (cross-fit)")
 
 
 def _fmt3(v, bold=False):
