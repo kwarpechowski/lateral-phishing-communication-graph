@@ -107,38 +107,51 @@ def main():
             zorder=3,
         )
 
-    # etykiety firm — BJ3/R5: promieniście na zewnątrz pierścienia (obrót wg
-    # kata), na przemian w dwoch promieniach, ze nazwy sasiednich firm sie
-    # nie nakladaja (poprzednio kolidowaly Lex Harbor / Ironclad / Zephyr /
-    # Arcadia przy poziomym ukladowaniu)
-    firm_list = sorted(
-        firm_pos, key=lambda f: math.atan2(firm_pos[f][1], firm_pos[f][0])
+    # etykiety firm — BJ4/A1: poziome etykiety w dwoch kolumnach na bokach
+    # (lewa polowa -> kolumna lewa, prawa -> prawa), rowno rozlozone w pionie
+    # i polaczone cienkimi liniami wiodacymi; deterministycznie bez kolizji
+    # (obrocone promieniowo bbox-y dlugich nazw na 19-stopniowych sasiadach
+    # nachodzily na siebie niezaleznie od promienia).
+    left = sorted(
+        (f for f in firm_pos if firm_pos[f][0] < 0),
+        key=lambda f: firm_pos[f][1],
     )
-    for k, f in enumerate(firm_list):
-        cx, cy = firm_pos[f]
-        theta = math.degrees(math.atan2(cy, cx))
-        r = 1.17 if k % 2 == 0 else 1.30
-        rot = theta
-        if 90 < theta <= 270:
-            rot = theta + 180  # czytelny kierunek (nie do gory nogami)
-            ha = "right"
-        else:
-            ha = "left"
-        if abs(theta) in (90, 270) or abs(abs(theta) - 90) < 1e-6:
-            ha = "center"
-        ax.text(
-            r * cx / math.hypot(cx, cy),
-            r * cy / math.hypot(cx, cy),
-            f,
-            ha=ha,
-            va="center",
-            fontsize=9,
-            fontweight="bold",
-            color="#333333",
-            rotation=rot,
-            rotation_mode="anchor",
-            zorder=4,
-        )
+    right = sorted(
+        (f for f in firm_pos if firm_pos[f][0] >= 0),
+        key=lambda f: firm_pos[f][1],
+    )
+    firm_texts = {}
+
+    def _place_column(firms, x, ha):
+        n = len(firms)
+        for i, f in enumerate(firms):
+            y = -1.55 + 3.10 * (i / max(1, n - 1)) if n > 1 else 0.0
+            cx, cy = firm_pos[f]
+            ax.plot(
+                [cx * 1.12, x - (0.06 if ha == "right" else -0.06), x],
+                [cy, y, y],
+                c="#aaaaaa",
+                lw=0.6,
+                zorder=1,
+            )
+            t = ax.text(
+                x,
+                y,
+                f,
+                ha=ha,
+                va="center",
+                fontsize=9,
+                fontweight="bold",
+                color="#333333",
+                zorder=4,
+            )
+            firm_texts[f] = t
+
+    _place_column(left, -1.62, "right")
+    _place_column(right, 1.62, "left")
+
+    # BJ4/A1: rozpychanie uruchamiane PO tight_layout (axes dopiero wtedy ma
+    # finalny rozmiar; bbox-e mierzone wczesniej nie odpowiadaly PDF-owi)
 
     # dwa przypadki z podpisu: wybierz ofiare, impersonatora (C=0) i legalnego nowego
     twins = sorted(by_twin)
@@ -166,7 +179,9 @@ def main():
     )
     newok = sorted(v_osint)[0] if v_osint else None
 
-    def arrow(s, d, color, label, dy=0.0):
+    def arrow(s, d, color, label, frac=0.5, dy=0.0):
+        """BJ4/A1: etykieta przy 'frac' dugosci strzalki (rozsuniecie etykiet
+        dwoch wyroznionych krawedzi, zamiast obu w srodku)."""
         if s not in pos or d not in pos:
             return
         ax.annotate(
@@ -178,8 +193,8 @@ def main():
             ),
             zorder=5,
         )
-        mx = (pos[s][0] + pos[d][0]) / 2
-        my = (pos[s][1] + pos[d][1]) / 2 + dy
+        mx = pos[s][0] + frac * (pos[d][0] - pos[s][0])
+        my = pos[s][1] + frac * (pos[d][1] - pos[s][1]) + dy
         ax.text(
             mx,
             my,
@@ -193,9 +208,23 @@ def main():
         )
 
     if imp:
-        arrow(imp, victim, "#d62728", "external impersonation ($C{=}0$)", 0.06)
+        arrow(
+            imp,
+            victim,
+            "#d62728",
+            "external impersonation ($C{=}0$)",
+            frac=0.22,
+            dy=0.14,
+        )
     if newok:
-        arrow(newok, victim, "#1f77b4", "legitimate new sender (OSINT)", -0.06)
+        arrow(
+            newok,
+            victim,
+            "#1f77b4",
+            "legitimate new sender (OSINT)",
+            frac=0.72,
+            dy=-0.14,
+        )
 
     leg = [
         plt.Line2D(
@@ -212,22 +241,50 @@ def main():
             [], [], color="#1f77b4", lw=2.0, label="legitimate new sender (OSINT)"
         ),
     ]
+    # BJ4/A1: legenda POD rysunkiem, poza pierscieniem — nic nie zaslania wezlow
     ax.legend(
         handles=leg,
-        loc="lower left",
-        bbox_to_anchor=(0.0, 0.0),
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.01),
+        ncol=3,
         fontsize=8.5,
         framealpha=0.95,
-        borderaxespad=0.4,
+        borderaxespad=0.2,
+        columnspacing=1.4,
+        handletextpad=0.6,
     )
 
-    ax.set_xlim(-1.55, 1.55)
-    ax.set_ylim(-1.55, 1.55)
+    ax.set_xlim(-1.85, 1.85)
+    ax.set_ylim(-1.85, 1.85)
     ax.set_aspect("equal")
     ax.axis("off")
     fig.tight_layout()
     FIG.mkdir(parents=True, exist_ok=True)
-    fig.savefig(FIG / "fig_org_case_study_inv1.pdf")
+    fig.savefig(FIG / "fig_org_case_study_inv1.pdf", bbox_inches="tight")
+    fig.savefig(FIG / "fig_org_case_study_inv1.png", dpi=200, bbox_inches="tight")
+
+    # BJ4/A1: geometryczna kontrola kolizji (renderer bounding boxes): zaden
+    # tekst nie nachodzi na inny tekst ani na legende
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    boxes = [
+        (t.get_text(), t.get_window_extent(renderer))
+        for t in ax.texts
+        if t.get_text().strip()
+    ]
+    leg_box = ax.get_legend().get_window_extent(renderer)
+    clashes = []
+    for i in range(len(boxes)):
+        for j in range(i + 1, len(boxes)):
+            if boxes[i][1].overlaps(boxes[j][1]):
+                clashes.append((boxes[i][0][:28], boxes[j][0][:28]))
+    for t, b in boxes:
+        if b.overlaps(leg_box):
+            clashes.append((t[:28], "LEGEND"))
+    if clashes:
+        print(f"[viz] WARNING: kolizje etykiet: {clashes}")
+    else:
+        print("[viz] kolizje etykiet: brak (kontrola bbox)")
     print(f"[viz] -> {FIG / 'fig_org_case_study_inv1.pdf'}")
 
 

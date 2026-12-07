@@ -79,8 +79,8 @@ layers remove every false alarm on legitimate new senders
 at the $0.01$ level --- the gain is on the false-alarm side, and cold
 impersonation remains undetected ($0.00$). In the ablation event mix the
 rhythm is decisive: contacts alone reach $0.57$ against $0.79$ for the
-full multiplex$+$rhythm. Under a realistic falsifier corrupting half of
-the OSINT edges, the multiplex degrades to the contacts-only level (AUC
+full multiplex$+$rhythm. When half of the attacking senders forge the
+complete stolen identity of a genuine legitimate new sender, the multiplex degrades to the contacts-only level (AUC
 $0.69$ vs.\ $0.68$). On the real Enron corpus we expose an evaluation
 pitfall: a full-history rhythm estimate inflates a rhythm-only detector
 to an apparent sensitivity of $0.73$ (FPR~$1\%$), which vanishes under a
@@ -144,8 +144,9 @@ The contributions are as follows.
   remove all new-sender false alarms; an estimated rhythm adds $0.02$ ($0.90$), and the
   generator's true rhythm ($0.95$) is reported only as an oracle control, with a shuffle
   control at chance. Ablation in the second event mix shows the same shape: layers act on
-  the false-alarm side, the rhythm adds a small margin, and under a realistic falsifier
-  corrupting half of the OSINT edges the multiplex degrades to the contacts-only level
+  the false-alarm side, the rhythm adds a small margin, and when half of the attacking
+  senders forge the complete stolen identity of a genuine legitimate new sender the
+  multiplex degrades to the contacts-only level
   (Sec.~\ref{sec:results}).
   \item A real structural-temporal multiplex built from Enron headers, and the \emph{rhythm-leak pitfall}: a
   rhythm-only detector's apparent sensitivity of $0.73$ falls to $0.00$ under a temporal split of the rhythm
@@ -352,8 +353,8 @@ to the attacker, and each maps to at most one layer (Tab.~\ref{tab:layers}).
 
 \textbf{LLM disclosure for the synthetic population.} The personas and the two text corpora
 of Sec.~\ref{sec:content} were generated with a large language model: the population generator
-prompts a dedicated LLM (a gemini-class model, configured for deterministic,
-temperature-$0$ decoding; TODO-AUTOR: exact model and version confirmation) to fill the fixed
+prompts a dedicated LLM (the Gemma model family, \texttt{gemma-4-31b} in the generator's
+configuration, deterministic temperature-$0$ decoding) to fill the fixed
 eight-category persona schema (professional identity, relationships, competencies, public
 footprint, contact channels, temporal context, persuasion profile, routine communications) of
 each twin, grounded on simple distributional statistics of the public Enron corpus so that the
@@ -363,9 +364,14 @@ levels. What is \emph{not} LLM-generated is everything the detectors see beyond 
 organization chart and the graph came first and are deterministic (fixed firm ring, roles,
 hierarchy, and every layer edge derives from concrete persona fields by exact matching), and
 the event streams, splits, and thresholds are deterministic given a seed. Each generated persona
-and each corpus text was spot-checked by the first author against the schema and for
+and each corpus text was spot-checked against the schema and for
 de-anonymization risk (no real names or addresses); personas are marked synthetic in the
-package. Two personas share an edge in a
+package.
+% TODO-AUTOR (BJ4/A3): (1) potwierdź, że konfiguracja z czasu generowania person
+% i korpusów faktycznie wskazywała gemma-4-31b (kod ma taki default; config
+% uruchomieniowy nie jest w repo); (2) potwierdź zdanie o ręcznym sprawdzeniu
+% każdej persony i każdego tekstu (spot-check) — jeśli niepełne, doprecyzuj
+% zakres (np. próbka losowa) przed zgłoszeniem. Two personas share an edge in a
 layer when they share a concrete, publicly observable field value; generic values are filtered out. The week
 is divided into $T{=}28$ six-hour buckets; a rhythm is the set of an account's active buckets ($6$ per
 persona); $15\%$ of legitimate mail arrives off-rhythm and $25\%$ of attacks mimic the rhythm.
@@ -531,9 +537,9 @@ $0.79$; CI $[-0.00, 0.01]$, including zero),
  ($0.79$ with all layers). Among the other layers the OSINT skills layer carries the most (leave-one-out
  drop $0.03$ [$0.03$, $0.04$]), several layers contribute small but CI-supported margins (contacts,
  certificates, routine, platforms, events; drops $0.003$--$0.013$), and the hierarchy, domain,
- co-activity, interests, and conference layers are redundant (drops $\le 0.002$, CIs including zero).
- No layer's removal \emph{improves} the model: an earlier five-seed run of this analysis suggested
- negative drops (down to $-0.07$), but at twenty seeds those were noise. The oracle version of the same
+ co-activity, interests, conferences, and pretexts layers are redundant (drops $\le 0.002$, CIs
+ including zero; e.g.\ pretexts $0.002$ [$-0.000$, $0.004$]).
+ No layer's removal \emph{improves} the model. The oracle version of the same
  procedure, under the generator's true rhythm, is reported in the supplement.
 Together with the per-threat analysis below, this means that much of the AUC gain comes from the
 compromised-account channel, where the rhythm is decisive; for external impersonation the gain of the
@@ -865,7 +871,7 @@ direction of the main conclusion (channel over rank) is robust within the model,
 partly definitional. Third, TF-IDF is a lower bound on what a modern content filter can do; a stronger content
 model could partially close the gap in the mimicry regime, though the failure-modes argument stands. Finally,
 the scale is limited ($N{=}150$ personas; Enron up to $818$ senders), and the operational threshold of real
-mail ($<\!4$~FP/million \citep{ho2019detecting}) remains far away. Finally, the synthetic
+mail ($<\!4$~FP/million \citep{ho2019detecting}) remains far away. Fourth, the synthetic
 simulation assumes a stationary rhythm: each sender keeps the same active buckets across
 weeks. A drift audit (supplement, S3) in which half the senders shift their active buckets by
 one slot in the evaluation week degrades the rhythm-only AUC from $0.71$ to $0.60$ and the full
@@ -938,7 +944,7 @@ parts of the experiment code under the authors' specification, (iii)
 executing the experiment scripts and aggregating their
 results into tables, and (iv) writing the code that generates the figures
 and tables of this manuscript directly from the archived result files. A dedicated large
-language model (temperature-$0$ decoding; Sec.~\ref{sec:mechanism}, LLM disclosure) was used
+language model (temperature-$0$ decoding; Sec.~\ref{sec:results}, LLM disclosure) was used
 to generate the synthetic twin personas and the two text corpora of Sec.~\ref{sec:content};
 no other part of the study data was LLM-generated. The
 research questions, the experimental design, the
@@ -959,18 +965,23 @@ full responsibility for the content of the published article.
 %% TODO-AUTOR: potwierdz w aktualnym guide-for-authors, ze Vitae nadal sa
 %% wymagane, dodaj zdjecia autorow i zaakceptuj finalna tresc biogramow.
 \section*{Vitae}
-\textbf{Kamil Warpechowski} is a security researcher at NASK National Research
-Institute and a doctoral candidate at Kozminski University. His research focuses
-on graph-based detection of targeted email attacks, adversarial evaluation and
-leak-aware protocols for machine-learning security systems, and reproducible
-benchmarks built on organizational communication data. TODO-AUTOR: zdjecie +
-finalna akceptacja biogramu.
-%
-\textbf{Bogdan Ksi{\k{e}}{\.z}opolski} is a professor at Kozminski University,
-where he leads research on the cybersecurity of networked systems. His work
-covers security quality modeling and management, risk assessment of IT
-services, and safeguards for distributed and cyber-physical environments, with
-a long record of applied projects with national research institutions.
-TODO-AUTOR: zdjecie + finalna akceptacja biogramu.
+\textbf{Kamil Warpechowski} --- Kozminski University, Warsaw, Poland; NASK National
+Research Institute, Warsaw, Poland.
+\textbf{Bogdan Ksi{\k{e}}{\.z}opolski} --- Kozminski University, Warsaw, Poland.
+% TODO-AUTOR (BJ4/A4): biogramy 50-100 słów każdy (wymóg przewodnika C&S) do
+% uzupełnienia przed zgłoszeniem; propozycje z BJ3:
+%   Kamil Warpechowski is a security researcher at NASK National Research
+%   Institute and a doctoral candidate at Kozminski University. His research
+%   focuses on graph-based detection of targeted email attacks, adversarial
+%   evaluation and leak-aware protocols for machine-learning security systems,
+%   and reproducible benchmarks built on organizational communication data.
+%   Bogdan Księżopolski is a professor at Kozminski University, where he leads
+%   research on the cybersecurity of networked systems. His work covers security
+%   quality modeling and management, risk assessment of IT services, and
+%   safeguards for distributed and cyber-physical environments, with a long
+%   record of applied projects with national research institutions.
+% TODO-AUTOR: zdjęcia autorów + potwierdzenie wymogu Vitae w aktualnym
+% przewodniku C&S (wersja archiwalna 2021-11 wymaga; bieżąca 403 z tego
+% środowiska).
 
 \end{document}

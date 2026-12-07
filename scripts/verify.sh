@@ -100,6 +100,19 @@ try "B-Journal highlights <=85" bash -c '
     [ "$ok" = 1 ] && echo "highlights <=85 znakow: OK"
 ' _ "$REPO"
 
+# 3c) BJ4/A5: zero "TODO" w PDF glownym i suplemencie (TODO-AUTOR tylko w zrodle)
+try "B-Journal no-TODO in PDF" bash -c '
+    pdftotext "$1/B-Journal/main.pdf" "$1/B-Journal/main_wccheck.txt" || exit 1
+    pdftotext "$1/B-Journal/supplementary.pdf" "$1/B-Journal/supp_wccheck.txt" || exit 1
+    n=$(grep -c "TODO" "$1/B-Journal/main_wccheck.txt" "$1/B-Journal/supp_wccheck.txt" \
+        | awk -F: "{s+=\$2} END {print s}")
+    [ "$n" = "0" ] && echo "TODO w PDF: 0" || { echo "TODO w PDF: $n"; exit 1; }
+    rm -f "$1/B-Journal/main_wccheck.txt" "$1/B-Journal/supp_wccheck.txt"
+' _ "$REPO"
+
+# 3d) BJ4/B0: licznik C&S (sufit 11 500)
+try "wc_cose limit 11500" "$PYTHON" "$REPO/scripts/wc_cose.py" --repo "$REPO"
+
 # 4) highlights: main.tex spojny z highlights.txt (jedno zrodlo, R13-A3)
 try "highlights sync" "$PYTHON" "$REPO/scripts/sync_highlights.py" --check
 
