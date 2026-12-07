@@ -126,3 +126,30 @@ Enron (rytm-leak 0.73→0.00, multiplex 0.14) — bez zmian: eval Enron był ju�
 - Tekst główny: ~6134 słów (cel 5000–10000 ✓).
 - Abstrakt: 229 słów (limit 250 ✓).
 - Highlights: 5 punktów, 73–84 znaków (limit 85 ✓). Keywords: 6 (limit 7 ✓).
+
+
+## 6. BJ2/M0 — wyjasnienie skokow BJ1 (dopisane, historia wyzej bez zmian)
+
+**in_rhythm 0.59 -> 0.71, pelny model 0.70 -> 0.79.** Stary estymator liczyl
+historie nadawcy ze strumienia OCENIWANEGO KORPUSU w porzadku slotow
+("wczeniejsze zdarzenia z jednego korpusu"): dla zdarzenia w slocie b bit
+byl 1 tylko wtedy, gdy nadawca mial wczesniejsze (w porzadku slotow)
+zdarzenie w TYM SAMYM slocie. W mieszance ablacji (3600 zdarzen, ~24 na
+ofiare) przecietny nadawca mial ~24 zdarzen w korpusie, ale jego
+"historia" w danym momencie osi obejmowala tylko sloty o mniejszym
+porzadku — zdarzenia wczesne w porzadku slotow dostawaly systematyczne
+fałszywe zera (bit=1 tylko 46%, NaN 4.2%), co brudzilo ceche. Nowy
+estymator (os 3-tygodniowa) daje KAZDEMU nadawcy 12 zdarzen historii
+(2 tygodnie x 6; deterministycznie), pokrywajacych srednio 6.8 unikalnego
+slotu tygodnia (oracle: 6 aktywnych) — bit jest ostry: 1 dla zdarzen
+w rytmie, 0 poza, NaN 0% (bit=1 52%). Stad wzrost sily cechy rytmu:
+0.59 -> 0.71 sam, pelny model 0.70 -> 0.79.
+
+**Fuzja 0.859 -> 0.644 — TO BYL BUG, nie wlasnosc estymatora.**
+week_rhythm czytal nadawce z pozycji [0] wiersza, a wiersze fuzji maja
+na [0] TEKST (nadawca na [2]) — rytm liczyl sie per-text (smieci).
+Fix BJ2: parametr sender_idx (week_axis.week_rhythm) + wywolanie z
+sender_idx=2. Po fixie i przeliczeniu na warstwach Tab. 1 (M6) mux
+w mimicry = 0.792 (zgodne z ablacja 0.794). Staro liczone 0.859 to
+byl rytm-ORACLE na nakladce parametrycznej; 0.644 — bug. Szczegoly
+przed/po w BJ2_CHANGES.md.
