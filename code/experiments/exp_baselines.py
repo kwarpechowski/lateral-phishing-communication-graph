@@ -329,6 +329,14 @@ def _error_rows(mix, seed, yte, s, stypes, rhythm_bits):
                 round(e_on, 4),
             ]
         )
+    # BJ6: oczekiwana czulosc per kanal ataku przy FPR 5% (ta sama konwencja;
+    # n_pos = liczba atakow kanalu, kolumna missed = E[detekcje] kanalu)
+    thr5, p5 = calibrate(ben, 50.0)
+    alarm5 = (s > thr5) + p5 * (s == thr5)
+    for st in np.unique(stypes[yte == 1]):
+        m = (stypes == st) & (yte == 1)
+        det = float(alarm5[m].sum())
+        out.append([mix, seed, f"sens5:{st}", int(m.sum()), 0, round(det, 4), 0])
     # zrealizowany FPR (oczekiwany) — dokladnie budzet z konstrukcji
     out.append(
         [
@@ -361,16 +369,23 @@ def main():
         w.writerow(["mix", "model", "seed", "n_tie", "p_tie", "tie_share", "top_share"])
         for (mx, mdl), rows in sorted(ties.items()):
             for i, td in enumerate(rows):
-                w.writerow([mx, mdl, i, td["n_tie"], td["p_tie"],
-                            round(td["tie_share"], 4), round(td["top_share"], 4)])
+                w.writerow(
+                    [
+                        mx,
+                        mdl,
+                        i,
+                        td["n_tie"],
+                        td["p_tie"],
+                        round(td["tie_share"], 4),
+                        round(td["top_share"], 4),
+                    ]
+                )
     print(f"[baselines] ties -> {out_ties}")
 
     out = RESULTS / "exp_baselines.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(
-            ["mix", "model", "auc", "s05", "s1", "s5", "pauc5", "n_seeds"]
-        )
+        w.writerow(["mix", "model", "auc", "s05", "s1", "s5", "pauc5", "n_seeds"])
         for (mx, mdl), d in sorted(perseed.items()):
             w.writerow(
                 [d["mix"], mdl]
@@ -383,9 +398,7 @@ def main():
     out_ps = RESULTS / "exp_baselines_perseed.csv"
     with out_ps.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(
-            ["mix", "model", "seed", "auc", "s05", "s1", "s5", "pauc5"]
-        )
+        w.writerow(["mix", "model", "seed", "auc", "s05", "s1", "s5", "pauc5"])
         for (mx, mdl), d in sorted(perseed.items()):
             for i in range(len(d["auc"])):
                 w.writerow(
