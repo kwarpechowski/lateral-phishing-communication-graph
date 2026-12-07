@@ -172,3 +172,19 @@ USENIX presentation pages, Enron dataset page, Zenodo package B
   be fetched programmatically — the identifier and title are those of the published
   regulation (manual verification by the author takes one click; entry currently
   uncited — reserved for a future revision).
+
+**BJ7 additions — software citations (JISA requirement: software as its own
+entry, alongside the article):** versions and release dates verified on
+official PyPI metadata (pypi.org/pypi/&lt;pkg&gt;/&lt;ver&gt;/json):
+LightGBM 4.7.0 (2026-07-18), scikit-learn 1.8.0 (2025-12-10), NumPy 2.4.2
+(2026-01-31), pandas 3.0.1 (2026-02-17), SciPy 1.18.1 (2026-08-21),
+Matplotlib 3.11.2 (2026-09-11), PyTorch 2.15.0 (2026-10-28). Identifiers:
+pandas — official Zenodo concept DOI 10.5281/zenodo.3509134 (from the
+project's CITATION.cff, raw.githubusercontent.com/pandas-dev/pandas/main/);
+the remaining projects publish no software DOI (CITATION.cff of scikit-learn
+and Matplotlib checked — their `doi` fields refer to the companion papers),
+so the official URLs are used: github.com/microsoft/LightGBM,
+scikit-learn.org, numpy.org, scipy.org, matplotlib.org, pytorch.org.
+The companion articles (Ke et al. 2017; Pedregosa et al. 2011) remain cited
+alongside, per the guide. NetworkX is not cited: no experiment in this
+paper's results pipeline imports it (graphs are dict-of-sets structures).

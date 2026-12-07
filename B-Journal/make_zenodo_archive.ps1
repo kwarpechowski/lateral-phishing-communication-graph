@@ -25,7 +25,7 @@
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot        # repo root (B-Journal/..)
 $stage = Join-Path $PSScriptRoot "zenodo_package"
-$zip   = Join-Path $PSScriptRoot ("B_COSE_reproducibility_package_" + (Get-Date -Format "yyyy-MM-dd") + ".zip")
+$zip   = Join-Path $PSScriptRoot ("B_JISA_reproducibility_package_" + (Get-Date -Format "yyyy-MM-dd") + ".zip")
 
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage | Out-Null
@@ -42,7 +42,7 @@ if ($LASTEXITCODE -ge 8) { throw "robocopy scripts/ zakonczyl sie kodem $LASTEXI
 
 # 3) README pakietu
 $readme = @"
-# Reproducibility package (paper B, Computers & Security submission)
+# Reproducibility package (paper B, Journal of Information Security and Applications submission)
 
 Contents:
 - `code/`  - synthetic population generator (`code/graph`, `code/data`: 150 twin
@@ -50,7 +50,8 @@ Contents:
   generator (`code/data/twin_generator.py`; the two corpora of the content
   experiment are archived as `code/results/benign_corpus.csv` and
   `code/results/generated_corpus.csv`), experiment and analysis code
-  (`code/experiments` - multiplex/fabrication/susceptibility/baselines/
+  generated with GLM 5.2 at temperature 0 (the ready-made persona files
+  ship in the package: `code/data/twins/`), (`code/experiments` - multiplex/fabrication/susceptibility/baselines/
   late-fusion/Enron experiments, `code/analysis` - table and figure
   generation, `code/cascadebench`, `code/tests` - anti-leak tests), and all
   computed results (`code/results/*.csv`, bootstrap CIs in `code/results/ci/`)

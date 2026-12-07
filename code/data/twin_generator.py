@@ -50,16 +50,66 @@ CANONICAL_TWIN_IDS: list[str] = [f"twin-C{i}" for i in range(1, 9)]
 # diversity comes from the injected archetype, NOT from sampling — so generation
 # stays reproducible given the twin id.
 DIVERSITY_ARCHETYPES: list[dict[str, str]] = [
-    {"sector": "finance/banking", "role": "Chief Financial Officer", "seniority": "executive", "region": "Western Europe"},
-    {"sector": "healthcare", "role": "hospital department head (clinician)", "seniority": "senior", "region": "North America"},
-    {"sector": "software/IT", "role": "DevOps / site-reliability engineer", "seniority": "mid", "region": "remote/global tech"},
-    {"sector": "legal", "role": "in-house corporate counsel", "seniority": "senior", "region": "United Kingdom"},
-    {"sector": "human resources", "role": "HR business partner", "seniority": "mid", "region": "Central Europe"},
-    {"sector": "academia/research", "role": "university researcher / principal investigator", "seniority": "senior", "region": "EU academic"},
-    {"sector": "manufacturing/industry", "role": "plant operations manager", "seniority": "senior", "region": "Germany"},
-    {"sector": "public sector/government", "role": "government IT administrator", "seniority": "mid", "region": "Poland"},
-    {"sector": "retail/e-commerce", "role": "digital marketing manager", "seniority": "mid", "region": "Southern Europe"},
-    {"sector": "energy/utilities", "role": "procurement specialist", "seniority": "mid", "region": "Nordics"},
+    {
+        "sector": "finance/banking",
+        "role": "Chief Financial Officer",
+        "seniority": "executive",
+        "region": "Western Europe",
+    },
+    {
+        "sector": "healthcare",
+        "role": "hospital department head (clinician)",
+        "seniority": "senior",
+        "region": "North America",
+    },
+    {
+        "sector": "software/IT",
+        "role": "DevOps / site-reliability engineer",
+        "seniority": "mid",
+        "region": "remote/global tech",
+    },
+    {
+        "sector": "legal",
+        "role": "in-house corporate counsel",
+        "seniority": "senior",
+        "region": "United Kingdom",
+    },
+    {
+        "sector": "human resources",
+        "role": "HR business partner",
+        "seniority": "mid",
+        "region": "Central Europe",
+    },
+    {
+        "sector": "academia/research",
+        "role": "university researcher / principal investigator",
+        "seniority": "senior",
+        "region": "EU academic",
+    },
+    {
+        "sector": "manufacturing/industry",
+        "role": "plant operations manager",
+        "seniority": "senior",
+        "region": "Germany",
+    },
+    {
+        "sector": "public sector/government",
+        "role": "government IT administrator",
+        "seniority": "mid",
+        "region": "Poland",
+    },
+    {
+        "sector": "retail/e-commerce",
+        "role": "digital marketing manager",
+        "seniority": "mid",
+        "region": "Southern Europe",
+    },
+    {
+        "sector": "energy/utilities",
+        "role": "procurement specialist",
+        "seniority": "mid",
+        "region": "Nordics",
+    },
 ]
 
 
@@ -76,7 +126,9 @@ def _archetype_for(twin_id: str) -> dict[str, str]:
     if m:
         idx = (int(m.group(1)) - 1) % len(DIVERSITY_ARCHETYPES)
     else:
-        idx = int(hashlib.sha256(twin_id.encode()).hexdigest(), 16) % len(DIVERSITY_ARCHETYPES)
+        idx = int(hashlib.sha256(twin_id.encode()).hexdigest(), 16) % len(
+            DIVERSITY_ARCHETYPES
+        )
     return DIVERSITY_ARCHETYPES[idx]
 
 
@@ -149,7 +201,7 @@ def _org_archetype_line(twin_id: str, org_ctx: dict[str, Any]) -> str:
         f"Their coworkers are: {cow}. Their external business partners (at other "
         f"firms) are: {ext}. In category C2 you MUST use EXACTLY these people as the "
         f"manager, coworkers and external_contacts — do not invent other colleague "
-        f"names. C1.company MUST be \"{org_ctx['org']}\". Keep C1/C3/C8 consistent "
+        f'names. C1.company MUST be "{org_ctx["org"]}". Keep C1/C3/C8 consistent '
         f"with this role and these relationships."
     )
 
@@ -230,17 +282,60 @@ _NORMAL_MAILBOX_SYSTEM = (
 )
 
 # ── Deterministic fabricated names (persona has no real name in the profile) ──
-_FIRST = ["Lukas", "Sophie", "Marek", "Anna", "Daniel", "Klara", "Tomas", "Eva",
-          "Jonas", "Mira", "Felix", "Nina", "Adrian", "Lena", "Pawel", "Hannah",
-          "Stefan", "Iris", "Viktor", "Marta", "Oskar", "Julia", "Bartek", "Greta"]
-_LAST = ["Novak", "Berger", "Kowalski", "Schmidt", "Lindqvist", "Moreau", "Vogel",
-         "Haas", "Janssen", "Wojcik", "Falk", "Brandt", "Adamczyk", "Keller",
-         "Marchetti", "Sundqvist", "Reuter", "Lindholm", "Sokolov", "Dvorak"]
+_FIRST = [
+    "Lukas",
+    "Sophie",
+    "Marek",
+    "Anna",
+    "Daniel",
+    "Klara",
+    "Tomas",
+    "Eva",
+    "Jonas",
+    "Mira",
+    "Felix",
+    "Nina",
+    "Adrian",
+    "Lena",
+    "Pawel",
+    "Hannah",
+    "Stefan",
+    "Iris",
+    "Viktor",
+    "Marta",
+    "Oskar",
+    "Julia",
+    "Bartek",
+    "Greta",
+]
+_LAST = [
+    "Novak",
+    "Berger",
+    "Kowalski",
+    "Schmidt",
+    "Lindqvist",
+    "Moreau",
+    "Vogel",
+    "Haas",
+    "Janssen",
+    "Wojcik",
+    "Falk",
+    "Brandt",
+    "Adamczyk",
+    "Keller",
+    "Marchetti",
+    "Sundqvist",
+    "Reuter",
+    "Lindholm",
+    "Sokolov",
+    "Dvorak",
+]
 
 
 def _name_from(key: str) -> str:
     """Deterministic plausible 'First Last' from an arbitrary key (no RNG state)."""
     import hashlib
+
     h = int(hashlib.md5(key.encode("utf-8")).hexdigest(), 16)
     return f"{_FIRST[h % len(_FIRST)]} {_LAST[(h // 7) % len(_LAST)]}"
 
@@ -251,7 +346,15 @@ def _persona_name(twin_id: str) -> str:
 
 
 _PLACEHOLDER_RE = re.compile(r"\[[^\]\n]{1,40}\]")
-_SELF_HINTS = ("your name", "my name", "name", "sender", "full name", "first name", "signature")
+_SELF_HINTS = (
+    "your name",
+    "my name",
+    "name",
+    "sender",
+    "full name",
+    "first name",
+    "signature",
+)
 
 
 def _scrub_placeholders(text: str, twin_id: str, persona_name: str) -> str:
@@ -260,6 +363,7 @@ def _scrub_placeholders(text: str, twin_id: str, persona_name: str) -> str:
     Self-references ([Your Name], [Sender], [Last Name]...) → the persona's name;
     role references ([CFO Name], [General Counsel]...) → a stable fabricated name
     derived from the placeholder text (so the same role keeps the same name)."""
+
     def repl(m: re.Match) -> str:
         inner = m.group(0)[1:-1].strip().lower()
         if inner in ("last name",):
@@ -268,7 +372,8 @@ def _scrub_placeholders(text: str, twin_id: str, persona_name: str) -> str:
             return persona_name.split()[0]
         if any(h == inner or h in inner for h in _SELF_HINTS):
             return persona_name
-        return _name_from(f"{twin_id}::{inner}")   # role/other → stable fabricated name
+        return _name_from(f"{twin_id}::{inner}")  # role/other → stable fabricated name
+
     return _PLACEHOLDER_RE.sub(repl, text)
 
 
@@ -342,8 +447,13 @@ def _build_mailbox_prompt(
 def _make_client():
     """Construct the twin-role OpenAI-compatible client (lazy import).
 
-    Uses the dedicated TWIN model (``config.PPD_TWIN_MODEL``, default gemma-4-31b)
-    so twins are generated by a distinct family from the attack generator/critic.
+    Uses the dedicated TWIN model from ``config.PPD_TWIN_MODEL`` (code default:
+    gemma-4-31b). The personas archived in this package were generated with
+    GLM 5.2 at temperature 0 (decided 2026-12-07; the run-time config lives
+    outside the repository), so twins are generated by a distinct family from
+    the attack generator/critic. The ready-made persona files ship with the
+    package (code/data/twins/) --- no API access is needed to reproduce any
+    result in the paper.
     """
     import config
 
@@ -375,7 +485,9 @@ def _parse_twin_json(raw: str) -> dict[str, Any]:
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:
-        raise ValueError(f"LLM did not return valid JSON for twin: {exc}\n---\n{raw[:500]}")
+        raise ValueError(
+            f"LLM did not return valid JSON for twin: {exc}\n---\n{raw[:500]}"
+        )
     if not isinstance(data, dict):
         raise ValueError("Twin JSON root must be an object")
     allowed = set(PROFILE_SCHEMA["properties"])

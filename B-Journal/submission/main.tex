@@ -51,17 +51,18 @@ Cross-Layer Inconsistency, Organizational Susceptibility, and the Rhythm-Leak Pi
 
 \begin{abstract}
 Spear phishing by external impersonation respects the victim's domain
-knowledge: the sender poses as a known role, and the content reads as
-normal. We model the organization's knowledge as a multiplex over one set
+knowledge: the sender poses as a known role, and the content reads
+normally. We model the organization's knowledge as a multiplex over one set
 of accounts (contacts, hierarchy, competencies, public footprint, and
-temporal rhythm) and argue the signal lies in the attack's
+temporal rhythm) and argue the signal is the attack's
 \emph{inconsistency} with these layers. On a graph-first synthetic
-organization of $150$~personas (new-sender event mix), the structural and
-OSINT layers alone lift AUC from $0.70$ (contacts only) to $0.88$; a
-rhythm estimated exclusively from prior weeks adds $0.02$ ($0.90$), and
-the generator-known oracle rhythm (control only) $0.08$ ($0.95$); a full-feature shuffle control falls to chance ($0.51$), the
+organization of $150$~personas (new-sender mix), the structural and
+open-source-intelligence (OSINT) layers alone lift the area under the ROC
+curve (AUC) from $0.70$ (contacts only) to $0.88$; a
+rhythm estimated from prior weeks adds $0.02$ ($0.90$), and
+the oracle rhythm (control only) $0.08$ ($0.95$); a shuffle control falls to chance ($0.51$), the
 layers remove every false alarm on legitimate new senders
-($100\%\!\to\!0\%$), and at the expected-budget FPR~$1\%$ the overall
+($100\%\!\to\!0\%$), and at a $1\%$ false-positive-rate (FPR) budget the overall
 sensitivity stays at $0.06$ (chance $0.01$) --- the gain is on the
 false-alarm side, and cold impersonation is caught only at that low
 level (the rhythm bit is its sole separator from cold legitimate senders). In
@@ -146,6 +147,17 @@ The scope is stated up front: the OSINT layers are synthetic even on the real gr
 mechanism and of evaluation practice. The complementary mode of targeted email, a compromised internal
 account that propagates a cascade, uses only the contacts layer and the rhythm and is treated in a separate
 study.
+
+The contribution is the security vision, not a learning method: the
+cross-layer \emph{inconsistency} invariant, the detector-relative
+\emph{susceptibility} metric, and the \emph{rhythm-leak} evaluation pitfall.
+The classifier is a tool, and the paper says so with evidence: in the
+new-sender mix a plain logistic regression on the same features matches
+gradient boosting (Sec.~\ref{sec:baselines}), so the signal is in the
+graph, not in the learner. Likewise the data are not a standard benchmark:
+the organization is our own synthetic population and the real corpus is
+Enron headers --- chosen because the question is organizational structure,
+not a leaderboard.
 
 \section{Related Work}
 \label{sec:related}
@@ -983,6 +995,23 @@ set-membership lookup per layer per event. The natural placement is after the
 mail gateway, as a score fed to the security-operations triage queue --- a
 prioritization signal for analysts, not an auto-block decision.
 
+\textbf{Data protection.} A defense built on OSINT and communication metadata
+processes personal data, and its permissibility is a data-protection
+question before it is a machine-learning one. The design choices here
+mirror the principles of the General Data Protection Regulation
+\citep{gdpr2016}: the detector stores only the layer \emph{edges} derived
+from concrete shared facts (minimization), the layers exist for
+impersonation detection and not for employee monitoring (purpose
+limitation), a deployment needs a lawful basis and a documented balancing
+of interests, and monitoring likely to result in high risk to employees
+calls for a data protection impact assessment; employees should be told
+which layers are used, and stale edges and rhythms must age out. The
+ethics of web-scraped data itself, including for security research, is
+discussed by \citet{brown2025web}. Our synthetic population deliberately
+uses only publicly self-published facts that a deployment could point at,
+and nothing in the graph pipeline reads message \emph{content}; the text
+corpora bound where content helps (Sec.~\ref{sec:content}).
+
 \textbf{Limitations.} First, the attack traffic is synthetic, and the OSINT multiplex advantage remains purely
 synthetic even on the real graph; no public corpus links real OSINT facts with labeled compromises, so this is
 a proof of mechanism rather than a measurement on real traffic. The generator's \emph{true} account rhythms
@@ -1044,9 +1073,12 @@ Sec.~\ref{sec:content} with their generation script --- is archived on Zenodo
 \citep{warpechowski2026zenodoB}. The real corpus used for the
 structural--temporal multiplex is the public Enron email dataset
 \citep{klimt2004enron,enron2015dataset}. The
-tabular detectors use LightGBM \citep{ke2017lightgbm} and the evaluation protocol scikit-learn
-\citep{pedregosa2011scikitlearn}; software versions are listed in the reproducibility package
-(\texttt{code/requirements.txt}).
+tabular detectors use LightGBM \citep{ke2017lightgbm,lightgbm-sw} and the evaluation protocol
+scikit-learn \citep{pedregosa2011scikitlearn,scikitlearn-sw}, on NumPy
+\citep{numpy-sw} and pandas \citep{pandas-sw} data structures, with SciPy
+\citep{scipy-sw} sparse matrices, Matplotlib \citep{matplotlib-sw} figures, and
+PyTorch \citep{torch-sw} for the GNN control; software versions are those of the
+reproducibility package (\texttt{code/requirements.txt}).
 
 \section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
 During the preparation of this work the authors used an AI coding and

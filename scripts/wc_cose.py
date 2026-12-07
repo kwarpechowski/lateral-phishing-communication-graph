@@ -24,8 +24,8 @@ import re
 import sys
 from pathlib import Path
 
-HARD_MAX = 11500
-COUNT_MIN = 11000
+HARD_MAX = 12000  # BJ7/JISA: brak limitu dlugosci; sufit jako zabezpieczenie
+COUNT_MIN = 11000  # zakres roboczy (JISA nie narzuca limitu)
 
 
 def strip_comments(src: str) -> str:
@@ -131,7 +131,7 @@ def main() -> int:
     )
     print(f"references (.bbl)  : {refs_n:6d}")
     print(
-        f"TOTAL (C&S counted) : {total:6d}  (working {COUNT_MIN}-{HARD_MAX}, hard max {HARD_MAX})"
+        f"TOTAL (counted) : {total:6d}  (working {COUNT_MIN}-{HARD_MAX}, hard max {HARD_MAX})"
     )
     print(
         f"[reported, not counted] supplement: {supp_n}, declarations: {decl}, vitae: {vitae}, highlights: {high_n}"

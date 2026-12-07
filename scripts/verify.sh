@@ -113,8 +113,8 @@ try "B-Journal no-TODO in PDF" bash -c '
     rm -f "$1/B-Journal/main_wccheck.txt" "$1/B-Journal/supp_wccheck.txt"
 ' _ "$REPO"
 
-# 3d) BJ4/B0: licznik C&S (sufit 11 500)
-try "wc_cose limit 11500" "$PYTHON" "$REPO/scripts/wc_cose.py" --repo "$REPO"
+# 3d) BJ7: licznik slow JISA (sufit 12 000 jako zabezpieczenie)
+try "wc_cose limit 12000" "$PYTHON" "$REPO/scripts/wc_cose.py" --repo "$REPO"
 
 # 4) highlights: main.tex spojny z highlights.txt (jedno zrodlo, R13-A3)
 try "highlights sync" "$PYTHON" "$REPO/scripts/sync_highlights.py" --check
