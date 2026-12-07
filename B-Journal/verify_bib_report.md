@@ -188,3 +188,10 @@ scikit-learn.org, numpy.org, scipy.org, matplotlib.org, pytorch.org.
 The companion articles (Ke et al. 2017; Pedregosa et al. 2011) remain cited
 alongside, per the guide. NetworkX is not cited: no experiment in this
 paper's results pipeline imports it (graphs are dict-of-sets structures).
+
+## BJ8: DOI paczki Zenodo B (2026-12-07)
+
+Paczka B (B_JISA_reproducibility_package_2026-12-07.zip) wgrana na Zenodo;
+autor przydzielił DOI **10.5281/zenodo.24949665** — wstawione do
+`warpechowski2026zenodoB` (pole `doi`; usunięto "DOI to be assigned" z BJ3).
+To była ostatnia pozycja TODO w bibliography.bib (zgłoszona w BJ2_CHANGES).

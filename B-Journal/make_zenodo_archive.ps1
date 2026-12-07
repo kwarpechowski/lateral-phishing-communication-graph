@@ -19,6 +19,10 @@
 #     keywords (spear phishing, multiplex graph, email security, reproducibility),
 #   - po uploadzie: wstawic DOI do \bibitem warpechowski2026zenodoB (pole doi/
 #     note w bibliography.bib) i przebudowac main.pdf.
+#     BJ8: DONE — paczka wgrana, DOI 10.5281/zenodo.24949665 wstawione do
+#     bibliography.bib (nie przebudowywac paczki bez potrzeby: ZIP w rekordzie
+#     Zenodo ma zostac zgodny z wyslana wersja; nowa wersja paczki = nowy upload
+#     do tego samego rekordu).
 #
 # Uzycie:  powershell -ExecutionPolicy Bypass -File make_zenodo_archive.ps1
 
@@ -92,4 +96,4 @@ if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip
 $mb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
 Write-Host "OK: $zip ($mb MB)"
-Write-Host "Nastepny krok (autor): upload na zenodo.org -> DOI -> wstawic do warpechowski2026zenodoB w bibliography.bib."
+Write-Host "BJ8: DOI paczki B przydzielony: 10.5281/zenodo.24949665 (juz w bibliography.bib — warpechowski2026zenodoB)."
