@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
-"""BJ4/B0: licznik słów wg reguł Computers & Security (na skompilowanym PDF).
+"""BJ5: licznik słów wg reguł Computers & Security — DETERMINISTYCZNIE ze
+źródeł (.tex/.bbl), bez pdftotext (łamanie stron silnika nie zmienia wyniku).
 
-Mierzy to, co redakcja policzy na manuskrypcie:
-  - abstrakt (ze zrodla main.tex, srodowisko abstract);
-  - tekst glowny: od naglowka "1. Introduction" do "CRediT authorship
-    contribution statement", WLACZNIE z naglowkami, podpisami rysunkow/tabel
-    i tekstem tabel (stopki/naglowki biezace usuwane);
-  - bibliografia: od "References" do "Vitae"/konca;
-  - dodatki: pdftotext supplementary.pdf (bez stopkek).
-Suma = abstrakt + tekst glowny + bibliografia + dodatkii (limit C&S 12 000;
-roboczy zakres 11 000-11 500, twardy sufit 11 500 -> exit 1).
-Deklaracje, Vitae i highlights raportowane OSOBNO (poza suma).
+Liczy OSOBNO i łącznie (suma = limit C&S 12 000; roboczo 11 000–11 500,
+twardy sufit 11 500):
+  - abstrakt (środowisko abstract w main.tex);
+  - tekst główny: \begin{document}..back matter, WRAZ z nagłówkami, podpisami
+    rysunków/tabel i tekstem tabel (pliki tables/*.tex wstawiane w miejsca
+    \csname @@input\endcsname);
+  - bibliografię: tekst wyrenderowany z main.bbl.
+Deklaracje (back matter) i Vitae raportowane OSOBNO (poza sumą, jak w C&S).
+SUPLEMENT raportowany OSOBNO I NIEWLICZONY do sumy (zmiana BJ5 względem BJ4).
 
-Uzycie: python scripts/wc_cose.py [--repo DIR]
-Wyjscie: raport + scripts/wc_cose.json
+Użycie: python scripts/wc_cose.py [--repo DIR]
+Wyjście: raport + scripts/wc_cose.json; exit 1 nad 11 500.
 """
 
 from __future__ import annotations
@@ -21,57 +21,52 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
-COUNT_MIN = 11000
 HARD_MAX = 11500
-
-FOOTER_PATTERNS = [
-    re.compile(r"^K\. .*: Preprint submitted to Elsevier$"),
-    re.compile(r"^Page \d+ of \d+$"),
-    re.compile(r"^\d+$"),  # numery strony z kolumny stopki
-]
+COUNT_MIN = 11000
 
 
-def pdftotext(pdf: Path, repo: Path) -> list[str]:
-    out = repo / "scripts" / (pdf.stem + "_wc.txt")
-    subprocess.run(["pdftotext", "-enc", "UTF-8", str(pdf), str(out)], check=True)
-    return [
-        l
-        for l in out.read_text(encoding="utf-8", errors="replace").splitlines()
-        if l.strip() and not any(p.match(l.strip()) for p in FOOTER_PATTERNS)
-    ]
+def strip_comments(src: str) -> str:
+    return re.sub(r"(?<!\\)%.*", "", src)
 
 
-def wc(lines: list[str]) -> int:
-    return sum(len(l.split()) for l in lines)
+def inline_tables(src: str, base: Path) -> str:
+    def rep(m):
+        p = base / m.group(1).strip()
+        return strip_comments(p.read_text(encoding="utf-8")) if p.exists() else " "
+
+    return re.sub(r"\\csname @@input\\endcsname\s+([\w/.-]+)", rep, src)
 
 
-def block(lines: list[str], start_re: str, end_re: str | None) -> list[str]:
-    s = e = None
-    for i, l in enumerate(lines):
-        if s is None and re.match(start_re, l.strip()):
-            s = i + 1
-        elif s is not None and end_re and re.match(end_re, l.strip()):
-            e = i
-            break
-    if s is None:
-        return []
-    return lines[s : e if e else len(lines)]
+def count_words(src: str) -> tuple[int, int]:
+    """(słowa, liczba bloków matematycznych). Każdy blok $...$, \[...\],
+    equation/align = 1 słowo (liczba/formuła)."""
+    n_math = 0
 
+    def math_sub(m):
+        nonlocal n_math
+        n_math += 1
+        return " MathToken "
 
-def abstract_words(main_tex: str) -> int:
-    m = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", main_tex, re.S)
-    if not m:
-        return 0
-    s = m.group(1)
-    s = re.sub(r"\$[^$]*\$", " MATH ", s)  # kazda formula/liczba = 1 slowo
-    s = re.sub(r"\\[a-zA-Z]+\*?", " ", s)
-    s = re.sub(r"[{}~]", " ", s)
-    return len([t for t in s.split() if re.search(r"[0-9A-Za-z]", t)])
+    s = strip_comments(src)
+    s = re.sub(
+        r"\\begin\{(equation|align|gather)\*?\}.*?\\end\{\1\*?\}",
+        math_sub,
+        s,
+        flags=re.S,
+    )
+    s = re.sub(r"\\\[.*?\\\]", math_sub, s, flags=re.S)
+    # tylko PRAWDZIWE dolary (pomijamy uciekione \$) — inaczej jeden \$ paruje
+    # z nastepnym $ i zjada caly akapit
+    s = re.sub(r"(?<!\\)\$[^$]*?(?<!\\)\$", math_sub, s)
+    # komendy z argumentami opcjonalnymi znikają; argumenty {..} zostają tekstem
+    s = re.sub(r"\\[a-zA-Z]+\*?(\[[^\]]*\])?", " ", s)
+    s = re.sub(r"\\%", "%", s)
+    s = re.sub(r"[{}~&]", " ", s)
+    toks = [t for t in s.split() if re.search(r"[0-9A-Za-zÀ-žąćęłńóśźż]", t)]
+    return len(toks), n_math
 
 
 def main() -> int:
@@ -81,41 +76,65 @@ def main() -> int:
     repo = Path(args.repo)
     bj = repo / "B-Journal"
 
-    main_tex = (bj / "main.tex").read_text(encoding="utf-8")
-    lines = pdftotext(bj / "main.pdf", repo)
-    # naglowek biezacy = krotki tytul; usuwamy jego kopie (takze tytul na str. 1)
-    short = re.search(r"\\shorttitle\{(.+?)\}", main_tex)
-    if short:
-        sh = short.group(1).strip()
-        lines = [l for l in lines if l.strip() != sh]
+    main_tex = strip_comments((bj / "main.tex").read_text(encoding="utf-8"))
 
-    abstract_n = abstract_words(main_tex)
-    body = block(
-        lines, r"^1\. Introduction$", r"^CRediT authorship contribution statement$"
-    )
-    decl = block(lines, r"^CRediT authorship", r"^References$")
-    refs = block(lines, r"^References$", r"^Vitae$")
-    vitae = block(lines, r"^Vitae$", None)
+    # --- abstrakt ---
+    m = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", main_tex, re.S)
+    abstract_n, abs_math = count_words(m.group(1)) if m else (0, 0)
 
-    main_n = wc(body)
-    refs_n = wc(refs)
-    supp_lines = pdftotext(bj / "supplementary.pdf", repo)
-    supp_lines = [l for l in supp_lines if l.strip() != "Supplementary material"]
-    supp_n = wc(supp_lines)
+    # --- tekst główny: body bez back matter (deklaracje) i bez bibliografii ---
+    body = main_tex.split(r"\begin{document}", 1)[1]
+    # markery po TRESCI (strip_comments usuwa linie %%): deklaracje zaczynaja
+    # sie od CRediT, Vitae od \section*{Vitae}, bibliografia od bibliographystyle
+    bm = body.find(r"\section*{CRediT authorship contribution statement}")
+    vi = body.find(r"\section*{Vitae}")
+    biblio = body.find(r"\bibliographystyle")
+    if biblio < 0:
+        biblio = len(body)
+    end_main = bm if bm >= 0 else biblio
+    body_main = body[:end_main]
+    back = body[end_main:biblio]
+    body_main = inline_tables(body_main, bj)
+    main_n, main_math = count_words(body_main)
 
+    decl = vitae = 0
+    if back:
+        vpos = back.find(r"\section*{Vitae}")
+        decl, _ = count_words(back[: vpos if vpos >= 0 else len(back)])
+    vi = body.find(r"\section*{Vitae}")
+    if vi >= 0:
+        vitae, _ = count_words(body[vi:])
+
+    # --- bibliografia z .bbl (tekst wyrenderowany) ---
+    bbl_p = bj / "main.bbl"
+    refs_n = 0
+    if bbl_p.exists():
+        b = bbl_p.read_text(encoding="utf-8")
+        b = re.sub(r"\\begin\{thebibliography\}.*?\]", " ", b, count=1, flags=re.S)
+        b = re.sub(r"\\bibitem([^\{]*)\{[^}]*\}", r" \1 ", b)
+        refs_n, _ = count_words(b)
+
+    # --- suplement: raportowany, NIEWLICZONY (BJ5) ---
+    supp = strip_comments((bj / "supplementary.tex").read_text(encoding="utf-8"))
+    supp = supp.split(r"\begin{document}", 1)[1]
+    supp = inline_tables(supp, bj)
+    supp_n, _ = count_words(supp)
+
+    # --- highlights (raportowane) ---
     h = re.search(r"\\begin\{highlights\}(.*?)\\end\{highlights\}", main_tex, re.S)
-    high_n = wc(h.group(1).replace("\\item", " ").splitlines()) if h else 0
+    high_n, _ = count_words(h.group(1)) if h else (0, 0)
 
-    total = abstract_n + main_n + refs_n + supp_n
+    total = abstract_n + main_n + refs_n
     print(f"abstract            : {abstract_n:6d}")
-    print(f"main text (headings+captions+tables): {main_n:6d}")
-    print(f"references          : {refs_n:6d}")
-    print(f"supplement          : {supp_n:6d}")
+    print(
+        f"main text (headings+captions+tables): {main_n:6d}  (math tokens: {main_math + abs_math})"
+    )
+    print(f"references (.bbl)  : {refs_n:6d}")
     print(
         f"TOTAL (C&S counted) : {total:6d}  (working {COUNT_MIN}-{HARD_MAX}, hard max {HARD_MAX})"
     )
     print(
-        f"[not counted] declarations: {wc(decl)}, vitae: {wc(vitae)}, highlights: {high_n}"
+        f"[reported, not counted] supplement: {supp_n}, declarations: {decl}, vitae: {vitae}, highlights: {high_n}"
     )
     (repo / "scripts" / "wc_cose.json").write_text(
         json.dumps(
@@ -123,10 +142,10 @@ def main() -> int:
                 "abstract": abstract_n,
                 "main": main_n,
                 "refs": refs_n,
-                "supplement": supp_n,
                 "total": total,
-                "declarations": wc(decl),
-                "vitae": wc(vitae),
+                "supplement_reported_not_counted": supp_n,
+                "declarations": decl,
+                "vitae": vitae,
                 "highlights": high_n,
             },
             indent=1,
@@ -134,7 +153,7 @@ def main() -> int:
         encoding="utf-8",
     )
     if total > HARD_MAX:
-        print(f"wc_cose: FAIL — powyzej twardego sufitu {HARD_MAX}")
+        print(f"wc_cose: FAIL — powyżej twardego sufitu {HARD_MAX}")
         return 1
     return 0
 

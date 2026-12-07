@@ -34,6 +34,7 @@ RESULTS = CODE / "results"
 
 sys.argv = [sys.argv[0]]
 
+from exp_baselines import calibrate, pauc, sens_at  # noqa: E402
 from exp_content_fusion import _load_corpus, build_events  # noqa: E402
 from experiments.week_axis import hist_rows, week_rhythm  # noqa: E402
 
@@ -42,15 +43,6 @@ SEEDS = list(range(20))
 
 def _pct_rank(x):
     return pd.Series(x).rank(method="average", pct=True).to_numpy()
-
-
-def _recall_at_fpr(y, s, t=0.01):
-    y, s = np.asarray(y), np.asarray(s)
-    if y.sum() == 0 or (y == 0).sum() == 0:
-        return 0.0
-    fpr, tpr, _ = roc_curve(y, s)
-    m = fpr <= t
-    return float(tpr[m].max()) if m.any() else 0.0
 
 
 def run(seed, regime):
@@ -109,50 +101,51 @@ def run(seed, regime):
     R_te = np.column_stack([_pct_rank(s_c), _pct_rank(s_m)])
     s_late = lr.predict_proba(R_te)[:, 1]
     s_early = fit(hstack([Xc_tr, Xm_tr]).tocsr(), hstack([Xc_te, Xm_te]).tocsr(), ytr)
-    return {
-        "content_auc": roc_auc_score(yte, s_c),
-        "mux_auc": roc_auc_score(yte, s_m),
-        "late_auc": roc_auc_score(yte, s_late),
-        "early_auc": roc_auc_score(yte, s_early),
-        "mux_r1": _recall_at_fpr(yte, s_m),
-        "late_r1": _recall_at_fpr(yte, s_late),
-        "early_r1": _recall_at_fpr(yte, s_early),
-    }
+    out = {}
+    for name, sc in (
+        ("content", s_c),
+        ("mux", s_m),
+        ("late", s_late),
+        ("early", s_early),
+    ):
+        out[f"{name}_auc"] = roc_auc_score(yte, sc)
+        # BJ5: triage w konwencji oczekiwanej (remisy ulamkowo, jak w pracy)
+        out[f"{name}_s05"] = sens_at(yte, sc, 0.005)
+        out[f"{name}_s1"] = sens_at(yte, sc, 0.01)
+        out[f"{name}_s5"] = sens_at(yte, sc, 0.05)
+        out[f"{name}_pauc5"] = pauc(yte, sc)
+    return out
 
 
 def main():
     _bt, _at, _ab = _load_corpus()  # warmup corpusow
     acc = {}
     perseed = []
+    cols = None
     for regime in ("tell", "mimicry"):
         for seed in SEEDS:
             r = run(seed, regime)
+            if cols is None:
+                cols = sorted(r)
             for k, v in r.items():
                 acc.setdefault((regime, k), []).append(v)
-            perseed.append(
-                [regime, seed]
-                + [
-                    round(r[k], 4)
-                    for k in ("content_auc", "mux_auc", "late_auc", "early_auc")
-                ]
-            )
+            perseed.append([regime, seed] + [round(r[k], 4) for k in cols])
             print(
                 f"  [{regime}] seed {seed}: mux={r['mux_auc']:.3f} "
-                f"late={r['late_auc']:.3f} early={r['early_auc']:.3f}",
+                f"late={r['late_auc']:.3f} early={r['early_auc']:.3f} "
+                f"s1(mux)={r['mux_s1']:.3f}",
                 flush=True,
             )
     out = RESULTS / "exp_late_fusion.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["regime", "metric", "mean", "n_seeds"])
-        for (regime, k), v in acc.items():
+        for (regime, k), v in sorted(acc.items()):
             w.writerow([regime, k, round(float(np.mean(v)), 4), len(v)])
     out_ps = RESULTS / "exp_late_fusion_perseed.csv"
     with out_ps.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(
-            ["regime", "seed", "content_auc", "mux_auc", "late_auc", "early_auc"]
-        )
+        w.writerow(["regime", "seed"] + cols)
         w.writerows(perseed)
     print(f"[late-fusion] -> {out}")
 

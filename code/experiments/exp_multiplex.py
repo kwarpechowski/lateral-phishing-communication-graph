@@ -60,14 +60,35 @@ def _h(*p: str) -> int:
     return int(hashlib.sha256("::".join(p).encode()).hexdigest(), 16)
 
 
+
+
+def _calibrate_expected(scores, budget_per1000):
+    """BJ5: prog o ulamkowym budzecie, wariant oczekiwany — identyczna funkcja
+    jak analysis/a_incident.py (Sec. 5.4). Zwraca (v, p): score > v odpala
+    pewnie, score == v z prawdopodobienstwem p. E[#alarmow] = budzet dokladnie."""
+    s = np.sort(np.asarray(scores, dtype=float))[::-1]
+    if len(s) == 0:
+        return float("inf"), 0.0
+    k = budget_per1000 / 1000.0 * len(s)
+    expected = 0.0
+    for v in np.unique(s)[::-1]:
+        n_v = int((s == v).sum())
+        if expected + n_v <= k + 1e-12:
+            expected += n_v
+            continue
+        p = (k - expected) / n_v
+        return float(v), min(1.0, max(0.0, p))
+    return float(s[-1]), 1.0
+
 def _recall_at_fpr(y, s, fpr_target=0.01) -> float:
-    y = np.asarray(y)
-    s = np.asarray(s)
-    if y.sum() == 0 or (y == 0).sum() == 0:
+    """BJ5: czulosc w konwencji oczekiwanej (remisy ulamkowo, jak calibrate
+    w analysis/a_incident.py) — jedna konwencja progu w calej pracy."""
+    y, s = np.asarray(y, dtype=float), np.asarray(s, dtype=float)
+    ben, atk = s[y == 0], s[y == 1]
+    if len(ben) == 0 or len(atk) == 0:
         return 0.0
-    fpr, tpr, _ = roc_curve(y, s)
-    mask = fpr <= fpr_target
-    return float(tpr[mask].max()) if mask.any() else 0.0
+    thr, p = _calibrate_expected(ben, fpr_target * 1000.0)
+    return float(((atk > thr) + p * (atk == thr)).mean())
 
 
 def _adj(layers: dict) -> dict:

@@ -72,16 +72,25 @@ OFF_BOTH = 0.175  # jak w protokole Tab. IV ("srodek przedzialu 15-20%")
 
 
 def _recall_at_fpr(y, s, t):
-    """(tpr@FPR<=t, prog) — jak reszta pakietu, plus zwrot progu dla diagnostyki."""
-    y, s = np.asarray(y), np.asarray(s)
-    if y.sum() == 0 or (1 - y).sum() == 0:
+    """BJ5: czulosc w konwencji oczekiwanej (remisy ulamkowo, prog na wynikach
+    legalnych — jak calibrate w analysis/a_incident.py); zwraca (recall, prog)."""
+    y, s = np.asarray(y, dtype=float), np.asarray(s, dtype=float)
+    ben, atk = s[y == 0], s[y == 1]
+    if len(ben) == 0 or len(atk) == 0:
         return 0.0, float("nan")
-    fpr, tpr, thr = roc_curve_points(y, s)
-    m = fpr <= t
-    if not m.any():
-        return 0.0, float("nan")
-    k = int(np.argmax(np.where(m, tpr, -1.0)))
-    return float(tpr[k]), float(thr[k])
+    sv = np.sort(ben)[::-1]
+    k = t * 1000.0 / 1000.0 * len(sv)
+    expected = 0.0
+    thr, p = float(sv[-1]), 1.0
+    for v in np.unique(sv)[::-1]:
+        n_v = int((sv == v).sum())
+        if expected + n_v <= k + 1e-12:
+            expected += n_v
+            continue
+        thr, p = float(v), min(1.0, max(0.0, (k - expected) / n_v))
+        break
+    recall = float(((atk > thr) + p * (atk == thr)).mean())
+    return recall, thr
 
 
 def roc_curve_points(y, s):

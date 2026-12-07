@@ -50,13 +50,33 @@ SEEDS = list(range(20))
 FPRS = (0.005, 0.01, 0.05)
 
 
+def calibrate(scores, budget_per1000):
+    """BJ5: prog o ulamkowym budzecie, wariant OCZEKIWANY — identyczna funkcja
+    jak analysis/a_incident.py (Sec. 5.4). Zwraca (v, p): score > v odpala
+    pewnie, score == v z prawdopodobienstwem p. E[#alarmow] = budzet dokladnie."""
+    s = np.sort(np.asarray(scores, dtype=float))[::-1]
+    if len(s) == 0:
+        return float("inf"), 0.0
+    k = budget_per1000 / 1000.0 * len(s)
+    expected = 0.0
+    for v in np.unique(s)[::-1]:
+        n_v = int((s == v).sum())
+        if expected + n_v <= k + 1e-12:
+            expected += n_v
+            continue
+        p = (k - expected) / n_v
+        return float(v), min(1.0, max(0.0, p))
+    return float(s[-1]), 1.0
+
+
 def sens_at(y, s, fpr_t):
-    y, s = np.asarray(y), np.asarray(s)
-    if y.sum() == 0 or (y == 0).sum() == 0:
+    """BJ5: oczekiwana czulosc przy budzecie FPR (remisy ulamkowo, jak w pracy)."""
+    y, s = np.asarray(y, dtype=float), np.asarray(s, dtype=float)
+    ben, atk = s[y == 0], s[y == 1]
+    if len(ben) == 0 or len(atk) == 0:
         return 0.0
-    fpr, tpr, _ = roc_curve(y, s)
-    m = fpr <= fpr_t
-    return float(tpr[m].max()) if m.any() else 0.0
+    thr, p = calibrate(ben, fpr_t * 1000.0)
+    return float(((atk > thr) + p * (atk == thr)).mean())
 
 
 def pauc(y, s, fpr_t=0.05):
@@ -73,16 +93,29 @@ def pauc(y, s, fpr_t=0.05):
     return float(np.trapezoid(yy, x) / fpr_t)
 
 
-def alarms_per_1000(y, s, fpr_t=0.01):
-    y, s = np.asarray(y), np.asarray(s)
-    neg = s[y == 0]
-    if len(neg) == 0:
-        return 0.0
-    k = int(np.ceil(fpr_t * len(neg)))
-    if k < 1:
-        return 0.0
-    thr = np.sort(neg)[-k]
-    return float((neg >= thr).mean() * 1000)
+def tie_diag(y, s, fpr_t=0.01):
+    """BJ5: diagnostyka remisow przy progu FPR 1% (na wynikach legalnych):
+    liczba legalnych w bloku remisowym na progu, prawdopodobienstwo p, oraz
+    udzial legalnych w NAJWYZSZYM bloku remisowym (topowa wartosc wyniku,
+    ktora dzieli >= 2 zdarzen legalnych)."""
+    y, s = np.asarray(y, dtype=float), np.asarray(s, dtype=float)
+    ben = s[y == 0]
+    if len(ben) == 0:
+        return {"n_tie": 0, "p_tie": 0.0, "tie_share": 0.0, "top_share": 0.0}
+    thr, p = calibrate(ben, fpr_t * 1000.0)
+    n_tie = int((ben == thr).sum())
+    top_share = 0.0
+    for v in np.unique(ben)[::-1]:
+        n_v = int((ben == v).sum())
+        if n_v >= 2:
+            top_share = n_v / len(ben)
+            break
+    return {
+        "n_tie": n_tie,
+        "p_tie": round(p, 4),
+        "tie_share": n_tie / len(ben),
+        "top_share": top_share,
+    }
 
 
 def _split(vic, seed):
@@ -128,18 +161,19 @@ def _lr_scores(X, y, tr):
 
 
 def metrics(y, s):
+    # BJ5: alarms/1k usuniete — przy konwencji oczekiwanej budzetu to zawsze
+    # dokladnie FPR x 1000 (E[#alarmow] = budzet z konstrukcji kalibracji)
     return {
         "auc": roc_auc_score(y, s) if 0 < y.sum() < len(y) else float("nan"),
         "s05": sens_at(y, s, FPRS[0]),
         "s1": sens_at(y, s, FPRS[1]),
         "s5": sens_at(y, s, FPRS[2]),
         "pauc5": pauc(y, s),
-        "alarms1k": alarms_per_1000(y, s, FPRS[1]),
     }
 
 
 # ---------------------------------------------------------------- mix: ablation
-def run_ablation(perseed, errors):
+def run_ablation(perseed, errors, ties):
     from exp_extended import SEEDS as _S  # noqa: F401  (spojnosc importu)
 
     rows_acc = {}
@@ -190,6 +224,7 @@ def run_ablation(perseed, errors):
             perseed.setdefault(("ablation", k), {"mix": "ablation"})
             for mk, mv in metrics(yte, s).items():
                 perseed[("ablation", k)].setdefault(mk, []).append(mv)
+            perseed[("ablation", k)].setdefault("ties", []).append(tie_diag(yte, s))
         # B3: rozklad bledow detektora glownego przy FPR 1%
         stypes = np.array([r[3] for r in rows])[te]
         bits = np.array(rhythm)[te]
@@ -202,7 +237,7 @@ def run_ablation(perseed, errors):
 
 
 # ------------------------------------------------------------------ mix: default
-def run_default(perseed, errors):
+def run_default(perseed, errors, ties):
     base = build_layers()
     contact_nbr = None
     for seed in SEEDS:
@@ -251,6 +286,7 @@ def run_default(perseed, errors):
             perseed.setdefault(("default", k), {"mix": "default"})
             for mk, mv in metrics(yte, s).items():
                 perseed[("default", k)].setdefault(mk, []).append(mv)
+            perseed[("default", k)].setdefault("ties", []).append(tie_diag(yte, s))
         stypes = np.array([r[3] for r in rows])[te]
         bits = np.array(Xme[te][:, -1])
         errors.extend(
@@ -260,49 +296,87 @@ def run_default(perseed, errors):
 
 
 def _error_rows(mix, seed, yte, s, stypes, rhythm_bits):
-    """BJ4/B3: chybione ataki (FN) i FP przy progu FPR 1% — dokladnie
-    ceil(1% benign) zdarzen o najwyzszych wynikach (remisy rozwiazywane
-    deterministycznie po randze, konwencja 'expected budget' jak w pracy)."""
-    n_ben = int((yte == 0).sum())
-    k = max(1, int(np.ceil(0.01 * n_ben)))
-    order = np.lexsort((np.arange(len(s)), -np.asarray(s)))  # score desc, stab.
-    flagged = np.zeros(len(s), bool)
-    flagged[order[:k]] = True
+    """BJ5: chybione ataki i FP przy PRAWDZIWYM FPR 1% — konwencja oczekiwana
+    (progi na wynikach legalnych, remisy ulamkowo, jak calibrate w a_incident).
+    Kazda kategoria dostaje OCZEKIWANE chybienia i OCZEKIWANE alarmy;
+    zrealizowany FPR = E[FP]/n_benign (dokladnie budzet, raportowane w wierszu).
+    Dodatkowo: oczekiwane chybienia zgodne z rytmem, OSOBNO per kanal."""
+    yte, s = np.asarray(yte, dtype=float), np.asarray(s, dtype=float)
+    ben, atk = s[yte == 0], s[yte == 1]
+    thr, p = calibrate(ben, 10.0)  # FPR 1% = 10/1000
+    alarm = (s > thr) + p * (s == thr)  # prawdopodobienstwo odpalenia zdarzenia
     out = []
     for cat in np.unique(stypes):
         m = stypes == cat
-        npos, nneg = int((yte[m] == 1).sum()), int((yte[m] == 0).sum())
-        miss = int(((yte[m] == 1) & ~flagged[m]).sum())
-        fp = int(((yte[m] == 0) & flagged[m]).sum())
-        out.append([mix, seed, str(cat), npos, nneg, miss, fp])
-    atk = (yte == 1) & ~flagged
-    for st in np.unique(stypes[atk]):
-        mm = atk & (stypes == st)
-        on = int((rhythm_bits[mm] == 1.0).sum())
-        out.append([mix, seed, f"miss_rhythm:{st}", int(mm.sum()), 0, int(mm.sum()), on])
+        npos = int((yte[m] == 1).sum())
+        nneg = int((yte[m] == 0).sum())
+        e_miss = float(((yte[m] == 1) * (1.0 - alarm[m])).sum())
+        e_fp = float(((yte[m] == 0) * alarm[m]).sum())
+        out.append([mix, seed, str(cat), npos, nneg, round(e_miss, 4), round(e_fp, 4)])
+    # zgodne z rytmem wsrod OCZEKIWANYCH chybien, osobno per kanal ataku
+    for st in np.unique(stypes[yte == 1]):
+        m = (stypes == st) & (yte == 1)
+        e_miss = float((1.0 - alarm[m]).sum())
+        e_on = float(((1.0 - alarm[m]) * (rhythm_bits[m] == 1.0)).sum())
+        out.append(
+            [
+                mix,
+                seed,
+                f"miss_rhythm:{st}",
+                round(e_miss, 4),
+                0,
+                round(e_miss, 4),
+                round(e_on, 4),
+            ]
+        )
+    # zrealizowany FPR (oczekiwany) — dokladnie budzet z konstrukcji
+    out.append(
+        [
+            mix,
+            seed,
+            "realized_fpr",
+            0,
+            len(ben),
+            0,
+            round(float(alarm[yte == 0].sum()), 4),
+        ]
+    )
     return out
 
 
 def main():
     perseed = {}
     errors = []
+    ties = {}
     print("=== mix: ablation (Tab. 3) ===")
-    run_ablation(perseed, errors)
+    run_ablation(perseed, errors, ties)
     print("=== mix: default (Tab. 2) ===")
-    run_default(perseed, errors)
+    run_default(perseed, errors, ties)
+    for (mx, mdl), d in perseed.items():
+        for i, td in enumerate(d.get("ties", [])):
+            ties.setdefault((d["mix"], mdl), []).append(td)
+    out_ties = RESULTS / "exp_ties.csv"
+    with out_ties.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["mix", "model", "seed", "n_tie", "p_tie", "tie_share", "top_share"])
+        for (mx, mdl), rows in sorted(ties.items()):
+            for i, td in enumerate(rows):
+                w.writerow([mx, mdl, i, td["n_tie"], td["p_tie"],
+                            round(td["tie_share"], 4), round(td["top_share"], 4)])
+    print(f"[baselines] ties -> {out_ties}")
 
     out = RESULTS / "exp_baselines.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(
-            ["mix", "model", "auc", "s05", "s1", "s5", "pauc5", "alarms1k", "n_seeds"]
+            ["mix", "model", "auc", "s05", "s1", "s5", "pauc5", "n_seeds"]
         )
         for (mx, mdl), d in sorted(perseed.items()):
             w.writerow(
                 [d["mix"], mdl]
                 + [
                     round(float(np.mean(d[m])), 4)
-                    for m in ("auc", "s05", "s1", "s5", "pauc5", "alarms1k")
+                    for m in ("auc", "s05", "s1", "s5", "pauc5")
                 ]
                 + [len(d["auc"])]
             )
@@ -310,7 +384,7 @@ def main():
     with out_ps.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(
-            ["mix", "model", "seed", "auc", "s05", "s1", "s5", "pauc5", "alarms1k"]
+            ["mix", "model", "seed", "auc", "s05", "s1", "s5", "pauc5"]
         )
         for (mx, mdl), d in sorted(perseed.items()):
             for i in range(len(d["auc"])):
@@ -318,7 +392,7 @@ def main():
                     [d["mix"], mdl, i]
                     + [
                         round(float(d[m][i]), 4)
-                        for m in ("auc", "s05", "s1", "s5", "pauc5", "alarms1k")
+                        for m in ("auc", "s05", "s1", "s5", "pauc5")
                     ]
                 )
     out_err = RESULTS / "exp_errors.csv"

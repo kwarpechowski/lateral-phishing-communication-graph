@@ -42,12 +42,24 @@ def _h(*p):
 
 
 def _recall_at_fpr(y, s, t=0.01):
-    y, s = np.asarray(y), np.asarray(s)
-    if y.sum() == 0 or (y == 0).sum() == 0:
+    """BJ5: czulosc w konwencji oczekiwanej (remisy ulamkowo, prog na wynikach
+    legalnych — jak calibrate w analysis/a_incident.py; jedna konwencja w pracy)."""
+    y, s = np.asarray(y, dtype=float), np.asarray(s, dtype=float)
+    ben, atk = s[y == 0], s[y == 1]
+    if len(ben) == 0 or len(atk) == 0:
         return 0.0
-    fpr, tpr, _ = roc_curve(y, s)
-    m = fpr <= t
-    return float(tpr[m].max()) if m.any() else 0.0
+    sv = np.sort(ben)[::-1]
+    k = t * len(sv)
+    expected = 0.0
+    thr, p = float(sv[-1]), 1.0
+    for v in np.unique(sv)[::-1]:
+        n_v = int((sv == v).sum())
+        if expected + n_v <= k + 1e-12:
+            expected += n_v
+            continue
+        thr, p = float(v), min(1.0, max(0.0, (k - expected) / n_v))
+        break
+    return float(((atk > thr) + p * (atk == thr)).mean())
 
 
 def _adj(layers):
