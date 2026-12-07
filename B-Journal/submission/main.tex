@@ -59,15 +59,14 @@ temporal rhythm) and argue the signal lies in the attack's
 organization of $150$~personas (new-sender event mix), the structural and
 OSINT layers alone lift AUC from $0.70$ (contacts only) to $0.88$; a
 rhythm estimated exclusively from prior weeks adds $0.02$ ($0.90$), and
-the generator-known oracle rhythm, used only as a control, $0.08$
-($0.95$); a full-feature shuffle control falls to chance ($0.51$), the
+the generator-known oracle rhythm (control only) $0.08$ ($0.95$); a full-feature shuffle control falls to chance ($0.51$), the
 layers remove every false alarm on legitimate new senders
 ($100\%\!\to\!0\%$), and the operational sensitivity at FPR~$1\%$ stays
 at the $0.01$ level --- the gain is on the false-alarm side, and cold
 impersonation remains undetected ($0.00$). In the ablation event mix the
 rhythm is decisive: contacts alone reach $0.57$ against $0.79$ for the
-full multiplex$+$rhythm. Under a realistic falsifier corrupting half of
-the OSINT edges, the multiplex degrades to the contacts-only level (AUC
+full multiplex$+$rhythm. When half of the attacking senders forge the
+complete stolen identity of a genuine legitimate new sender, the multiplex degrades to the contacts-only level (AUC
 $0.69$ vs.\ $0.68$). On the real Enron corpus we expose an evaluation
 pitfall: a full-history rhythm estimate inflates a rhythm-only detector
 to an apparent sensitivity of $0.73$ (FPR~$1\%$), which vanishes under a
@@ -125,15 +124,19 @@ The contributions are as follows.
   remove all new-sender false alarms; an estimated rhythm adds $0.02$ ($0.90$), and the
   generator's true rhythm ($0.95$) is reported only as an oracle control, with a shuffle
   control at chance. Ablation in the second event mix shows the same shape: layers act on
-  the false-alarm side, the rhythm adds a small margin, and under a realistic falsifier
-  corrupting half of the OSINT edges the multiplex degrades to the contacts-only level
+  the false-alarm side, the rhythm adds a small margin, and when half of the attacking
+  senders forge the complete stolen identity of a genuine legitimate new sender the
+  multiplex degrades to the contacts-only level
   (Sec.~\ref{sec:results}).
   \item A real structural-temporal multiplex built from Enron headers, and the \emph{rhythm-leak pitfall}: a
   rhythm-only detector's apparent sensitivity of $0.73$ falls to $0.00$ under a temporal split of the rhythm
   estimate, while the multiplex keeps a sensitivity of $0.14$ (Sec.~\ref{sec:enron}).
   \item A detector-relative susceptibility metric, with bootstrap confidence intervals, showing that the attack
-  channel dominates the victim's rank (Sec.~\ref{sec:susc}); and the graph-vs-content boundary
-  (Sec.~\ref{sec:content}).
+  channel dominates the victim's rank (Sec.~\ref{sec:susc}); the graph-vs-content boundary
+  (Sec.~\ref{sec:content}); a baseline comparison against classical link-prediction
+  edge-scoring and a linear model on the same events, showing when the multiplex signal
+  is classifier-independent and when it is not (Sec.~\ref{sec:baselines}); and an error
+  analysis separating structural misses from threshold losses (Sec.~\ref{sec:errors}).
 \end{enumerate}
 The scope is stated up front: the OSINT layers are synthetic even on the real graph, so this is a proof of
 mechanism and of evaluation practice. The complementary mode of targeted email, a compromised internal
@@ -319,8 +322,8 @@ to the attacker, and each maps to at most one layer (Tab.~\ref{tab:layers}).
 
 \textbf{LLM disclosure for the synthetic population.} The personas and the two text corpora
 of Sec.~\ref{sec:content} were generated with a large language model: the population generator
-prompts a dedicated LLM (a gemini-class model, configured for deterministic,
-temperature-$0$ decoding; TODO-AUTOR: exact model and version confirmation) to fill the fixed
+prompts a dedicated LLM (the Gemma model family, \texttt{gemma-4-31b} in the generator's
+configuration, deterministic temperature-$0$ decoding) to fill the fixed
 eight-category persona schema (professional identity, relationships, competencies, public
 footprint, contact channels, temporal context, persuasion profile, routine communications) of
 each twin, grounded on simple distributional statistics of the public Enron corpus so that the
@@ -330,9 +333,9 @@ levels. What is \emph{not} LLM-generated is everything the detectors see beyond 
 organization chart and the graph came first and are deterministic (fixed firm ring, roles,
 hierarchy, and every layer edge derives from concrete persona fields by exact matching), and
 the event streams, splits, and thresholds are deterministic given a seed. Each generated persona
-and each corpus text was spot-checked by the first author against the schema and for
+and each corpus text was spot-checked against the schema and for
 de-anonymization risk (no real names or addresses); personas are marked synthetic in the
-package. Two personas share an edge in a
+package.
 layer when they share a concrete, publicly observable field value; generic values are filtered out. The week
 is divided into $T{=}28$ six-hour buckets; a rhythm is the set of an account's active buckets ($6$ per
 persona); $15\%$ of legitimate mail arrives off-rhythm and $25\%$ of attacks mimic the rhythm.
@@ -442,17 +445,19 @@ cross-layer consistency alone; the fabrication sweep, in which forged OSINT edge
 gradually rather than instantly; and the Enron result of Sec.~\ref{sec:enron}, where every layer is built
 from real headers.
 
-\begin{table}[pos=htbp]\centering
+\begin{table}[pos=htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Cross-layer inconsistency on the case-study graph ($20$~seeds, new-sender event mix;
 percentile bootstrap $95\%$ CIs over seeds): the structural
 and OSINT layers alone lift AUC from $0.70$ (contacts only) to $0.88$ and remove every new-sender false
 alarm; the estimated rhythm adds $0.02$ ($0.90$) and the generator-known oracle rhythm (control)
 $0.08$ ($0.95$); the shuffle control falls to chance. The operational sensitivity at
-FPR$=1\%$ stays at the $0.00$--$0.04$ level: the layer gain is on the false-alarm side.}
+FPR$=1\%$ stays at the $0.00$--$0.04$ level: the layer gain is on the false-alarm side.
+The triage columns (s@$0.5\%$/$1\%$/$5\%$, pAUC@5\%, benign events at or above the
+FPR$=1\%$ threshold per $1000$ benign) are defined in Sec.~\ref{sec:triage}.}
 \label{tab:inv1}
-\begin{tabular}{lccc}
+\begin{tabular}{lccccccc}
 \toprule
-Model & AUC [95\% CI] & sens.@FPR$1\%$ & new-sender FP \\
+Model & AUC [95\% CI] & s@$0.5\%$ & s@$1\%$ & s@$5\%$ & pAUC@5\% & alarms/1k & new-sender FP \\
 \midrule
 \csname @@input\endcsname tables/tab_inv1
 \bottomrule
@@ -489,28 +494,25 @@ $0.79$; CI $[-0.00, 0.01]$, including zero),
  ($0.79$ with all layers). Among the other layers the OSINT skills layer carries the most (leave-one-out
  drop $0.03$ [$0.03$, $0.04$]), several layers contribute small but CI-supported margins (contacts,
  certificates, routine, platforms, events; drops $0.003$--$0.013$), and the hierarchy, domain,
- co-activity, interests, and conference layers are redundant (drops $\le 0.002$, CIs including zero).
- No layer's removal \emph{improves} the model: an earlier five-seed run of this analysis suggested
- negative drops (down to $-0.07$), but at twenty seeds those were noise. The oracle version of the same
+ co-activity, interests, conferences, and pretexts layers are redundant (drops $\le 0.002$, CIs
+ including zero; e.g.\ pretexts $0.002$ [$-0.000$, $0.004$]).
+ No layer's removal \emph{improves} the model. The oracle version of the same
  procedure, under the generator's true rhythm, is reported in the supplement.
 Together with the per-threat analysis below, this means that much of the AUC gain comes from the
 compromised-account channel, where the rhythm is decisive; for external impersonation the gain of the
 multiplex lies in removing false alarms on legitimate new senders.
 
-\begin{table}[pos=htbp]\centering\footnotesize
+\begin{table}[pos=htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Temporal-feature and layer ablation ($20$~seeds, ablation event mix, history-estimated
 rhythm; bootstrap $95\%$ CIs over seeds). The in-rhythm bit is the strongest single carrier;
-with it, the full multiplex$+$rhythm detector reaches $0.79$.}
+with it, the full multiplex$+$rhythm detector reaches $0.79$. The triage columns
+(s@$0.5\%$/$1\%$/$5\%$, pAUC@5\%, alarms per $1000$ benign) are defined in Sec.~\ref{sec:triage}.}
 \label{tab:ablation}
-\begin{tabular}{lcc}
+\begin{tabular}{lcccccc}
 \toprule
-Configuration & AUC [95\% CI] & sens.@FPR$1\%$ \\
+Configuration & AUC [95\% CI] & s@$0.5\%$ & s@$1\%$ & s@$5\%$ & pAUC@5\% & alarms/1k \\
 \midrule
-Known sender (contacts bit) & $0.57$ [$0.57$, $0.58$] & $0.00$ \\
-In rhythm ($tc$ bit) & $0.71$ [$0.71$, $0.72$] & $0.00$ \\
-Known sender $+$ in rhythm & $0.74$ [$0.74$, $0.75$] & $0.00$ \\
-Multiplex without temporal & $0.65$ [$0.64$, $0.66$] & $0.02$ \\
-Multiplex $+$ rhythm (full) & $0.79$ [$0.79$, $0.80$] & $0.04$ \\
+\csname @@input\endcsname tables/tab_ablation
 \bottomrule
 \end{tabular}
 \end{table}
@@ -600,6 +602,92 @@ Decorrelation $\rho$ & Jaccard & indep.\ contrib. & contact AUC \\
 compromises: the reverse. Each layer family is critical for its own failure mode.}
 \label{fig:bythreat}
 \end{figure}
+
+\subsubsection{Baselines without learning}
+\label{sec:baselines}
+A natural objection is that the multiplex result might depend on the classifier rather than
+the features. Table~\ref{tab:baselines} compares the multiplex$+$rhythm detector, on the
+same events, seeds, and victim splits as Tabs.~\ref{tab:inv1} and~\ref{tab:ablation}, with
+(i) the classical edge-scoring measures from link prediction --- common neighbors, Jaccard,
+and Adamic--Adar \citep{liben2007link,adamic2003friends,lu2011link}, each read as an
+edge-\emph{improbability} score (an unlikely edge is the anomaly), on the contacts layer
+and on the union of all layers --- and (ii) a logistic regression on the same feature
+matrix as LightGBM (NaN rhythm bits coded as a separate unknown level). The edge-scoring
+measures are far behind: in the new-sender mix they read $0.68$ on contacts (CI-supported
+deficit vs.\ the multiplex detector $0.21$ [$0.21$, $0.22$]) and $0.78$--$0.82$ on the
+union of layers, and in the ablation mix they fall to chance or slightly below it, because
+a compromised account is a \emph{genuine} contact whose edge is perfectly probable; their
+sensitivity at FPR~$1\%$ is $0.00$ everywhere. The classifier answer is two-sided: in the
+new-sender mix the logistic regression is statistically indistinguishable from LightGBM
+($0.894$ vs.\ $0.895$; paired difference $+0.001$ [$-0.000$, $+0.003$], CI including
+zero) --- there the signal is entirely in the features; in the ablation mix LightGBM is
+better ($0.794$ vs.\ $0.763$; $+0.031$ [$+0.026$, $+0.036$], CI excluding zero), because
+the interaction between layer membership and the rhythm bit (a known contact \emph{off}
+rhythm) is what carries the compromised channel.
+
+\begin{table}[pos=htbp]\centering\footnotesize
+\caption{Baselines without learning vs.\ the multiplex$+$rhythm detector ($20$~seeds, the
+same events, seeds, and victim splits as Tabs.~\ref{tab:inv1}/\ref{tab:ablation};
+percentile bootstrap $95\%$ CIs). Edge-improbability scores from link prediction
+(common neighbors, Jaccard, Adamic--Adar) on the contacts layer and on the union of
+all layers; logistic regression on the same features as LightGBM.}
+\label{tab:baselines}
+\begin{tabular}{llc}
+\toprule
+Model & AUC [95\% CI] & sens.@FPR$1\%$ \\
+\midrule
+\csname @@input\endcsname tables/tab_baselines
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Where the detector fails}
+\label{sec:errors}
+Table~\ref{tab:errors} breaks the misses and false alarms of the main detector at the
+FPR$=1\%$ operating point (the expected-budget threshold of Sec.~\ref{sec:susc}), by attack
+channel, benign sender type, and rhythm agreement. The structural cases behave as
+designed: every cold external impersonation is missed (miss rate $0.99$--$1.00$ in both
+mixes --- cold attackers and cold legitimate senders are indistinguishable), and in the new-sender mix the false-alarm budget lands almost
+exclusively on cold senders, with \emph{zero} flags on legitimate OSINT senders (the
+false-alarm headline of Tab.~\ref{tab:inv1}). Two findings qualify the intuition about
+the compromised channel. First, the misses there are not concentrated in rhythm mimicry:
+the share of missed compromised attacks that were on-rhythm is $0.31$ [$0.30$, $0.32$] in
+the ablation mix and $0.26$ [$0.25$, $0.27$] in the new-sender mix --- close to the $25\%$
+base mimicry rate, i.e.\ mimicking and non-mimicking takeovers are lost roughly in
+proportion; what is lost is taken by the threshold, not by blindness to mimicry. Second,
+in the ablation mix the small false-alarm budget falls on \emph{known contacts} ($0.01$
+[$0.00$, $0.01$] --- the off-rhythm legitimate mails that look exactly like a takeover),
+not on cold senders. The structural misses are a property of the event model; the
+threshold-driven misses and alarms are the price of the $1\%$ budget.
+
+\begin{table}[pos=htbp]\centering\footnotesize
+\caption{Error analysis of the multiplex$+$rhythm detector at FPR$=1\%$ (expected-budget
+top-$k$ threshold per seed; $20$~seeds, percentile bootstrap $95\%$ CIs). Missed attacks
+by channel; the on-rhythm (mimicry) share of misses; false alarms by benign sender type.}
+\label{tab:errors}
+\begin{tabular}{llc}
+\toprule
+ & Category & Rate [95\% CI] \\
+\midrule
+\csname @@input\endcsname tables/tab_errors
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Triage across operating points}
+\label{sec:triage}
+Tabs.~\ref{tab:inv1} and~\ref{tab:ablation} also report, for every detector, the secondary
+operating characteristics requested for triage: sensitivity at FPR $0.5\%$ and $5\%$, the
+partial AUC over FPR $\le 5\%$, and the benign events flagged per $1000$ at the
+FPR$=1\%$ threshold. Sensitivity grows with the budget exactly as expected
+(multiplex$+$rhythm, ablation mix: $0.022$ at $0.5\%$, $0.036$ at $1\%$, $0.103$ at $5\%$;
+oracle rhythm: $0.040$/$0.040$/$0.680$ --- a reminder that the oracle's advantage is
+concentrated at loose budgets). The alarm column shows the tie effect that a deterministic
+threshold inherits from discrete features: detectors whose feature vector takes few
+distinct values (the contacts bit, $398$ alarms per $1000$ benign) cannot actually operate
+at a $1\%$ budget --- every benign event sharing the tied top score is flagged --- whereas
+the full multiplex, whose score bundle breaks most ties, runs at $11$--$12$ per $1000$.
+We report these numbers as a description of triage behavior, not as a new claim.
 
 \subsection{The real Enron multiplex and the rhythm-leak pitfall}
 \label{sec:enron}
@@ -737,14 +825,25 @@ to the level of the other groups.}
 \label{sec:content}
 Because the invariant is blind to cold off-graph impersonation, that case is the domain of content. Combining
 the graph signal with content (TF-IDF) in two regimes (Tab.~\ref{tab:content}), content separates the
-tell-tale regime almost perfectly ($0.997$ [$0.996$, $0.998$]) and fusion matches it ($0.997$; paired
+tell-tale regime almost perfectly ($0.997$ [$0.996$, $0.998$]) and early fusion matches it ($0.997$; paired
 difference $+0.001$, $95\%$ CI $[+0.000, +0.001]$), the multiplex$+$rhythm detector being redundant
 there ($0.79$); in the mimicry regime (BEC) content is blind ($0.496$ [$0.488$, $0.504$]) and the
-signal is carried by the multiplex$+$rhythm detector ($0.792$ [$0.786$, $0.799$]), on which fusion does
+signal is carried by the multiplex$+$rhythm detector ($0.792$ [$0.786$, $0.799$]), on which early feature fusion does
 not improve ($0.765$ [$0.757$, $0.773$]; paired difference $-0.03$ [$-0.03$, $-0.02$], CI excluding
 zero --- at this sample size the wide TF-IDF block costs the graph signal a small but CI-supported
 margin), confirming that content and graph address different failure modes and that fusing them costs
-little. The fusion event model is the ablation mix of Tab.~\ref{tab:ablation} ($40/30/30$
+little. Early fusion is not, however, the only way to combine the two modalities, and its
+mimicry deficit is not a property of fusion itself: the \emph{late}-fusion variant declared
+in advance --- stacking by a logistic regression on the percentile ranks of the
+out-of-fold scores of the two detectors (grouped folds by victims) --- removes the
+deficit entirely. In the mimicry regime late fusion
+reads $0.792$ [$0.786$, $0.799$], exactly the multiplex level (paired difference vs.\
+multiplex $+0.000$ [$-0.001$, $+0.001$], CI including zero; vs.\ early fusion $+0.028$
+[$+0.021$, $+0.034$], CI excluding zero --- late fusion wins); in the tell-tale regime it
+matches content-only ($0.997$, with the rank averaging immune to the wide TF-IDF block
+that hurts the concatenated variant). Late fusion is the variant that wins: it preserves
+the better modality in each regime and never falls measurably below either base detector.
+The fusion event model is the ablation mix of Tab.~\ref{tab:ablation} ($40/30/30$
 known/new-OSINT/cold benign senders, both attack channels) restricted to the personas with benign
 corpus texts, at $16$ events per victim ($2{,}400$ events over $150$ victims); on these events the
 ablation configurations read as in Tab.~\ref{tab:ablation} (contacts$+$rhythm $0.74$ [$0.74$,
@@ -754,19 +853,21 @@ numbers are computed under the same history-estimated rhythm as Sec.~\ref{sec:me
 the authors' own research materials: business-mail templates rendered per twin persona (benign) and
 phishing templates at four personalization levels (attack), keyed to the same \texttt{twin} personas as the
 case-study graph; the corpora and the corpus-generation script ship with the reproducibility package.
-As a sanity check, on
-this small graph a single untuned multiplex GNN does not surpass the explicit hand-crafted features (AUC
-$0.72$ vs $0.78$ for LightGBM, both under the history-estimated rhythm, on the ablation event mix at
-$24$~events per victim over $5$~seeds); at this scale the explicit membership features already capture the signal.
+As a sanity check, on this small graph a single untuned multiplex GNN does not surpass
+the explicit hand-crafted features (AUC $0.72$ vs $0.78$ for LightGBM, both under the
+history-estimated rhythm, ablation event mix, $24$~events per victim, $5$~seeds).
 
 \begin{table}[pos=htbp]\centering\footnotesize
 \caption{Fusion of content with the multiplex (AUC, $20$~seeds, percentile bootstrap $95\%$ CIs
 over seeds): content and graph fail on different attacks. ``Multiplex$+$rhythm'' is the
-graph-only detector of Sec.~\ref{sec:mechanism}; ``Fusion'' concatenates the TF-IDF block with it.}
+graph-only detector of Sec.~\ref{sec:mechanism}; ``Early fusion'' concatenates the TF-IDF
+block with it; ``Late fusion'' is the declared stacking variant: logistic regression on
+percentile ranks of out-of-fold scores of the two base detectors (grouped folds by
+victims, as in the companion paper).}
 \label{tab:content}
-\begin{tabular}{lccc}
+\begin{tabular}{lcccc}
 \toprule
-Regime & Content only & Multiplex$+$rhythm & Fusion \\
+Regime & Content only & Multiplex$+$rhythm & Early fusion & Late fusion \\
 \midrule
 \csname @@input\endcsname tables/tab_content
 \bottomrule
@@ -807,7 +908,7 @@ direction of the main conclusion (channel over rank) is robust within the model,
 partly definitional. Third, TF-IDF is a lower bound on what a modern content filter can do; a stronger content
 model could partially close the gap in the mimicry regime, though the failure-modes argument stands. Finally,
 the scale is limited ($N{=}150$ personas; Enron up to $818$ senders), and the operational threshold of real
-mail ($<\!4$~FP/million \citep{ho2019detecting}) remains far away. Finally, the synthetic
+mail ($<\!4$~FP/million \citep{ho2019detecting}) remains far away. Fourth, the synthetic
 simulation assumes a stationary rhythm: each sender keeps the same active buckets across
 weeks. A drift audit (supplement, S3) in which half the senders shift their active buckets by
 one slot in the evaluation week degrades the rhythm-only AUC from $0.71$ to $0.60$ and the full
@@ -869,7 +970,7 @@ parts of the experiment code under the authors' specification, (iii)
 executing the experiment scripts and aggregating their
 results into tables, and (iv) writing the code that generates the figures
 and tables of this manuscript directly from the archived result files. A dedicated large
-language model (temperature-$0$ decoding; Sec.~\ref{sec:mechanism}, LLM disclosure) was used
+language model (temperature-$0$ decoding; Sec.~\ref{sec:results}, LLM disclosure) was used
 to generate the synthetic twin personas and the two text corpora of Sec.~\ref{sec:content};
 no other part of the study data was LLM-generated. The
 research questions, the experimental design, the
@@ -883,17 +984,8 @@ full responsibility for the content of the published article.
 \bibliography{bibliography}
 
 \section*{Vitae}
-\textbf{Kamil Warpechowski} is a security researcher at NASK National Research
-Institute and a doctoral candidate at Kozminski University. His research focuses
-on graph-based detection of targeted email attacks, adversarial evaluation and
-leak-aware protocols for machine-learning security systems, and reproducible
-benchmarks built on organizational communication data. TODO-AUTOR: zdjecie +
-finalna akceptacja biogramu.
-\textbf{Bogdan Ksi{\k{e}}{\.z}opolski} is a professor at Kozminski University,
-where he leads research on the cybersecurity of networked systems. His work
-covers security quality modeling and management, risk assessment of IT
-services, and safeguards for distributed and cyber-physical environments, with
-a long record of applied projects with national research institutions.
-TODO-AUTOR: zdjecie + finalna akceptacja biogramu.
+\textbf{Kamil Warpechowski} --- Kozminski University, Warsaw, Poland; NASK National
+Research Institute, Warsaw, Poland.
+\textbf{Bogdan Ksi{\k{e}}{\.z}opolski} --- Kozminski University, Warsaw, Poland.
 
 \end{document}

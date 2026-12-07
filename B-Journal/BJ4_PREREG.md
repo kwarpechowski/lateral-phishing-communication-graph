@@ -19,6 +19,10 @@ Wszystkie wyniki raportowane bez względu na kierunek.
   scikit-learn (bez przeszukiwania siatki, bez kalibracji pod test); miary
   bezuczeniowe (Jaccard, Adamic–Adar, wspólni sąsiedzi) bez jakichkolwiek progów
   strojonych po teście. Żaden wariant nie jest wybierany po obejrzeniu wyników.
+- NaN w bicie rytmu (nadawca bez historii): LightGBM przyjmuje natywnie; dla
+  regresji logistycznej deklarujemy PRZED uruchomieniem imputację stałą 0.5
+  (kod „nieznany”, odrębny od 0 i 1 — zachowuje konwencję availability-matched,
+  niczego nie dopasowuje; standardowe SimpleImputer(strategy="constant")).
 
 ## B2 — metody bazowe bez uczenia
 

@@ -15,6 +15,12 @@ Computers & Security. The submission includes the main PDF, supplementary
 material (oracle controls, leave-one-out layer analysis with confidence
 intervals, a rhythm-drift robustness check, and noise/population sweeps),
 the source files, and the highlights and abstract in plain-text form.
+Beyond the earlier version, the manuscript now also reports a baseline
+comparison against classical link-prediction edge-scoring measures and a
+linear model, an error analysis separating structural misses from
+threshold losses, a late-fusion (stacking) variant of the content--graph
+combination, and triage metrics (sensitivity at additional FPR budgets,
+partial AUC, alarms per 1000 benign) for every detector.
 
 Disclosure of a related manuscript. This paper has a companion
 manuscript currently under review elsewhere: "Lateral Phishing as a

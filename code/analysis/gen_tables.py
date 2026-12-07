@@ -704,9 +704,9 @@ def fabrication():
 
 
 def inv1():
-    """Tab. 2 (B): cross-layer grid (exp_multiplex 'default'), BJ2/M2: AUC [CI],
-    sens.@FPR1% [CI] (z per-seed), new-sender FP; mux = BEZ rytmu,
-    mux_est = + rytm estymowany, mux_orc = kontrola wyroczni."""
+    """Tab. 2 (B): cross-layer grid (exp_multiplex 'default'); BJ2/M2: AUC [CI],
+    sens.@FPR1%; BJ4/B5: + triage (sens@0.5%/5%, pAUC@5%, alarmy/1000) z
+    exp_baselines (te same seedy/splity); new-sender FP z exp_multiplex."""
     rows = _load("exp_multiplex.csv")
     by = {r["config"]: r for r in rows}
     r = by.get("default")
@@ -723,60 +723,232 @@ def inv1():
             )
         )
 
-    def r1(key):
-        c = _ps_ci(
-            "exp_multiplex_perseed.csv",
-            ["config", "metric"],
-            "value",
-            ("default", key),
-            seed=1,
-        )
-        if not c:
-            return "---"
-        m, lo, hi = c
-        return "$%.2f$" % m
+    def tri(model, metric, fmt="%.3f"):
+        return _triage_cell(model, "default", metric, fmt)
 
     def fp(key):
-        return "%.0f\\%%" % (float(r[key]) * 100)
+        return "%.0f\%%" % (float(r[key]) * 100)
 
-    _RB = chr(92) * 2  # podwojny backslash (koniec wiersza tabeli)
-    lines = [
-        "Contacts only & "
-        + auc("contact_auc")
-        + " & "
-        + r1("contact_r1")
-        + " & "
-        + fp("fp_newsender_contact")
-        + " "
-        + _RB,
-        "Multiplex (no rhythm) & "
-        + auc("mux_auc")
-        + " & "
-        + r1("mux_r1")
-        + " & "
-        + fp("fp_newsender_mux")
-        + " "
-        + _RB,
-        "Multiplex $+$ rhythm (estimated) & "
-        + auc("mux_est_auc")
-        + " & "
-        + r1("mux_est_r1")
-        + " & "
-        + fp("fp_newsender_mux_est")
-        + " "
-        + _RB,
-        "Multiplex $+$ rhythm (oracle control) & "
-        + auc("mux_orc_auc")
-        + " & "
-        + r1("mux_orc_r1")
-        + " & "
-        + fp("fp_newsender_mux_orc")
-        + " "
-        + _RB,
-        "Multiplex (shuffled) & " + auc("shuf_auc") + " & --- & --- " + _RB,
+    _RB = chr(92) * 2
+    MODELS = [
+        ("Contacts only", "contact_auc", "contact_only", "fp_newsender_contact"),
+        ("Multiplex (no rhythm)", "mux_auc", "multiplex", "fp_newsender_mux"),
+        (
+            "Multiplex $+$ rhythm (estimated)",
+            "mux_est_auc",
+            "multiplex_est",
+            "fp_newsender_mux_est",
+        ),
+        (
+            "Multiplex $+$ rhythm (oracle control)",
+            "mux_orc_auc",
+            "multiplex_orc",
+            "fp_newsender_mux_orc",
+        ),
     ]
-    (OUT / "tab_inv1.tex").write_text("\n".join(lines), encoding="utf-8")
-    print("ok: tab_inv1.tex (z CI)")
+    lines = []
+    for lab, ak, bk, fpk in MODELS:
+        lines.append(
+            f"{lab} & "
+            + auc(ak)
+            + " & "
+            + tri(bk, "s05")
+            + " & "
+            + tri(bk, "s1")
+            + " & "
+            + tri(bk, "s5")
+            + " & "
+            + tri(bk, "pauc5")
+            + " & "
+            + tri(bk, "alarms1k", "%.0f")
+            + " & "
+            + fp(fpk)
+            + " "
+            + _RB
+        )
+    lines.append(
+        "Multiplex (shuffled) & "
+        + auc("shuf_auc")
+        + " & --- & --- & --- & --- & --- & --- "
+        + _RB
+    )
+    (OUT / "tab_inv1.tex").write_text(chr(10).join(lines), encoding="utf-8")
+    print("ok: tab_inv1.tex (z CI + triage)")
+
+
+def _ps_ci_bsl(model, mix, metric, seed=0, n=5000):
+    """CI po seedach z exp_baselines_perseed (klucz: mix+model+metryka)."""
+    return _ps_ci(
+        "exp_baselines_perseed.csv", ["mix", "model"], metric, (mix, model), seed, n
+    )
+
+
+def _triage_cell(model, mix, metric, fmt="%.3f"):
+    c = _ps_ci_bsl(model, mix, metric)
+    if not c:
+        return "---"
+    m = c[0]
+    return fmt % m
+
+
+def baselines_b():
+    """BJ4/B2: metody bazowe bez uczenia (CN/Jaccard/AA na kontaktach i unii
+    warstw, LR) vs multiplex+rytm — obie mieszanki; AUC [CI] + sens@1%."""
+    NAMEMAP = {
+        "CN contacts": "CN (contacts)",
+        "Jaccard contacts": "Jaccard (contacts)",
+        "AA contacts": "Adamic--Adar (contacts)",
+        "CN union": "CN (union of layers)",
+        "Jaccard union": "Jaccard (union of layers)",
+        "AA union": "Adamic--Adar (union of layers)",
+        "LR (pelne cechy)": "Logistic regression (same features)",
+        "multiplex + tc (pelny)": "Multiplex$+$rhythm (LightGBM)",
+        "multiplex_est": "Multiplex$+$rhythm (LightGBM)",
+    }
+    _RB = chr(92) * 2
+    lines = []
+    for mix, ref, lab in (
+        ("default", "multiplex_est", "new-sender mix (Tab.~\\ref{tab:inv1})"),
+        (
+            "ablation",
+            "multiplex + tc (pelny)",
+            "ablation mix (Tab.~\\ref{tab:ablation})",
+        ),
+    ):
+        lines.append("\\multicolumn{3}{@{}l}{\\emph{%s}} \\\\" % lab)
+        for m in (
+            ref,
+            "LR (pelne cechy)",
+            "CN contacts",
+            "Jaccard contacts",
+            "AA contacts",
+            "CN union",
+            "Jaccard union",
+            "AA union",
+        ):
+            auc = _ci_cell(_ps_ci_bsl(m, mix, "auc"))
+            s1 = _triage_cell(m, mix, "s1")
+            lines.append(f"{NAMEMAP[m]} & {auc} & {s1} " + _RB)
+    (OUT / "tab_baselines.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("ok: tab_baselines.tex (B)")
+
+
+def errors():
+    """BJ4/B3: analiza bledow przy FPR 1% (expected-budget top-k) —
+    chybione ataki wg kanalu / zgodnosci z rytmem, FP wg typu nadawcy."""
+    import numpy as _np2
+    from collections import defaultdict as _dd2
+
+    rows = list(csv.DictReader(open(RESULTS / "exp_errors.csv", encoding="utf-8")))
+    agg = _dd2(list)
+    for r in rows:
+        agg[(r["mix"], r["category"])].append(
+            (
+                int(r["n_pos"]),
+                int(r["n_neg"]),
+                int(r["missed"]),
+                int(r["fp_or_onrhythm"]),
+            )
+        )
+
+    def bci(vals, seed=0, n=5000):
+        v = _np2.asarray(vals, float)
+        rng = _np2.random.default_rng(seed)
+        bs = v[rng.integers(0, len(v), size=(n, len(v)))].mean(axis=1)
+        return v.mean(), _np2.quantile(bs, 0.025), _np2.quantile(bs, 0.975)
+
+    def cell(vals, denom):
+        d = _np2.maximum(_np2.asarray(denom, float), 1.0)
+        m, lo, hi = bci(_np2.asarray(vals, float) / d)
+        return "$%.2f$ [$%.2f$, $%.2f$]" % (m, lo, hi)
+
+    _RB = chr(92) * 2
+    LBL = {
+        "bec_off": "Cold BEC (external impersonation)",
+        "compromised": "Compromised account",
+        "known": "Known contact",
+        "new_osint": "New sender on OSINT",
+        "new_cold": "Cold sender",
+    }
+    lines = []
+    for mix, lab in (("ablation", "ablation mix"), ("default", "new-sender mix")):
+        lines.append("\\multicolumn{3}{@{}l}{\\emph{%s}} \\\\" % lab)
+        for cat in ("bec_off", "compromised"):
+            v = agg.get((mix, cat))
+            if not v:
+                continue
+            npos = [x[0] for x in v]
+            miss = [x[2] for x in v]
+            lines.append(
+                f"Missed attacks & {LBL[cat]} & " + cell(miss, npos) + " " + _RB
+            )
+            mr = [x for x in agg[(mix, "miss_rhythm:" + cat)]]
+            tot = [x[2] for x in mr]
+            on = [x[3] for x in mr]
+            if sum(tot):
+                lines.append(
+                    "\\quad of which on-rhythm (mimicry) & "
+                    + LBL[cat].lower()
+                    + " & "
+                    + cell(on, tot)
+                    + " "
+                    + _RB
+                )
+        for cat in ("known", "new_osint", "new_cold"):
+            v = agg.get((mix, cat))
+            if not v or not sum(x[1] for x in v):
+                continue
+            nneg = [x[1] for x in v]
+            fp = [x[3] for x in v]
+            lines.append(f"False alarms & {LBL[cat]} & " + cell(fp, nneg) + " " + _RB)
+    (OUT / "tab_errors.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("ok: tab_errors.tex")
+
+
+def ablation():
+    """BJ4/B5: Tab. 3 — piec konfiguracji z exp_baselines (te same AUC co
+    exp_tc_ablation) + kolumny triage: sens@0.5%, sens@5%, pAUC@5%,
+    alarmy/1000 legalnych (expected-budget; remisy liczone w pelni)."""
+    _RB = chr(92) * 2
+    CONF = [
+        ("known_sender (contacts bit)", "Known sender (contacts bit)"),
+        ("in_rhythm (tc bit)", "In rhythm ($tc$ bit)"),
+        ("known_sender + in_rhythm", "Known sender $+$ in rhythm"),
+        ("multiplex bez tc", "Multiplex without temporal"),
+        ("multiplex + tc (pelny)", "Multiplex $+$ rhythm (full)"),
+    ]
+    lines = []
+    for key, lab in CONF:
+        auc = _ci_cell(_ps_ci_bsl(key, "ablation", "auc"))
+        s05 = _triage_cell(key, "ablation", "s05", "%.3f")
+        s1 = _triage_cell(key, "ablation", "s1", "%.3f")
+        s5 = _triage_cell(key, "ablation", "s5", "%.3f")
+        pa = _triage_cell(key, "ablation", "pauc5", "%.3f")
+        al = _triage_cell(key, "ablation", "alarms1k", "%.0f")
+        lines.append(f"{lab} & {auc} & {s05} & {s1} & {s5} & {pa} & {al} " + _RB)
+    (OUT / "tab_ablation.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("ok: tab_ablation.tex")
+
+
+def triage_inv1():
+    """BJ4/B5: Tab. 2 — dopelnienie triage z exp_baselines (default mix)."""
+    _RB = chr(92) * 2
+    MAP = [
+        ("contact_only", "Contacts only"),
+        ("multiplex", "Multiplex (no rhythm)"),
+        ("multiplex_est", "Multiplex $+$ rhythm (estimated)"),
+        ("multiplex_orc", "Multiplex $+$ rhythm (oracle control)"),
+    ]
+    lines = []
+    for key, lab in MAP:
+        s05 = _triage_cell(key, "default", "s05", "%.3f")
+        s1 = _triage_cell(key, "default", "s1", "%.3f")
+        s5 = _triage_cell(key, "default", "s5", "%.3f")
+        pa = _triage_cell(key, "default", "pauc5", "%.3f")
+        al = _triage_cell(key, "default", "alarms1k", "%.0f")
+        lines.append(f"{lab} & {s05} & {s1} & {s5} & {pa} & {al} " + _RB)
+    (OUT / "tab_triage_inv1.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("ok: tab_triage_inv1.tex")
 
 
 def topo():
@@ -931,16 +1103,30 @@ def content():
         for col in ("content_auc", "mux_auc", "fusion_auc"):
             ci = _ps_ci("exp_content_fusion_perseed.csv", ["regime"], col, (reg,))
             cells[col] = _ci_cell(ci) if ci else _fmt3(r[col])
-        mx = max(float(r["content_auc"]), float(r["mux_auc"]), float(r["fusion_auc"]))
+        # BJ4/B4: late fusion (stacking na rangach OOF) z exp_late_fusion
+        ci = _ps_ci("exp_late_fusion_perseed.csv", ["regime"], "late_auc", (reg,))
+        cells["late_auc"] = _ci_cell(ci) if ci else "---"
+        lf = _load("exp_late_fusion.csv")
+        late_mean = {(rr["regime"], rr["metric"]): float(rr["mean"]) for rr in lf}
+        late_val = late_mean.get((reg, "late_auc"), 0.0)
+        mx = max(
+            float(r["content_auc"]),
+            float(r["mux_auc"]),
+            float(r["fusion_auc"]),
+            late_val,
+        )
 
-        # pogrubienie wartosci maksymalnej (zachowane z poprzedniej wersji)
-        def _bold(col, txt):
-            return "\\textbf{%s}" % txt if float(r[col]) == mx else txt
+        # pogrubienie wartosci maksymalnej
+        def _bold(val, txt):
+            return "\\textbf{%s}" % txt if abs(val - mx) < 1e-9 else txt
 
         lines.append(
-            f"{lab} & {_bold('content_auc', cells['content_auc'])} & "
-            f"{_bold('mux_auc', cells['mux_auc'])} & "
-            f"{_bold('fusion_auc', cells['fusion_auc'])} \\\\"
+            f"{lab} & "
+            f"{_bold(float(r['content_auc']), cells['content_auc'])} & "
+            f"{_bold(float(r['mux_auc']), cells['mux_auc'])} & "
+            f"{_bold(float(r['fusion_auc']), cells['fusion_auc'])} & "
+            f"{_bold(late_val, cells['late_auc'])} "
+            f"\\\\"
         )
     (OUT / "tab_content.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_content.tex")
@@ -1109,6 +1295,10 @@ if __name__ == "__main__":
     enronsplit()
     fabrication()
     inv1()
+    baselines_b()
+    errors()
+    ablation()
+    triage_inv1()
     topo()
     susc()
     content()

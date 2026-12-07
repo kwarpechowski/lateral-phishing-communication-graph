@@ -51,7 +51,10 @@ try "B-Journal abstract <=250" bash -c '
 try "code/tests" "$PYTHON" "$REPO/code/tests/test_causality.py"
 
 # 1e) BJ3: build B-Journal przez pdflatex + bibtex (tak buduje system Elseviera).
-# 0 bledow bibtex, 0 niezdefiniowanych odwyolan/cytowan w main i supplementary.
+# 0 bledow bibtex, 0 niezdefiniowanych odwyolan/cytowan w main (suplement nie cytuje
+# — bez przebiegu bibtex, tylko 2x pdflatex i kontrola odwyolan).
+MIKTEX_BIN="$HOME/scoop/apps/latex/25.12/texmfs/install/miktex/bin/x64"
+command -v pdflatex >/dev/null 2>&1 || [ -x "$MIKTEX_BIN/pdflatex.exe" ] && PATH="$MIKTEX_BIN:$PATH"
 if command -v pdflatex >/dev/null 2>&1; then
     try "B-Journal pdflatex+bibtex" bash -c '
         cd "$1" || exit 1
@@ -61,14 +64,11 @@ if command -v pdflatex >/dev/null 2>&1; then
         pdflatex -interaction=nonstopmode main.tex > /tmp/bj3_pl3.log 2>&1 || exit 1
         if grep -q "There were undefined references" /tmp/bj3_pl3.log \
            || grep -q "Citation.*undefined" /tmp/bj3_pl3.log; then exit 1; fi
-        grep -c "Warning--" /tmp/bj3_bib.log || true
-        pdflatex -interaction=nonstopmode supplementary.tex > /dev/null 2>&1 || exit 1
-        bibtex supplementary > /tmp/bj3_bib2.log 2>&1 || exit 1
         pdflatex -interaction=nonstopmode supplementary.tex > /dev/null 2>&1 || exit 1
         pdflatex -interaction=nonstopmode supplementary.tex > /tmp/bj3_supp.log 2>&1 || exit 1
         if grep -q "There were undefined references" /tmp/bj3_supp.log \
            || grep -q "Citation.*undefined" /tmp/bj3_supp.log; then exit 1; fi
-        echo "pdflatex+bibtex OK (main + supplementary)"
+        echo "pdflatex+bibtex OK (main + supplementary; bibtex: $(grep -c "^Warning--" /tmp/bj3_bib.log) ostrzezen, 0 bledow)"
     ' _ "$REPO/B-Journal"
 else
     echo "== B-Journal pdflatex+bibtex: SKIP (pdflatex niedostepny)"
@@ -77,8 +77,11 @@ fi
 # 1f) BJ3/M1: bezpiecznik rytmu — _eval(use_temporal=True, rhythm=None) MUSI
 # rzucic wyjatkiem (bez niego warianty po cichu wracaja do rytmu-wyroczni).
 try "BJ3/M1 oracle guard" "$PYTHON" -c "
-import sys; sys.path.insert(0, r'$REPO/code'); sys.argv = [sys.argv[0]]
-from experiments.exp_extended import _prepare, _eval
+import sys
+_code = r'$(cygpath -w "$REPO/code")'
+sys.path.insert(0, _code)
+sys.path.insert(0, _code + r'\experiments')
+from exp_extended import _prepare, _eval
 adj, names, rows, twins = _prepare(0, 0.5, 0.0, real=True)
 try:
     _eval(adj, rows, twins, 0, ['contact'], True)
@@ -116,7 +119,13 @@ try "wc_cose limit 11500" "$PYTHON" "$REPO/scripts/wc_cose.py" --repo "$REPO"
 # 4) highlights: main.tex spojny z highlights.txt (jedno zrodlo, R13-A3)
 try "highlights sync" "$PYTHON" "$REPO/scripts/sync_highlights.py" --check
 
-# 5) local pattern scan (tree + full history)
-try "pattern scan" "$PYTHON" "$REPO/scripts/scan_patterns.py"
+# 5) local pattern scan (tree + full history); wzorce pochodza z pliku wskazanego
+#    zmienna SCAN_PATTERNS_FILE (celowo POZA repo — patrz R8-S3). Bez tej zmiennej
+#    krok jest SKIP (nie ma czego skanowac); z ustawiona zmienna — twardy fail.
+if [ -n "${SCAN_PATTERNS_FILE:-}" ]; then
+    try "pattern scan" "$PYTHON" "$REPO/scripts/scan_patterns.py"
+else
+    echo "== pattern scan: SKIP (SCAN_PATTERNS_FILE nie jest ustawiona; wzorce poza repo wg R8-S3)"
+fi
 
 echo "VERIFY: OK"

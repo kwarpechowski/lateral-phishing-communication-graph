@@ -159,3 +159,16 @@ USENIX presentation pages, Enron dataset page, Zenodo package B
 - `warpechowski2026zenodo` (companion package A): Zenodo DOI is registered with
   DataCite, not Crossref — verified against the Zenodo API (record 24708875 exists,
   title matches). `warpechowski2026zenodoB`: TODO-AUTOR, DOI to be assigned.
+
+**BJ4 additions (verified):**
+- `liben2007link` — Crossref DOI 10.1002/asi.20591: title/journal/year match (JASIST 2007).
+- `adamic2003friends` — Crossref DOI 10.1016/S0378-8733(03)00009-1: match (Social Networks 2003).
+- `lu2011link` — Crossref DOI 10.1016/j.physa.2010.11.027: match (Physica A 2011).
+- `mitre2026attack` — official page attack.mitre.org (technique identifiers T1566, T1534,
+  T1078, T1589, T1593, T1136, T1583.001 individually verified on attack.mitre.org;
+  entry currently uncited in the manuscript — reserved for a future revision).
+- `gdpr2016` — Regulation (EU) 2016/679: official EUR-Lex CELEX address; EUR-Lex is
+  behind a bot challenge (AWS WAF) from this environment, so the page content could not
+  be fetched programmatically — the identifier and title are those of the published
+  regulation (manual verification by the author takes one click; entry currently
+  uncited — reserved for a future revision).
