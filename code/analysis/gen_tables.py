@@ -676,12 +676,25 @@ def fabrication():
         if cfg not in by:
             continue
         r = by[cfg]
+        cfgp = cfg.replace("fab", "").replace("default", "0")
+        ci = _ps_ci(
+            "exp_multiplex_perseed.csv", ["config", "metric"], "value", (cfg, "mux_auc")
+        )
+        mux_cell = _ci_cell(ci) if ci else _fmt(r["mux_auc"])
         lines.append(
-            f"{cfg.replace('fab', '').replace('default', '0')}\\% & "
-            f"{_fmt(r['mux_auc'])} & {_fmt(r['shuf_auc'])} & "
-            f"{_fmt(r['contact_auc'])} & "
-            f"{_fmt(float(r['fp_newsender_contact']) * 100)} & "
-            f"{_fmt(float(r['fp_newsender_mux']) * 100)} \\\\"
+            cfgp
+            + "\\% & "
+            + mux_cell
+            + " & "
+            + _fmt(r["shuf_auc"])
+            + " & "
+            + _fmt(r["contact_auc"])
+            + " & "
+            + _fmt(float(r["fp_newsender_contact"]) * 100)
+            + " & "
+            + _fmt(float(r["fp_newsender_mux"]) * 100)
+            + " "
+            + "\\\\"
         )
     (OUT / "tab_fabrication.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_fabrication.tex")
@@ -691,32 +704,79 @@ def fabrication():
 
 
 def inv1():
-    """Tab. II (B): cross-layer inconsistency (exp_multiplex 'default').
-    R9-B-E1: mux_auc = multipleks BEZ rytmu (poprzednio blednie opisany jako
-    '+rhythm'); mux_est = + rytm estymowany; mux_orc = + rytm z wyroczni."""
-    by = {r["config"]: r for r in _load("exp_multiplex.csv")}
+    """Tab. 2 (B): cross-layer grid (exp_multiplex 'default'), BJ2/M2: AUC [CI],
+    sens.@FPR1% [CI] (z per-seed), new-sender FP; mux = BEZ rytmu,
+    mux_est = + rytm estymowany, mux_orc = kontrola wyroczni."""
+    rows = _load("exp_multiplex.csv")
+    by = {r["config"]: r for r in rows}
     r = by.get("default")
     if not r:
         return
-    vals = [
-        float(r["contact_auc"]),
-        float(r["mux_est_auc"]),
-        float(r["mux_orc_auc"]),
-    ]
-    mx = max(vals)
+
+    def auc(key):
+        return _ci_cell(
+            _ps_ci(
+                "exp_multiplex_perseed.csv",
+                ["config", "metric"],
+                "value",
+                ("default", key),
+            )
+        )
+
+    def r1(key):
+        c = _ps_ci(
+            "exp_multiplex_perseed.csv",
+            ["config", "metric"],
+            "value",
+            ("default", key),
+            seed=1,
+        )
+        if not c:
+            return "---"
+        m, lo, hi = c
+        return "$%.2f$" % m
+
+    def fp(key):
+        return "%.0f\\%%" % (float(r[key]) * 100)
+
+    _RB = chr(92) * 2  # podwojny backslash (koniec wiersza tabeli)
     lines = [
-        f"Contacts only & {_fmt(r['contact_auc'], False)} & "
-        f"{_fmt(float(r['fp_newsender_contact']) * 100, False)} \\\\",
-        f"Multiplex (no rhythm) & {_fmt(r['mux_auc'], False)} & "
-        f"{_fmt(float(r['fp_newsender_mux']) * 100, False)} \\\\",
-        f"Multiplex $+$ rhythm (estimated) & {_fmt(r['mux_est_auc'], float(r['mux_est_auc']) == mx)} & "
-        f"{_fmt(float(r['fp_newsender_mux_est']) * 100, False)} \\\\",
-        f"Multiplex $+$ rhythm (oracle control) & {_fmt(r['mux_orc_auc'], float(r['mux_orc_auc']) == mx)} & "
-        f"{_fmt(float(r['fp_newsender_mux_orc']) * 100, False)} \\\\",
-        f"Multiplex (shuffled) & {_fmt(r['shuf_auc'], False)} & --- \\\\",
+        "Contacts only & "
+        + auc("contact_auc")
+        + " & "
+        + r1("contact_r1")
+        + " & "
+        + fp("fp_newsender_contact")
+        + " "
+        + _RB,
+        "Multiplex (no rhythm) & "
+        + auc("mux_auc")
+        + " & "
+        + r1("mux_r1")
+        + " & "
+        + fp("fp_newsender_mux")
+        + " "
+        + _RB,
+        "Multiplex $+$ rhythm (estimated) & "
+        + auc("mux_est_auc")
+        + " & "
+        + r1("mux_est_r1")
+        + " & "
+        + fp("fp_newsender_mux_est")
+        + " "
+        + _RB,
+        "Multiplex $+$ rhythm (oracle control) & "
+        + auc("mux_orc_auc")
+        + " & "
+        + r1("mux_orc_r1")
+        + " & "
+        + fp("fp_newsender_mux_orc")
+        + " "
+        + _RB,
+        "Multiplex (shuffled) & " + auc("shuf_auc") + " & --- & --- " + _RB,
     ]
     (OUT / "tab_inv1.tex").write_text("\n".join(lines), encoding="utf-8")
-    print("ok: tab_inv1.tex")
+    print("ok: tab_inv1.tex (z CI)")
 
 
 def topo():
@@ -728,9 +788,15 @@ def topo():
         lab = f"${rho:.1f}$" + (
             " (dense)" if rho == 0 else " (decorrel.)" if rho >= 0.8 else ""
         )
+        loo_ci = _ps_ci("exp_topology_perseed.csv", ["rho"], "loo_struct", (r["rho"],))
+        ca_ci = _ps_ci("exp_topology_perseed.csv", ["rho"], "contact_auc", (r["rho"],))
         lines.append(
-            f"{lab} & {_fmt(r['jaccard_struct'])} & {_fmt(r['loo_struct'])} & "
-            f"{_fmt(r['contact_auc'])} \\\\"
+            f"{lab} & {_fmt(r['jaccard_struct'])} & "
+            + _ci_cell(loo_ci)
+            + " & "
+            + _ci_cell(ca_ci)
+            + " "
+            + "\\\\"
         )
     (OUT / "tab_topo.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_topo.tex")
@@ -739,13 +805,58 @@ def topo():
 NL = chr(10)
 
 
+# ===== BJ2/M2: bootstrap CI z plikow per-seed =====
+import csv as _csv2
+import numpy as _np
+from collections import defaultdict as _dd
+
+
+def _ps_ci(csv_name, key_cols, metric_col, key, seed=0, n=5000):
+    """Percentylowe CI (bootstrap po seedach) dla jednej grupy metryki."""
+    try:
+        rows = list(_csv2.DictReader(open(RESULTS / csv_name, encoding="utf-8")))
+    except OSError:
+        return None
+    vals = []
+    for r in rows:
+        try:
+            if tuple(str(r[c]) for c in key_cols) == tuple(str(k) for k in key):
+                vals.append(float(r[metric_col]))
+        except (KeyError, ValueError):
+            continue
+    if not vals:
+        return None
+    rng = _np.random.default_rng(seed)
+    v = _np.asarray(vals)
+    boots = [v[rng.integers(0, len(v), len(v))].mean() for _ in range(n)]
+    return (
+        float(v.mean()),
+        float(_np.percentile(boots, 2.5)),
+        float(_np.percentile(boots, 97.5)),
+    )
+
+
+def _ci_cell(ci3, fmt="%.3f"):
+    if not ci3:
+        return "---"
+    m, lo, hi = ci3
+    return "$%s$ [$%s$, $%s$]" % (fmt % m, fmt % lo, fmt % hi)
+
+
 def susc():
     """Tab. 7 (B): podatnosc CROSS-FIT (BJ2/M1) z results/exp_susceptibility_cf_agg.csv.
     Trzy bloki dla kanalu lateral + wiersze kanalow; format wartosc [lo, hi]
     (percentylowe CI po seedach); kolumna realized FPR dla progu globalnego."""
     import csv as _csv
-    rows = list(_csv.DictReader(open(RESULTS / "exp_susceptibility_cf_agg.csv", encoding="utf-8")))
-    by = {(r["group"], r["channel"]): r for r in rows if not r["group"].startswith("HOLM")}
+
+    rows = list(
+        _csv.DictReader(
+            open(RESULTS / "exp_susceptibility_cf_agg.csv", encoding="utf-8")
+        )
+    )
+    by = {
+        (r["group"], r["channel"]): r for r in rows if not r["group"].startswith("HOLM")
+    }
 
     def cell(key):
         r = by.get(key)
@@ -761,19 +872,36 @@ def susc():
             return "---"
         return "$%.4f$" % float(r["fpr_mean"])
 
-    HDR = '\\' + "multicolumn{5}{l}{" + '\\' + "emph{%s}}" + '\\\\'
+    HDR = "\\" + "multicolumn{5}{l}{" + "\\" + "emph{%s}}" + "\\\\"
     lines = []
     lines.append(HDR % "Global threshold: channels")
-    lines.append(" & External impersonation (cold BEC) & " + cell(("overall", "bec_off")) + " & --- " + '\\\\')
-    lines.append(" & Lateral, overall & " + cell(("overall", "compromised")) + " & --- " + '\\\\')
+    lines.append(
+        " & External impersonation (cold BEC) & "
+        + cell(("overall", "bec_off"))
+        + " & --- "
+        + "\\\\"
+    )
+    lines.append(
+        " & Lateral, overall & " + cell(("overall", "compromised")) + " & --- " + "\\\\"
+    )
     lines.append(HDR % "Global threshold: lateral by seniority")
-    for sv, lab in [("executive", "Executive"), ("senior", "Senior manager"), ("mid", "Mid-level"), ("junior", "Junior")]:
+    for sv, lab in [
+        ("executive", "Executive"),
+        ("senior", "Senior manager"),
+        ("mid", "Mid-level"),
+        ("junior", "Junior"),
+    ]:
         k = ("seniority:" + sv, "compromised")
-        lines.append(" & " + lab + " & " + cell(k) + " & " + fprcell(k) + " " + '\\\\')
+        lines.append(" & " + lab + " & " + cell(k) + " & " + fprcell(k) + " " + "\\\\")
     lines.append(HDR % "Per-group threshold (1\% in each seniority group): lateral")
-    for sv, lab in [("executive", "Executive"), ("senior", "Senior manager"), ("mid", "Mid-level"), ("junior", "Junior")]:
+    for sv, lab in [
+        ("executive", "Executive"),
+        ("senior", "Senior manager"),
+        ("mid", "Mid-level"),
+        ("junior", "Junior"),
+    ]:
         k = ("seniority:" + sv + "|per_group_thr", "compromised")
-        lines.append(" & " + lab + " & " + cell(k) + " & $0.0100$ " + '\\\\')
+        lines.append(" & " + lab + " & " + cell(k) + " & $0.0100$ " + "\\\\")
     (OUT / "tab_susc.tex").write_text(NL.join(lines), encoding="utf-8")
     print("ok: tab_susc.tex (cross-fit)")
 
@@ -788,7 +916,7 @@ def _fmt3(v, bold=False):
 
 
 def content():
-    """Tab. VI (B): fusion graf + tresc."""
+    """Tab. VI (B): fusion graf + tresc. BJ3/M2+M6: AUC z CI (per-seed)."""
     rows = _load("exp_content_fusion.csv")
     by = {r["regime"]: r for r in rows}
     lines = []
@@ -799,11 +927,20 @@ def content():
         if reg not in by:
             continue
         r = by[reg]
+        cells = {}
+        for col in ("content_auc", "mux_auc", "fusion_auc"):
+            ci = _ps_ci("exp_content_fusion_perseed.csv", ["regime"], col, (reg,))
+            cells[col] = _ci_cell(ci) if ci else _fmt3(r[col])
         mx = max(float(r["content_auc"]), float(r["mux_auc"]), float(r["fusion_auc"]))
+
+        # pogrubienie wartosci maksymalnej (zachowane z poprzedniej wersji)
+        def _bold(col, txt):
+            return "\\textbf{%s}" % txt if float(r[col]) == mx else txt
+
         lines.append(
-            f"{lab} & {_fmt3(r['content_auc'], float(r['content_auc']) == mx)} & "
-            f"{_fmt3(r['mux_auc'], float(r['mux_auc']) == mx)} & "
-            f"{_fmt3(r['fusion_auc'], float(r['fusion_auc']) == mx)} \\\\"
+            f"{lab} & {_bold('content_auc', cells['content_auc'])} & "
+            f"{_bold('mux_auc', cells['mux_auc'])} & "
+            f"{_bold('fusion_auc', cells['fusion_auc'])} \\\\"
         )
     (OUT / "tab_content.tex").write_text("\n".join(lines), encoding="utf-8")
     print("ok: tab_content.tex")

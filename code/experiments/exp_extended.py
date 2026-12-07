@@ -34,7 +34,7 @@ from graph.build_osint_overlay import build_overlay  # noqa: E402
 from graph.build_temporal_overlay import in_bucket, is_consistent, off_bucket  # noqa: E402
 from experiments.week_axis import eval_abs_bucket, hist_rows  # noqa: E402
 
-SEEDS = list(range(5))
+SEEDS = list(range(20))  # BJ2/M3: 20 seedow jak w reszcie papieru
 EVENTS_PER_VICTIM = 24
 BENIGN_MIX = (0.40, 0.30, 0.30)
 BENIGN_OFFHOURS, ATTACKER_MIMICS = 0.15, 0.25
@@ -151,11 +151,30 @@ def _self_rows():
 
 
 def _eval(
-    adj, rows, twins, seed, layer_subset, use_temporal, shuffle=False, rhythm=None
+    adj,
+    rows,
+    twins,
+    seed,
+    layer_subset,
+    use_temporal,
+    shuffle=False,
+    rhythm=None,
+    oracle=False,
 ):
     """R8-B5: rhythm (opcjonalnie) = estymowany z historii nadawcy
-    (etykietowo-slepy, jak exp_tc_ablation._in_rhythm_stream); bez rhythm
-    zachowane stare zachowanie (is_consistent = prawdziwy rytm z generatora)."""
+    (etykietowo-slepy, jak exp_tc_ablation._in_rhythm_stream).
+
+    BJ3/M1 bezpiecznik: gdy use_temporal=True, rhythm=None i oracle=False,
+    rzucamy ValueError — w przeciwnym razie_cecha czasu po cichu wraca do
+    prawdziwego rytmu z generatora (is_consistent), czyli do wariantu
+    wyroczni, ktorego zaden wynik "rytm estymowany" nie moze uzywac.
+    Wariant wyroczni wolno wywolac TYLKO jawnie: oracle=True."""
+    if use_temporal and rhythm is None and not oracle:
+        raise ValueError(
+            "use_temporal=True z rhythm=None to wariant WYROCZNI (prawdziwy rytm "
+            "z generatora). Przekaj rhythms= (estymowany z historii) albo jawnie "
+            "oracle=True, jesli to kontrola wyroczni."
+        )
     wrong = {twins[i]: twins[(i + 7) % len(twins)] for i in range(len(twins))}
     y = np.array([r[2] for r in rows])
     vic = [r[1] for r in rows]
@@ -215,7 +234,9 @@ def ablation():
         )  # ostatnia (+zainteresowania) = wszystkie OSINT
     configs["+czasowa (pelny)"] = (["contact"] + osint, True)
     acc = {k: {"auc": [], "r1": []} for k in configs}
-    from exp_tc_ablation import _in_rhythm_stream  # BJ1/M1: rytm z wczesniejszych tygodni
+    from exp_tc_ablation import (
+        _in_rhythm_stream,
+    )  # BJ1/M1: rytm z wczesniejszych tygodni
 
     for seed in SEEDS:
         adj, names, rows, twins = _prepare(seed, 0.5, 0.0, real=True)

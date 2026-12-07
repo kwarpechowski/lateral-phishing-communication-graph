@@ -144,6 +144,9 @@ def _run(contact, hierarchy, domain, org_of, twins, rho, seed):
     return {"jaccard_struct": j, "full_auc": full, "contact_auc": con, "loo_struct": full - con}
 
 
+PERSEED = []  # BJ2/M2: per-seed do CI
+
+
 def main():
     twins_d, self_tbl = _load_twins(), _self_table()
     twins = sorted(self_tbl)
@@ -161,6 +164,8 @@ def main():
             if r:
                 for k, v in r.items():
                     acc[k].append(v)
+                PERSEED.append([rho, seed] + [round(r.get(k, float("nan")), 4)
+                                               for k in ("jaccard_struct", "full_auc", "contact_auc", "loo_struct")])
         agg = {k: float(np.mean(v)) for k, v in acc.items()}
         rows.append([rho, round(agg["jaccard_struct"], 3), round(agg["full_auc"], 3),
                      round(agg["contact_auc"], 3), round(agg["loo_struct"], 3)])
@@ -170,7 +175,11 @@ def main():
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f); w.writerow(["rho", "jaccard_struct", "full_auc", "contact_auc", "loo_struct"])
         w.writerows(rows)
-    print(f"[topo] -> {out}")
+    out_ps = RESULTS / "exp_topology_perseed.csv"
+    with out_ps.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f); w.writerow(["rho", "seed", "jaccard_struct", "full_auc", "contact_auc", "loo_struct"])
+        w.writerows(PERSEED)
+    print(f"[topo] -> {out} (+perseed -> {out_ps})")
 
 
 if __name__ == "__main__":

@@ -141,6 +141,9 @@ def _metrics(adj, rows, twins, seed):
             roc_auc_score(yte, sfo))
 
 
+PERSEED = []  # BJ2/M8: (knob, wartosc, seed, metryki)
+
+
 def _run(off_hours, mimic, n):
     full_auc, full_r1, static_auc, contact_auc, oracle_auc = [], [], [], [], []
     for seed in SEEDS:
@@ -149,12 +152,15 @@ def _run(off_hours, mimic, n):
         fa, fr, sa, ca, oa = _metrics(adj, rows, twins, seed)
         full_auc.append(fa); full_r1.append(fr); static_auc.append(sa)
         contact_auc.append(ca); oracle_auc.append(oa)
+        PERSEED.append((off_hours, mimic, n, seed, fa, fr, sa, ca, oa))
     return (float(np.mean(full_auc)), float(np.mean(full_r1)),
             float(np.mean(static_auc)), float(np.mean(contact_auc)),
             float(np.mean(oracle_auc)))
 
 
 def main():
+    import csv as _csv
+    # BJ2/M8: per-seed dump po wszystkich sweepach
     # 1) sweep off_hours
     with (RESULTS / "exp_sensitivity_offhours.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f); w.writerow(["off_hours", "full_auc", "full_r1", "static_auc", "contact_auc", "oracle_auc"])
@@ -180,6 +186,13 @@ def main():
             w.writerow([n, round(fa, 4), round(fr, 4), round(sa, 4), round(ca, 4), round(oa, 4)])
             print(f"  N={n}: full={fa:.3f} R@1%={fr:.3f} static={sa:.3f} contact={ca:.3f}", flush=True)
     print("[sens] zapisano 3 pliki sensitivity. Wniosek: ordering full>static>contact trzyma sie jakosciowo.")
+    out_ps = RESULTS / "exp_sensitivity_perseed.csv"
+    with out_ps.open("w", newline="", encoding="utf-8") as f:
+        w = _csv.writer(f)
+        w.writerow(["off_hours", "mimic", "n", "seed",
+                    "full_auc", "full_r1", "static_auc", "contact_auc", "oracle_auc"])
+        w.writerows(PERSEED)
+    print(f"[sens] per-seed -> {out_ps}")
 
 
 if __name__ == "__main__":

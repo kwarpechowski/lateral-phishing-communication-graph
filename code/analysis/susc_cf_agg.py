@@ -152,6 +152,58 @@ def main():
             }
         )
 
+    # BJ3/M4: Holm takze dla progu PER GRUPA (lateral, 6 par) — zdanie
+    # "no pair survives the same Holm procedure" moze stac tylko, jesli
+    # ponizszy blok to pokaze.
+    print(
+        "\n=== Holm: pary seniority (lateral, prog PER GRUPA, sparowany bootstrap) ==="
+    )
+    latg = {}
+    for sv in ("executive", "senior", "mid", "junior"):
+        d = per[(f"seniority:{sv}|per_group_thr", "compromised")]
+        latg[sv] = {s: r["recall"] for s, r in d.items() if r["ok"]}
+    pairs_g = list(itertools.combinations(("executive", "senior", "mid", "junior"), 2))
+    psg = {}
+    for a, b in pairs_g:
+        common = sorted(set(latg[a]) & set(latg[b]))
+        psg[(a, b)] = paired_p(
+            [latg[a][s] for s in common], [latg[b][s] for s in common]
+        )
+    order_g = sorted(psg, key=lambda k: psg[k])
+    mg = len(order_g)
+    holmg = {}
+    prev = 0.0
+    for i, k in enumerate(order_g):
+        adj_p = min(1.0, (mg - i) * psg[k])
+        adj_p = max(adj_p, prev)  # monotonicznosc Holma
+        prev = adj_p
+        holmg[k] = adj_p
+    for k in order_g:
+        a, b = k
+        common = sorted(set(latg[a]) & set(latg[b]))
+        va = np.array([latg[a][s] for s in common])
+        vb = np.array([latg[b][s] for s in common])
+        d = float((va - vb).mean())
+        print(
+            f"  {a:10} vs {b:10}: diff={d:+.3f}  p_boot={psg[k]:.4f}  p_Holm={holmg[k]:.4f}"
+            + ("  <-- TWIERDZENIE" if holmg[k] < 0.05 else "")
+        )
+        out_rows.append(
+            {
+                "group": f"HOLM:{a}|{b}",
+                "channel": "lateral_per_group",
+                "recall_mean": round(d, 4),
+                "ci_lo": "",
+                "ci_hi": "",
+                "n_benign_mean": "",
+                "fpr_mean": "",
+                "p_boot": round(psg[k], 4),
+                "p_holm": round(holmg[k], 4),
+                "n_seeds_ok": len(common),
+                "n_seeds_all": "",
+            }
+        )
+
     out = RESULTS / "exp_susceptibility_cf_agg.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=sorted({k for r in out_rows for k in r}))

@@ -67,7 +67,7 @@ def main():
     def firm_of(t):
         return by_twin[t]["org"]
 
-    fig, ax = plt.subplots(figsize=(9.2, 8.2))
+    fig, ax = plt.subplots(figsize=(7.0, 6.3))
     # krawedzie kontaktow
     intra, inter = [], []
     for a, b in contact:
@@ -107,18 +107,36 @@ def main():
             zorder=3,
         )
 
-    # etykiety firm (na zewnatrz klastra)
-    for f, (cx, cy) in firm_pos.items():
-        lx, ly = 1.13 * cx, 1.13 * cy
+    # etykiety firm — BJ3/R5: promieniście na zewnątrz pierścienia (obrót wg
+    # kata), na przemian w dwoch promieniach, ze nazwy sasiednich firm sie
+    # nie nakladaja (poprzednio kolidowaly Lex Harbor / Ironclad / Zephyr /
+    # Arcadia przy poziomym ukladowaniu)
+    firm_list = sorted(
+        firm_pos, key=lambda f: math.atan2(firm_pos[f][1], firm_pos[f][0])
+    )
+    for k, f in enumerate(firm_list):
+        cx, cy = firm_pos[f]
+        theta = math.degrees(math.atan2(cy, cx))
+        r = 1.17 if k % 2 == 0 else 1.30
+        rot = theta
+        if 90 < theta <= 270:
+            rot = theta + 180  # czytelny kierunek (nie do gory nogami)
+            ha = "right"
+        else:
+            ha = "left"
+        if abs(theta) in (90, 270) or abs(abs(theta) - 90) < 1e-6:
+            ha = "center"
         ax.text(
-            lx,
-            ly,
+            r * cx / math.hypot(cx, cy),
+            r * cy / math.hypot(cx, cy),
             f,
-            ha="center",
+            ha=ha,
             va="center",
             fontsize=9,
             fontweight="bold",
             color="#333333",
+            rotation=rot,
+            rotation_mode="anchor",
             zorder=4,
         )
 
@@ -187,11 +205,24 @@ def main():
     ] + [
         plt.Line2D([], [], color="#777777", lw=1.4, label="contact (between firms)"),
         plt.Line2D([], [], color="#bbbbbb", lw=1.0, label="contact (within firm)"),
+        plt.Line2D(
+            [], [], color="#d62728", lw=2.0, label="external impersonation ($C{=}0$)"
+        ),
+        plt.Line2D(
+            [], [], color="#1f77b4", lw=2.0, label="legitimate new sender (OSINT)"
+        ),
     ]
-    ax.legend(handles=leg, loc="lower left", fontsize=8.5, framealpha=0.95)
+    ax.legend(
+        handles=leg,
+        loc="lower left",
+        bbox_to_anchor=(0.0, 0.0),
+        fontsize=8.5,
+        framealpha=0.95,
+        borderaxespad=0.4,
+    )
 
-    ax.set_xlim(-1.32, 1.32)
-    ax.set_ylim(-1.32, 1.32)
+    ax.set_xlim(-1.55, 1.55)
+    ax.set_ylim(-1.55, 1.55)
     ax.set_aspect("equal")
     ax.axis("off")
     fig.tight_layout()

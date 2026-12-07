@@ -80,6 +80,6 @@ def week_rhythm(hist, eval_rows, bucket_idx: int, sender_idx: int = 0):
     from rhythm_est import estimated_rhythm
 
     stream = [(s, b) for s, b in hist]
-    stream += [(r[0], r[bucket_idx]) for r in eval_rows]
+    stream += [(r[sender_idx], r[bucket_idx]) for r in eval_rows]
     bits = estimated_rhythm(stream, bucket_idx=1, week_length=WEEK_LENGTH)
     return bits[len(hist) :]

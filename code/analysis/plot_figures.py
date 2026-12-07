@@ -56,19 +56,21 @@ def fig_ablation():
         "+czasowa (pelny)": "+temporal\n(full)",
     }
     labels = [_pl_to_en.get(c, c) for c in df["config"]]
-    fig, ax = plt.subplots(figsize=(9, 3.8))
+    fig, ax = plt.subplots(figsize=(6.0, 2.7))
     colors = ["#888888"] * (len(df) - 1) + [
         "#1f77b4"
     ]  # last bar (full +temporal) highlighted
     ax.bar(range(len(df)), df["auc"], color=colors)
     ax.axhline(0.5, ls=":", c="grey", lw=0.8)
     for i, a in enumerate(df["auc"]):
-        ax.text(i, a + 0.01, f"{a:.2f}", ha="center", fontsize=8)
+        ax.text(i, a + 0.01, f"{a:.2f}", ha="center", fontsize=9)
     ax.set_xticks(range(len(df)))
-    ax.set_xticklabels(labels, fontsize=8, rotation=30, ha="right")
-    ax.set_ylabel("AUC")
+    ax.set_xticklabels(labels, fontsize=9, rotation=25, ha="right")
+    ax.tick_params(axis="y", labelsize=9)
+    ax.set_ylabel("AUC", fontsize=9)
     ax.set_ylim(0.45, 0.92)
-    ax.set_title("Layer ablation (real OSINT categories): temporal layer dominates")
+    # BJ3/R5: tytul bez tezy (wnioski w podpisie LaTeX)
+    ax.set_title("Layer ablation (real OSINT categories)", fontsize=9)
     fig.tight_layout()
     fig.savefig(FIG / "fig_ablation.pdf")
     plt.close(fig)
@@ -198,7 +200,7 @@ def fig_layer_by_threat():
         ("tylko_czas", "time only", "#ff7f0e"),
         ("full", "full", "#1f77b4"),
     ]
-    fig, axes = plt.subplots(1, 2, figsize=(8, 3.4), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(6.2, 2.8), sharey=True)
     for ax, (tk, tlab) in zip(axes, tasks):
         sub = df[df["task"] == tk].set_index("config")["auc"]
         vals = [sub.get(c, 0) for c, _l, _col in cfgs]
@@ -210,7 +212,8 @@ def fig_layer_by_threat():
         ax.set_xticklabels([l for _k, l, _c in cfgs], fontsize=9)
         ax.set_title(tlab, fontsize=10)
         ax.set_ylim(0.45, 0.95)
-    axes[0].set_ylabel("AUC (leave-one-out by threat)", fontsize=10)
+    # BJ3/R5: os bez mylacej etykiety 'leave-one-out' (to ablacja grupowa)
+    axes[0].set_ylabel("AUC", fontsize=10)
     fig.tight_layout()
     fig.savefig(FIG / "fig_layer_by_threat.pdf")
     plt.close(fig)
@@ -271,7 +274,7 @@ def fig_enron_audit():
     # pozostaje jako pokaz pulapki pelnohistorycznej oceny.
     df = pd.read_csv(RESULTS / "exp_enron_leak_audit_late.csv")
     rates = sorted(df["off_hours_rate"].unique())
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.7))
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(6.4, 2.6))
     for rh, c, ls, lab in [
         ("full", "#1f77b4", "-", "rhythm from full history"),
         ("early", "#ff7f0e", "--", "rhythm from early 60% history"),
@@ -293,13 +296,15 @@ def fig_enron_audit():
             linestyle=ls,
             label=lab,
         )
-    a1.set_ylabel("AUC")
-    a1.set_title("AUC (gentle degradation)")
+    a1.set_ylabel("AUC", fontsize=9)
+    a1.set_title("AUC", fontsize=9)
     a1.set_ylim(0.6, 0.96)
-    a2.set_ylabel("Sensitivity@FPR=1%")
-    a2.set_title("Sensitivity@FPR=1% (sharp drop = leakage)")
+    a2.set_ylabel("Sensitivity@FPR=1%", fontsize=9)
+    # BJ3/R5: tytul bez tezy (wniosek w podpisie LaTeX)
+    a2.set_title("Sensitivity@FPR=1%", fontsize=9)
     for ax in (a1, a2):
-        ax.set_xlabel("legitimate mail off-rhythm [%]")
+        ax.set_xlabel("legitimate mail off-rhythm [%]", fontsize=9)
+        ax.tick_params(labelsize=9)
         ax.legend(fontsize=9)
         ax.grid(alpha=0.3)
     fig.tight_layout()
