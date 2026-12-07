@@ -27,11 +27,12 @@ data-protection discussion), and network and data security (the multiplex
 over the organization's communication graph and the evaluation
 methodology). It is not an incremental application of machine learning:
 the contribution is the security vision --- the cross-layer
-\emph{inconsistency} invariant, the detector-relative \emph{susceptibility}
-metric, and the \emph{rhythm-leak} evaluation pitfall --- while the
-classifier is deliberately a tool, shown by a plain logistic regression
-matching gradient boosting on the same features; the data are our own
-synthetic organization and Enron headers rather than a standard benchmark.
+inconsistency invariant, the detector-relative susceptibility
+metric, and the rhythm-leak evaluation pitfall --- while the
+classifier is deliberately a tool, shown in the new-sender mix by a plain
+logistic regression matching gradient boosting on the same features; the
+data are our own synthetic organization and Enron headers rather than a
+standard benchmark.
 
 Disclosure of a related manuscript. This paper has a companion
 manuscript currently under review elsewhere: "Lateral Phishing as a
@@ -45,8 +46,8 @@ contact graph, whereas the present paper studies external impersonation
 that violates the consistency of a multiplex of domain-knowledge layers,
 together with a detector-relative susceptibility metric and an evaluation
 pitfall (the rhythm leak) for the whole class of rhythm-based email
-detectors. We will keep both venues informed of the status of the
-companion manuscript as required by the dual-submission policies.
+detectors. We will inform the editors of any change in the
+status of the companion manuscript.
 
 The synthetic personas and the two text corpora used in the case study
 were generated with a large language model (GLM 5.2, temperature-0

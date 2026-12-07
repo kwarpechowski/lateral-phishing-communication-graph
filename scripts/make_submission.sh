@@ -33,6 +33,11 @@ make_one() {
     [ -f "$SRC/cover_letter.md" ] && cp "$SRC/cover_letter.md" "$DST/"
     # R16/J9: abstrakt plain (formularz) + Fig 3/4 pod nazwami Elsevier + supplementary.pdf
     [ -f "$SRC/abstract_plain.txt" ] && cp "$SRC/abstract_plain.txt" "$DST/"
+    # BJ8: Vitae JISA — vitae.docx (oba biogramy, edytowalny) + zrodla vitae/*.txt
+    if [ "$DIR" = "B-Journal" ]; then
+        [ -f "$SRC/vitae.docx" ] && cp "$SRC/vitae.docx" "$DST/vitae.docx"
+        [ -d "$SRC/vitae" ] && cp -r "$SRC/vitae" "$DST/vitae"
+    fi
     if [ "$DIR" = "A-Journal" ]; then
         [ -f "$SRC/figures/fig_org_case_study_cascade.pdf" ] && \
             cp "$SRC/figures/fig_org_case_study_cascade.pdf" "$DST/Figure_3.pdf"

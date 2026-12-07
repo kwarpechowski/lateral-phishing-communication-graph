@@ -177,8 +177,8 @@ USENIX presentation pages, Enron dataset page, Zenodo package B
 entry, alongside the article):** versions and release dates verified on
 official PyPI metadata (pypi.org/pypi/&lt;pkg&gt;/&lt;ver&gt;/json):
 LightGBM 4.7.0 (2026-07-18), scikit-learn 1.8.0 (2025-12-10), NumPy 2.4.2
-(2026-01-31), pandas 3.0.1 (2026-02-17), SciPy 1.18.1 (2026-08-21),
-Matplotlib 3.11.2 (2026-09-11), PyTorch 2.15.0 (2026-10-28). Identifiers:
+(2026-01-31), pandas 3.0.1 (2026-02-17), SciPy 1.17.1 (2026-02-23),
+Matplotlib 3.10.9 (2026-04-24) — BJ8: wersje skorygowane do FAKTYCZNIE zainstalowanych w srodowisku wynikow (poczatkowo odczytano najnowsze z PyPI), PyTorch 2.15.0 (2026-10-28). Identifiers:
 pandas — official Zenodo concept DOI 10.5281/zenodo.3509134 (from the
 project's CITATION.cff, raw.githubusercontent.com/pandas-dev/pandas/main/);
 the remaining projects publish no software DOI (CITATION.cff of scikit-learn
