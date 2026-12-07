@@ -101,6 +101,13 @@ Przepisane zgodnie z danymi:
 2. Sec. 5.1: zakres ręcznego sprawdzenia person/tekstów (spot-check) — do
    potwierdzenia/doprecyzowania przed zgłoszeniem.
 3. Vitae: biogramy 50–100 słów + zdjęcia + wymóg w aktualnym przewodniku C&S.
-4. Zenodo DOI paczki B (`warpechowski2026zenodoB`).
+4. Zenodo DOI paczki B (`warpechowski2026zenodoB`) — **paczka przygotowana
+   w BJ6**: `B-Journal/make_zenodo_archive.ps1` (wzorowane na A) buduje
+   `B-Journal/zenodo_package/` + `B_COSE_reproducibility_package_2026-12-07.zip`
+   (93.7 MB, 1410 plikow: code/ bez logow/pycache, scripts/, README-ZENODO.md,
+   MANIFEST.sha256; korpusy i wyniki w srodku; skan sekretow: czysto).
+   Pozostaje: upload na zenodo.org (ORCID autora; osobny rekord lub nowa wersja
+   rekordu A), zarezerwowanie DOI, wpisanie do `warpechowski2026zenodoB`
+   i przebudowanie main.pdf.
 5. Decyzja o wersji warsztatowej w liście przewodnim (dual submission).
 6. (Rezerwacja) B8 — prywatność/GDPR (~150 słów, pozycje w bib gotowe).
