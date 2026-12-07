@@ -1,0 +1,143 @@
+\documentclass[a4paper,fleqn]{cas-sc}
+\usepackage[authoryear,longnamesfirst]{natbib}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{siunitx}\sisetup{output-decimal-marker={.}, group-separator={}, per-mode=symbol}
+\usepackage{enumitem}
+\graphicspath{{figures/}}
+
+\begin{document}
+\let\WriteBookmarks\relax
+\shorttitle{Supplementary material}
+\shortauthors{K. Warpechowski, B. Ksi{\k{e}}{\.z}opolski}
+\title[mode=title]{Supplementary material for ``Spear Phishing as a Violation of the
+Domain Knowledge Graph''}
+
+\author[1,2]{Kamil Warpechowski}
+\cormark[1]
+\ead{kamil.warpechowski@kozminski.edu.pl}
+\author[1]{Bogdan Ksi{\k{e}}{\.z}opolski}
+\cortext[1]{Corresponding author}
+\affiliation[1]{organization={Kozminski University}, addressline={ul. Jagiello\'nska 57/59},
+            postcode={03-301}, city={Warsaw}, country={Poland}}
+\affiliation[2]{organization={NASK National Research Institute}, addressline={ul. Kolska 12},
+            postcode={01-045}, city={Warsaw}, country={Poland}}
+
+\begin{abstract}
+Supplementary tables for the main paper: oracle-rhythm controls (S1), the full
+leave-one-out layer analysis with confidence intervals (S2), the rhythm-drift
+robustness check (S3), and the noise and population-size sweeps with confidence
+intervals (S4). All numbers are computed by the archived pipeline on $20$~seeds;
+the main-text convention (history-estimated rhythm, cross-fitted thresholds,
+percentile bootstrap CIs over seeds) applies throughout.
+\end{abstract}
+
+\maketitle
+
+\section*{S1. Oracle-rhythm controls}
+\label{supp:oracle}
+The generator's true (oracle) rhythm is unavailable to any deployment; the main text
+reports it only as a control. Table~\ref{tab:supporacle} collects the oracle variants
+of the per-threat analysis and the layer-selection procedure, alongside their
+history-estimated counterparts from the main text. Under the oracle, the
+compromised-account channel is carried almost entirely by the rhythm
+($0.88$ rhythm-only); with the history-estimated rhythm the same channel reads
+$0.78$ (main text, Fig.~3) --- the oracle share of the signal is the gap a
+deployment must not count on.
+
+\begin{table}[h]\centering\footnotesize
+\caption{Oracle controls ($20$~seeds, percentile bootstrap $95\%$ CIs): the same
+splits and event models as the estimated-rhythm runs of the main text, with the
+temporal bit read from the generator's true rhythm.}
+\label{tab:supporacle}
+\begin{tabular}{llcc}
+\toprule
+Task / analysis & Configuration & AUC [95\% CI] & seeds \\
+\midrule
+\csname @@input\endcsname tables/supp_oracle
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{S2. Leave-one-out over all layers}
+\label{supp:loo}
+Table~\ref{tab:supploo} reports the leave-one-out AUC drop of every layer of the
+full model (paired bootstrap $95\%$ CIs over $20$~seeds; the drop is the full-model
+AUC minus the AUC without the layer). Pairs whose CI includes zero are marked
+n.s. (no detectable difference); the temporal feature dominates and the OSINT
+skills layer is the strongest non-temporal contributor, while the structural
+layers (hierarchy, domain) and co-activity are redundant in this event mix.
+
+\begin{table}[h]\centering\footnotesize
+\caption{Leave-one-out layer drops ($20$~seeds, paired bootstrap $95\%$ CIs).}
+\label{tab:supploo}
+\begin{tabular}{lccc}
+\toprule
+Layer removed & AUC drop & 95\% CI & seeds \\
+\midrule
+\csname @@input\endcsname tables/supp_loo
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{S3. Rhythm drift (stationarity limitation)}
+\label{supp:drift}
+The synthetic simulation assumes a sender's rhythm is stationary across weeks.
+Table~\ref{tab:suppdrift} relaxes this: in the evaluation week each sender
+independently shifts all active buckets by $d$ with probability $p$ (the estimator
+still learns from the two pre-drift history weeks only, exactly as a deployment
+would). The temporal bit degrades gracefully --- at the harshest setting
+($p{=}0.5$, $d{=}1$) the rhythm-only AUC falls from $0.71$ to $0.60$ and the full
+multiplex$+$rhythm detector from $0.79$ to $0.71$ --- never collapsing to chance.
+The Enron temporal split of the main paper is the real-data version of the same
+concern.
+
+\begin{table}[h]\centering\footnotesize
+\caption{Rhythm drift ($20$~seeds, percentile bootstrap $95\%$ CIs): fraction $p$
+of senders shifting their active buckets by $d$ in the evaluation week.}
+\label{tab:suppdrift}
+\begin{tabular}{lc cc}
+\toprule
+Drift $p$ & shift $d$ & In-rhythm only & Multiplex$+$rhythm (full) \\
+\midrule
+\csname @@input\endcsname tables/supp_drift
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{S4. Noise and population-size sweeps}
+\label{supp:noiseN}
+Tables~\ref{tab:suppnoise} and \ref{tab:suppN} back the main-text claim that the
+multiplex$+$rhythm detector leads across the whole off-rhythm noise range and for
+every population size, now with CIs over seeds.
+
+\begin{table}[h]\centering\footnotesize
+\caption{Off-hours noise sweep (mimicry $0.25$, $N{=}150$; $20$~seeds): full
+multiplex$+$rhythm detector.}
+\label{tab:suppnoise}
+\begin{tabular}{ccc}
+\toprule
+Off-hours fraction & AUC [95\% CI] & sens.@FPR$1\%$ [95\% CI] \\
+\midrule
+\csname @@input\endcsname tables/supp_noise
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]\centering\footnotesize
+\caption{Population-size sweep (off-hours $0.15$, mimicry $0.25$; $20$~seeds):
+full multiplex$+$rhythm detector.}
+\label{tab:suppN}
+\begin{tabular}{ccc}
+\toprule
+$N$ (accounts) & AUC [95\% CI] & sens.@FPR$1\%$ [95\% CI] \\
+\midrule
+\csname @@input\endcsname tables/supp_n
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{cas-model2-names}
+\bibliography{bibliography}
+
+\end{document}

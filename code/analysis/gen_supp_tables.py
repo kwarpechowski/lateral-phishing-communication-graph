@@ -82,20 +82,23 @@ def noise_n():
     rows = list(
         csv.DictReader(open(RESULTS / "exp_sensitivity_perseed.csv", encoding="utf-8"))
     )
-    by = defaultdict(lambda: defaultdict(dict))
+    # BJ3-fix: klucz po (off_hours, mimic, n) — poprzednie kluczowanie zrzucalo
+    # wiersze bazowe (n puste) i wiersze N=150 do jednego worka i produkowalo
+    # wiersze 'nan' w supp_noise/supp_n.
+    noise = defaultdict(dict)  # off_hours -> seed -> row (mimic=0.25, N=150)
+    nsweep = defaultdict(dict)  # n -> seed -> row (off_hours=0.15, mimic=0.25)
     for r in rows:
-        key = (
-            ("off_hours", r["off_hours"])
-            if r["off_hours"] != "0.15"
-            else ("mimic", r["mimic"])
-        )
-        if r["n"] not in ("None", "", "150"):
-            key = ("N", r["n"])
-        by[key][r["seed"]] = r
+        if r["n"] in ("None", "", None):
+            if r["mimic"] == "0.25":
+                noise[r["off_hours"]][r["seed"]] = r
+        elif r["off_hours"] == "0.15" and r["mimic"] == "0.25":
+            nsweep[r["n"]][r["seed"]] = r
     lines = []
     # noise sweep (mimic=0.25, N=150)
     for oh in ("0.0", "0.05", "0.15", "0.25", "0.4"):
-        d = by[("off_hours", oh)]
+        d = noise[oh]
+        if not d:
+            raise SystemExit(f"supp_noise: brak danych perseed dla off_hours={oh}")
         fu = [float(d[s]["full_auc"]) for s in d]
         fr = [float(d[s]["full_r1"]) for s in d]
         mf, lf, hf = boot(fu)
@@ -106,7 +109,9 @@ def noise_n():
     (OUT / "supp_noise.tex").write_text("\n".join(lines), encoding="utf-8")
     lines = []
     for n in ("40", "80", "120", "150"):
-        d = by[("N", n)]
+        d = nsweep[n]
+        if not d:
+            raise SystemExit(f"supp_n: brak danych perseed dla N={n}")
         fu = [float(d[s]["full_auc"]) for s in d]
         fr = [float(d[s]["full_r1"]) for s in d]
         mf, lf, hf = boot(fu)

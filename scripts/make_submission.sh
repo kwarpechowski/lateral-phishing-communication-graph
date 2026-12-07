@@ -30,6 +30,7 @@ make_one() {
         [ -d "$SRC/$d" ] && cp -r "$SRC/$d" "$DST/"
     done
     [ -f "$SRC/highlights.txt" ] && cp "$SRC/highlights.txt" "$DST/"
+    [ -f "$SRC/cover_letter.md" ] && cp "$SRC/cover_letter.md" "$DST/"
     # R16/J9: abstrakt plain (formularz) + Fig 3/4 pod nazwami Elsevier + supplementary.pdf
     [ -f "$SRC/abstract_plain.txt" ] && cp "$SRC/abstract_plain.txt" "$DST/"
     if [ "$DIR" = "A-Journal" ]; then
@@ -85,6 +86,8 @@ for d in $DOCS; do
             cp "$REPO/B-Journal/figures/fig_enron_audit.pdf" \
                "$REPO/B-Journal/submission/Figure_4.pdf"
             echo "   Figure_N.pdf: 4 figury skopiowane"
+            ( cd "$REPO/B-Journal/submission" && "$TECTONIC" supplementary.tex > /tmp/bj2_supp.txt 2>&1 )                 || { echo "SUPP BUILD FAIL"; tail -5 /tmp/bj2_supp.txt; exit 1; }
+            echo "   build OK: $REPO/B-Journal/submission/supplementary.pdf"
             ;;
         *) echo "unknown: $d"; exit 1 ;;
     esac

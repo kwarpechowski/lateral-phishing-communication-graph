@@ -1,0 +1,161 @@
+# Bibliography verification report (B-Journal, BJ3/R6)
+
+Source: `B-Journal/bibliography.bib`. Every DOI checked against Crossref,
+every `eprint` against the arXiv API; title/year compared after
+case- and punctuation-insensitive normalization.
+
+| Key | Check | Result |
+|---|---|---|
+| `ho2019detecting` | no DOI/eprint | manual (URL-only / pending entries) |
+| `cidon2019high` | no DOI/eprint | manual (URL-only / pending entries) |
+| `gascon2018reading` | Crossref DOI | OK |
+| `stringhini2015thataint` | Crossref DOI | OK |
+| `duman2016emailprofiler` | Crossref DOI | OK |
+| `luo2024characterizing` | arXiv eprint | OK |
+| `dewan2014analyzing` | arXiv eprint | OK |
+| `dewan2017facebook` | Crossref DOI | OK |
+| `safran2025phishinggnn` | Crossref DOI | OK |
+| `guo2025efficient` | arXiv eprint | OK |
+| `lo2021egraphsage` | arXiv eprint | OK |
+| `wu2020who` | Crossref DOI | OK |
+| `li2022pdgnn` | arXiv eprint | OK |
+| `li2022ttagn` | Crossref DOI | OK |
+| `wang2022tsgn` | arXiv eprint | OK |
+| `zhang2021mcgc` | arXiv eprint | OK |
+| `li2021siege` | arXiv eprint | OK |
+| `yu2023streaming` | arXiv eprint | OK |
+| `daluwatta2022cgraph` | arXiv eprint | OK |
+| `edirimannage2022phishchain` | arXiv eprint | OK |
+| `lin2021phishpedia` | no DOI/eprint | manual (URL-only / pending entries) |
+| `abdelnabi2020visualphishnet` | Crossref DOI | OK |
+| `aggarwal2013phishari` | arXiv eprint | OK |
+| `fieblinger2024actionable` | arXiv eprint | OK |
+| `cheng2024ctinexus` | arXiv eprint | OK |
+| `akoglu2015graph` | Crossref DOI | TITLE OK; YEAR differs (bib 2015 vs Crossref issued 2014 — check print vs online year) |
+| `tang2022rethinking` | arXiv eprint | OK |
+| `latif2023detecting` | Crossref DOI | OK |
+| `klimt2004enron` | Crossref DOI | OK |
+| `rayana2015collective` | Crossref DOI | OK |
+| `mcauley2015image` | Crossref DOI | OK |
+| `weber2019antimoney` | arXiv eprint | OK |
+| `dube2024building` | Crossref DOI | OK |
+| `kipf2017semisupervised` | arXiv eprint | OK |
+| `hamilton2017inductive` | arXiv eprint | OK |
+| `velickovic2018graph` | arXiv eprint | OK |
+| `xu2019how` | arXiv eprint | OK |
+| `wu2021comprehensive` | Crossref DOI | OK |
+| `rossi2020temporal` | arXiv eprint | OK |
+| `xu2020inductive` | arXiv eprint | OK |
+| `kumar2019predicting` | Crossref DOI | OK |
+| `sankar2020dysat` | Crossref DOI | OK |
+| `pareja2020evolvegcn` | arXiv eprint | OK |
+| `you2022roland` | Crossref DOI | OK |
+| `schlichtkrull2018modeling` | Crossref DOI | OK |
+| `wang2019heterogeneous` | Crossref DOI | OK |
+| `hu2020heterogeneous` | Crossref DOI | OK |
+| `lv2021are` | Crossref DOI | OK |
+| `velickovic2019deep` | arXiv eprint | OK |
+| `you2020graph` | arXiv eprint | OK |
+| `thakoor2022large` | arXiv eprint | OK |
+| `zhao2021graphsmote` | Crossref DOI | OK |
+| `liu2021pick` | Crossref DOI | OK |
+| `gao2023alleviating` | Crossref DOI | OK |
+| `ding2019deep` | Crossref DOI | OK |
+| `liu2021anomaly` | Crossref DOI | OK |
+| `ma2021comprehensive` | Crossref DOI | OK |
+| `zhang2018link` | arXiv eprint | LOOKUP FAILED: HTTP Error 429: Unknown Error |
+| `dou2020enhancing` | Crossref DOI | OK |
+| `cai2021structural` | Crossref DOI | OK |
+| `you2018graphrnn` | arXiv eprint | OK |
+| `liu2020alleviating` | Crossref DOI | OK |
+| `wang2023label` | Crossref DOI | OK |
+| `shi2022h2fdetector` | Crossref DOI | OK |
+| `zugner2018adversarial` | Crossref DOI | OK |
+| `zugner2019adversarial` | arXiv eprint | OK |
+| `zhang2020gnnguard` | arXiv eprint | OK |
+| `jin2020graph` | Crossref DOI | OK |
+| `wu2021fedgnn` | arXiv eprint | OK |
+| `sajadmanesh2021locally` | Crossref DOI | OK |
+| `ying2019gnnexplainer` | arXiv eprint | OK |
+| `yuan2021explainability` | arXiv eprint | OK |
+| `arp2022dos` | no DOI/eprint | manual (URL-only / pending entries) |
+| `pendlebury2019tesseract` | arXiv eprint | OK |
+| `atlam2023business` | Crossref DOI | TITLE OK; YEAR differs (bib 2023 vs Crossref issued 2022 — check print vs online year) |
+| `koide2024chatspamdetector` | arXiv eprint | OK |
+| `heiding2024evaluating` | arXiv eprint | OK |
+| `cen2019representation` | Crossref DOI | OK |
+| `zhang2018scalable` | Crossref DOI | OK |
+| `park2020unsupervised` | arXiv eprint | OK |
+| `fu2020magnn` | Crossref DOI | OK |
+| `ma2019multidimensional` | arXiv eprint | OK |
+| `hassani2020contrastive` | arXiv eprint | OK |
+| `wang2021selfsupervised` | Crossref DOI | OK |
+| `li2025umgad` | arXiv eprint | OK |
+| `behrouz2022anomaly` | arXiv eprint | OK |
+| `kivela2014multilayer` | Crossref DOI | OK |
+| `dedomenico2013mathematical` | Crossref DOI | OK |
+| `magnani2013combinatorial` | arXiv eprint | OK |
+| `jeude2019multilayer` | Crossref DOI | OK |
+| `edwards2017panning` | Crossref DOI | OK |
+| `pastorgalindo2020not` | Crossref DOI | OK |
+| `li2022attackg` | arXiv eprint | OK |
+| `christophides2021overview` | Crossref DOI | TITLE OK; YEAR differs (bib 2021 vs Crossref issued 2020 — check print vs online year) |
+| `shu2017user` | Crossref DOI | OK |
+| `hao2020inductive` | arXiv eprint | OK |
+| `singh2024node` | arXiv eprint | OK |
+| `yan2024topological` | arXiv eprint | OK |
+| `dai2022towards` | arXiv eprint | OK |
+| `halevi2015spearphishing` | Crossref DOI | OK |
+| `brown2025web` | Crossref DOI | OK |
+| `egele2013compa` | no DOI/eprint | manual (URL-only / pending entries) |
+| `ho2021hopper` | arXiv eprint | OK |
+| `song2025insight` | arXiv eprint | OK |
+| `nayebi2025spatiotemporal` | arXiv eprint | OK |
+| `paranjape2017motifs` | Crossref DOI | OK |
+| `panzarasa2009patterns` | Crossref DOI | OK |
+| `leskovec2014snap` | no DOI/eprint | manual (URL-only / pending entries) |
+| `biggio2013evasion` | Crossref DOI | OK |
+| `pierazzi2020intriguing` | Crossref DOI | OK |
+| `glasser2013bridging` | Crossref DOI | OK |
+| `sharafaldin2018toward` | Crossref DOI | OK |
+| `tavallaee2009detailed` | Crossref DOI | OK |
+| `kern2025stealthcup` | arXiv eprint | OK |
+| `flynt2026orgforge` | arXiv eprint | OK |
+| `netrapalli2012finding` | arXiv eprint | OK |
+| `birthriya2025detection` | Crossref DOI | OK |
+| `sturman2025security` | Crossref DOI | OK |
+| `butavicius2022why` | Crossref DOI | OK |
+| `tan2020graph` | Crossref DOI | OK |
+| `fbi2024ic3` | no DOI/eprint | manual (URL-only / pending entries) |
+| `nayeri2026alert` | Crossref DOI | OK |
+| `weng2024rtapt` | Crossref DOI | OK |
+| `bountakas2022helphed` | Crossref DOI | OK |
+| `ho2017detecting` | no DOI/eprint | manual (URL-only / pending entries) |
+| `priebe2005scan` | Crossref DOI | OK |
+| `warpechowski2026cascade` | no DOI/eprint | manual (URL-only / pending entries) |
+| `warpechowski2026zenodoB` | no DOI/eprint | manual (URL-only / pending entries) |
+| `enron2015dataset` | no DOI/eprint | manual (URL-only / pending entries) |
+| `warpechowski2026zenodo` | Crossref DOI | LOOKUP FAILED: HTTP Error 404: Not Found |
+| `ke2017lightgbm` | no DOI/eprint | manual (URL-only / pending entries) |
+| `pedregosa2011scikitlearn` | no DOI/eprint | manual (URL-only / pending entries) |
+
+**Summary:** 114 checks OK, 18 to review (lookups, manual or pending).
+
+Entries without a DOI/eprint (manual verification): FBI IC3 report (URL),
+USENIX presentation pages, Enron dataset page, Zenodo package B
+(DOI TODO-AUTOR), companion manuscript (under review), LightGBM/scikit-learn
+(proceedings/software).
+**Notes (BJ3/R6):**
+- `akoglu2015graph` (print 2015-05, online 2014), `atlam2023business` (issue Jan 2023,
+  online 2022-12), `christophides2021overview` (print 2021-11): the bib uses the print
+  year; Crossref `issued` is the online year. Verified via `published-print` — OK.
+- Print years corrected in this round: `wu2020who` 2020→2022, `liu2021anomaly`
+  2021→2022, `ma2021comprehensive` 2021→2023, `bountakas2022helphed` 2022→2023,
+  `weng2024rtapt` 2024→2025, `dube2024building` 2024→2025 (all per Crossref
+  `published-print`/`published-online`). TODO-AUTOR: A-Journal's bibliography keeps
+  the online/early-access years for the same entries — decide whether to sync.
+- `zhang2018link`: arXiv DOI replaced with `eprint = {1802.09691}`; title verified
+  against the arXiv API ("Link Prediction Based on Graph Neural Networks").
+- `warpechowski2026zenodo` (companion package A): Zenodo DOI is registered with
+  DataCite, not Crossref — verified against the Zenodo API (record 24708875 exists,
+  title matches). `warpechowski2026zenodoB`: TODO-AUTOR, DOI to be assigned.

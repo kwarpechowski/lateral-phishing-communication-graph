@@ -97,8 +97,18 @@ def _slices(rows, contact_nbr, seed, rhythm=None):
     }
 
 
-def run_config(seed, adj, rows, twins, layer_subset, use_temporal=True, rhythm=None):
-    """Trenuj na calym train-split; zwroc score + y + slice-maski na test-split."""
+def run_config(
+    seed, adj, rows, twins, layer_subset, use_temporal=True, rhythm=None, oracle=False
+):
+    """Trenuj na calym train-split; zwroc score + y + slice-maski na test-split.
+
+    BJ3/M1 bezpiecznik: use_temporal=True + rhythm=None bez oracle=True rzuca
+    wyjatkiem (dawniej po cichu wracalo do prawdziwego rytmu z generatora)."""
+    if use_temporal and rhythm is None and not oracle:
+        raise ValueError(
+            "use_temporal=True z rhythm=None to wariant WYROCZNI; przekaj "
+            "rhythm= (estymowany) albo oracle=True."
+        )
     wrong = None  # bez shuffle tu
     y = np.array([r[2] for r in rows])
     vic = [r[1] for r in rows]
@@ -121,7 +131,7 @@ def run_config(seed, adj, rows, twins, layer_subset, use_temporal=True, rhythm=N
         feat = per + [sum(per)]
         if use_temporal:
             # R8-B5: rytm estymowany z historii (NaN dopuszczalne w LGBM)
-            feat.append(float(rhythm[i]) if rhythm is not None else (1.0 if is_consistent(s, b, seed) else 0.0))
+            feat.append(float(rhythm[i]))
         X.append(feat)
     X = np.array(X, np.float32)
     clf = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
@@ -149,7 +159,9 @@ def main():
     perseed = []
     for seed in SEEDS:
         adj, names, rows, twins = _prepare(seed, p_cross=0.2, real=True)
-        rhythm = _in_rhythm_stream(rows, hist_rows(twins, seed))  # BJ1/M1: z wczesniejszych tygodni
+        rhythm = _in_rhythm_stream(
+            rows, hist_rows(twins, seed)
+        )  # BJ1/M1: z wczesniejszych tygodni
         osint_layers = [L for L in names if L != "contact"]
         adj_shuf = _permute_osint(adj, osint_layers, twins, seed)
         variants = {
@@ -158,7 +170,9 @@ def main():
             "multiplex+rytm (osint-shuf)": (adj_shuf, names),
         }
         for cname, (a, subset) in variants.items():
-            yte, sc, sl = run_config(seed, a, rows, twins, subset, use_temporal=True, rhythm=rhythm)
+            yte, sc, sl = run_config(
+                seed, a, rows, twins, subset, use_temporal=True, rhythm=rhythm
+            )
             subsets = {"all": np.ones(len(yte), bool), **sl}
             for sname, m in subsets.items():
                 if (yte[m] == 0).all() or (yte[m] == 1).all():
