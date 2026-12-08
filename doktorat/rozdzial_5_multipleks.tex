@@ -1,6 +1,7 @@
 % =====================================================================
 % ROZDZIAŁ 5 — Spear phishing jako naruszenie grafu wiedzy domenowej
-% (na bazie artykułu B, IEEE; liczby wprost z code/results/*.csv)
+% (na bazie artykułu B w wersji czasopismowej — B-Journal, JISA; liczby
+% wprost z code/results/*.csv; konwencja expected-budget jak w Sec. 5.2.6 B)
 % =====================================================================
 \chapter{Spear phishing jako naruszenie grafu wiedzy domenowej}
 \label{rozd:multipleks}
@@ -114,6 +115,13 @@ zewnętrzne BEC (poza wszystkimi warstwami, poza rytmem) i przejęty
 znany kontakt piszący poza rytmem. Ofiary testowe są rozłączne od
 treningowych (stw.~\ref{prop:split}); liczby głównie uśrednione
 po 20 ziarnach; metryka główna to czułość@FPR$1\%$ z AUC obok.
+Wszystkie czułości liczone są w jednej konwencji
+\emph{oczekiwanego budżetu}: próg kalibrujemy wyłącznie na wynikach
+legalnych, a zdarzenia dzielące wartość progu odpalają frakcyjnie,
+więc oczekiwana liczba alarmów równa się budżetowi dokładnie.
+Pod tą konwencją detektor \emph{bez} sygnału czyta czułość równą
+FPR ($0{,}005/0{,}01/0{,}05$) --- ten poziom losowy zaznaczamy
+we wszystkich tabelach.
 
 \begin{definition}[Narażenie detektorowo-relatywne]
 \label{def:m-susc}
@@ -131,7 +139,11 @@ butavicius2022why}; wyższe wartości oznaczają \emph{bardziej} narażone.
 Nie wyliczamy $\mathcal{A}_c(v)$; estymator plug-in grupowy
 z sekcji~\ref{sec:m-susc} liczy $\mathrm{Susc} = 1 -
 \text{czułość@1\%}$ per kanał i starszeństwo, z bootstrapowymi
-przedziałami ufności po ziarnach.
+przedziałami ufności po ziarnach; próg w tym pomiarze szacujemy
+cross-fittingiem (grupowany podział trójkowy po ofiarach, próg
+z wyników poza własnym fauldem --- patrz
+sekcja~\ref{sec:m-susc}), więc wynik ofiary nie zależy od
+progu skalibrowanego na jej własnych zdarzeniach.
 
 \section{Studium przypadku: organizacja i warstwy}
 \label{sec:m-studium}
@@ -194,16 +206,18 @@ ufności $w_L$ (równ.~\eqref{eq:m-coverage}), liczba krawędzi
 
 Tabela~\ref{tab:m-inv1} testuje niezmiennik na dwóch przypadkach
 z rysunku~\ref{fig:m-casestudy}. Fuzja warstw wiedzy domenowej
-podnosi AUC z $0{,}70$ (same kontakty) do $0{,}875$ --- \emph{bez
+podnosi AUC z $0{,}70$ (same kontakty) do $0{,}88$ --- \emph{bez
 rytmu w ogóle}; uczciwie estymowany rytm z historii nadawcy dokłada
-już tylko $+0{,}02$ ($0{,}895$), a rytm prawdziwy z generatora
---- wyroczna dostępna wyłącznie w danych syntetycznych --- $+0{,}08$
-($0{,}954$) i jest raportowany jako kontrola, nie jako wynik.
+już tylko $+0{,}02$ ($0{,}90$), a rytm prawdziwy z generatora
+--- wyrocznia dostępna wyłącznie w danych syntetycznych --- $+0{,}08$
+($0{,}95$) i jest raportowany jako kontrola, nie jako wynik.
 W mieszance ablacyjnej (protokół R8, sekcja~\ref{sec:m-osint}) pełny
-model pod rytmem estymowanym sięga $0{,}70$--$0{,}71$ --- to poziom
-uczciwy dla tamtej mieszanki, podczas
-gdy kontrola tasowania spada do losowego ($0{,}51$); przewaga
-pochodzi ze struktury warstw, nie z pojemności cech ani z wyroczni.
+model pod rytmem estymowanym sięga $0{,}79$, przy czym skok od
+multipleksu statycznego ($0{,}65\to0{,}79$) jest największym
+pojedynczym zyskiem całej ablacji --- uczciwy rytm, nie wyrocznia,
+niesie kanał przejętych kont --- podczas gdy kontrola tasowania
+spada do losowego ($0{,}51$); przewaga pochodzi ze struktury warstw,
+nie z pojemności cech ani z wyroczni.
 Najbardziej uderzająca jest strona fałszywych alarmów. Detektor
 kontaktowy flaguje \emph{każdego} legalnego nowego nadawcę
 (FP $1{,}00$), multiplex --- \emph{żadnego} ($0{,}00$). Pokrycie
@@ -236,10 +250,12 @@ Multiplex (tasowany)   & $0{,}51$ & --- \\
 \bottomrule
 \end{tabular}
 \caption[Niespójność międzywarstwowa na grafie studyjnym]{Niespójność międzywarstwowa na grafie studyjnym (20 ziaren;
-\texttt{exp\_multiplex.csv}: konfiguracja domyślna). Fuzja warstw
-z rytmem podnosi AUC z $0{,}697$ do $0{,}875$ i likwiduje każdy
-fałszywy alarm na legalnych nowych nadawcach; kontrola tasowania
-spada do $0{,}505$.}
+\texttt{exp\_multiplex.csv}: konwencja domyślna, próg oczekiwanego
+budżetu). Fuzja warstw z rytmem podnosi AUC z $0{,}70$ do $0{,}88$
+i likwiduje każdy fałszywy alarm na legalnych nowych nadawcach;
+czułość@1\%: rytm estymowany $0{,}06$, rytm z wyroczni $0{,}28$;
+kontrola tasowania spada do $0{,}51$ (poziom losowy: czułość
+$=$ FPR).}
 \label{tab:m-inv1}
 \end{table}
 
@@ -247,28 +263,50 @@ Sygnał to zwięzła \emph{spójność}, nie pojemność. Cztery jawne
 miary spójności (pokrycie OSINT; znany nadawca poza rytmem; nowy
 nadawca na OSINT; całkowicie poza grafem) dorównują pełnej
 konkatenacji per-warstwa (\texttt{exp\_consistency.csv}: modele
-liniowe $0{,}860$ wobec $0{,}840$; drzewa $0{,}860$ wobec $0{,}858$),
+liniowe $0{,}80$ wobec $0{,}76$, CI $[0{,}03,0{,}04]$; drzewa
+$0{,}80$ wobec $0{,}79$, CI $[-0{,}00,0{,}01]$),
 a ich wartość leży w wyjaśnialności i wdrożeniu single-query,
 nie w czułości (recall).
+
+\paragraph{Punkty odniesienia: sygnał w grafie, nie w uczeniu.}
+Bezuczeniowi sąsiedzi (Common Neighbors, Jaccard,
+Adamic--Adar) czytani jako nieprawdopodobieństwo krawędzi na
+kontaktach i ich unii sięgają $0{,}68$ na samych kontaktach ---
+deficyt $0{,}21$ [$0{,}21$, $0{,}22$] wobec multipleksu ---
+$0{,}78$--$0{,}82$ na unii warstw, w mieszance ablacyjnej poziom
+losowy lub poniżej, a czułość@1\% równą $0{,}00$ wszędzie.
+Regresja logistyczna na tych samych cechach co gradient boosting
+(LightGBM) dorównuje mu w mieszance nowych nadawców
+($0{,}894$ wobec $0{,}895$; różnica $+0{,}001$
+$[-0{,}000,0{,}003]$, CI obejmuje zero --- sygnał siedzi
+w grafie, nie w uczeniu), a ustępuje w mieszance ablacyjnej
+($0{,}763$ wobec $0{,}794$; $+0{,}031$ $[0{,}026,0{,}036]$, CI
+bez zera --- interakcja przynależności warstwowej z bitem rytmu
+niesie kanał przejętych kont, a tę interakcję drzewa łapią
+skuteczniej) --- \texttt{exp\_baselines.csv}.
 
 \paragraph{Ablacja: co niesie sygnał.}
 Rysunek~\ref{fig:m-ablation} pokazuje, skąd sygnał pochodzi --- i to
 jest uczciwy rdzeń sprawdzania mechanizmu. Pod rytmem
-\emph{estymowanym} z historii nadawcy (protokół R8) każda warstwa
-OSINT dokłada marże (kontakty $0{,}57\to$ multiplex statyczny
-$0{,}66$), a cecha spójności czasowej dokłada końcowy margines
-($\to0{,}71$; \texttt{exp\_ablation.csv}) --- pod rytmem
-\emph{prawdziwym} z generatora ta sama krzywa kończyła się na
-$0{,}86$ z rytmem w roli dominanta ($0{,}66\to0{,}86$). Różnica to
-udział wyroczni, a liczba uczciwa dla wdrożenia to ta pierwsza.
+\emph{estymowanym} z historii nadawcy (protokół R8) osiem warstw
+OSINT dokłada ponad kontakty ($0{,}57\to0{,}65$), a cecha spójności
+czasowej dokłada \emph{największy pojedynczy zysk} ablacji
+($\to0{,}79$; \texttt{exp\_ablation.csv}) --- w selekcji
+w przód rytm wchodzi pierwszy ($0{,}74$ na pary kontakty+rytm),
+a w selekcji wstecz jego usunięcie kosztuje $0{,}14$
+$[0{,}14,0{,}15]$ --- pod rytmem \emph{prawdziwym} z generatora
+ta sama krzywa kończyła się na $0{,}86$ (sam rytm $0{,}80$,
+wyrocznia jako dominant). Różnica to udział wyroczni, a liczba
+uczciwa dla wdrożenia to ta pierwsza.
 Analiza per zagrożenie
 (\texttt{exp\_layer\_by\_threat.csv};
 rysunek~\ref{fig:m-bythreat}; przeliczone pod rytmem estymowanym,
 protokół R8) potwierdza rozdział ról. Dla nowych
 nadawców sygnał niesie OSINT (sam OSINT $0{,}77$, sam czas
-$0{,}51$), dla przejęć --- odwrotnie, z zastrzeżeniem poziomu (sam
-rytm estymowany $0{,}64$, warstwy statyczne $0{,}50$; pod rytmem
-z generatora ten sam kanał czytał $0{,}87$) ---
+$0{,}50$), dla przejęć --- odwrotnie, z zastrzeżeniem poziomu (sam
+rytm estymowany $0{,}78$, warstwy statyczne $0{,}51$; pod rytmem
+z generatora ten sam kanał czytał $0{,}80$ sam, $0{,}86$ z pełnym
+modelem) ---
 kanał przejęć jest pod uczciwą estymacją rytmu niemal wyłącznie
 rytm. Każda rodzina warstw jest krytyczna dla własnego trybu awarii.
 Razem z tc-split (sekcja~\ref{sec:m-osint}) oznacza to, że większa
@@ -281,10 +319,10 @@ nadawcach.
 \includegraphics[width=0.9\textwidth]{fig_ablation.pdf}
 \caption[Kumulatywna ablacja warstw pod rytmem estymowanym]{Kumulatywna ablacja warstw pod rytmem estymowanym z
 historii nadawcy (protokół R8; \texttt{exp\_ablation.csv}):
-osiem warstw OSINT dokłada ponad kontakty ($0{,}57\to0{,}66$),
-cecha spójności czasowej dokłada końcowy margines
-($\to0{,}71$); pod rytmem z generatora krzywa kończyła się na
-$0{,}86$ --- udział wyroczni.}
+osiem warstw OSINT dokłada ponad kontakty ($0{,}57\to0{,}65$),
+cecha spójności czasowej dokłada największy pojedynczy zysk
+($\to0{,}79$); pod rytmem z generatora krzywa kończyła się na
+$0{,}86$ (sam rytm $0{,}80$) --- udział wyroczni.}
 \label{fig:m-ablation}
 \end{figure}
 
@@ -307,26 +345,54 @@ konsystencji czasowej. Wyniki (\texttt{exp\_osint\_shuffle.csv},
 \texttt{exp\_tc\_split.csv}):
 
 \begin{itemize}
-\item pod rytmem estymowanym z historii nadawcy (protokół R8): pełny
-multipleks $0{,}702$ [CI $0{,}697$--$0{,}707$]; bez OSINT
-(kontakty+rytm) $0{,}622$; z tasowanym OSINT $0{,}616$; z tasowanym
-wszystkim $0{,}579$. Wniosek: OSINT dokłada $\sim\!0{,}08$ AUC ponad
-parę kontakty+rytm --- \emph{więcej} niż $\sim\!0{,}03$ pod rytmem z
-generatora, bo wyrocznia rytmu wchłaniała udział sygnału, którego
-rytm estymowany nie pokrywa --- i tasowanie tylko OSINT ten
-margines zabiera;
+\item pod rytmem estymowanym z historii nadawcy (protokół R8):
+pełny multipleks $0{,}79$ [CI $0{,}79$--$0{,}80$]; z tasowanym
+OSINT $0{,}74$ [CI $0{,}73$--$0{,}74$] --- margines OSINT
+$0{,}05$ [CI $0{,}05$--$0{,}06$], CI bez zera. Co ciekawe,
+całkowite \emph{usunięcie} OSINT kosztuje tylko $-0{,}004$
+$[-0{,}006,-0{,}002]$: permutacja dokłada do wypłowiałych cech
+więcej szumu niż ich brak, więc samo porównanie z usunięciem
+zaniżałoby wkład warstw --- kontrast z permutacją jest tym,
+co liczy;
 \item na plasterku \emph{znany nadawca} multipleks nic nie zmienia
-($0{,}79\approx0{,}79$); na plasterku \emph{w rytmie} (atak
-w mimikrii) $0{,}58\to0{,}64$; na plasterku \emph{nowy nadawca}
-$0{,}81\to0{,}90$ (czułość@1\% $0{,}11$) --- a tasowanie OSINT
-cofa oba plasterki, więc jest to przyczynowy wkład OSINT;
-(wartości plasterkowe przetrwały przejście na rytm estymowany
-niemal bez zmian);
+($0{,}70$ wobec $0{,}71$); na plasterku \emph{w rytmie} (atak
+w mimikrii) $0{,}58\to0{,}65$; na plasterku \emph{nowy nadawca}
+$0{,}72\to0{,}86$ (czułość@1\% $0{,}02\to0{,}05$) --- a tasowanie
+OSINT cofa oba plasterki do poziomu kontakty+rytm danego
+przebiegu, więc jest to przyczynowy wkład OSINT;
 \item wartość metody leży jednak po stronie fałszywych alarmów:
-detekcja zimnej impersonacji pozostaje słaba (czułość $0{,}04$
-przy FPR~1\%); OSINT służy do \emph{unieważniania} legalnych
-nowych nadawców, nie do wykrywania podszywek.
+detekcja zimnej impersonacji pozostaje słaba --- czułość@1\%
+$0{,}06$ (poziom losowy $0{,}01$), przy FPR~$5\%$ $0{,}26$
+$[0{,}25,0{,}28]$; w mieszance ablacyjnej $0{,}00$@1\% i
+$0{,}10$ $[0{,}06,0{,}15]$@5\% --- to efekt \emph{głodu
+budżetu}, nie granica detektora: znane kontakty off-rhythm
+zabierają próg, zanim zimne ataki w ogóle sięgną listy
+alarmów. Analiza błędów przy zrealizowanym FPR dokładnie
+$1{,}0\%$ potwierdza obraz: zimne BEC chybione w $1{,}00$
+(ablacja) i $0{,}94$ $[0{,}93,0{,}95]$ (nowi nadawcy) ---
+atak i zimny legalny pochodzą z tej samej puli i różni ich
+tylko bit rytmu ($75\%$ wobec $15\%$ off-rhythm) --- przejęte
+konto chybiane w $0{,}93$ $[0{,}91,0{,}94]$, a udział ataków
+w mimikrii wśród chybionych ($0{,}28$--$0{,}33$) nie odbiega
+od bazowych $25\%$ (\texttt{exp\_errors.csv}); OSINT służy do
+\emph{unieważniania} legalnych nowych nadawców, nie do
+wykrywania podszywek.
 \end{itemize}
+
+Dwa uzupełnienia operacyjne. Po pierwsze, triaż pod rosnącym
+budżetem: czułość multipleksu+rytmu w mieszance nowych nadawców
+rośnie $0{,}032/0{,}059/0{,}262$ przy FPR $0{,}5/1/5\%$ (wyrocznia
+$0{,}141/0{,}279/0{,}772$; ablacja $0{,}024/0{,}040/0{,}171$).
+Konwencja oczekiwanego budżetu ma tu znaczenie merytoryczne:
+cechy, nie estymator, tworzą bloki remisów --- $61\%$ legalnych
+zdarzeń dzieli najwyższy wynik detektora kontaktowego, więc próg
+deterministyczny flaguje albo cały blok (FPR $60\%$), albo nic;
+próg oczekiwany rozwiązuje blok frakcyjnie i bit kontaktów czyta
+uczciwe $0{,}017$@1\%. Po drugie, dryf rytmu: gdy połowa nadawców
+przesuwa swoje aktywne kubełki, pełny model spada $0{,}79\to0{,}71$,
+a sam rytm $0{,}71\to0{,}60$ (\texttt{exp\_rhythm\_drift.csv}) ---
+profile trzeba re-estymować na oknie przyczynowym, nie raz na
+zawsze.
 
 \section{Dekorelacja topologii}
 \label{sec:m-topologia}
@@ -402,15 +468,16 @@ estymowanym rytmem.
 Tabela~\ref{tab:m-enronsplit} jest wynikiem metodologicznym
 rozdziału. Pod wyciekającą estymacją samej warstwy czasowej,
 detektor rytmu raportuje pozorną czułość $0{,}73$@FPR$1\%$;
-pod uczciwym podziałem czasowym --- \emph{$0{,}00$ nawet przy
-FPR~$5\%$}, bo ponad $5\%$ legalnej poczty wypada poza uczciwie
-policzonym rytmem (próg nie spełnia FPR$\le1\%$ i czułość
-jednobitowej cechy spada skokowo do zera, choć AUC jest wciąż
-$0{,}75$). Pełny multipleks zachowuje czułość $0{,}14$
-(AUC $0{,}82$), a z ruchem off-hours --- $0{,}01$@1\%
-(do $0{,}15$ przy FPR~$5\%$; AUC $0{,}77$); warstwy strukturalne liczone z wczesnych $60\%$,
+pod uczciwym podziałem czasowym --- $0{,}03$
+($0{,}03/0{,}06/0{,}15$ przy FPR $1/2/5\%$, czyli dokładnie
+$3\times$FPR: blok ataków bez historii jest związany z blokiem
+legalnej poczty poza uczciwie estymowanym rytmem, a próg
+odpalający ułamkową część listy bierze tę samą część obu --- choć
+AUC jest wciąż $0{,}75$). Pełny multipleks zachowuje czułość
+$0{,}17$ (AUC $0{,}82$), a z ruchem off-hours --- $0{,}10$
+(AUC $0{,}77$); warstwy strukturalne liczone z wczesnych $60\%$,
 jak rytm. Zgodnie z twierdzeniem~\ref{thm:lookahead} luka
-$(0{,}73\to0{,}00)$ jest dokładnie obciążeniem look-ahead.
+$(0{,}73\to0{,}03)$ jest dokładnie obciążeniem look-ahead.
 Estymacja rytmu nadawcy na okresie ewaluacji daje pozorną
 czułość, która znika pod kontrolą przyczynowości. To ostrzeżenie
 dla całej klasy detektorów behawioralnych: \emph{każdy} rytm,
@@ -427,10 +494,10 @@ i ewaluuje detektor. Wynik $0{,}73$@FPR$1\%$ wygląda dobrze; w kodzie
 nie ma błędu, etykiety są losowe, podział po ofiarach jest
 rozłączny --- wszystkie standardowe kontrole przechodzą, bo żadna
 z nich nie kontroluje \emph{czasu}. A jednak ten sam detektor,
-ten sam korpus i ta sama metryka dają $0{,}00$ pod uczciwym
+ten sam korpus i ta sama metryka dają $0{,}03$ pod uczciwym
 podziałem czasowym. Jedyna zmiana to estymacja rytmu z wczesnych
 $60\%$ okresu z ewaluacją na późniejszych $40\%$. Różnica
-$0{,}73\to0{,}00$ nie jest szumem ziarna --- jest systematycznym
+$0{,}73\to0{,}03$ nie jest szumem ziarna --- jest systematycznym
 obciążeniem look-ahead (tw.~\ref{thm:lookahead}). Skoro rytm
 nadawcy był liczony również z okresu testowego, legalna poczta
 testowa \emph{z konstrukcji} mieści się w wygładzonym profilu,
@@ -456,15 +523,16 @@ raportować czujność, której wdrożenie nie zobaczy.
 Rytm estymowany z & AUC & cz.@1\% & AUC & cz.@1\% \\
 \midrule
 pełnej historii (\emph{z wyciekiem})   & $0{,}86$ & $0{,}73$ & $0{,}94$ & $0{,}88$ \\
-wczesnego okna (\emph{podział czasowy}) & $0{,}75$ & $0{,}00$ & $0{,}82$ & $0{,}14$ \\
-wczesnego okna $+$ off-hours (\emph{oba}) & $0{,}68$ & $0{,}00$ & $0{,}77$ & $0{,}01$ \\
+wczesnego okna (\emph{podział czasowy}) & $0{,}75$ & $0{,}03$ & $0{,}82$ & $0{,}17$ \\
+wczesnego okna $+$ off-hours (\emph{oba}) & $0{,}68$ & $0{,}02$ & $0{,}77$ & $0{,}10$ \\
 \bottomrule
 \end{tabular}
 \caption[Kontrola wycieku rytmu na realnym grafie Enron]{Kontrola wycieku rytmu na realnym grafie Enron (20 ziaren;
-\texttt{exp\_enron\_temporal\_split.csv}): estymacja rytmu na pełnej
+\texttt{exp\_enron\_temporal\_split.csv}; konwencja oczekiwanego
+budżetu, poziom losowy $=$ FPR): estymacja rytmu na pełnej
 historii zawyża warstwę czasową do pozornej czułości $0{,}73$;
-uczciwy podział czasowy sprowadza ją do $0{,}00$, podczas gdy pełny
-multipleks trzyma $0{,}14$ (bez off-hours).}
+uczciwy podział czasowy sprowadza ją do $0{,}03$ ($3\times$FPR),
+podczas gdy pełny multipleks trzyma $0{,}17$ (bez off-hours).}
 \label{tab:m-enronsplit}
 \end{table}
 
@@ -473,7 +541,8 @@ multipleks trzyma $0{,}14$ (bez off-hours).}
 \caption[Audyt Enron: degradacja z frakcją ruchu off-hours]{Audyt Enron: AUC degraduje łagodnie z frakcją ruchu
 poza godzinami pracy, ale operacyjna czułość@FPR$1\%$ warstwy
 czasowej bez podziału czasowego była zawyżona --- po usunięciu
-wycieku spada do zera, a przewaga multipleksu rośnie z frakcją
+wycieku spada do $0{,}03$@$1\%$ (poziom $3\times$FPR), a przewaga
+multipleksu rośnie z frakcją
 off-hours (paczka reprodukcyjna).}
 \label{fig:m-enronaudit}
 \end{figure}
@@ -482,24 +551,53 @@ off-hours (paczka reprodukcyjna).}
 \label{sec:m-susc}
 
 Tabela~\ref{tab:m-susc} rozkłada chybienia detektora fuzji
-(czułość@FPR$1\%$, 20 ziaren, bootstrapowe 95\% CI) per kanał
+(czułość@FPR$1\%$, 20 ziaren, bootstrapowe 95\% CI, próg
+cross-fitting: grupowany podział trójkowy po ofiarach, próg
+z wyników poza własnym fauldem, budżet oczekiwany) per kanał
 ataku i starszeństwo ofiar, pod rytmem estymowanym z historii
 nadawcy (protokół R8). \emph{Kanał, nie ranga, napędza
-narażenie}. Zimna impersonacja zewnętrzna zostawia strukturalną
-podłogę $\mathrm{Susc}=1{,}00$ na \emph{każdym} poziomie ---
-bo żadna warstwa nie pokrywa nadawcy spoza grafu; przejęte konto
-jest mniej groźne ($0{,}956$), bo znany kontakt poza rytmem to
-ostre, nisko-FP sprzężenie --- choć pod rytmem estymowanym marża
-jest ściśnięta (pod rytmem z generatora: $0{,}855$ wobec
-$0{,}962$). W kanale lateral porządek starszeństwa biegnie wbrew
-intuicji, że bogatsze osadzenie w grafie chroni. Executive są
-\emph{najbardziej} narażeni ($\mathrm{Susc}=0{,}985$) --- ale
-pod rytmem estymowanym luka executive--junior kurczy się do
-${\approx}0{,}01$ ($0{,}985$ wobec $0{,}973$) i traci
-istotność, którą miała pod rytmem z generatora ($+0{,}084$);
-w uczciwym odczycie \emph{żadne} starszeństwo nie kupuje ochrony
-($\mathrm{Susc}\ge0{,}97$ wszędzie). Twardym wnioskiem pozostaje,
-że kanał dominuje rangę, a starszeństwo nie kupuje ochrony.
+narażenie}. Zimna impersonacja zewnętrzna zostawia podłogę
+$\mathrm{Susc}=1{,}00$ [$1{,}00$, $1{,}00$] na \emph{każdym}
+poziomie --- bo żadna warstwa nie pokrywa nadawcy spoza grafu;
+przejęte konto jest mniej groźne
+(cz.@1\% $0{,}061$ [$0{,}053$, $0{,}070]$,
+$\mathrm{Susc}=0{,}94$), bo znany kontakt poza rytmem to
+ostre, nisko-FP sprzężenie.
+
+W kanale lateral porządek starszeństwa pod \emph{globalnym}
+progiem biegnie wbrew intuicji, że bogatsze osadzenie w grafie
+chroni: detekcja ataków na executive'ów czyta $0{,}026$
+[$0{,}019$, $0{,}033$] wobec $0{,}056$--$0{,}068$ dla pozostałych
+rang (poprawka Holma na $6$ parach: $p<0{,}002$). To jednak nie
+ślepota detektora, lecz \emph{głód progu}: zrealizowany FPR
+w grupie executive wynosi $0{,}0047$ --- mniej niż połowa
+budżetu $1\%$ --- bo legalna poczta executive'ów siedzi
+w rankingu niżej, więc próg skalibrowany na całej populacji
+docina w ich otoczeniu mniej alarmów, a wraz z nimi mniej
+ataków. Po kalibracji progu \emph{per grupa starszeństwa}
+(budżet $1\%$ w każdej grupie) różnice znikają: detekcja
+$0{,}060$--$0{,}075$ we wszystkich rangach
+(executive $0{,}066$ [$0{,}050$, $0{,}082$],
+$\mathrm{Susc}=0{,}93$; najlepsza grupa --- junior ---
+$0{,}94$), a zrealizowany FPR wraca dokładnie do $0{,}010$.
+W uczciwym odczycie \emph{żadne} starszeństwo nie kupuje ochrony
+($\mathrm{Susc}\ge0{,}92$ wszędzie), a pozorna hierarchia
+narażenia pod globalnym progiem jest artefaktem kalibracji,
+nie własnością detektora ani psychologii kadry.
+
+Dla priorytetyzacji SOC wynik przekłada się bezpośrednio.
+Narażeniem steruje kanał (zimna impersonacja --- podłoga
+$1{,}00$ na każdym stanowisku), więc triaż musi zacząć od kanału
+i od tego, czyje konta są narażone na przejęcie (bo stamtąd
+płyną ataki lateral), a dopiero potem od rangi. Jeżeli organizacja
+proguje per ranga, niech czyni to jawnie --- inaczej jej raport
+będzie pokazywał głód progu zamiast narażenia. Dla szkoleń
+bezpieczeństwa implikacja jest równie ostra. Skoro w kanale
+lateral cała drabina starszeństwa siedzi blisko podłogi
+($\mathrm{Susc}\ge0{,}92$), szkolenie antyphishingowe
+koncentrowane na executive'ach zostawia mid-levelów i juniorów
+na tym samym poziomie rezydualnego ryzyka --- trening odgrywa
+rolę obowiązku uniwersalnego, nie przywileju rangi.
 
 Dlaczego ranga nie chroni, choć intuicja podpowiada co innego?
 Executive są \emph{najlepiej} osadzeni w grafie. Najwięcej krawędzi
@@ -511,53 +609,52 @@ bogactwo grafu ofiary samo w sobie. W kanale lateral decydujący
 sygnał --- rytm --- jest osadzony w historii \emph{kontaktu},
 nie ofiary, więc wzbogacenie otoczenia ofiary nie dokłada detekcji
 dla pary (kontakt$\to$executive), której sygnał rytmowy jest
-tak czy inny ten sam. Co więcej, bogatsze otoczenie działa
-w drugą stronę. Executive łączy więcej znanych kontaktów, więc
-i więcej wejść do kanału lateral --- szersza powierzchnia ataku
-składa się z tej samej klasy zdarzeń, z którą detektor sobie
-radzi równie słabo (czyli bardzo). Pod rytmem z generatora luka
-executive--junior wynosiła $+0{,}084$ --- i była częściowo
-artefaktem wyroczni. Pełniejsza historia executive'ów dawała
-wyroczni więcej materiału, przez co rytm estymowany \emph{z
-własnej historii} kurczy lukę do ${\approx}0{,}01$ i odbiera jej
-istotność. Uczciwy odczyt jest zatem podwójny: (i)~w kanale
-lateral nikt nie jest chroniony ($\mathrm{Susc}\ge0{,}97$
-wszędzie), a (ii)~pozorna hierarchia narażenia widoczna pod
-nieuczciwą estymacją rytmu jest kolejnym poszkodowanym wycieku
-look-ahead --- ranking narażenia bez kontroli przyczynowości
-może pokazywać strukturę, której nie ma. Dla priorytetyzacji SOC
-wynik przekłada się bezpośrednio. Narażeniem steruje kanał
-(zimna impersonacja --- podłoga $1{,}00$ na każdym stanowisku),
-więc triaż musi zacząć od kanału i od tego, czyje konta są
-narażone na przejęcie (bo stamtąd płyną ataki lateral), a dopiero
-potem od rangi. Dla szkoleń bezpieczeństwa implikacja jest
-równie ostra. Skoro w kanale lateral cała drabina starszeństwa
-siedzi blisko podłogi, szkolenie antyphishingowe koncentrowane
-na executive'ach zostawia mid-levelów i juniorów na tym samym
-poziomie rezydualnego ryzyka --- trening odgrywa rolę
-obowiązku uniwersalnego, nie przywileju rangi.
+tak czy inny ten sam. Mechanizm hierarchii jest przy tym
+kalibracyjny, nie psychologiczny: legalna poczta executive'ów
+siedzi w rankingu niżej niż poczta pozostałych rang, więc
+\emph{globalny} próg, skalibrowany na całej populacji, wypala
+w ich otoczeniu mniej połowy swojego budżetu --- i proporcjonalnie
+mniej ataków (detekcja $0{,}026$ wobec $0{,}056$--$0{,}068$,
+Holm $p<0{,}002$). Gdy każda grupa dostaje własny próg,
+zrealizowany FPR wraca wszędzie do budżetu, a drabina
+starszeństwa wypłaszcza się ($0{,}060$--$0{,}075$). Uczciwy
+odczyt jest zatem podwójny: (i)~w kanale lateral nikt nie jest
+chroniony ($\mathrm{Susc}\ge0{,}92$ wszędzie), a (ii)~pozorna
+hierarchia narażenia widoczna pod progiem globalnym jest
+artefaktem kalibracji --- ranking narażenia bez jawnej
+kalibracji może pokazywać strukturę, której nie ma.
 
 \begin{table}[htbp]\centering\small
-\begin{tabular}{llcc}
+\begin{tabular}{llccc}
 \toprule
-Wymiar & Grupa & cz.@1\% & $\mathrm{Susc}$ \\
+Próg & Grupa & cz.@1\% & $\mathrm{Susc}$ & zr.-FPR \\
 \midrule
-\multirow{2}{*}{Kanał}
- & Impersonacja zewn. (zimne BEC) & $0{,}000$ & $\mathbf{1{,}000}$ \\
- & Przejęte konto (lateral)       & $0{,}044$ & $0{,}956$ \\
+\multirow{2}{*}{\shortstack[l]{Globalny:\\kanał}}
+ & Impersonacja zewn. (zimne BEC) & $0{,}000$ [$0{,}000$, $0{,}000$] & $\mathbf{1{,}00}$ & --- \\
+ & Przejęte konto (lateral)       & $0{,}061$ [$0{,}053$, $0{,}070$] & $0{,}94$ & --- \\
 \midrule
-\multirow{4}{*}{Starszeństwo (lateral)}
- & Executive & $0{,}015$ & $\mathbf{0{,}985}$ \\
- & Senior    & $0{,}022$ & $0{,}978$ \\
- & Mid-level & $0{,}025$ & $0{,}975$ \\
- & Junior    & $0{,}027$ & $0{,}973$ \\
+\multirow{4}{*}{\shortstack[l]{Globalny:\\lateral,\\starszeństwo}}
+ & Executive & $0{,}026$ [$0{,}019$, $0{,}033$] & $0{,}97$ & $0{,}0047$ \\
+ & Senior manager & $0{,}056$ [$0{,}039$, $0{,}076$] & $0{,}94$ & $0{,}0093$ \\
+ & Mid-level & $0{,}067$ [$0{,}056$, $0{,}078$] & $0{,}93$ & $0{,}0105$ \\
+ & Junior    & $0{,}068$ [$0{,}059$, $0{,}079$] & $0{,}93$ & $0{,}0115$ \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{Per grupa\\($1\%$ w każdej):\\lateral,\\starszeństwo}}
+ & Executive & $0{,}066$ [$0{,}050$, $0{,}082$] & $0{,}93$ & $0{,}0100$ \\
+ & Senior manager & $0{,}075$ [$0{,}051$, $0{,}103$] & $0{,}92$ & $0{,}0100$ \\
+ & Mid-level & $0{,}064$ [$0{,}053$, $0{,}076$] & $0{,}94$ & $0{,}0100$ \\
+ & Junior    & $0{,}060$ [$0{,}051$, $0{,}070$] & $0{,}94$ & $0{,}0100$ \\
 \bottomrule
 \end{tabular}
 \caption[Narażenie detektorowo-relatywne detektora fuzji]{Narażenie detektorowo-relatywne detektora fuzji
-(\texttt{exp\_susceptibility.csv}; 20 ziaren, FPR $=1\%$; 95\%
-bootstrap CI po ziarnach --- patrz CSV): kanał ataku, nie ranga
-ofiar, napędza narażenie; zimna impersonacja zostawia podłogę
-$1{,}00$ na każdym stanowisku.}
+(\texttt{exp\_susceptibility.csv}; 20 ziaren, FPR $=1\%$;
+cross-fitting --- grupowany podział trójkowy po ofiarach, próg
+z wyników poza własnym fauldem; 95\% bootstrap CI): kanał ataku,
+nie ranga ofiar, napędza narażenie; zimna impersonacja zostawia
+podłogę $1{,}00$ na każdym stanowisku; pozorna hierarchia
+starszeństwa pod progiem globalnym (głód progu: zrealizowany FPR
+executive'ów $0{,}0047$) znika po kalibracji per grupa
+(detekcja $0{,}060$--$0{,}075$, zr.-FPR $0{,}010$).}
 \label{tab:m-susc}
 \end{table}
 
@@ -565,34 +662,48 @@ $1{,}00$ na każdym stanowisku.}
 \label{sec:m-tresc}
 
 Ponieważ niezmiennik jest ślepy na zimną impersonację spoza grafu,
-przypadek ten jest domeną treści. Eksperyment fuzji
-(\texttt{exp\_content\_fusion.csv}; tab.~\ref{tab:m-tresc}) w dwóch
+prypadek ten jest domeną treści. Eksperyment fuzji
+(\texttt{exp\_content\_fusion.csv}, \texttt{exp\_late\_fusion.csv};
+tab.~\ref{tab:m-tresc}) w dwóch
 reżimach: w reżimie \emph{tell-tale} (atak z błędem treściowym)
-treść (TF-IDF) rozdziela niemal idealnie ($0{,}997$) i multipleks
+treść (TF-IDF) rozdziela niemal idealnie
+($0{,}997$ [$0{,}996$, $0{,}998$]) i multipleks
 jest zbędny; w reżimie \emph{mimikrii} (BEC) treść jest ślepa
-($0{,}496$), a sygnał niesie multipleks ($0{,}859$). Fuzja trzyma
-się blisko lepszej modalności w każdym reżimie ($0{,}998$,
-odpowiednio $0{,}851$) --- potwierdza, że treść i graf zawodzą
-na \emph{różnych} atakach i że ich fuzja kosztuje mało; argument
-za systemem hybrydowym. Na sanity-checku warto odnotować, że na tym małym grafie
+($0{,}496$ [$0{,}488$, $0{,}504$]), a sygnał niesie multipleks
+($0{,}792$ [$0{,}786$, $0{,}799$]). Fuzja \emph{wczesna}
+(konkatenacja cech) traci w mimikrii $-0{,}03$
+($0{,}765$ [$0{,}757$, $0{,}773$]) --- rzadkie cechy grafu
+toną w gęstym TF-IDF; fuzja \emph{późna} (stacking regresji
+logistycznej na rangach procentowych poza fauldem, jak
+w rozdziale~\ref{rozd:kaskada}) usuwa deficyt co do liczby:
+$0{,}792$ w mimikrii --- dokładnie multipleks ($+0{,}000$
+$[-0{,}001,0{,}001]$), i $+0{,}028$ [$0{,}021$, $0{,}034$] ponad
+wczesną (CI bez zera) --- a w tell-tale trzyma $0{,}997$,
+bo uśrednianie rang jest odporne na szeroki blok remisów
+TF-IDF. Potwierdza to, że treść i graf zawodzą na \emph{różnych}
+atakach, a późna fuzja kosztuje dokładnie tyle, co lepsza
+modalność --- argument za systemem hybrydowym. Na
+sanity-checku warto odnotować, że na tym małym grafie
 pojedynczy niestrojony multiplex GNN nie przewyższa jawnych cech
-ręcznych (AUC $0{,}78$ wobec $0{,}86$ dla gradient boostingu) ---
-w tej skali jawnie zdefiniowane cechy przynależności już łapią
-sygnał.
+ręcznych (AUC $0{,}72$ wobec $0{,}78$ dla gradient boostingu,
+5 ziaren) --- w tej skali jawnie zdefiniowane cechy
+przynależności już łapią sygnał.
 
 \begin{table}[htbp]\centering
-\begin{tabular}{lccc}
+\begin{tabular}{lcccc}
 \toprule
-Reżim & Treść & Multipleks & Fuzja \\
+Reżim & Treść & Multipleks & Fuzja wczesna & Fuzja późna \\
 \midrule
-Tell-tale (ślad w treści) & $0{,}997$ & $0{,}859$ & $\mathbf{0{,}998}$ \\
-Mimikria (BEC)            & $0{,}496$ & $\mathbf{0{,}859}$ & $0{,}851$ \\
+Tell-tale (ślad w treści) & $0{,}997$ & $0{,}79$ & $0{,}997$ & $\mathbf{0{,}997}$ \\
+Mimikria (BEC)            & $0{,}496$ & $\mathbf{0{,}792}$ & $0{,}765$ & $\mathbf{0{,}792}$ \\
 \bottomrule
 \end{tabular}
 \caption[Fuzja treści (TF-IDF) z multiplexem]{Fuzja treści (TF-IDF) z multiplexem (AUC, 20 ziaren;
-\texttt{exp\_content\_fusion.csv}): treść i graf zawodzą na
-różnych atakach; fuzja trzyma się blisko lepszego w każdym
-reżimie.}
+\texttt{exp\_content\_fusion.csv}, \texttt{exp\_late\_fusion.csv}):
+treść i graf zawodzą na różnych atakach; fuzja wczesna traci
+w mimikrii, późna (stacking na rangach) trzyma się lepszej
+modalności w każdym reżimie ($+0{,}028$ ponad wczesną,
+CI bez zera).}
 \label{tab:m-tresc}
 \end{table}
 
@@ -637,31 +748,40 @@ jest rzeczywistym sygnałem na grafie studyjnym. Fuzja warstw z rytmem
 podnosi AUC $0{,}70\to0{,}88$ i likwiduje $100\%$ fałszywych alarmów
 na legalnych nowych nadawcach, kontrola tasowania spada do losowego
 ($0{,}51$), a uczciwa kontrola tylko-OSINT i tc-split lokalizują
-margines OSINT ($+0{,}08$ AUC globalnie pod rytmem estymowanym,
-$+0{,}03$ pod rytmem z generatora; $0{,}81\to0{,}90$ na
-plasterku nowych nadawców; zysk z tasowania OSINT znika). Uczciwe
+przyczynowy margines warstw (permutacja OSINT cofa pełny model
+$0{,}79\to0{,}74$, margines $0{,}05$ [$0{,}05$, $0{,}06$];
+$0{,}72\to0{,}86$ na plasterku nowych nadawców, cz.@1\%
+$0{,}02\to0{,}05$). Uczciwe
 znalezisko jest takie, że cecha spójności czasowej niesie większość sygnału
-rankingowego, warstwy strukturalne są na zwartej populacji prawie
-współliniowe (Jaccard $0{,}93$; po dekorelacji $\to0{,}39$ ich
-niezależny wkład rośnie do $0{,}25$). Wartość praktyczna metody
+rankingowego --- w mieszance ablacyjnej rytm dokłada największy
+pojedynczy zysk ($0{,}65\to0{,}79$; LOO $0{,}14$) --- warstwy
+strukturalne są na zwartej populacji prawie
+współliniowe (Jaccard $\ge0{,}9$; po dekorelacji $\to0{,}39$ ich
+niezależny wkład rośnie do $0{,}25$), a punkty odniesienia bez
+uczenia i liniowe potwierdzają, że sygnał siedzi w grafie, nie
+w estymatorze (CN/Jaccard/AA deficyt $0{,}21$; regresja
+logistyczna $=$ LightGBM w mieszance nowych nadawców, $-0{,}031$
+w ablacyjnej). Wartość praktyczna metody
 leży po stronie fałszywych alarmów, nie czujności na podszywki
-(zimna impersonacja: $0{,}04$@1\%).
+(zimna impersonacja: $0{,}06$@1\% wobec poziomu losowego
+$0{,}01$; $0{,}26$@5\%).
 
 Wnioski graniczne dla RQ3 są trzy. Po pierwsze, sygnał
 międzywarstwowy jest realny, ale jego operacyjna wartość leży
 w unieważnianiu legalnych nowych nadawców --- redukcji fałszywych
 alarmów, które u detektora kontaktowego dotyczyły \emph{każdego}
 nowego nadawcy --- a nie w czujności na zimne podszywki
-($0{,}04$@1\%). Multiplex jest filtrem oszczędzającym analitykom
+($0{,}06$@1\%, ledwo nad poziom losowy). Multiplex jest filtrem
+oszczędzającym analitykom
 SOC fałszywej pracy, nie zamiennikiem detekcji treści. Po drugie,
 znaczna część zysku rankingowego pochodzi z kanału przejętych
 kont, gdzie rozstrzyga rytm --- a rytm jest akurat cechą
-najłatwiej psującą się pod wyciekiem (Enron: $0{,}73\to0{,}00$),
+najłatwiej psującą się pod wyciekiem (Enron: $0{,}73\to0{,}03$),
 więc operacyjna trwałość tej przewagi jest warunkowana re-estymacją
 profilów na oknie przyczynowym; wartość sygnału jest realna,
 ale jego miara wymaga tej samej dyscypliny, którą rozdział
 dopiero ustanawia. Po trzecie, niezależność warstw strukturalnych
-jest własnością populacji (Jaccard $0{,}93$; po dekorelacji
+jest własnością populacji (Jaccard $\ge0{,}9$; po dekorelacji
 $\to0{,}39$, niezależny wkład $\to0{,}25$ AUC), nie metody ---
 przeniesienie wniosku o „wielu niezależnych warstwach" na zwartą
 organizację zawyża oczekiwania. Na grafie, w którym kontakty,
@@ -671,14 +791,19 @@ wiedzę, która faktycznie jest, a nie tę, którą nazwa sugeruje.
 \paragraph{RQ4 (narażenie i granice).} Miara narażenia
 detektorowo-relatywnego pokazuje, że narażenie napędza kanał ataku,
 nie ranga ofiar (zimna impersonacja: podłoga $1{,}00$ na
-każdym stanowisku; w kanale lateral executive najbardziej narażeni
---- $0{,}985$ --- a bogactwo osadzenia nie kupuje ochrony);
-treść i graf zawodzą na różnych atakach i ich fuzja jest blisko
-lepszego z nich w każdym reżimie. Granice ewaluacji tej klasy
+każdym stanowisku; w kanale lateral pozorna przewaga executive'ów
+pod progiem globalnym --- detekcja $0{,}026$ wobec
+$0{,}056$--$0{,}068$ --- jest głodem progu, nie ślepotą
+detektora: kalibracja per grupa wypłaszcza drabine do
+$0{,}060$--$0{,}075$, $\mathrm{Susc}\ge0{,}92$ wszędzie);
+treść i graf zawodzą na różnych atakach, a ich późna fuzja
+trzyma się dokładnie lepszej z nich w każdym reżimie.
+Granice ewaluacji tej klasy
 detektorów ujawnia pułapka wycieku rytmu. Pozorna czujność
 $0{,}73$@1\% detektora rytmu estymowanego na pełnej historii
-spada do $0{,}00$ pod uczciwym podziałem czasowym, podczas gdy
-multipleks trzyma $0{,}14$ --- empiryczna instancja
+spada do $0{,}03$ (poziom $3\times$FPR) pod uczciwym podziałem
+czasowym, podczas gdy
+multipleks trzyma $0{,}17$ --- empiryczna instancja
 twierdzenia~\ref{thm:lookahead} i praktyczna reguła, by rytm, profil
 i baseline behawioralny estymować wyłącznie z okresu
 \emph{poprzedzającego} ewaluację.
@@ -686,18 +811,21 @@ i baseline behawioralny estymować wyłącznie z okresu
 Wnioski graniczne dla RQ4 domykają obraz. Miara narażenia
 detektorowo-relatywnego jest strukturą, nie osobowością
 (def.~\ref{def:m-susc} mierzy rezyduum detektora, nie cechę
-człowieka) --- dlatego wynik „executive najbardziej narażeni"
+człowieka) --- dlatego wynik „executive wykrywani najmniej"
 nie jest tezą o psychologii kadry zarządzającej, lecz o tym,
-gdzie sygnał detektora kończy się wcześniej. Podłoga
+że legalna poczta executive'ów siedzi niżej w rankingu
+i globalny próg głodzi ich otoczenie; po kalibracji per grupa
+różnice znikają. Podłoga
 $\mathrm{Susc}=1{,}00$ zimnej impersonacji jest granicą
 deklarowaną jawnie. Zimny start jest domeną treści, procedur
 i szkoleń, nie detekcji grafowej, i klasa detektorów tego
 rozdziału nie udaje inaczej. Wreszcie skala zawyżenia pod
-wyciekiem --- czujność $0{,}73$ wobec $0{,}00$; luka
-executive--junior $+0{,}084$ pod rytmem z generatora wobec
-${\approx}0{,}01$ pod estymowanym --- oznacza, że bez podziału
-czasowego nawet \emph{ranking narażenia} może być artefaktem
-wycieku. Nie tylko czułość, ale i wniosek o tym, kogo chronić
+wyciekiem --- czujność $0{,}73$ wobec $0{,}03$ --- oznacza, że
+bez podziału
+czasowego nawet \emph{ranking czułości} może być artefaktem
+wycieku, a bez jawnej kalibracji progu --- \emph{ranking
+narażenia} artefaktem głodu budżetu. Nie tylko czułość, ale
+i wniosek o tym, kogo chronić
 pierwszego, jest wówczas wypowiedziany o danych, których
 wdrożenie nie zobaczy. Razem odpowiedzi na RQ3 i RQ4 domykają
 drugą połowę tezy T1 (sygnał międzywarstwowy jest realny
