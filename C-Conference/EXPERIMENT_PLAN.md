@@ -406,3 +406,15 @@ Planned protocol extensions; no run is launched before this entry.
   raportowany razem z wynikami. Szacunek kosztu: ~6,4 tys. wywołań LLM na
   (zbiór, ziarno) (16 komórek x 100 pytań x 2 warianty bramki x 2 wywołania),
   6 par (zbiór, ziarno 0-2) => ~38 tys. wywołań, ~15-21 h przy 2-3 torach.
+
+- **2026-12-09 (R9-C5, odchylenie: uszkodzony rq2_detection_f100.csv).**
+  Plik ma 196/729 wierszy zlepionych (rownolegle dopisywanie do jednego
+  pliku; brak wierszy genuine); liczb 0.900 (n=490) i 0.880 (n=247) z RQ2b
+  nie da sie odtworzyc z repo, a oryginły na węźle obliczeniowym są w tej
+  rundzie niedostępne (md5 z wpisu 15.11 do zweryfikowania przy dostępie).
+  Decyzja (domyślna): liczby 0.900/0.880 usunięte z manuskryptu; podobieństwo
+  zasadzonych vs prawdziwych fragmentów raportowane wyłącznie z R8
+  (5 ziaren, poprawiony próg z R9-2.1). Odchylenie od wpisu 15.11 (kryterium
+  ponownej interpretacji detekcji liczone na f100) — detekcja interpretowana
+  na danych R8. Zapis bez wyścigów: rq2_detection_r8_*.csv per-ziarno +
+  dedup przy zapisie końcowym (poprawka R9-1.3).
