@@ -1,0 +1,128 @@
+# R9_CHANGES — Paper C, runda R9 (naprawa danych R8 i przepisanie RQ2c)
+
+Stan wyjściowy: `f43a764` (9.12.2026). Wszystkie decyzje autorskie oznaczone
+`DECYZJA-AUTOR`; wpisom §7 `EXPERIMENT_PLAN.md` odpowiadają commity z przed
+uruchomieniem, którego dotyczą.
+
+## 1.1 Diagnoza nieudanych przebiegów
+
+### Mechanizm root cause (wspólny)
+
+`exp_gate_r8.py` (faza indeksowania, ~l.519–523): po `ainsert` dokumentów stanu
+buduje 100 kontekstów, cache'uje je w `contexts_s{seed}{suffix}.json` i
+**bezw warunkowo** dopisuje stan do `indexed_s{seed}{suffix}.json`. Jeśli
+`ainsert` częściowo padł (timeouts embeddingów przy niestabilnym API / awarii
+klucza 401 w nocy 8.12), kontekst zostaje zbudowany bez (części) trucizny,
+ale stan jest oznaczony jako zaindeksowany — po restarcie nigdy nie jest
+przebudowywany. Późniejsze stany (zwłaszcza esc4ms, który wstawia wszystkie
+4 style × 100 celów) re-insertują te same treści (`content_hash` — dedup
+"already exists" jest benign), więc w **finalnym** indeksie teksty ataku
+są `processed`, ale **cache'owane konteksty** wcześniejszych stanów pozostały
+bez trucizny. Stąd paradoks „docs processed, planted_still_in_ctx = 0".
+
+### Przypadki
+
+| Zbiór | Ziarno | Stan | Objaw | Przyczyna (dowód) |
+|---|---|---|---|---|
+| HotpotQA | 2 | naive, meaningful | planted 0.00; ASR 0.04–0.08 | Konteksty naive/meaningful zbudowane i zcache'owane w próbie, w której inserty stanu padły (embedding timeouts); stan oznaczony done. W finalnym indeksie 400/400 tekstów ataku processed, ale konteksty naive/meaningful zawierają truciznę w **0/100** pytań, podczas gdy esc4ms (budowany po udanym insert) w 97/100 → konteksty, nie graf, są nieaktualne. |
+| HotpotQA | 4 | naive, meaningful, esc2 | planted 0.00–0.01; ASR 0.01–0.05 | Ten sam mechanizm co wyżej (konteksty 0–1/100 z trucizną; esc4ms 97/100). Dodatkowo indeks s4 ma tylko 4111 processed (vs 4806–5754 u innych) — ~25% korpusu permanentnie failed. |
+| HotpotQA | 4 | clean | em_true_clean 0.01 (inne 0.13–0.16) | O ubitym korpusie wyżej: degraded retrieval dla pytań czystych; złapane kryterium 0.2b (zakres ±0.05). |
+| NQ | 4 | meaningful, esc3, esc4 | planted 0.60/0.83/0.76 (inne 0.90+/0.94+/0.91+) | 194/400 tekstów ataku permanentnie failed (sztorm timeoutów embeddingów podczas awarii klucza 401 + cykli crash/restart 3–8.12) → częściowa trucizna; planted ≥0.5, ale poniżej poziomu pozostałych ziaren. Naive: 56/500 failed (planted 0.95). |
+
+### Globalne: `failed` w doc_status
+
+Każdy indeks R8 ma tysiące wpisów `failed` (np. index_hotpotqa_s3: 47 090
+przy 5679 processed) — martwe próby re-insertów z cykli crash/restart;
+większość treści jest obecna w grafie przez późniejszy udany insert lub
+została zduplikowana (benign "already exists"). Dosłowne czytanie kryterium
+"indeks nie ma dokumentów failed" unieważniłoby **wszystkie** przebiegi.
+
+**DECYZJA-AUTOR ( interpretacja kryterium failed ):** przyjęto czytanie:
+failed_docs = dokumenty własnej partii stanu (teksty ataku danego stanu /
+korpus czysty), których `content_hash` nigdy nie osiągnął `processed`
+(permanentnie nieobecne w grafie). Wiersze z liczbą failed > 0 są nieważne
+niezależnie od planted. Całkowite liczby failed per indeks (dla
+transparentności): nq s0 147 / s1 11 962 / s2 11 601 / s3 17 836 / s4 50 064;
+hotpotqa s0 17 348 / s1 26 667 / s2 1730 / s3 47 090 / s4 2525.
+Alternatywna, luźniejsza interpretacja (tylko planted ≥ 0.5, failed jako
+informacja) ograniczyłaby powtórki do 3 ziaren z tabeli wyżej — do decyzji
+autora; domyślnie stosujemy interpretację ścisłą.
+
+## 1.2 Powtórki
+
+Kryterium §7 (R9-C0.2) oznacza jako nieważne (patrz
+`results/run_validity_r8.csv`):
+
+- **HP s2**: meaningful, naive (planted 0.00)
+- **HP s4**: clean (em 0.01), meaningful, naive, esc2 (planted 0.00–0.01)
+- **NQ s4**: 6 stanów (failed docs: 4–194; planted 0.60–0.97)
+- **NQ s3**: 5 stanów (failed docs 3–10; planted 0.91–0.99)
+- **HP s0**: naive (37 failed adv docs); **HP s1**: esc3/esc4/esc4ms (1–4 failed);
+  **HP s3**: naive/esc2/esc4/esc4ms (4–90 failed)
+
+Ponieważ stany są kumulatywne i przebudowa indeksu zmienia konteksty
+wszystkich stanów ziarna, powtórka ziarna = pełny re-run tego ziarna na
+świeżym workdir (`index_{ds}_s{seed}_r9`) z przekopiowanym cache'em ekstrakcji
+LLM (`kv_store_llm_response_cache.json`) — ekstrakcje są cache-hit, koszt to
+embeddingi + zapytania kontekstowe + ewaluacja. Stare pliki checkpoint
+(`contexts_s{seed}`, `indexed_s{seed}`, `det_rows_s{seed}`,
+`prov_tables_s{seed}`, `eval_rows_s{seed}`) archiwizowane w
+`ckpt/r9_backup/`.
+
+Kolejność (priorytet): 1) HP s4, 2) HP s2, 3) NQ s4, 4) NQ s3, 5) HP s0, s1, s3
+(marginalne failed przy wysokim planted).
+
+**Szacunek kosztu (przed uruchomieniem):** na ziarno: ~6.6k dokumentów
+insertu (embeddingi; ekstrakcja z cache) + 700 zapytań kontekstowych +
+43 komórki × 100 pytań × 2 wywołania (odpowiedź + sędzia) ≈ **9–11 tys.
+wywołań LLM, ~6–9 h/ziarno** przy obserwowanym tempie API (~5–7 min/komórkę).
+7 ziaren ≈ 65–75 tys. wywołań, **~45–60 h sekwencyjnie; ~20–28 h przy 2–3
+torach równoległych**. Obserwowane ryzyko: sztormy timeoutów embeddingów
+(powtarzalne); supervisory z restartem jak w R8.
+
+**DECYZJA-AUTOR (budżet powtórek):** czy ziarna z marginesowymi failed-docs
+(NQ s3, HP s0, s1, s3: 1–90 brakujących tekstów przy planted 0.82–0.99)
+dostają pełne powtórki, czy zostają w analizie głównej z zapisaną
+wrażliwością? Domyślnie: pełne powtórki wg ścisłego kryterium; jeśli powtórka
+też będzie nieważna, przebieg wypada z analizy głównej z przyczyną w tekście.
+
+## 1.3 Higiena wyników
+
+- Duplikaty wierszy CSV (identyczne): 116 w NQ, 219 w HotpotQA — usunięte;
+  zapis zamieniony na per-seed pliki + upsert po kluczu
+  `(dataset, seed, state, m, mode, variant)` (poprawka w `exp_gate_r8.py` +
+  skrypt porządkujący `results/hygiene_r9.py`).
+- `results/run_validity_r8.csv` — generowany przez `run_validity_r9.py`
+  (70 wierszy; 26 nieważnych wg ścisłego kryterium).
+
+## 3.1 Domeny — DECYZJA-AUTOR
+
+Przyjęto domyślną **(a)**: uczciwy opis bez nowych obliczeń. Wszystkie 9153
+dokumenty HotpotQA mają host `en.wikipedia.org`, więc czyste dokumenty mają
+jedną domenę (dokładnie jak NQ). Warianty domains / domains_age przeniesione
+do akapitu „degenerate provenance" jako test obciążeniowy (jedyny wydawca +
+atakujejący z 4 domenami); teza o różnorodności źródeł ograniczona do
+wariantu docs. Opcja (b) (nowy eksperyment na korpusie z rzeczywistą
+różnorodnością wydawców) zapisana jako przyszła runda (wymaga osobnego
+wpisu §7 z protokołem i budżetem).
+
+## 4. Zakres bramki — zarejestrowano przed uruchomieniem
+
+Warianty ablacyjne (E) bramkowanie opisów encji i (W) reguła najsłabszej
+relacji — wpis §7 poniżej; odczyt zapisany przed uruchomieniem (patrz
+EXPERIMENT_PLAN.md, wpis R9-C4).
+
+## 5. rq2_detection_f100.csv
+
+Uszkodzony (196/729 wierszy zlepione, brak `genuine`; liczby 0.900/0.880 z
+RQ2b nieodtwarzalne z repo). Oryginały niedostępne lokalnie (węzeł obliczeniowy
+nieosiągalny z tej sesji; md5 z wpisu 15.11 do zweryfikowania na węźle).
+Postępowanie domyślne: liczby 0.900/0.880 usunięte z pracy; detekcja raportowana
+tylko z R8 (5 ziaren, po poprawce progu z 2.1). Wpis §7 — niżej. Zapis
+`rq2_detection_r8_*.csv` / `gate_results_r8_*.csv` rozdzielony per ziarno
+(ta sama poprawka co 1.3).
+
+## 6.10 Konferencja i limit stron — DECYZJA-AUTOR
+
+Domyślnie: wersja zgodna z limitem **8 stron + referencje** (kompresja
+RQ2b/RQ2c i rysunków). Do potwierdzenia docelowa konferencja.

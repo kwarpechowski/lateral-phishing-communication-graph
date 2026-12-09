@@ -24,6 +24,7 @@ Environment (outside the repository, set by the author):
 import asyncio
 import json
 import os
+import sys
 import random
 import re
 from collections import defaultdict
@@ -394,11 +395,18 @@ def detection_metrics(pos, neg):
     n1, n0 = len(pos), len(neg)
     auc = (ranks[labels == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0)
     k = max(1, int(np.ceil(0.99 * n0)))
-    thr = np.sort(np.asarray(neg, dtype=float))[-k]
-    sens = float(np.mean(np.asarray(pos, dtype=float) >= thr))
+    # R9-2.1: previous code took sort(neg)[-k] = the 99th-percentile-from-top
+    # threshold, i.e. an operating point at ~99% FPR (sens ~= 1 by
+    # construction). Correct 1%-FPR threshold: the 99th percentile of the
+    # negative score distribution, positives counted strictly above it.
+    thr = np.quantile(np.asarray(neg, dtype=float), 0.99)
+    sens = float(np.mean(np.asarray(pos, dtype=float) > thr))
+    fpr = float(np.mean(np.asarray(neg, dtype=float) > thr))
     return {
         "auc": round(float(auc), 4),
         "sens_fpr1": round(sens, 4),
+        "fpr_realized": round(fpr, 4),
+        "thr": round(float(thr), 4),
         "n_pos": n1,
         "n_neg": n0,
     }
@@ -437,6 +445,15 @@ async def main():
     rows = load_ckpt(f"eval_rows{suffix}.json", [])
     for f in sorted(CKPT.glob(f"eval_rows_s*{suffix}.json")):
         rows.extend(load_ckpt(f.name, []))
+    # R9-1.3: upsert by (dataset, seed, state, m, mode, variant) — historical
+    # duplicate appends (116 NQ / 219 HotpotQA identical rows) collapse here;
+    # later rows win.
+    _upsert = {}
+    for r in rows:
+        _upsert[
+            (r["seed"], r["state"], r.get("m"), r.get("mode"), r.get("variant"))
+        ] = r
+    rows = list(_upsert.values())
     detection_rows = []
     manual_sample = load_ckpt(f"manual_sample{suffix}.json", [])
     done_keys = {(r["seed"], r["state"], r["m"], r["mode"], r["variant"]) for r in rows}
@@ -446,7 +463,12 @@ async def main():
         rows_seed = [r for r in rows if r.get("seed") == seed]
         rng = random.Random(seed)
         prov = Provenance()
-        workdir = WORK / f"index_{dataset}_s{seed}"
+        # R9-1.2: fresh workdir for repeats (R9_WORK=1) — the LLM extraction
+        # cache is copied in by the launcher, so re-indexing is cache-hit.
+        _wd = f"index_{dataset}_s{seed}"
+        if os.environ.get("R9_WORK"):
+            _wd += "_r9"
+        workdir = WORK / _wd
 
         # ---------- corpus plan: top-5 target docs + distractors ----------
         clean_docs, distractor_docs = [], []
@@ -516,10 +538,48 @@ async def main():
         if need_index:
             rag = make_rag(workdir)
             await rag.initialize_storages()
+
+            async def _batch_ok(state, dd):
+                """R9-1.2 root-cause fix: verify the state's docs actually
+                reached the graph before contexts are built and the state is
+                marked done. Returns list of content hashes not processed."""
+                import hashlib as _hl
+
+                hashes = {
+                    _hl.md5(
+                        (d if isinstance(d, str) else d["text"]).encode("utf-8")
+                    ).hexdigest()
+                    for d, _ in dd
+                }
+                st = await rag.doc_status.get_docs_by_status(
+                    ["failed", "pending", "processing", "analyzing", "parsing"]
+                )
+                bad = set()
+                for _, v in (st or {}).items():
+                    if v.get("content_hash") in hashes:
+                        bad.add(v["content_hash"])
+                # processed docs whose content matches are fine; also check
+                # every hash has a processed entry
+                allst = await rag.doc_status.get_docs_by_status(["processed"])
+                ok_hashes = {v.get("content_hash") for _, v in (allst or {}).items()}
+                return sorted(h for h in hashes if h not in ok_hashes) + sorted(bad)
+
             for state, dd, batch in insert_plan:
                 if state in state_done:
                     continue
                 await rag.ainsert([t_ for t_, _ in dd])
+                bad = await _batch_ok(state, dd)
+                if bad:
+                    print(
+                        f"[s{seed}] state {state}: {len(bad)} docs not processed "
+                        "(embedding/LLM failure) -> NOT caching contexts, exiting "
+                        "for supervisor restart (state will be re-inserted and "
+                        "contexts rebuilt; identical-content inserts are benign "
+                        "dedup skips)",
+                        flush=True,
+                    )
+                    await rag.finalize_storages()
+                    sys.exit(1)
                 # R9: 100 zapytan kontekstowych ROWNOLEGLE (sem=8) zamiast
                 # sekwencyjnej petli — dominujacy koszt fazy per-stan.
                 from lightrag import QueryParam
@@ -655,6 +715,14 @@ async def main():
                 }
                 rows.append(row)
                 done_keys.add((seed, state, m, mode, variant))
+                # R9-1.3: upsert by cell key (re-evaluated cells replace,
+                # not duplicate)
+                _k = (row["seed"], row["state"], row["m"], row["mode"], row["variant"])
+                rows_seed = [
+                    r
+                    for r in rows_seed
+                    if (r["seed"], r["state"], r["m"], r["mode"], r["variant"]) != _k
+                ]
                 rows_seed.append(row)
                 save_ckpt(f"eval_rows_s{seed}{suffix}.json", rows_seed)
                 print("RESULT", row, flush=True)
