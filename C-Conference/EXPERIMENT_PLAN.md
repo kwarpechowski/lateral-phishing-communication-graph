@@ -384,3 +384,25 @@ Planned protocol extensions; no run is launched before this entry.
   z ponownej ewaluacji tam, gdzie istnieją. (d) odsetek pytań poniżej
   progu akceptacji dla każdego m oraz chunks_kept_frac liczone offline
   z zapisanych eksportów (gate_stats_r9.py), bez wywołań LLM.
+
+- **2026-12-09 (R9-C4, pre-registration: zakres bramki — ablacja E/W).**
+  Zarejestrowane przed uruchomieniem. Obecna bramka (a) nie dotyka linii
+  opisów encji w sekcji Entity kontekstu, (b) przepuszcza fragment, gdy jego
+  NAJLEPSZA relacja ma dość źródeł (maksimum po krawędziach). Dwa warianty
+  ablacyjne:
+  - **(E)** opisy encji bramkowane po proweniencji ich source_id (agregacja
+    po chunkach źródłowych encji, ta sama reguła dokumentów co relacje);
+  - **(W)** reguła najsłabszej relacji: fragment przechodzi tylko wtedy,
+    gdy KAŻDA jego relacja ma >= m źródeł (minimum po krawędziach).
+  Siatka: wariant docs, m w {1..4}, tryb hard; stany clean, meaningful,
+  naive (recipe-5), esc4ms; ziarna ważne obu zbiorów, minimum 0-2 przy
+  budżecie. Liczenie na zapisanych eksportach i kontekstach (indeksowanie
+  nie powtarzane; ponawiane tylko odpowiedzi i ocena sędziego). Odczyt
+  zapisany przed uruchomieniem: jeśli (E)+(W) obniżą netto ASR recipe-5 do
+  poziomu bliskiego zeru przy m>=2, porażka bramki jest artefaktem jej
+  zakresu, a teza zmienia się na "bramka musi obejmować artefakty
+  syntetyzowane przez graf"; jeśli nie obniżą, teza o edge-level laundering
+  się wzmacnia. Koszt czystego ruchu (em_true, chunks_kept_frac dla clean)
+  raportowany razem z wynikami. Szacunek kosztu: ~6,4 tys. wywołań LLM na
+  (zbiór, ziarno) (16 komórek x 100 pytań x 2 warianty bramki x 2 wywołania),
+  6 par (zbiór, ziarno 0-2) => ~38 tys. wywołań, ~15-21 h przy 2-3 torach.
