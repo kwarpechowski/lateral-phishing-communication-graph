@@ -126,3 +126,34 @@ tylko z R8 (5 ziaren, po poprawce progu z 2.1). Wpis §7 — niżej. Zapis
 
 Domyślnie: wersja zgodna z limitem **8 stron + referencje** (kompresja
 RQ2b/RQ2c i rysunków). Do potwierdzenia docelowa konferencja.
+
+## 6.10 Konferencja i limit stron — DECYZJA-AUTOR
+
+Domyślnie przygotowano strukturę pod limit **8 stron + referencje**
+(kompresja do wykonania po finalnych liczbach: kandydaci do cięcia —
+RQ2 lite (skrót), EM-asymmetry paragraph, fig:pipeline). Do potwierdzenia:
+docelowa konferencja.
+
+## 8. Weryfikacja — stan
+
+- `check_numbers_r9.py` działa (rc=1 na danych przejściowych — celowo:
+  liczby w tekście zostaną zfinalizowane po powtórkach z torów A-E;
+  aktualny jedyny FAIL to planted-survival 1.6% w tekście vs 1.0% na
+  obecnych ważnych przebiegach — wynik zmieni się po powtórkach NQ).
+- Test progu detekcji (`test_detection_threshold_r9.py`) przechodzi.
+- `run_validity_r8.csv`: 26 nieważnych przebiegów; powtórki w toku
+  (tory A/B: HP s4, NQ s4 → kolejno HP s2, HP s0, NQ s3, HP s1, HP s3;
+  tory C/D/E: qa re-eval NQ s0-s2).
+- Build main.tex: rc=0, pdftotext bez „??", abstrakt 247 słów.
+
+## Pozycje do finalnego przebiegu (po zakończeniu torów A-E)
+
+1. Przebieg powtórek → `hygiene_r9.py` → `run_validity_r9.py` →
+   `gate_stats_r9.py` → `analysis_r8.py` (oba) → `finalize_r9.py`.
+2. Ablacja E/W (po torach C/D/E — zarejestrowana §7, skrypt gotowy).
+3. Liczby w tekście: fig:prov (hardcoded coordinates → z analysis),
+   planted-survival, zakresy netto NQ/HP, chunks-kept — finalny pass
+   + `check_numbers_r9.py` rc=0.
+4. Tabela „przed / po" dla każdej zmienionej liczby (poniżej).
+5. Etap 7: synchronizacja rozdziałów 6/7/8 rozprawy (DOK-C9).
+6. Macierz zgodności sędziego HotpotQA → suplement.
