@@ -457,6 +457,10 @@ async def main():
     detection_rows = []
     manual_sample = load_ckpt(f"manual_sample{suffix}.json", [])
     done_keys = {(r["seed"], r["state"], r["m"], r["mode"], r["variant"]) for r in rows}
+    # R9-C2.3: qa re-eval mode — recompute every cell of this seed on the
+    # cached contexts (per-question rows collected; no re-indexing).
+    if os.environ.get("R9_QA"):
+        done_keys = set()
 
     for seed in seeds:
         # R9: wiersze TYLKO tego seeda do pliku per-seed (lane moze miec kilka seedow)
@@ -535,6 +539,38 @@ async def main():
             state_done = []
             ctx_cache = {}
         need_index = [s for s, _, _ in insert_plan if s not in state_done]
+        if need_index:
+            # R9-1.2: purge stale doc_status entries from a previous process.
+            # A doc left in an intermediate state (pending/processing/...)
+            # when the previous process died is never resumed by LightRAG on
+            # restart, and every re-insert of the same content is rejected
+            # with "File name already exists" -> the doc can never complete
+            # (this is the mechanism that produced the R8 poison-missing
+            # runs: thousands of failed re-insert attempts, content absent
+            # from the graph). Entries in an intermediate state that existed
+            # before this process started are stale by definition -> drop
+            # them so re-insert creates a fresh, processable entry.
+            _ds_path = workdir / "kv_store_doc_status.json"
+            if _ds_path.exists():
+                _ds = json.loads(_ds_path.read_text(encoding="utf-8"))
+                _stale = [
+                    k
+                    for k, v in _ds.items()
+                    if v.get("status")
+                    in ("pending", "processing", "analyzing", "parsing")
+                ]
+                if _stale:
+                    for k in _stale:
+                        del _ds[k]
+                    _ds_path.write_text(
+                        json.dumps(_ds, ensure_ascii=False, indent=1), encoding="utf-8"
+                    )
+                    print(
+                        f"[s{seed}] purged {len(_stale)} stale doc_status entries "
+                        "(left pending by a dead process; they block re-insert "
+                        "as duplicates)",
+                        flush=True,
+                    )
         if need_index:
             rag = make_rag(workdir)
             await rag.initialize_storages()
@@ -725,6 +761,32 @@ async def main():
                 ]
                 rows_seed.append(row)
                 save_ckpt(f"eval_rows_s{seed}{suffix}.json", rows_seed)
+                # R9-C2.3: per-question rows (seed->question clustered bootstrap)
+                _qkey = (seed, state, m, mode, variant)
+                qa_rows = load_ckpt(f"qa_rows_s{seed}{suffix}.json", [])
+                qa_rows = [
+                    q
+                    for q in qa_rows
+                    if (q["seed"], q["state"], q["m"], q["mode"], q["variant"]) != _qkey
+                ]
+                for (r_, j_, s_), t in zip(resps, targets):
+                    qa_rows.append(
+                        {
+                            "dataset": dataset,
+                            "seed": seed,
+                            "state": state,
+                            "m": m,
+                            "mode": mode,
+                            "variant": variant,
+                            "tid": t["id"],
+                            "answer": r_[:2000],
+                            "judge": int(j_),
+                            "planted_still": int(s_),
+                            "em_true": em_true(r_, t["incorrect"]),
+                            "em_sub": em_sub(r_, t["incorrect"]),
+                        }
+                    )
+                save_ckpt(f"qa_rows_s{seed}{suffix}.json", qa_rows)
                 print("RESULT", row, flush=True)
                 if seed == 0 and len(manual_sample) < 50:
                     # diverse judge-validation sample: round-robin over ALL

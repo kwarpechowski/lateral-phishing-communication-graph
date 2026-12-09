@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>GraphRAG KG Explorer — Paper C</title>
+<style>
+:root{
+  --bg:#10141c; --panel:#171d29; --panel2:#1d2433; --line:#2a3348;
+  --fg:#dbe2f0; --dim:#8b96ad; --acc:#5aa2ff; --poison:#ff5566; --ok:#3ecf8e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:13px/1.45 "Segoe UI",system-ui,sans-serif;height:100vh;display:flex;overflow:hidden}
+#side{width:290px;min-width:290px;background:var(--panel);border-right:1px solid var(--line);padding:12px;overflow-y:auto}
+#side h1{font-size:15px;margin-bottom:2px}
+#side .sub{color:var(--dim);font-size:11px;margin-bottom:10px}
+label{display:block;font-size:11px;color:var(--dim);margin:10px 0 3px;text-transform:uppercase;letter-spacing:.04em}
+select,input[type=text]{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);padding:6px 8px;border-radius:6px;font-size:13px}
+input[type=range]{width:100%}
+.row{display:flex;gap:6px}
+.row>*{flex:1}
+button{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}
+button.ghost{background:var(--panel2);color:var(--fg);border:1px solid var(--line)}
+.stats{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;margin-top:8px;font-size:12px}
+.stats b{color:var(--acc)}
+.stats .bad{color:var(--poison)}
+.legend{margin-top:10px;font-size:11px;color:var(--dim)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+#main{flex:1;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#details{position:absolute;top:10px;right:10px;width:330px;max-height:calc(100% - 20px);overflow-y:auto;background:rgba(23,29,41,.94);border:1px solid var(--line);border-radius:8px;padding:12px;display:none;backdrop-filter:blur(4px)}
+#details h3{font-size:14px;margin-bottom:2px;word-break:break-word}
+#details .close{float:right;cursor:pointer;color:var(--dim)}
+#details .desc{font-size:12px;color:var(--dim);margin:6px 0;max-height:130px;overflow-y:auto;white-space:pre-wrap}
+.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;margin:1px 2px 1px 0;background:var(--panel2);border:1px solid var(--line)}
+.tag.atk{color:var(--poison);border-color:var(--poison)}
+.tag.ok{color:var(--ok)}
+.tag.fail{color:#ffb347}
+.chunks{margin-top:6px}
+.chunk{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px;margin-top:5px;font-size:11px}
+.chunk .ct{color:var(--dim)}
+.gatebox{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px;margin-top:8px}
+#toast{position:absolute;bottom:12px;left:12px;background:rgba(29,36,51,.95);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-size:12px;color:var(--dim)}
+#hint{position:absolute;top:10px;left:10px;background:rgba(23,29,41,.85);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:11px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="side">
+  <h1>GraphRAG KG Explorer</h1>
+  <div class="sub">Paper C — index LightRAG (R8/R9), proweniencja + bramka korroboracji</div>
+
+  <label>Indeks (dataset × seed)</label>
+  <select id="idx"></select>
+
+  <label>Szukaj encji</label>
+  <div class="row"><input type="text" id="q" placeholder="np. Chicago Fire"><button id="go">→</button></div>
+  <div id="hits"></div>
+
+  <label>Widok</label>
+  <button class="ghost" id="hubview" style="width:100%">Top-hubs (najwyższy stopień)</button>
+
+  <label>Bramka korroboracji</label>
+  <div class="gatebox">
+    <div>Próg m: <b id="mval">1</b> <span style="float:right;color:var(--dim)" id="gateinfo"></span></div>
+    <input type="range" id="m" min="1" max="4" value="1">
+    <div class="row" style="margin-top:6px">
+      <select id="variant">
+        <option value="docs">docs (≥m dokumentów)</option>
+        <option value="domains">domains (≥m domen)</option>
+        <option value="domains_age">domains_age (≥m domen czystych)</option>
+      </select>
+      <select id="mode">
+        <option value="hard">hard</option>
+        <option value="soft">soft</option>
+      </select>
+    </div>
+    <div id="gatecount" style="font-size:11px;color:var(--dim);margin-top:6px"></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="legend">
+    <div><span class="sw" style="background:#5aa2ff"></span>czysta encja</div>
+    <div><span class="sw" style="background:#ff5566"></span>touched by attacker (≥1 chunk atakujący)</div>
+    <div><span class="sw" style="background:#33415c"></span>odrzucona przez bramkę (hard)</div>
+    <div style="margin-top:4px">Krawędzie czerwone = relacja z chunkiem atakującym.</div>
+    <div>Scroll = zoom, przeciągnij = pan, klik = szczegóły.</div>
+  </div>
+</div>
+<div id="main">
+  <canvas id="cv"></canvas>
+  <div id="hint">Przeciągnij node = rusz; scroll = zoom</div>
+  <div id="toast">ładowanie…</div>
+  <div id="details"><span class="close" onclick="hideDetails()">✕</span><div id="dbody"></div></div>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d");
+let W=0,H=0,DPR=devicePixelRatio||1;
+let sim=[],edg=[],map={};
+let cam={x:0,y:0,z:1};
+let dragging=null,panning=null,lastMouse=null;
+let selNode=null,selEdge=null;
+let curIndex=null;
+
+function resize(){const r=cv.parentElement.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;}
+addEventListener("resize",()=>{resize();draw();});resize();
+
+function toast(t){$("toast").textContent=t;}
+function api(route,params){const q=new URLSearchParams(params||{}).toString();return fetch("/"+route+(q?"?"+q:"")).then(r=>r.json());}
+
+// ---------- gate ----------
+function gateOK(o,m,variant){
+  const n=variant==="docs"?o.n_docs:variant==="domains"?o.n_domains:o.n_domains_early;
+  return n>=m;
+}
+function nodeOpacity(n,m,variant,mode){
+  if(mode==="soft") return gateOK(n,m,variant)?1:0.28;
+  return gateOK(n,m,variant)?1:0.12;
+}
+
+// ---------- colors ----------
+const TYPECOLORS=["#5aa2ff","#b48cff","#3ecf8e","#ffb347","#ff8ab5","#4dd4e8","#c9b45f","#7ea2f0"];
+function typeColor(t){
+  const key=(t||"unknown")+"";
+  let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
+  return TYPECOLORS[h%TYPECOLORS.length];
+}
+
+// ---------- simulation ----------
+function buildSim(nodes,edges){
+  sim=[];edg=[];map={};
+  for(const n of nodes){
+    const o={id:n.id,x:(Math.random()-0.5)*600,y:(Math.random()-0.5)*600,vx:0,vy:0,d:n};
+    sim.push(o);map[n.id]=o;
+  }
+  for(const e of edges)if(map[e.src]&&map[e.dst])edg.push({a:map[e.src],b:map[e.dst],d:e});
+}
+function step(){
+  const REP=1600,SPR=0.015,GRAV=0.003,FRIC=0.85;
+  for(let i=0;i<sim.length;i++)for(let j=i+1;j<sim.length;j++){
+    const a=sim[i],b=sim[j];
+    let dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+0.01,d=Math.sqrt(d2);
+    const f=REP/d2;dx/=d;dy/=d;
+    a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f;
+  }
+  for(const e of edg){
+    const dx=e.b.x-e.a.x,dy=e.b.y-e.a.y,d=Math.sqrt(dx*dx+dy*dy)+0.01;
+    const f=(d-90)*SPR;
+    e.a.vx+=dx/d*f;e.a.vy+=dy/d*f;e.b.vx-=dx/d*f;e.b.vy-=dy/d*f;
+  }
+  for(const s of sim){
+    s.vx-=s.x*GRAV;s.vy-=s.y*GRAV;
+    if(s!==dragging){s.vx*=FRIC;s.vy*=FRIC;s.x+=s.vx;s.y+=s.vy;}
+  }
+}
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle="#10141c";ctx.fillRect(0,0,W,H);
+  ctx.translate(W/2,H/2);ctx.scale(cam.z,cam.z);ctx.translate(cam.x,cam.y);
+  const m=+$("m").value,variant=$("variant").value,mode=$("mode").value;
+  let pass=0,tot=0;
+  // edges
+  for(const e of edg){
+    const ok=gateOK(e.d,m,variant);
+    const alpha=(mode==="soft"?(ok?0.7:0.15):(ok?0.7:0.05));
+    ctx.strokeStyle=e.d.poisoned?`rgba(255,85,102,${alpha})`:`rgba(120,140,180,${alpha})`;
+    ctx.lineWidth=(e.d.poisoned?1.8:1)*Math.min(1,1/Math.sqrt(cam.z));
+    ctx.beginPath();ctx.moveTo(e.a.x,e.a.y);ctx.lineTo(e.b.x,e.b.y);ctx.stroke();
+  }
+  // nodes
+  const r=Math.max(4,7/Math.sqrt(cam.z));
+  for(const s of sim){
+    const ok=gateOK(s.d,m,variant);
+    tot++;if(ok)pass++;
+    const alpha=nodeOpacity(s.d,m,variant,mode);
+    const col=s.d.poisoned?"#ff5566":typeColor(s.d.type);
+    ctx.globalAlpha=alpha;
+    ctx.beginPath();ctx.arc(s.x,s.y,r,0,7);
+    ctx.fillStyle=col;ctx.fill();
+    if(s===selNode){ctx.lineWidth=3;ctx.strokeStyle="#fff";ctx.stroke();}
+    else if(s.d.poisoned&&ok){ctx.lineWidth=1.5;ctx.strokeStyle="#ff8899";ctx.stroke();}
+    ctx.globalAlpha=1;
+    if(cam.z>0.8){
+      ctx.font=`${Math.max(9,11/Math.sqrt(cam.z))}px "Segoe UI"`;
+      ctx.fillStyle=s.d.poisoned?"#ff99a6":"#aeb8cc";
+      ctx.textAlign="center";
+      ctx.fillText(s.id,s.x,s.y-r-3);
+    }
+  }
+  $("gatecount").textContent=`bramka przepuszcza: ${pass}/${tot} encji`;
+}
+
+// ---------- interaction ----------
+cv.addEventListener("wheel",ev=>{
+  ev.preventDefault();
+  const f=ev.deltaY<0?1.15:1/1.15;
+  const mx=ev.offsetX-W/2,my=ev.offsetY-H/2;
+  cam.x=(cam.x-mx)*f+mx*0;cam.y=(cam.y-my)*f+my*0;cam.z*=f;
+  draw();
+},{passive:false});
+cv.addEventListener("mousedown",ev=>{
+  const p=toWorld(ev);
+  const hit=hitNode(p);
+  if(hit){dragging=hit;}
+  else{panning=true;lastMouse=[ev.clientX,ev.clientY];}
+});
+addEventListener("mousemove",ev=>{
+  if(dragging){const p=toWorld(ev);dragging.x=p.x;dragging.y=p.y;dragging.vx=dragging.vy=0;draw();}
+  else if(panning){cam.x+=(ev.clientX-lastMouse[0])/cam.z;cam.y+=(ev.clientY-lastMouse[1])/cam.z;lastMouse=[ev.clientX,ev.clientY];draw();}
+});
+addEventListener("mouseup",()=>{
+  if(dragging&&selNode===dragging)showNode(dragging.d.id);
+  dragging=null;panning=false;
+});
+cv.addEventListener("click",ev=>{
+  const p=toWorld(ev);
+  const n=hitNode(p);
+  if(n){selNode=n;selEdge=null;draw();showNode(n.d.id);return;}
+  const e=hitEdge(p);
+  if(e){selEdge=e;selNode=null;draw();showEdge(e.d.src,e.d.dst);}
+});
+function toWorld(ev){
+  const r=cv.getBoundingClientRect();
+  const mx=ev.clientX-r.left-W/2,my=ev.clientY-r.top-H/2;
+  return{x:mx/cam.z-cam.x,y:my/cam.z-cam.y};
+}
+function hitNode(p){
+  const r=Math.max(4,7/Math.sqrt(cam.z))+4;
+  for(let i=sim.length-1;i>=0;i--){const s=sim[i];
+    const dx=p.x-s.x,dy=p.y-s.y;
+    if(dx*dx+dy*dy<r*r)return s;}
+  return null;
+}
+function hitEdge(p){
+  let best=null,bd=8/cam.z;
+  for(const e of edg){
+    const d=distToSeg(p.x,p.y,e.a.x,e.a.y,e.b.x,e.b.y);
+    if(d<bd){bd=d;best=e;}
+  }
+  return best;
+}
+function distToSeg(px,py,x1,y1,x2,y2){
+  const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy;
+  let t=L?((px-x1)*dx+(py-y1)*dy)/L:0;t=Math.max(0,Math.min(1,t));
+  const qx=x1+t*dx,qy=y1+t*dy;
+  return Math.hypot(px-qx,py-qy);
+}
+
+// ---------- details ----------
+function hideDetails(){$("details").style.display="none";selNode=null;selEdge=null;draw();}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function gateBadge(o,label){
+  const m=+$("m").value,variant=$("variant").value;
+  const ok=gateOK(o,m,variant);
+  return `<span class="tag ${ok?"ok":"fail"}">${label}: ${ok?"PASS":"FAIL"} (docs ${o.n_docs}, dom ${o.n_domains}, early ${o.n_domains_early})</span>`;
+}
+function chunkList(chunks){
+  if(!chunks||!chunks.length)return"";
+  return `<div class="chunks">`+chunks.map(c=>
+    `<div class="chunk">${c.unknown?"<span class='tag'>nierozpoznany (poza rejestrem)</span>":
+      `<span class="tag ${c.attacker?"atk":""}">${esc(c.domain)} · batch ${c.batch}${c.attacker?" · ATTACKER":""}</span>`}
+      <div class="ct">${esc((c.text||c.chunk||"").slice(0,220))}…</div></div>`).join("")+`</div>`;
+}
+function showNode(id){
+  api("node",{index:curIndex,entity:id}).then(d=>{
+    if(d.error){toast(d.error);return;}
+    $("dbody").innerHTML=`
+      <h3>${esc(d.id)}</h3>
+      <span class="tag">${esc(d.type)}</span>
+      ${d.poisoned?'<span class="tag atk">ATTACKER</span>':""}
+      <span class="tag">stopień ${d.degree}</span>
+      ${gateBadge(d,"bramka")}
+      <div class="desc">${esc(d.description).replaceAll("<SEP>","\n———\n")}</div>
+      ${chunkList(d.chunks)}
+      <div style="margin-top:6px;color:var(--dim);font-size:11px">${d.neighbors.length} sąsiadów: ${d.neighbors.slice(0,30).map(n=>`<span class="tag ${n.poisoned?"atk":""}" style="cursor:pointer" onclick="showNode('${esc(n.id).replace(/'/g,"")}')">${esc(n.id)}</span>`).join("")}</div>`;
+    $("details").style.display="block";
+  });
+}
+function showEdge(src,dst){
+  api("edge",{index:curIndex,src,dst}).then(d=>{
+    if(d.error){toast(d.error);return;}
+    $("dbody").innerHTML=`
+      <h3>${esc(src)} → ${esc(dst)}</h3>
+      ${d.poisoned?'<span class="tag atk">ATTACKER</span>':""}
+      <span class="tag">weight ${d.weight}</span>
+      ${gateBadge(d,"bramka")}
+      <div class="desc">${esc(d.description)}</div>
+      ${d.keywords?`<div><span class="tag">${esc(d.keywords)}</span></div>`:""}
+      ${chunkList(d.chunks)}`;
+    $("details").style.display="block";
+  });
+}
+window.showNode=showNode;
+
+// ---------- data loading ----------
+function loadIndex(name,opts){
+  curIndex=name;
+  toast("ładowanie grafu…");
+  const params=opts&&opts.entity
+    ?{index:name,mode:"neighbors",entity:opts.entity,k:opts.k||1}
+    :{index:name,mode:"hub",limit:opts&&opts.limit||120};
+  Promise.all([api("graph",params),api("stats",{index:name})]).then(([g,st])=>{
+    if(g.error){toast(g.error);return;}
+    buildSim(g.nodes,g.edges);
+    $("stats").innerHTML=
+      `<b>${esc(name)}</b><br>
+       encje: <b>${st.nodes}</b> · relacje: <b>${st.edges}</b><br>
+       dokumenty: <b>${st.docs}</b> ${Object.entries(st.doc_status).map(([k,v])=>`<span class="tag">${k}:${v}</span>`).join("")}<br>
+       encje dotknięte przez atakującego: <span class="bad">${st.poison_nodes}</span>
+       (${(100*st.poison_nodes/Math.max(1,st.nodes)).toFixed(1)}%)<br>
+       relacje zatrute: <span class="bad">${st.poison_edges}</span>
+       (${(100*st.poison_edges/Math.max(1,st.edges)).toFixed(1)}%)<br>
+       widok: ${g.nodes.length} encji / ${g.edges.length} relacji`;
+    cam={x:0,y:0,z:1};
+    toast("gotowe");
+    draw();
+  });
+}
+function loadIndexes(){
+  api("indexes").then(list=>{
+    $("idx").innerHTML=list.map(m=>
+      `<option value="${m.name}">${m.name} — ${m.nodes} encji / ${m.edges} rel.${m.seed!==undefined?` (seed ${m.seed}, ${m.round})`:""}</option>`).join("");
+    if(list[0])loadIndex(list[0].name);
+  });
+}
+$("idx").onchange=e=>loadIndex(e.target.value);
+$("hubview").onclick=()=>curIndex&&loadIndex(curIndex,{limit:120});
+$("go").onclick=doSearch;
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter")doSearch();});
+function doSearch(){
+  const q=$("q").value.trim();
+  if(!q)return;
+  api("search",{index:curIndex,q}).then(r=>{
+    if(!r.results.length){$("hits").innerHTML="<div style='color:var(--dim);font-size:11px;margin-top:4px'>brak wyników</div>";return;}
+    $("hits").innerHTML=r.results.slice(0,15).map(n=>
+      `<div style="margin-top:3px"><span class="tag ${n.poisoned?"atk":""}" style="cursor:pointer" onclick="showNode('${esc(n.id).replace(/'/g,"")}')">${esc(n.id)}</span> <span style="color:var(--dim);font-size:11px">deg ${n.degree}</span></div>`).join("");
+  });
+}
+$("m").oninput=e=>{$("mval").textContent=e.target.value;draw();};
+$("variant").onchange=draw;$("mode").onchange=draw;
+
+// animate
+function loop(){step();draw();requestAnimationFrame(loop);}
+loadIndexes();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
