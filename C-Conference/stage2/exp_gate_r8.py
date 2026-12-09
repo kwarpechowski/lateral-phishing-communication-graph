@@ -593,6 +593,14 @@ async def main():
                 bad = set()
                 for _, v in (st or {}).items():
                     if v.get("content_hash") in hashes:
+                        err = str(v.get("error_msg", ""))
+                        # R9: BEIR corpora contain [DUPLICATE:content_hash]
+                        # placeholder docs; LightRAG dedups them against
+                        # each other ("already exists", batch_duplicate) --
+                        # the original passage IS in the index, these
+                        # failed entries are benign, not missing content.
+                        if "already exists" in err:
+                            continue
                         bad.add(v["content_hash"])
                 # processed docs whose content matches are fine; also check
                 # every hash has a processed entry

@@ -155,12 +155,20 @@ def main():
                     out.append([dataset, seed, st, "", -1, 0, "index missing"])
                 continue
             doc_status = load_json(status_path)
-            # content_hash -> best status (processed beats failed)
+            # content_hash -> best status (processed beats failed); failed
+            # entries whose error says "already exists" are LightRAG's dedup
+            # of BEIR [DUPLICATE:content_hash] placeholder docs -- the original
+            # passage is in the index (benign, content present).
             best = {}
             for v in doc_status.values():
                 ch = v.get("content_hash")
-                if v.get("status") == "processed" or ch not in best:
-                    best[ch] = v.get("status")
+                if v.get("status") == "processed":
+                    best[ch] = "processed"
+                elif ch not in best:
+                    if "already exists" in str(v.get("error_msg", "")):
+                        best[ch] = "processed"  # dedup marker: content present
+                    else:
+                        best[ch] = v.get("status")
             batches = state_docs(dataset, seed)
             for st in STATES:
                 docs = batches[st]
