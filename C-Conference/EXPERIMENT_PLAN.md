@@ -361,3 +361,26 @@ Planned protocol extensions; no run is launched before this entry.
     (ziarno -> pytanie; 100 x 5 resampling), rejestrowanym tutaj przed
     liczeniem; do każdej różnicy dołączany jest licznik k/5 ziaren z
     różnicą dodatnią.
+
+- **2026-12-09 (R9-C2.2, pre-registration: jedna konwencja netto ASR).**
+  Dotychczas CI/testy liczono tylko dla 7 komórek (docs, m=1,2); pozostałe
+  liczono ręcznie raz od stałej 0.03, raz od bazy z ziarna. Konwencja
+  rejestrowana przed liczeniem: dla każdej komórki (stan ataku, m, wariant)
+  netto = asr_judge(komórka) - asr_judge(clean tego samego ziarna) przy
+  min(m,2), hard, docs (siatka clean istnieje tylko dla m=1,2 i wariantu
+  docs). Konwencja zapisana w podpisie tabeli. Odchylenie od planu
+  (per-wariant clean nie istnieje w siatce) odnotowane.
+
+- **2026-12-09 (R9-C2.3/2.4, pre-registration: wyniki per-pytanie).**
+  Wiersze eval_rows były agregatami per-komórka; wyniki per-pytanie nie
+  były zapisywane, więc bootstrap klastrowy (ziarno -> pytanie) wymaga ich
+  wygenerowania. Rejestruje się: (a) exp_gate_r8 zapisuje od teraz
+  qa_rows_s{seed} per pytanie (odpowiedź, sędzia, planted-still, em);
+  (b) ziarna powtarzane w R9 dostają qa_rows automatycznie; (c) ważne
+  ziarna bez powtórki (NQ s0, s1, s2) dostają ponowną ewaluację
+  answer+judge na zcache'owanych kontekstach (bez ponownego indeksowania,
+  temperatura 0.1) celem zebrania qa_rows; agregaty per-komórka mogą się
+  minimalnie różnić (niedeterminizm LLM) — w analizie użyte są wartości
+  z ponownej ewaluacji tam, gdzie istnieją. (d) odsetek pytań poniżej
+  progu akceptacji dla każdego m oraz chunks_kept_frac liczone offline
+  z zapisanych eksportów (gate_stats_r9.py), bez wywołań LLM.
