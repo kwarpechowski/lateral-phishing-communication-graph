@@ -1,0 +1,80 @@
+# -*- coding: utf-8 -*-
+"""R11-A1: uczciwy podzial train/test na wielotygodniowym harnessie.
+
+Problem (R11): przy WEEKS=3 ataki zyja wylacznie w tygodniu ostatnim, a
+dotychczasowy podzial train/test bral zdarzenia ze WSZYSTKICH tygodni —
+bezwzgledny numer kubełka sam w sobie rozdzielal atak od tla (LightGBM na
+samej kolumnie bucketa: AUC 0.89). Kazda ocena przy WEEKS>1 musi therefore
+ograniczac przyklady treningowe I testowe do tygodnia ataku; tygodnie
+historii zostaja w strumieniu (dla estymacji rytmu, licznikow COMPA,
+kontekstu, pamieci GNN), ale nie sa przykladami.
+
+Uzywanie: `split_events(events, seed, split=...)` zwraca maski (tr, te).
+`history_mask(events)` zwraca maske zdarzen z tygodni historii (do cech
+strumieniowych liczonych z przeszlosci, np. stopnie wezlow w _node_features).
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+
+def _resolve_weeks(weeks):
+    if weeks is not None:
+        return weeks
+    from exp_cascade import WEEKS  # lazy: unika cyklu importow
+
+    return WEEKS
+
+
+def split_events(
+    events, seed, split="victim", weeks=None, t_week=28, twins=None, org_map=None
+):
+    """Maski (tr, te) dla strumienia zdarzen (sender, recipient, bucket, label).
+
+    Podzial jak dotychczas (po ofiarach albo po organizacjach — ten sam rng
+    i ta sama proporcja 1/3), a przy weeks > 1 dodatkowo BOTH tr i te
+    ograniczone do zdarzen z tygodnia ataku (bucket // t_week == weeks - 1).
+    Zdarzenia z tygodni historii nie sa ani treningowe, ani testowe.
+    """
+    weeks = _resolve_weeks(weeks)
+    rng = np.random.default_rng(seed)
+    if split == "org":
+        if org_map is not None:
+            # R11 fix: przy uruchomieniu `python exp_cascade.py` modul jest
+            # __main__, a import exp_cascade w eval_split tworzylby DRUGI
+            # egzemplarz z pustym _ORG_CACHE (scale mode) -> pusty zbior testowy.
+            omap = org_map
+        else:
+            from exp_cascade import _org_map
+
+            omap = _org_map()
+        pool = (
+            twins
+            if twins is not None
+            else sorted({x for e in events for x in (e[0], e[1])})
+        )
+        orgs = sorted({omap[t] for t in pool if t in omap})
+        te_orgs = set(
+            np.array(orgs)[rng.permutation(len(orgs))[: max(1, len(orgs) // 3)]]
+        )
+        te = np.array([omap.get(e[1]) in te_orgs for e in events])
+    else:
+        vics = sorted({e[1] for e in events})
+        te_v = set(np.array(vics)[rng.permutation(len(vics))[: max(1, len(vics) // 3)]])
+        te = np.array([e[1] in te_v for e in events])
+    tr = ~te
+    if weeks > 1:
+        att = np.array([e[2] // t_week == weeks - 1 for e in events])
+        tr = tr & att
+        te = te & att
+    return tr, te
+
+
+def history_mask(events, weeks=None, t_week=28):
+    """Maska zdarzen z tygodni historii (0..weeks-2) — dane dla cech
+    strumieniowych, nie przyklady treningowe/testowe."""
+    weeks = _resolve_weeks(weeks)
+    if weeks <= 1:
+        return np.zeros(len(events), dtype=bool)
+    return np.array([e[2] // t_week < weeks - 1 for e in events], dtype=bool)

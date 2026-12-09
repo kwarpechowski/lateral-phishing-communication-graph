@@ -195,3 +195,20 @@ Paczka B (B_JISA_reproducibility_package_2026-12-07.zip) wgrana na Zenodo;
 autor przydzielił DOI **10.5281/zenodo.24949665** — wstawione do
 `warpechowski2026zenodoB` (pole `doi`; usunięto "DOI to be assigned" z BJ3).
 To była ostatnia pozycja TODO w bibliography.bib (zgłoszona w BJ2_CHANGES).
+
+## BJ9: PiMRef (Liu i in.)
+
+- Zlecenie: opisać PiMRef w Related Work (kontrast: weryfikacja treści vs relacje bez treści).
+- **Wersja recenzowana istnieje i jest primary**: Proceedings of the 2026 ACM SIGSAC
+  Conference on Computer and Communications Security (CCS 2026), s. 6401–6415,
+  ACM, DOI 10.1145/3830454.3846800 (Crossref, wydanie 2026-11-14).
+  ArXiv 2507.15393 (v1 21.07.2025, v2 07.09.2026) jako `note = {Preprint: ...}`
+  (konwencja R16-J7: wersje recenzowane primary).
+- Autorzy (Crossref): Liu, Lin, Wang, Teoh, Liang, Liu, Zhu, Dong.
+- Opis w Related Work ograniczony do abstraktu arXiv (metoda: claimed identity →
+  weryfikacja domeny względem bazy wiedzy → call-to-action; "disprovable claims").
+  Pełny tekst nie był czytany — zgodnie z STOP-WARUNKIEM opis ograniczony do
+  jednego ostrożnego kontrastu, bez szczegółów metody.
+- Wstęp: niezmiennik NIE jest nazywany "pierwszym" (jedyna wzmianka "To our
+  knowledge" w Related Work pozostaje prawdziwa — PiMRef nie operacyjonalizuje
+  niespójności międzywarstwowej multipleksu poczty firmowej) — nic nie łagodzono.

@@ -31,6 +31,8 @@ make_one() {
     done
     [ -f "$SRC/highlights.txt" ] && cp "$SRC/highlights.txt" "$DST/"
     [ -f "$SRC/cover_letter.md" ] && cp "$SRC/cover_letter.md" "$DST/"
+    # BJ9: list przewodni takze jako DOCX (formularze Elsevier wolą edytowalne/załącznik)
+    [ -f "$SRC/cover_letter.docx" ] && cp "$SRC/cover_letter.docx" "$DST/"
     # R16/J9: abstrakt plain (formularz) + Fig 3/4 pod nazwami Elsevier + supplementary.pdf
     [ -f "$SRC/abstract_plain.txt" ] && cp "$SRC/abstract_plain.txt" "$DST/"
     # BJ8: Vitae JISA — vitae.docx (oba biogramy, edytowalny) + zrodla vitae/*.txt
