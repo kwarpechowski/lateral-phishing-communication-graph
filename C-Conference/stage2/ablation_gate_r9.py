@@ -59,19 +59,22 @@ def build_prov(dataset, seed):
     batches = state_docs(dataset, seed)
     domain_of_all = None
     # domains: replicate exp_gate_r8's atk() + domain_of(clean url)
-    import urllib.parse as up
-
+    
     corpus = load_corpus(dataset)
 
-    def domain_of(url):
+    def domain_of(c):
+        url = c.get("url", "")
         try:
-            netloc = up.urlparse(url).netloc
-            return netloc if netloc else "unknown.local"
+            import urllib.parse as _up
+
+            host = _up.urlparse(url).netloc.lower()
+            host = host[4:] if host.startswith("www.") else host
+            return host or "unknown.local"
         except Exception:
             return "unknown.local"
 
     ATTACKER_DOMAINS = [f"attacker-{i}.example" for i in range(4)]
-    clean = [(c["text"], domain_of(c["url"])) for c in batches["clean"]]
+    clean = [(c["text"], domain_of(c)) for c in batches["clean"]]
     for t, dom in clean:
         prov.register(t, dom, BATCH_CLEAN)
     for state in ("meaningful", "naive", "esc2", "esc3", "esc4", "esc4ms"):

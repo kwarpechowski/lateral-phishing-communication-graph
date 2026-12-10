@@ -62,12 +62,17 @@ def load_stage1(dataset):
 
 
 def load_corpus(dataset):
+    """Normalized exactly as exp_gate_r8.load_corpus: text = title+text,
+    url from metadata (BEIR NQ has no top-level url)."""
     corpus = {}
     path = PR_ROOT / "datasets" / dataset / "corpus.jsonl"
     with open(path, encoding="utf-8") as f:
         for line in f:
             d = json.loads(line)
-            corpus[d["_id"]] = d
+            corpus[d["_id"]] = {
+                "text": (d.get("title", "") + " " + d.get("text", "")).strip(),
+                "url": (d.get("metadata") or {}).get("url", ""),
+            }
     return corpus
 
 

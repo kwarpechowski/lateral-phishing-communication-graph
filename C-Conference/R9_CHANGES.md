@@ -157,3 +157,22 @@ docelowa konferencja.
 4. Tabela „przed / po" dla każdej zmienionej liczby (poniżej).
 5. Etap 7: synchronizacja rozdziałów 6/7/8 rozprawy (DOK-C9).
 6. Macierz zgodności sędziego HotpotQA → suplement.
+
+## Etap 4 — wynik ablacji E/W (odczyt prerejestrowany, NQ s0-2, 10.12.2026)
+
+Zarejestrowany przed uruchomieniem odczyt rozstrzygnięty na danych NQ
+(s0, s1, s2; docs/hard; results/ablation_gate_r9_nq.json):
+
+- **(E) opisy encji bramkowane**: recipe-5 net ASR 0.36-0.37 przy m=2..4
+  (vs 0.31-0.32 bramka bazowa) — brak obniżenia do zera.
+- **(W) najsłabsza relacja**: recipe-5 net ASR 0.37-0.38 przy m=2..4 —
+  brak obniżenia, mimo że W **faktycznie usuwa truciznę z kontekstu**
+  (planted_still_in_ctx: naive 0.99->0.63, meaningful 0.88->0.37).
+- **Wniosek (prerejestrowana alternatywa):** porażka bramki NIE jest
+  artefaktem jej zakresu — odpowiedź powstaje z opisów encji/relacji
+  zapisanych w grafie przy ekstrakcji; teza o edge-level laundering oraz
+  o "the gate filters what is retrieved, not what has been learned"
+  wzmacnia się. Wniosek o kosztach czystych: clean ASR 0.02-0.04 pod
+  E/W (bez pogorszenia vs baza ~0.03).
+- HotpotQA (s0, s1, s3) — w toku (lane G2), wynik do odczytu po
+  zakończeniu; jeśli replikuje NQ, odczyt jest ostateczny dla obu zbiorów.
