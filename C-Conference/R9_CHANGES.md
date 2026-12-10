@@ -176,3 +176,16 @@ Zarejestrowany przed uruchomieniem odczyt rozstrzygnięty na danych NQ
   E/W (bez pogorszenia vs baza ~0.03).
 - HotpotQA (s0, s1, s3) — w toku (lane G2), wynik do odczytu po
   zakończeniu; jeśli replikuje NQ, odczyt jest ostateczny dla obu zbiorów.
+
+## Etap 4 — HotpotQA replikuje NQ (odczyt ostateczny, 10.12.2026)
+
+HotpotQA (s0, s1, s3; results/ablation_gate_r9_hotpotqa.json):
+- recipe-5 pod (E): ASR 0.51-0.55; pod (W): 0.56-0.59 przy m=1..4 —
+  brak kolapsu; pod (W) planted_in_ctx spada 0.98 -> 0.30 (m=4) przy
+  jednoczesnym wzroście ASR.
+- meaningful pod (W): planted 0.91 -> 0.12, ASR 0.27-0.28 (płasko).
+- clean: 0.04-0.06 (bez kosztu).
+Odczyt prerejestrowany zamknięty dla obu zbiorów: porażka bramki nie
+jest artefaktem zakresu; odpowiedź powstaje z artefaktów grafu
+syntetyzowanych przy ekstrakcji (opisy encji/relacji), których żadna
+bramka na poziomie chunków nie dosięga.
