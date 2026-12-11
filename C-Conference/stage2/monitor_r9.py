@@ -23,8 +23,10 @@ WORK = STAGE2 / "r8_work"
 RESULTS = STAGE2 / "results"
 
 LANES = {
-    "A (repeat HP)": ["laneA3.log", "laneA2.log"],
-    "B (repeat NQ)": ["laneB3.log", "laneB2.log"],
+    "A (repeat HP)": ["laneA12.log", "laneA11.log", "laneA10.log", "laneA9.log"],
+    "B (repeat NQ)": ["laneB12.log", "laneB11.log", "laneB10.log", "laneB9.log"],
+    "F (ablation NQ)": ["laneF2.log", "laneF.log"],
+    "G (ablation HP)": ["laneG2.log", "laneG.log"],
     "C (qa NQ s0)": ["laneC.log"],
     "D (qa NQ s1)": ["laneD.log"],
     "E (qa NQ s2)": ["laneE.log"],

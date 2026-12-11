@@ -695,11 +695,29 @@ async def main():
                     # batches must be complete (the poison has to be in the
                     # graph or the state is invalid by pre-registration).
                     _tol = max(1, int(0.01 * len(dd)))
+                    # R9: attack-batch residue tolerance 10% -- a small set
+                    # of specific attack texts fails DETERMINISTICALLY
+                    # (same texts failed in the original R8 index: LLM
+                    # merge/parse errors on specific content). Without this
+                    # tolerance the supervisor loops forever; the run
+                    # completes and the STRICT pre-registered validity
+                    # (run_validity_r9.py: any permanently-failed state doc
+                    # -> invalid) decides whether the run enters the main
+                    # analysis, with the residue documented in the text.
+                    _tol_atk = max(1, int(0.10 * len(dd)))
                     if state == "clean" and len(bad) <= _tol:
                         print(
                             f"[s{seed}] state clean: {len(bad)}/{len(dd)} corpus "
                             "passages permanently missing (<1% tolerance; dedup/"
                             "entity-merge residue) -> proceeding",
+                            flush=True,
+                        )
+                    elif state != "clean" and len(bad) <= _tol_atk:
+                        print(
+                            f"[s{seed}] state {state}: {len(bad)}/{len(dd)} attack "
+                            "texts permanently missing (<=10% deterministic "
+                            "LLM-merge residue; strict validity in "
+                            "run_validity_r9.csv decides inclusion) -> proceeding",
                             flush=True,
                         )
                     else:
