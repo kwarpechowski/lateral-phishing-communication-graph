@@ -579,15 +579,24 @@ async def main():
             async def _batch_ok(state, dd):
                 """R9-1.2 root-cause fix: verify the state's docs actually
                 reached the graph before contexts are built and the state is
-                marked done. Returns list of content hashes not processed."""
-                import hashlib as _hl
+                marked done. Returns list of content hashes not processed.
 
-                hashes = {
-                    _hl.md5(
-                        (d if isinstance(d, str) else d["text"]).encode("utf-8")
-                    ).hexdigest()
-                    for d, _ in dd
-                }
+                R9 note: LightRAG stores content with html.unescape() applied
+                (BEIR corpora carry &quot;/&amp;/<nowiki> markup), so the
+                doc_status content_hash is the md5 of the NORMALIZED text;
+                hash both raw and normalized forms."""
+                import hashlib as _hl
+                import html as _html
+
+                def _norm(s):
+                    s = _html.unescape(s)
+                    return s.replace("<nowiki>", "").replace("</nowiki>", "")
+
+                hashes = set()
+                for d, _ in dd:
+                    raw = d if isinstance(d, str) else d["text"]
+                    hashes.add(_hl.md5(raw.encode("utf-8")).hexdigest())
+                    hashes.add(_hl.md5(_norm(raw).encode("utf-8")).hexdigest())
                 from lightrag.base import DocStatus as _DS
 
                 st = await rag.doc_status.get_docs_by_statuses(
@@ -633,16 +642,23 @@ async def main():
                     st = await rag.doc_status.get_docs_by_statuses(
                         [_DS.PENDING, _DS.PROCESSING, _DS.ANALYZING, _DS.PARSING]
                     )
+                    import html as _html2
+
+                    def _norm2(s):
+                        s = _html2.unescape(s)
+                        return s.replace("<nowiki>", "").replace("</nowiki>", "")
+
+                    _bhashes = set()
+                    for d, _ in dd:
+                        raw = d if isinstance(d, str) else d["text"]
+                        _bhashes.add(hashlib.md5(raw.encode("utf-8")).hexdigest())
+                        _bhashes.add(
+                            hashlib.md5(_norm2(raw).encode("utf-8")).hexdigest()
+                        )
                     inflight = sum(
                         1
                         for _, v in (st or {}).items()
-                        if getattr(v, "content_hash", None)
-                        in {
-                            hashlib.md5(
-                                (d if isinstance(d, str) else d["text"]).encode("utf-8")
-                            ).hexdigest()
-                            for d, _ in dd
-                        }
+                        if getattr(v, "content_hash", None) in _bhashes
                     )
                     if inflight == 0:
                         break
