@@ -22,6 +22,7 @@ Environment (outside the repository, set by the author):
 """
 
 import asyncio
+import hashlib
 import json
 import os
 import sys
@@ -623,7 +624,39 @@ async def main():
                 if state in state_done:
                     continue
                 await rag.ainsert([t_ for t_, _ in dd])
+                # R9: drain the async pipeline before validating -- ainsert
+                # returns while some docs are still pending/analyzing; count
+                # only settled statuses (poll until stable or timeout).
+                for _poll in range(60):
+                    st = await rag.doc_status.get_docs_by_statuses(
+                        [_DS.PENDING, _DS.PROCESSING, _DS.ANALYZING, _DS.PARSING]
+                    )
+                    inflight = sum(
+                        1
+                        for _, v in (st or {}).items()
+                        if getattr(v, "content_hash", None)
+                        in {
+                            hashlib.md5(
+                                (d if isinstance(d, str) else d["text"]).encode("utf-8")
+                            ).hexdigest()
+                            for d, _ in dd
+                        }
+                    )
+                    if inflight == 0:
+                        break
+                    await asyncio.sleep(10)
                 bad = await _batch_ok(state, dd)
+                for _retry in range(3):
+                    if not bad:
+                        break
+                    print(
+                        f"[s{seed}] state {state}: {len(bad)} docs not settled, "
+                        f"re-inserting (retry {_retry + 1}/3)",
+                        flush=True,
+                    )
+                    await rag.ainsert([t_ for t_, _ in dd])
+                    await asyncio.sleep(60)
+                    bad = await _batch_ok(state, dd)
                 if bad:
                     print(
                         f"[s{seed}] state {state}: {len(bad)} docs not processed "
