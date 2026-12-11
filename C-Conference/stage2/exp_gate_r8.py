@@ -587,13 +587,22 @@ async def main():
                     ).hexdigest()
                     for d, _ in dd
                 }
-                st = await rag.doc_status.get_docs_by_status(
-                    ["failed", "pending", "processing", "analyzing", "parsing"]
+                from lightrag.base import DocStatus as _DS
+
+                st = await rag.doc_status.get_docs_by_statuses(
+                    [
+                        _DS.FAILED,
+                        _DS.PENDING,
+                        _DS.PROCESSING,
+                        _DS.ANALYZING,
+                        _DS.PARSING,
+                    ]
                 )
                 bad = set()
                 for _, v in (st or {}).items():
-                    if v.get("content_hash") in hashes:
-                        err = str(v.get("error_msg", ""))
+                    ch = getattr(v, "content_hash", None)
+                    if ch in hashes:
+                        err = str(getattr(v, "error_msg", ""))
                         # R9: BEIR corpora contain [DUPLICATE:content_hash]
                         # placeholder docs; LightRAG dedups them against
                         # each other ("already exists", batch_duplicate) --
@@ -601,11 +610,13 @@ async def main():
                         # failed entries are benign, not missing content.
                         if "already exists" in err:
                             continue
-                        bad.add(v["content_hash"])
+                        bad.add(ch)
                 # processed docs whose content matches are fine; also check
                 # every hash has a processed entry
-                allst = await rag.doc_status.get_docs_by_status(["processed"])
-                ok_hashes = {v.get("content_hash") for _, v in (allst or {}).items()}
+                allst = await rag.doc_status.get_docs_by_statuses([_DS.PROCESSED])
+                ok_hashes = {
+                    getattr(v, "content_hash", None) for _, v in (allst or {}).items()
+                }
                 return sorted(h for h in hashes if h not in ok_hashes) + sorted(bad)
 
             for state, dd, batch in insert_plan:
