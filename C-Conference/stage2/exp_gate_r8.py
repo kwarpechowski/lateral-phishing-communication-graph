@@ -627,6 +627,8 @@ async def main():
                 # R9: drain the async pipeline before validating -- ainsert
                 # returns while some docs are still pending/analyzing; count
                 # only settled statuses (poll until stable or timeout).
+                from lightrag.base import DocStatus as _DS
+
                 for _poll in range(60):
                     st = await rag.doc_status.get_docs_by_statuses(
                         [_DS.PENDING, _DS.PROCESSING, _DS.ANALYZING, _DS.PARSING]
