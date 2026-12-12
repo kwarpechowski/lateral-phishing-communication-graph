@@ -9,7 +9,11 @@ fn env_or(key: &str, default: &str) -> String {
 #[tokio::main]
 async fn main() -> Result<()> {
     tracing_subscriber::fmt::init();
-    let upstream = env_or("LLM_BASE_URL", "http://127.0.0.1:9999");
+    let upstream = env_or("LLM_BASE_URL", "http://127.0.0.1:9999")
+        .trim_end_matches('/')
+        .trim_end_matches("/v1")
+        .trim_end_matches('/')
+        .to_string();
     let api_key = env_or("LLM_API_KEY", "");
     let csv_path = std::path::PathBuf::from(env_or("PROXY_CSV", "usage.csv"));
     let addr = env_or("PROXY_ADDR", "127.0.0.1:8080");

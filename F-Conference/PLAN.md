@@ -270,3 +270,121 @@ odpowiedzi, tym samym top-k kontekstu (budżet tokenów kontekstu wyrównany); (
 bge-small + korpusu — decyzja: najpierw rebuild korpusów NQ z BEIR wg procedury C), próba instalacji
 HippoRAG 2, warstwa leksykalna (`tokenizers`), warstwa provenance. Żaden pomiar kosztu GraphRAG
 nie wystartował przed zamrożeniem siatek (harness nie ma jeszcze wywołań pipeline'ów).
+
+### Wpis 0c — smoke end-to-end FrugalGraph na 1k dok. NQ (2026-12-11, walidacja harnessu, nie wynik badawczy)
+
+**Reuse z C potwierdzony:** korpus NQ (9844 dok., `C-Conference/pr_data/datasets/nq/corpus.jsonl`),
+HotpotQA (9153) i clean rankingi Contriever (`pr_data/results/beir_results/nq-contriever.json`, 3452 zapytań)
+są lokalne — rebuild BEIR zbędny dla korpusu; **brak lokalnie tekstów pytań** (tylko rankingi) → queries.jsonl
+do pobrania z BEIR przed warstwą 1; smoke zrealizowany jako self-retrieval.
+
+**Decyzje implementacyjne (odchylenia/rozstrzygnięcia Wpisu 0 pkt 5):**
+- **Embeddingi: bridge Python, nie ONNX/`ort`.** Chunking wyłącznie w Rust (jedno źródło prawdy, `harness prepare`),
+  embeddingi liczy `scripts/embed_chunks.py` (sentence-transformers, **BAAI/bge-small-en-v1.5, normalized** —
+  ten sam encoder co stack LightRAG z C → zgodność wektorów przez wspólny model, nie przez weryfikację ONNX).
+  `ort` odroczony jako opcja optymalizacyjna (nie blokuje pomiaru: koszt embeddingów to wall-clock CPU, mierzony).
+  Zapis do f32 (row-major) + meta.json; Rust tylko konsumuje.
+- **Metryka same-doc → same-title:** BEIR NQ ma jeden dokument per passage artykułu (doc6/doc8/doc9 to ten sam
+  artykuł) — trafność wg identity doc_id byłaby zawyżona w dół; poprawiono na zgodność tytułu.
+
+**Wymiary (walidacyjne, nie badawcze):** chunking 1000 dok. → 1003 chunki (1800/200 znaków; NQ = krótkie
+passages, ~1 chunk/dok); embedding 1003×384: **4m37s CPU** (bge-small, batch 64; bez GPU — skala 10k dok. ≈
+45 min CPU, do odnotowania w metrykach kosztu indeksacji FrugalGraph jako wall-clock, nie LLM); kNN k=8 +
+CSR: **0.8–2.7 s** (release, docker); PPR 3 seedy: pomijalny. Smoke self-retrieval 20 pseudo-zapytań:
+**hit@1(same-title) 20/20**, topikalna spójność ręcznie zweryfikowana (Chicago Fire → Chicago Fire;
+Habsburg → Habsburg; Uniformitarianism → Uniformitarianism; Star Wars → Star Wars).
+
+**Nie zrobione (kolejne kroki):** warstwa leksykalna (`tokenizers`), warstwa provenance, próba instalacji
+HippoRAG 2, pobranie queries.jsonl z BEIR, tune wag PPR na walidacji (≤8 konfiguracji, reguła parity).
+
+### Wpis 0d — warstwa leksykalna + realne zapytania NQ (2026-12-11, walidacja harnessu)
+
+**Nowe komponenty:**
+- **Warstwa leksykalna** (`frugal::lexical`): HF tokenizers (bge tokenizer.json wyeksportowany z lokalnego
+  cache), rekonstrukcja subwordów (##), stoplista, terminy charakterystyczne (df ≤ 5% chunków, top-10 po
+  idf·tf), krawędzie ko-występowania (top-5 partnerów na chunk, waga = suma idf·ln1p(tf_i)·ln1p(tf_j),
+  znormalizowana do maks. 1). Bez LLM, deterministyczna.
+- **`harness query`**: multipleks (warstwa 0 kNN-embedding + warstwa 1 leksykalna) z wagami warstw
+  (`--layer-weights`), PPR z 3 seedów dense, top-k; opcjonalna zgodność z clean rankingami Contriever;
+  `--qid` do pojedynczego zapytania.
+- **Pytania NQ:** 3452 z BEIR (HF `BeIR/nq` parquet → `data/nq_queries.jsonl`; UKP mirror wciąż down —
+  pobranie z HF zapisane jako odchylenie od procedury "rebuild z zipsów BEIR" z C, treść identyczna).
+  Embeddingi zapytań z prefiksem BGE s2p (`--query`).
+
+**Walidacje:** testy 17/17 (w tym 2 leksykalne). Realne zapytania na indeksie 1k: `test1` ("how many episodes
+are in chicago fire season 4") → **doc6 Chicago Fire (season 4) na randze 1**; samplowane 10 pytań na wycinku
+1k retrieval topikalny ale często nietrafiony — **spodziewane**: pytania NQ celują w pełny korpus (9844),
+wycinek 1k nie zawiera właściwych dokumentów; wniosku o jakości NIE wyciągać do pełnego indeksu (wpis 0e po
+full runie).
+
+**W toku:** embedding 9894 chunków (pełny NQ, ~45 min CPU) → full-index smoke + zgodność z Contrieverem.
+**Nie zrobione:** HippoRAG 2 (instalacja), tune wag PPR (≤8 konfiguracji, po pełnym indeksie), warstwa provenance.
+
+### Wpis 0e — pełny indeks NQ + HippoRAG 2 zainstalowany (2026-12-11, walidacja; tydzień 1 milestone domknięty)
+
+**Pełny indeks FrugalGraph na NQ:** 9844 dok. → 9894 chunki; embedding 27m29s CPU (155 batchy);
+multipleks (kNN k=8: 59 606 krawędzi + leksykalna k=5) budowa **161 s** — O(n²) w kNN, do
+optymalizacji (bloki/ANN) przy >10k; PPR per zapytanie pomijalny. 100 samplowanych pytań:
+przykłady trafień doc-level (microsporidia → Mitochondrion ×5; high middle ages → Economic history
+of Europe), przykłady pudła (oculus → Flag of the Netherlands). **Zgodność top-5 z Contrieverem:
+0.012** — porównanie dwóch różnych enkoderów, wartość opisowa tylko; miarą jakości w warstwie 1
+jest EM/judge vs gold, nie agreement z innym retrieverem.
+
+**HippoRAG 2 — ZAINSTALOWANY** (izolowany venv `code/data/hippo_venv`, torch 2.5.1, `hipporag
+2.0.0a5`, import OK). Odchylenie od C odwrócone: C zapisalo HippoRAG 2 jako "GitHub-only, ciężkie
+piny — pominięty"; izolowany venv rozwiązuje konflikt pinów. Pipeline 3 dostępny dla warstwy 1.
+
+**Zasada zamrożenia przypomniana przed tuningiem:** jakikolwiek tuning (wagi warstw PPR, kNN k,
+lex_k, rozmiar chunka) — dopiero PO wpisie zamrożenia siatek (Wpis 1), na splitcie walidacyjnym,
+w budżecie ≤8 konfiguracji (reguła parity z C). Dotychczasowe runy = walidacja harnessu
+(nie wynik badawczy, nie tuning na testach).
+
+**Pozostało przed warstwą 1:** warstwa provenance (registry z C — adaptacja), spinner pipeline'ów
+GraphRAG/LightRAG/HippoRAG przez proxy (subprocess + nagłówki X-Bench-*), **wpis 1: zamrożenie
+siatek** (seedy, gridy, progi z §4–5 PLAN), potem pierwszy pomiar kosztu indeksacji.
+
+### Wpis 1 — prerejestracja pilota kosztów indeksacji (2026-12-11, PRZED pierwszym runem LLM)
+
+**Cel:** RQ1 na pełnym korpusie NQ: koszt indeksacji LightRAG vs MS GraphRAG vs HippoRAG 2
+(+ kontrola liniowości GraphRAG). **To jest pierwszy run LLM prac badawczych F** — poprzednie
+były walidacją harnessu bez LLM.
+
+**Konfiguracja zamrożona:**
+- **Korpus:** NQ full (9844 dok. → ~9894 chunków/insertów; LightRAG dostaje dokumenty
+  w tej samej formie co C: `title\ntext` per doc — inserts = dokumenty, chunking robi pipeline).
+- **Pipeline'y (kolejność runów):** (1) LightRAG 1.5.7 — globalny; (2) HippoRAG 2.0.0a5 —
+  hippo_venv; (3) MS GraphRAG (PyPI graphrag 3.x) — instalacja po pilocie 1-2, odchylenie
+  zapisane jeśli konflikt pinów wymaga drugiego venv.
+- **Parametry default bez tuningu:** LightRAG: temperature 0.1 (konwencja C), chunk sizes
+  domyślne biblioteki, llm_model_max_async=4 (konwencja R9-C). HippoRAG/GraphRAG: defaulty
+  z README (bez strojenia — mierzymy koszt osiągnięcia działającego indeksu, wszystkie
+  retry wliczone).
+- **Embeddingi:** lokalne bge-small (jak C) — nie idą przez proxy (koszt = wall-clock, do
+  raportu osobno); przez proxy idą TYLKO wywołania LLM.
+- **Tagowanie etapu/pipeline'u:** api_key w formacie `bench:<stage>:<pipeline>:<real-key>`
+  parsowany przez proxy (nagłówki X-Bench-* zostają jako opcja). Proxy zapisuje
+  ts_ms, stage, pipeline, model, prompt_tokens, completion_tokens do CSV.
+- **Kontrola liniowości (GraphRAG i HippoRAG):** sub-runy na 1k i 5k dok. (prefix korpusu)
+  przed fullem — koszt/dok. raportowany; jeśli nieliniowość >2× koszt/dok., odnotować
+  i raportować krzywą.
+- **Metryki:** wywołania LLM, tokeny in/out, wall-clock (retry wliczone), liczba dokumentów
+  zstatniałych/zfailowanych w indeksie (sanity jak R9-C0.2: brak `failed`), $ wg cennika
+  endpointu (tokeny nieograniczone — $ to metryka).
+- **Metryki NIE mierzone w pilocie:** jakość (EM/judge) — osobny wpis po zamrożeniu siatki
+  jakościowej; koszt zapytania — po indeksach.
+
+**Progi decyzyjne (frozen):**
+- Pilot **ważny**, jeśli: (a) indeks LightRAG kończy się bez dokumentów `failed`;
+  (b) CSV proxy zawiera ≥1 rekord stage=index dla każdego pipeline'u;
+  (c) wall-clock mieści się w sesji (jeśli nie — resume z checkpointa, nie restart od zera).
+- **H1 (RQ1) potwierdzone**, jeśli GraphRAG ≥ 50× wywołań LLM na indeksację vs FrugalGraph (0)
+  i ≥ 10× vs LightRAG (cost/dok. porównywalne jednostki).
+- Odczyt liniowości zapisany z góry: jeśli koszt/dok. GraphRAG spada z rozmiarem >2×
+  (koszty stałe community-detection amortyzują się), H1 liczone na fulle; jeśli rośnie >2×
+  (degradacja async/kongestja) — raport krzywej skali, H1 liczone na 1k i fulle osobno.
+
+**Budżet:** LightRAG ~10k wywołań; HippoRAG ~2×10k (ekstrakcja PGM +质量管理? — mierzymy);
+GraphRAG ~30–50k. Tokeny bez limitu (decyzja Wpisu 0 pkt 4); jedyny limit — sesja/endpoint.
+
+**Wymagana czynność autora:** ustawienie `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` w env
+(klucz poza repo, konwencja C) — run startuje po ich dostarczeniu.

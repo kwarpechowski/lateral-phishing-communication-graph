@@ -45,6 +45,8 @@ ENV = dict(
     PR_ROOT=str(HERE.parent / "pr_data"),
     R9_QA="1",
 )
+if len(sys.argv) > 3 and sys.argv[3] == "r9work":
+    ENV["R9_WORK"] = "1"  # eval against the _r9 repeat index
 
 
 def main():

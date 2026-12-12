@@ -42,6 +42,23 @@ fn stage_of(headers: &HeaderMap) -> Stage {
     }
 }
 
+fn parse_bench_key(raw: &str) -> Option<(Stage, String, String)> {
+    let rest = raw.strip_prefix("bench:")?;
+    let mut parts = rest.splitn(3, ':');
+    let stage = match parts.next()?.to_ascii_lowercase().as_str() {
+        "index" => Stage::Index,
+        "update" => Stage::Update,
+        "query" => Stage::Query,
+        _ => Stage::Query,
+    };
+    let pipeline = parts.next()?.to_string();
+    let real_key = parts.next()?.to_string();
+    if pipeline.is_empty() || real_key.is_empty() {
+        return None;
+    }
+    Some((stage, pipeline, real_key))
+}
+
 fn pipeline_of(headers: &HeaderMap) -> String {
     headers
         .get("x-bench-pipeline")
@@ -134,7 +151,19 @@ async fn forward(
             req = req.header(name.as_str(), v);
         }
     }
-    req = req.header("authorization", format!("Bearer {}", state.api_key));
+    let auth = headers
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let raw_key = auth.strip_prefix("Bearer ").unwrap_or("");
+    let bench = parse_bench_key(raw_key);
+    let (stage, pipeline, real_key) = match bench {
+        Some((s, p, k)) => (Some(s), Some(p), k),
+        None => (None, None, state.api_key.clone()),
+    };
+    let stage = stage.unwrap_or_else(|| stage_of(&headers));
+    let pipeline = pipeline.unwrap_or_else(|| pipeline_of(&headers));
+    req = req.header("authorization", format!("Bearer {real_key}"));
     let Ok(resp) = req.send().await else {
         return build_response(StatusCode::BAD_GATEWAY, &Default::default(), Bytes::new());
     };
@@ -151,8 +180,8 @@ async fn forward(
         let completion = usage["completion_tokens"].as_u64().unwrap_or(0);
         if prompt > 0 || completion > 0 {
             let rec = UsageRecord {
-                stage: stage_of(&headers),
-                pipeline: pipeline_of(&headers),
+                stage,
+                pipeline,
                 prompt_tokens: prompt,
                 completion_tokens: completion,
                 model: json["model"].as_str().unwrap_or("unknown").to_string(),
@@ -232,6 +261,38 @@ mod tests {
 
         let csv = std::fs::read_to_string(&tmp).unwrap();
         assert!(csv.contains("index,graphrag,glm-5.2,100,50"), "csv: {csv}");
+        let _ = std::fs::remove_file(&tmp);
+    }
+
+    #[tokio::test]
+    async fn bench_key_overrides_stage_and_pipeline() {
+        let tmp = std::env::temp_dir().join(format!("proxy_test_bench_{}.csv", std::process::id()));
+        let _ = std::fs::remove_file(&tmp);
+
+        let upstream = Router::new().route(
+            "/v1/chat/completions",
+            axum::routing::post(|| async {
+                Json(json!({"usage": {"prompt_tokens": 7, "completion_tokens": 3}}))
+            }),
+        );
+        let upstream_url = spawn_app(upstream).await;
+        let state = Arc::new(ProxyState::new(upstream_url, "realkey".into(), tmp.clone()));
+        let proxy_url = spawn_app(build_router(state.clone())).await;
+
+        let client = reqwest::Client::new();
+        let resp = client
+            .post(format!("{proxy_url}/v1/chat/completions"))
+            .bearer_auth("bench:index:lightrag:realkey")
+            .json(&json!({}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), reqwest::StatusCode::OK);
+
+        let totals = state.log.lock().unwrap().totals();
+        assert!(totals.contains_key(&(Stage::Index, "lightrag".to_string())));
+        let csv = std::fs::read_to_string(&tmp).unwrap();
+        assert!(csv.contains("index,lightrag"), "csv: {csv}");
         let _ = std::fs::remove_file(&tmp);
     }
 
