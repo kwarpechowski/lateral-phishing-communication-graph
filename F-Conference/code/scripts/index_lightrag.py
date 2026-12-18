@@ -53,6 +53,8 @@ async def run(
     )
 
     t0 = time.time()
+    if hasattr(rag, "initialize_storages"):
+        await rag.initialize_storages()
     batch = 200
     inserted = 0
     for i in range(0, len(docs), batch):
@@ -70,18 +72,18 @@ async def run(
     dt = time.time() - t0
     print(f"[index_lightrag] DONE: {inserted} docs in {dt:.0f}s wall-clock", flush=True)
 
+    if hasattr(rag, "finalize_storages"):
+        await rag.finalize_storages()
+
     try:
-        all_status = await rag.doc_status.get_all()
+        status_file = workdir / "kv_store_doc_status.json"
+        all_status = json.loads(status_file.read_text(encoding="utf-8"))
         counts = {}
-        for v in (all_status or {}).values():
-            s = str(getattr(v, "status", v.get("status") if isinstance(v, dict) else v))
+        for v in all_status.values():
+            s = str(v.get("status"))
             counts[s] = counts.get(s, 0) + 1
         print(f"[index_lightrag] doc_status: {json.dumps(counts)}", flush=True)
-        failed = (
-            counts.get("failed", 0)
-            + counts.get("Status.FAILED", 0)
-            + counts.get("FAILED", 0)
-        )
+        failed = counts.get("failed", 0)
         if failed:
             print(f"[index_lightrag] WARNING: {failed} failed docs", flush=True)
     except Exception as e:

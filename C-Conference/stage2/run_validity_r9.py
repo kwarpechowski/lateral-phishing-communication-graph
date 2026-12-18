@@ -153,7 +153,9 @@ def main():
                 clean_stat.setdefault(r["seed"], []).append(r)
 
         for seed in range(5):
-            idx = WORK / f"index_{dataset}_s{seed}"
+            idx = WORK / f"index_{dataset}_s{seed}_r9"
+            if not (idx / "kv_store_doc_status.json").exists():
+                idx = WORK / f"index_{dataset}_s{seed}"
             status_path = idx / "kv_store_doc_status.json"
             if not status_path.exists():
                 for st in STATES:

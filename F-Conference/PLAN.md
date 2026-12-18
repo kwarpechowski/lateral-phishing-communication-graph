@@ -388,3 +388,23 @@ GraphRAG ~30–50k. Tokeny bez limitu (decyzja Wpisu 0 pkt 4); jedyny limit — 
 
 **Wymagana czynność autora:** ustawienie `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` w env
 (klucz poza repo, konwencja C) — run startuje po ich dostarczeniu.
+
+### Wpis 1a — walidacja toru pomiarowego na mocku (2026-12-12, PRZED runem na prawdziwym endpoincie)
+
+**Zbudowane:** bench-key `bench:<stage>:<pipeline>:<real-key>` parsowany przez proxy (testy proxy 4/4);
+`scripts/index_lightrag.py` (reuse wiring make_rag z C: openai_complete + lokalny bge-small +
+temperature 0.1 + max_async=4; poprawka: LightRAG 1.5.7 wymaga jawnego
+`initialize_storages()`/`finalize_storages()` — C robiło to w run_r8_local); sanity statusów z
+`kv_store_doc_status.json` (bezpośrednio, per kryterium ważności (a) z Wpisu 1).
+
+**Walidacja end-to-end (mock LLM, 20 dok. NQ):** proxy (docker, port 8090 — uwaga operacyjna:
+127.0.0.1:8080 na tej maszynie jest zajęty przez inny proces, publish dockerowy zasłonięty) →
+LightRAG → mock; **39 rekordów index/lightrag, 1,95 wywołania LLM/dok.**, CSV poprawny.
+Ekstrapolacja kosztu LightRAG na pełny NQ (9844): **~19,2k wywołań LLM** — do konfrontacji z
+pomiarem (może być nieliniowe przy cachekach).
+
+**Decyzja operacyjna:** prawdziwy run (Wpis 1) wystartuje po dostarczeniu `LLM_BASE_URL`/
+`LLM_API_KEY`/`LLM_MODEL` przez autora — proxy w dockerze na porcie 8090 z realnym upstreamem,
+`PROXY_CSV=code/data/usage_pilot.csv`, kolejność: LightRAG (globalny env) → HippoRAG 2
+(hippo_venv) → GraphRAG (instalacja + ew. drugi venv), sub-runy 1k/5k dla kontroli liniowości
+przed fullem wg Wpisu 1.

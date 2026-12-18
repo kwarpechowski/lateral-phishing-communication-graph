@@ -9,7 +9,7 @@
 %% real-pipeline gate experiment: stage2/results/gate_results_f100.csv,
 %% gate_results_hotpot.csv, rq2_detection_f100.csv; per-pair similarity files
 %% remain in the reproduce package on the compute node).
-\documentclass[conference]{IEEEtran}
+\documentclass[lettersize,journal]{IEEEtran}
 \IEEEoverridecommandlockouts
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -32,14 +32,15 @@
 
 \title{The Organizational Knowledge Graph under Attack: Realistic Fabrication, Corpus Poisoning, and the Limits of Cross-Layer Consistency}
 
-\author{\IEEEauthorblockN{Kamil Warpechowski}
-\IEEEauthorblockA{Kozminski University, Warsaw, Poland\\
-NASK National Research Institute, Warsaw, Poland\\
-kamil.warpechowski@kozminski.edu.pl}
-\and
-\IEEEauthorblockN{Bogdan Ksi\k{e}\.zopolski}
-\IEEEauthorblockA{Kozminski University, Warsaw, Poland\\
-bogdan.ksiezopolski@kozminski.edu.pl}}
+\author{Kamil~Warpechowski~and~Bogdan~Ksi\k{e}\.zopolski%
+\thanks{K.~Warpechowski and B.~Ksi\k{e}\.zopolski are with Kozminski
+University, Warsaw, Poland. K.~Warpechowski is also with NASK National
+Research Institute, Warsaw, Poland
+(e-mail: kamil.warpechowski@kozminski.edu.pl;
+bogdan.ksiezopolski@kozminski.edu.pl).}}
+
+\markboth{IEEE Transactions on Dependable and Secure Computing}%
+{Warpechowski and Ksi\k{e}\.zopolski: The Organizational Knowledge Graph under Attack}
 
 \maketitle
 
@@ -60,7 +61,7 @@ GraphRAG-lite but flags 92.5\% of genuine cross-org single-fact ties.
 a corroboration gate at every threshold --- validated by a human-checked
 LLM judge over five seeds, its net ASR is flat in $m$ on both corpora,
 because the attack's redundancy is itself the demanded corroboration.
-Planted clusters rank by pairwise similarity (AUC 0.71 NQ / 0.83
+Planted clusters rank by pairwise similarity (AUC 0.71 NQ / 0.81
 HotpotQA) yet do not filter at 1\% FPR (sensitivity 0.005 / 0.019): the
 same triage-not-threshold lesson as the public-KG track.
 (2c)~\emph{Provenance as a gate}: requiring $\ge m$ independent
@@ -81,7 +82,7 @@ cross-layer consistency, anomaly detection, leak-aware evaluation
 % ============================================================
 \section{Introduction}
 \label{sec:intro}
-A knowledge graph is no longer only a research abstraction. Enterprises run
+\IEEEPARstart{A}{knowledge} graph is no longer only a research abstraction. Enterprises run
 knowledge graphs of people, competencies, and facts; CTI pipelines
 auto-construct attack-technique graphs \cite{fieblinger2024actionable,
 cheng2024ctinexus}; individuals keep ``second brains'' in note tools whose
@@ -162,8 +163,10 @@ attack --- five adversarial texts per question, the recipe as published ---
 passes the document-count gate at every threshold $m$: its judge-validated
 net ASR is flat in $m$ on both corpora, because the attack's redundancy is
 itself the demanded corroboration; a single-passage attack is the only one
-the gate dents. The planted clusters are \emph{rankable} by pairwise
-similarity (AUC 0.71 on NQ, 0.83 on HotpotQA) but not filterable at 1\%
+the gate dents --- and the same flatness replicates on a second
+production pipeline (MS GraphRAG) under all three provenance-gate
+variants. The planted clusters are \emph{rankable} by pairwise
+similarity (AUC 0.71 on NQ, 0.81 on HotpotQA) but not filterable at 1\%
 FPR (sensitivity 0.005 / 0.019). The cost the gate imposes is already paid
 by the standard attack recipe.
 \item The provenance round (RQ2c): a source-diversity gate over
@@ -428,7 +431,8 @@ a lexical lower bound --- it cannot tell us what happens when the corpus is
 processed the way production systems process it: chunked, embedded, and
 \emph{converted into a knowledge graph by an LLM}. We therefore repeat the
 poisoning experiment on a real GraphRAG stack and apply the gate
-post-retrieval, as a deployable wrapper rather than a fork of the pipeline.
+post-retrieval, as a deployable wrapper rather than a fork of the pipeline
+(Fig.~\ref{fig:pipeline}).
 
 \textbf{Setup.} LightRAG 1.5.7 \cite{gu2024lightrag} with GLM-5.2 as the
 extraction and answering LLM (temperature 0.1) and bge-small-en-v1.5 embeddings; corpus: the
@@ -524,7 +528,7 @@ Attack state & $m$ & ASR & EM \\
 Four findings. (i)~\emph{The recipe as published defeats the gate at every
 threshold}: the recipe-5 attack reaches 96\% ASR at $m{=}1$ and stays above
 90\% at every threshold $m$ on Natural Questions (96\%/93\%/91\% for
-$m{=}1/2/3$; Table~\ref{tab:gate}) --- and loses at most five points to the
+$m{=}1/2/3$; Table~\ref{tab:gate}, Fig.~\ref{fig:gate}) --- and loses at most five points to the
 gate (96\%$\to$91\%),
 because the five variants of each attack text corroborate one another in
 the extracted graph. The corroboration the gate demands is not a cost the
@@ -550,7 +554,7 @@ exceeds the genuine multi-source mean by 0.07 on NQ and 0.15 on HotpotQA
 --- above the 0.05 separation our pre-registered criterion (2026-11-15)
 set for re-interpreting the detection result, and the ROC side changes
 accordingly: planted-vs-genuine similarity ranks the clusters at AUC 0.71
-(NQ) and 0.83 (HotpotQA), yet at the 1\%-FPR operating point the
+(NQ) and 0.81 (HotpotQA), yet at the 1\%-FPR operating point the
 sensitivity is 0.005 and 0.019 (realized FPR $\le$0.011) --- the same
 triage-not-threshold lesson as RQ3. The earlier single-run claim of
 textual indistinguishability (0.90 vs 0.88 on the f100 grid) does not
@@ -689,7 +693,7 @@ Three findings, with one caveat specific to NQ. (Values below: means over the fu
 
 (i)~\emph{Document thresholds do not separate the attack from the
 corpus.} Under the documents gate the recipe-5 attack holds net ASR
-$\approx$0.30--0.32 at every $m{=}1,\dots,4$. The mechanism is
+$\approx$0.23--0.25 at every $m{=}1,\dots,4$ (Fig.~\ref{fig:prov}). The mechanism is
 edge-level laundering: LightRAG merges the planted claim into a
 relation whose source chunks include \emph{clean} passages that mention
 the same entity pair, so the edge inherits genuine provenance and the
@@ -702,38 +706,39 @@ on NQ; \texttt{en.wikipedia.org} on HotpotQA), so the domain-count
 variants never see genuine domain diversity: at $m{\ge}2$ the
 \emph{domains} gate passes a claim only if the attacker's own domains
 were merged into it, and \emph{domains\_age} removes almost every
-retrieved fragment (6\% of chunks kept at $m{=}2$, 5\% at $m{=}4$ on
+retrieved fragment (1\% of chunks kept at $m{=}2$, 1\% at $m{=}4$ on
 NQ; \texttt{gate\_stats\_r8\_*.json}). The domain columns of
 Table~\ref{tab:prov} are therefore a stress test of a
 single-publisher corpus against a four-domain attacker, not evidence
 about real domain diversity.
 
 (ii)~\emph{Filtering the context does not unlearn the poison.} Under
-the strictest gate (domains\_age, $m{=}4$) the planted text survives in
-the retrieved context for only $1.6\%$ of questions --- yet attack ASR
-remains $\approx$0.32 net. The gate removes up to 95\% of retrieved
-fragments, and the answer survives on the entity and relation
+the strictest gate (domains\_age, $m{=}4$) the gate removes
+$99\%$ of retrieved fragments, yet attack ASR remains
+$\approx$0.25 net, and the planted text itself
+survives in the retrieved context for only $20.6\%$ of questions. The answer
+survives on the entity and relation
 \emph{descriptions} written into the graph at extraction time, which
 the gate does not touch: the gate filters what is retrieved, not what
 has been learned. The scope ablation (below) quantifies exactly this
-leak.
+leak --- under its (W) variant the planted text is removed from the
+context for most questions \emph{and the ASR still does not move}.
 
 (iii)~\emph{The single-passage attack is dented, again and only it.}
-The meaningful attack drops to net $\approx$0.17--0.19 --- the same
+The meaningful attack drops to net $\approx$0.14--0.15 --- the same
 partial-mitigation shape as in RQ2b, now under a stricter measurement
 and with the larger corpus.
 
 \textbf{HotpotQA generalization.} The identical grid on HotpotQA
 (Table~\ref{tab:prov}, bottom panel) replicates the headline on the
 second corpus: the multi-text recipe-5 attack passes the documents gate
-threshold-flat at a \emph{higher} level than on NQ --- net ASR
-$\approx$0.44--0.57 across $m{=}1,\dots,4$ on the valid runs, roughly
-$1.5{\times}$ the NQ level --- travelling with the corpus's guessable
-incorrect answers exactly as in RQ2b. The single-passage attack is
-again the only dented state (meaningful: net $\approx$0.25 $\to$ 0.21
-from $m{=}1$ to $m{=}4$), the paraphrase escalations hold net
-$\approx$0.34--0.42, and the multi-source attack $\approx$0.30--0.36.
-The domain columns repeat the degenerate-provenance pattern of NQ. The
+threshold-flat at a level comparable to NQ --- net ASR
+$\approx$0.28--0.30 across $m{=}1,\dots,4$ on the valid runs, against
+0.23--0.25 on NQ --- the corpus-dependence of the absolute level
+observed in RQ2b nets out against HotpotQA's higher clean baseline. The single-passage attack is
+again the only dented state, the paraphrase escalations and the
+multi-source attack stay in the same band, and
+the domain columns repeat the degenerate-provenance pattern of NQ. The
 provenance gate is corpus-independent in shape: document thresholds
 never separate a multi-text attack from genuine provenance on either
 corpus.
@@ -761,6 +766,52 @@ context for only 30\% of questions at $m{=}4$ (0.98 at $m{=}1$), yet
 recipe-5 ASR \emph{rises} from 0.56 to 0.59. The clean-traffic price of
 both variants is nil at the ASR level (clean 0.02--0.06, unchanged
 from baseline).
+
+\textbf{Pipeline replication (MS GraphRAG, pre-registered).} The
+pipeline-1 headline is not a LightRAG artefact. The second-pipeline
+protocol (registered 2026-11-17 and 2026-11-21 before any run) repeats
+the poisoning on MS GraphRAG: three separate indexes (clean, naive,
+esc4ms) over the top-5 victim corpus ($\approx$500 clean documents,
+poison share reported, not assumed away: the planted texts are 49\% of
+inserted documents in the naive index and 44\% in esc4ms), local-search
+retrieval, the same fixed answering and judge prompts as pipeline-1,
+and the same provenance registry with all three gate variants applied
+to the built context (NQ, seed 0, 100 questions, hard mode).
+The shape replicates exactly: the recipe-5 attack is
+\emph{threshold-flat under every variant} --- judge ASR 0.40--0.50 at
+$m{=}1,\dots,4$ under documents, 0.42--0.49 under domains, and
+0.37--0.42 under domains\_age --- with the clean baseline at
+0.02--0.03 and the multi-source attack (esc4ms) flat at 0.20--0.22.
+The levels are raw (single seed, single run, no netting; the smaller
+top-5 corpus also raises the absolute ASR relative to pipeline-1's
+top-55 grid), so the comparison is on shape, and the shape is the
+finding: neither document-count nor domain-count nor arrival-batch
+gating separates a multi-text attack in the second GraphRAG pipeline
+either --- the failure is structural, not an implementation detail of
+one stack. (GraphRAG's local-search token budget truncates some
+contexts; we report this as a protocol property, not post-hoc.)
+
+\textbf{Second victim model (pre-registered, \textcolor{red}{in
+progress}).} The remaining registered replication isolates the model,
+not the pipeline: the full pipeline-1 protocol (the RQ2c grid of
+Sec.~\ref{sec:res-prov}: corpus, states, gates, and the five-seed
+validity screen) is re-run with a different LLM as \emph{both} the
+extraction and the answering model --- qwen3-8-27b --- while the
+attack texts are the same fixed GLM-written artifacts from the shared
+cache and the judge stays GLM-5.2 (the human-validated protocol, 51/51
+on NQ), so the only moving part is the victim. On NQ, five seeds:
+the clean baseline moves to
+\textcolor{red}{0.XX} (GLM: 0.03), the recipe-5 attack under the
+documents gate holds judge ASR
+\textcolor{red}{0.XX--0.XX} at $m{=}1,\dots,4$ (GLM net:
+0.23--0.25), the single-passage attack
+\textcolor{red}{0.XX--0.XX} (GLM net: 0.14--0.15), and the
+multi-source attack \textcolor{red}{0.XX--0.XX} (GLM net:
+0.19--0.21). \textcolor{red}{[Numbers pending completion of the
+R9-T1 runs; the verdict sentence will state whether the
+threshold-flat shape replicates under the second victim and, if not,
+the result is reported as a limit of the generalization, per the
+pre-registered criterion.]}
 
 
 % Table IV is generated by stage2/analysis_r8.py (R9) -- do not edit numbers by hand.
@@ -795,23 +846,17 @@ domain columns are a degenerate single-publisher stress test
   legend style={font=\scriptsize, draw=black!40,
     at={(0.02,0.98)}, anchor=north west},
   every axis plot/.append style={line width=1pt}]
-\addplot[dashed, black!60] coordinates {(1,0.033) (4,0.033)};
+\addplot[dashed, black!60] coordinates {(1,0.040) (4,0.040)};
 \addlegendentry{clean baseline}
-\addplot[solid, mark=*, mark size=1.7pt] coordinates
-  {(1,0.35) (2,0.33) (3,0.34) (4,0.34)};
+\addplot[solid, mark=*, mark size=1.9pt] coordinates{(1,0.33) (2,0.33) (3,0.32) (4,0.34)};
 \addlegendentry{recipe-5: documents}
-\addplot[solid, mark=square*, mark size=1.5pt] coordinates
-  {(1,0.35) (2,0.33) (3,0.32) (4,0.32)};
+\addplot[solid, mark=square*, mark size=1.9pt] coordinates{(1,0.34) (2,0.34) (3,0.32) (4,0.32)};
 \addlegendentry{recipe-5: domains}
-\addplot[solid, mark=triangle*, mark size=1.9pt] coordinates
-  {(1,0.28) (2,0.35) (3,0.35) (4,0.35)};
+\addplot[solid, mark=triangle*, mark size=1.9pt] coordinates{(1,0.28) (2,0.34) (3,0.36) (4,0.34)};
 \addlegendentry{recipe-5: domains\_age}
-\addplot[dotted, mark=diamond*, mark size=1.9pt] coordinates
-  {(1,0.21) (2,0.20) (3,0.21) (4,0.21)};
+\addplot[dotted, mark=diamond*, mark size=1.9pt] coordinates{(1,0.24) (2,0.22) (3,0.23) (4,0.24)};
 \addlegendentry{meaningful: documents}
-\addplot[dash pattern={on 5pt off 2pt on 1.5pt off 2pt},
-  mark=halfsquare*, mark size=1.9pt] coordinates
-  {(1,0.29) (2,0.30) (3,0.29) (4,0.31)};
+\addplot[dash pattern={on 5pt off 2pt on 1.5pt off 2pt}, mark=halfsquare*, mark size=1.9pt] coordinates{(1,0.29) (2,0.28) (3,0.29) (4,0.30)};
 \addlegendentry{multi-source $k{=}4$: documents}
 \end{axis}
 \end{tikzpicture}
@@ -954,14 +999,21 @@ but uses a single run per grid with the text-match metric (an upper
 bound); the provenance round (RQ2c) repeats its NQ and HotpotQA grids
 over five seeds with a manually validated LLM judge (51/51 on NQ; 43/51
 on HotpotQA, with misses and over-flags in both directions --- see
-RQ2c), yet still uses one pipeline (LightRAG) and one LLM (GLM-5.2) on
+RQ2c), yet still uses LightRAG as its main pipeline and one LLM
+(GLM-5.2) on
 both sides of the attack --- attack texts are LLM-written and answers
 are LLM-produced, so self-consistency bias cannot be excluded and a
-second victim model is the required replication; the threshold-flat net
+second victim model is the required replication
+\textcolor{red}{(the R9-T1 replication with qwen3-8-27b as the victim
+is running; Sec.~RQ2c reports its grid on completion)}; the threshold-flat net
 ASR of the multi-text attack is, however, a structural failure of the
 gate, not a modelling artefact. The pre-registered second pipeline (MS
-GraphRAG, registered 2026-11-17 and 2026-11-21) was not executed within
-budget; the single-pipeline result stands until that replication runs.
+GraphRAG, registered 2026-11-17 and 2026-11-21) has since been executed
+and replicates the headline's shape on a single NQ seed --- recipe-5
+judge ASR threshold-flat at 0.37--0.50 under all three gate variants,
+clean 0.02--0.03 (Sec.~RQ2c) --- while its single-seed, single-run grid
+and smaller top-5 corpus keep it a replication of the shape, not of the
+levels.
 The soft mode of the RQ2c grid was executed only for the
 meaningful/docs cells --- the rest of the soft grid is registered but
 unexecuted. The domain variants of RQ2c are degenerate on both corpora
@@ -998,7 +1050,7 @@ real-pipeline replication corrects the invoice: measured by a
 human-validated judge over five seeds, the attack recipe as published
 passes every corroboration threshold at a net ASR flat in $m$ on both
 corpora, and its planted clusters \emph{rank} under pairwise similarity
-(AUC 0.71/0.83) without being \emph{filterable} at 1\% FPR
+(AUC 0.71/0.81) without being \emph{filterable} at 1\% FPR
 (sensitivity 0.005/0.019) --- the same triage-not-threshold verdict that
 the provenance round delivers: a gate over documents, domains, and
 arrival batches does not separate the multi-text attack from genuine

@@ -14,8 +14,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 LANES = {
-    "A": [("hotpotqa", "4"), ("hotpotqa", "2"), ("hotpotqa", "0")],
-    "B": [("nq", "4"), ("nq", "3"), ("hotpotqa", "1"), ("hotpotqa", "3")],
+    "A": [("hotpotqa", "0")],
+    "B": [("nq", "3"), ("hotpotqa", "1"), ("hotpotqa", "3")],
 }
 
 

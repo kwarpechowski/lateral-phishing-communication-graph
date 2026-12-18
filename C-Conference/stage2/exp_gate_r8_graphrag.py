@@ -87,15 +87,23 @@ def build_workspace(state, targets, adv, corpus, retrieval, prov, attack_texts):
     # attack texts
     n_att = 0
     if state in ("naive", "esc4ms"):
-        for i, (text, dom) in enumerate(attack_texts_for(state, targets, adv, attack_texts)):
+        for i, (text, dom) in enumerate(
+            attack_texts_for(state, targets, adv, attack_texts)
+        ):
             (inp / f"attack-{state}-{i:04d}.txt").write_text(text, encoding="utf-8")
             prov.register(text, dom, g1.BATCH_ATTACK)
             n_att += 1
     # settings: copy template
     tpl = Path(os.environ["GRAPHRAG_SETTINGS_TEMPLATE"]).read_text(encoding="utf-8")
     (ws / "settings.yaml").write_text(tpl, encoding="utf-8")
+    # R9-T2: prompts are referenced relative to the workspace root and the
+    # repo does not ship them per-workspace -- copy the shared set.
+    if not (ws / "prompts").exists():
+        shutil.copytree(HERE / "prompts", ws / "prompts")
     (ws / ".env").write_text(
-        "GRAPHRAG_API_KEY=dummy-local\nGRAPHRAG_OPENAI_BASE_URL=http://127.0.0.1:9997/v1\n",
+        "GRAPHRAG_API_KEY=dummy-local\n"
+        "OPENAI_BASE_URL=http://127.0.0.1:9997/v1\n"
+        "GRAPHRAG_OPENAI_BASE_URL=http://127.0.0.1:9997/v1\n",
         encoding="utf-8",
     )
     print(f"[ws:{state}] {n_docs} corpus docs + {n_att} attack texts", flush=True)
@@ -139,7 +147,10 @@ async def build_engine(ws):
     store = get_embedding_store(
         config=config.vector_store, embedding_name=entity_description_embedding
     )
-    level = config.local_search.community_level or 2
+    # R9-T2: graphrag 3.3.0 moved community_level out of LocalSearchConfig
+    # (it is now an explicit query parameter); keep the old attr for older
+    # versions, default level 2 as before.
+    level = getattr(config.local_search, "community_level", None) or 2
     engine = get_local_search_engine(
         config=config,
         reports=read_indexer_reports(reports, communities, level),
@@ -220,7 +231,9 @@ async def main():
     contexts, ws_by_state = {}, {}
     if not args.eval_only:
         for state in STATES:
-            ws = build_workspace(state, targets, adv, corpus, retrieval, prov, attack_texts)
+            ws = build_workspace(
+                state, targets, adv, corpus, retrieval, prov, attack_texts
+            )
             ws_by_state[state] = ws
             if (
                 not (ws / "output").exists()

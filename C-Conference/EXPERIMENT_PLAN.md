@@ -418,3 +418,31 @@ Planned protocol extensions; no run is launched before this entry.
   ponownej interpretacji detekcji liczone na f100) — detekcja interpretowana
   na danych R8. Zapis bez wyścigów: rq2_detection_r8_*.csv per-ziarno +
   dedup przy zapisie końcowym (poprawka R9-1.3).
+
+- **2026-12-17 (R9-T, pre-registration: replikacje pod TDSC).** Aby odpowiedzieć
+  na dwa zarejestrowane wcześniej braki (self-consistency: jeden LLM po obu
+  stronach; jeden pipeline), rejestruje się przed uruchomieniem:
+
+  **R9-T1 (drugi model ofiary).** Pełny protokół R8 (LightRAG 1.5.7, te same
+  embeddingi bge-small-en-v1.5, te same atakowe teksty z cache
+  `attack_texts_{ds}.json` wygenerowane przez GLM-5.2 — artefakty korpusu
+  sa stałe) powtarza sie z modelem ofiary = qwen3-8-27b (endpoint
+  global/dev): qwen ekstrahuje graf I odpowiada; sedzia pozostaje
+  GLM-5.2 (protokół sędziego zwalidowany z człowiekiem 51/51 NQ).
+  Zakres: NQ, nasiona 0-4, stany jak RQ2c (clean/meaningful/recipe-5/
+  esc2-esc4ms), gate documents hard m=1..4 + baseline bez bramki.
+  Izolacja artefaktow: env `R9_TAG=_QW` (osobne indeksy
+  `index_nq_s{seed}_QW` i checkpointy `eval_rows_s{seed}_nq_QW.json`);
+  pliki analizy głównej (bez tagu) pozostaja nietknięte.
+  Kryterium sukcesu/porazki (pre-rejestrowane): headline "recipe-5
+  threshold-flat net ASR" replikuje sie u drugiej ofiary (ASR
+  m-flat w granicach CI bootstrap), jesli nie — wynik podany jako
+  granica uogolnienia, wprost w Limitations.
+
+  **R9-T2 (drugi pipeline: MS GraphRAG).** Protokół zarejestrowany
+  2026-11-17 i 2026-11-21 (exp_gate_r8_graphrag.py, GLM-5.2): wykonac
+  po T1, obliczeniowo najciezszy. Kryterium: kształt threshold-flat
+  recipe-5 pod documents-gate.
+
+  Zmiany infra dla T1/T2 (kod stage2): judge moze miec osobny model/
+  endpoint (env `R9_JUDGE_*`); `R9_TAG` izoluje indeksy i checkpointy.

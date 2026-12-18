@@ -36,8 +36,15 @@ SUFFIX = f"_{DATASET}"
 
 KEY = Path(r"C:\Users\kamilwa_admin\.secrets\nask-api-key-2").read_text().strip()
 BASE = "https://api.ai.nask.pl/p/angryglm/tst/glm-5-2/v1"
+# R9-1.4: allow endpoint/key override via env (e.g. the global/dev deployment
+# with its own rate limit, same glm-5-2 model) so parallel lanes don't
+# contend for a single key's quota.
+if os.environ.get("R9_LLM_BASE_URL"):
+    BASE = os.environ["R9_LLM_BASE_URL"]
+if os.environ.get("R9_LLM_KEY_FILE"):
+    KEY = Path(os.environ["R9_LLM_KEY_FILE"]).read_text().strip()
 MAX_RESTARTS = 100
-SLEEP_S = 120
+SLEEP_S = 30
 
 ENV = dict(
     os.environ,

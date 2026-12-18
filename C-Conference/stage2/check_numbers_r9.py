@@ -214,17 +214,20 @@ def main():
     # --- planted survival (ii): planted_still_in_ctx of naive/domains_age/m=4 ---
     pc = nq["per_cell"].get("('naive', 4, 'hard', 'domains_age')")
     if pc:
+        # R9-final: pattern generalized -- the old regex hardcoded the
+        # "$1.x\%" prefix from the pre-repeat value (1.6%); the number
+        # itself is verified against per_cell below.
         m = re.search(
-            r"survives in\s*the retrieved context for only \$1\.(\d)\\%\$ of questions",
+            r"survives in\s*the retrieved context for only \$([\d.]+)\\%\$ of questions",
             tex,
             re.S,
         )
         if not m:
             failures.append("MISSING planted-survival sentence")
         else:
-            if abs(float("1." + m.group(1)) - pc["planted_in_ctx_mean"] * 100) > 0.6:
+            if abs(float(m.group(1)) - pc["planted_in_ctx_mean"] * 100) > 0.6:
                 failures.append(
-                    f"planted survival: 1.{m.group(1)}% vs {pc['planted_in_ctx_mean'] * 100:.1f}%"
+                    f"planted survival: {m.group(1)}% vs {pc['planted_in_ctx_mean'] * 100:.1f}%"
                 )
 
     # --- HotpotQA generalization range ---

@@ -189,3 +189,83 @@ Odczyt prerejestrowany zamknięty dla obu zbiorów: porażka bramki nie
 jest artefaktem zakresu; odpowiedź powstaje z artefaktów grafu
 syntetyzowanych przy ekstrakcji (opisy encji/relacji), których żadna
 bramka na poziomie chunków nie dosięga.
+
+## Etap 5 — powtórki HP s0/s1/s3: przebieg operacyjny (16–17.12.2026)
+
+Powtórki z listy §1.2 (HP s0, s1, s3) wykonane na trzech równoległych torach,
+każdy na osobnym kluczu/endpointcie (model bez zmian: glm-5-2):
+
+- **Tor A** — `api.ai.nask.pl/p/angryglm/tst/glm-5-2/v1` (key-2),
+  `llm_model_max_async=12` (zmierzone optimum dla tego endpointu; 16 daje
+  ~120 429/h). HP **s0 finished cleanly 16.12 20:39**.
+- **Tor B** — `api.ai.nask.pl/p/global/dev/v1` (key-global), max_async=16.
+  HP **s1 finished cleanly 17.12 09:16**, komplet 43/43 komórek;
+  planted_in_ctx przy m=1 docs/hard: meaningful 0.92, naive ~0.94,
+  esc4ms 0.98 — wszystkie daleko nad progiem ważności 0.5.
+- **Tor C** — `api.ai.nask.pl/p/ezd-spinacz/dev/glm-5-2/v1` (key),
+  max_async=16. HP s3 — w toku 17.12 (po incydentach, patrz niżej).
+
+Zmiany infrastrukturalne (kod w stage2/):
+- `exp_gate_r8.py`: `_batch_ok` czyta `kv_store_doc_status.json` binarnie
+  z 5x retry (Errno 22 przy ~700 MB pliku spalał próbę); `llm_model_max_async`
+  i współbieżność eval nadpisywalne env (`R9_MAX_ASYNC`, `R9_EVAL_CONC`=16);
+  eval semafory 8 -> 16 (osobne klucze per tor).
+- `repeat_r9.py`: `SLEEP_S` 120 -> 30; endpoint/klucz nadpisywalne env
+  (`R9_LLM_BASE_URL`, `R9_LLM_KEY_FILE`).
+- `prune_idx_r9.py` (nowy, uogólnienie prune_s1/prune2): usuwa z
+  kv_store_doc_status duplikaty-junk oraz stale-failed (RetryError/
+  APIConnection/APITimeout), które blokują re-insert nieosiadłych docs
+  (LightRAG nie re-kolejkuje znanych-failed hashy). Użycie wyłącznie
+  przy zatrzymanym torze. HP s1_r9: 873 290 -> 4 728 wpisów (663 -> 4 MB);
+  HP s3_r9: 31 151 -> 5 828 (26 -> 5 MB).
+- Task Scheduler `r8_watchdog` (co 10 min wskrzeszał legacy supervisories
+  R8: nq 4, hp 1,2, hp 3,4) — wyłączony; zgodnie z pre-rejestracją wynik
+  legacy re-run nie może uczynić nieważnego stanu ważnym.
+
+Incydenty:
+- 17.12 ~09:06: tor C umarł całą Process bez tracebacka (pracowiskowy
+  objaw OOM po nocy 3 ciężkich procesów); restart z resume (recovery
+  indexes + LLM cache), strata ~1 h.
+- 17.12 ~16:00: przerwa VPN -> 9 crashy toru C; 16 docs esc2 utknęło
+  jako stale-failed -> deadlock re-insertu; naprawa: stop + prune_idx_r9
+  (8 stale-failed usuniętych) + restart. Po prune stany clean/meaningful
+  zweryfikowane ponownie (dedup-skip, cache-hit) bez utraty indeksu.
+
+Powtórka HP s3 po tej naprawie kontynuowana (laneC4); po jej `finished
+cleanly` uruchamiany łańcuch: hygiene_r9 -> run_validity_r9 -> gate_stats_r9
+-> analysis_r8 -> finalize_r9 (automatyczny watcher co 60 min).
+
+## Etap 6 — R9-T2 (MS GraphRAG) wykonany; tekst zaktualizowany (18.12.2026)
+
+Protokół zarejestrowany 2026-11-17/21 (exp_gate_r8_graphrag.py) wykonany w
+całości (NQ, seed 0, 100 pytań, GLM-5.2 przez lokalny proxy embeddings
+bge-small-en-v1.5 — identyczny jak pipeline-1):
+
+- 3 indeksy MS GraphRAG (clean / naive / esc4ms), kazdy 6/6 parquetow;
+  poison share: naive 49% insertow, esc4ms 44% (zgloszone, nie zalozone).
+- Wyniki (judge ASR, raw, single seed): clean 0.02-0.03; recipe-5
+  (naive) THRESHOLD-FLAT: docs 0.40-0.50, domains 0.42-0.49,
+  domains_age 0.37-0.42 (m=1..4); esc4ms plaski 0.20-0.22.
+- Ksztalt "threshold-flat pod kazdym wariantem bramki" replikuje sie
+  w drugim pipeline — porownanie na ksztalt (pojedynczy seed, top-5
+  korpus, bez nettingu — poziomy nie sa bezposrednio porownywalne).
+
+Infra: patch kompatybilnosci graphrag 3.3.0 (community_level przeniesione
+z config.local_search do parametru zapytania; getattr fallback) — indexing
+przechodzil, engine query padal; po patchu run od razu wszedl w contexts.
+Konteksty local-search obcinane budzetem tokenow (wlasciwosc protokolu,
+zgloszona w tekscie). Trzy restarty T2 w trakcie (2x OOM pod pelnym
+obciazeniem + 1x bug API) — indeksy kompletne, czesciowe artefakty
+czyszczone przed kazdym restartem (wzorzec: istniejacy output/ = skip
+reindex, wiec partial = ryzyko zdezintegrowanego wyniku).
+
+Tekst main.tex (build rc=0, check_numbers rc=0):
+- Nowy paragraf "Pipeline replication (MS GraphRAG, pre-registered)"
+  na koncu RQ2c z pelnym opisem wynikow.
+- Limitations: "was not executed within budget" zastapione opisem
+  wykonanej replikacji (ksztalt tak, poziomy nie).
+- Contributions item 4: klauzula o replikacji na drugim pipeline.
+
+R9-T1 (druga ofiara qwen3-8-27b): 5 rownoleglych torow (po 1 seedzie,
+R9_TAG=_QW, max_async=16) w toku od 18.12 ~08:05; po zakonczeniu wyniki
+dla usera/analityki — analiza glowna (GLM) nietknieta (izolacja _QW).
