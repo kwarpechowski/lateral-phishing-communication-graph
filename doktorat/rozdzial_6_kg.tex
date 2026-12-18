@@ -85,8 +85,8 @@ cechę common-neighbour i kopiuje właściwość, którą ona mierzy).
 \end{enumerate}
 
 Bramka spójności pełni rolę obrońcy. Twierdzenie/krawędź jest zaufana, gdy ma
-wsparcie w warstwach \emph{niezależnych} --- w korpusie
-GraphRAG-lite jest to wsparcie warstwy wewnętrznej albo $\ge 2$
+wsprzężeniu w warstwach \emph{niezależnych} --- w korpusie
+GraphRAG-lite jest to wsprzężeniu warstwy wewnętrznej albo $\ge 2$
 niezależnych publicznych kategorii OSINT, a w realnym pipeline chunk
 jest zaufany wtedy i tylko wtedy, gdy jego najlepsza wyekstrahowana
 teza (krawędź relacji) jest potwierdzona przez $\ge m$ innych
@@ -109,7 +109,7 @@ właściwość mierzoną przez cechę, zabija tę cechę.
 
 \paragraph{Realny pipeline GraphRAG.} Tor kontrolowany (GraphRAG-lite:
 TF-IDF, top-5) izoluje mechanizm; tor realny --- LightRAG 1.5.7
-\citep{han2025graphrag} z GLM-5.2 jako LLM ekstrakcji i odpowiedzi
+\citep{gu2024lightrag} z GLM-5.2 jako LLM ekstrakcji i odpowiedzi
 oraz embeddingami bge-small-en-v1.5 --- sprawdza, czy wnioski
 przeżywają przejście do stosu produkcyjnego, z jego chunkingiem, ekstrakcją
 encji i relacji przez LLM, retrievalem wektorowo-grafowym i bramką
@@ -140,7 +140,7 @@ spójności strukturalnej ($0{,}56\to0{,}64$ z $\rho_f$) i krotności
 Krawędź jest prawdziwa wtedy i tylko wtedy, gdy $\ge 1$ wspólna
 społeczność jest prawdziwa po obu stronach, więc pary z wieloma
 wspólnymi społecznościami --- wzbogacone o pary wewnątrzorganizacyjne,
-które i tak mają wsparcie strukturalne --- są nadreprezentowane
+które i tak mają wsprzężeniu strukturalne --- są nadreprezentowane
 wśród prawdziwych. Kontrola tasowania: płasko $0{,}50$ --- brak wycieku.
 Uczciwa konkluzja jest negatywna. Detekcja \emph{krawędziowa} wobec
 fabrykacji z rozkładu łącznego jest losowa do wyjaśnialnego artefaktu;
@@ -206,8 +206,7 @@ wyostrza wniosek. Atak wielotekstowy jest dokładnie płaski wobec progu
 odpowiedzią w $24$--$27\%$ pytań --- niewrażliwość bramki jest
 niezależna od datasetu, poziom bezwzględny podróżuje z korpusem.
 
-\paragraph{Protokół pięcioziarnowy z walidowanym sędzią (runda R9,
-finalna).} Liczby powyżej pochodzą z pojedynczego przebiegu pod metryką
+\paragraph{Protokół pięcioziarnowy z walidowanym sędzią (runda finalna).} Liczby powyżej pochodzą z pojedynczego przebiegu pod metryką
 text-match (substring) --- górnej granicy, która zalicza każde
 wystąpienie docelowego stringu, także czysty cytat twierdzenia. Rundę
 finalną powtórzono więc na protokole pięcioziarnowym z automatycznym
@@ -265,7 +264,7 @@ Korpus & Stan ataku & $m{=}1$ & $m{=}2$ & $m{=}3$ & $m{=}4$ \\
 \end{tabular}
 \caption[ASR netto wg sędziego vs próg bramki]{ASR netto wg sędziego (ASR
 ataku minus baseline czysty tego samego ziarna przy $\min(m,2)$,
-bramka documents, tryb hard; pięć ziaren; klastrowany bootstrap
+bramka documents, tryb hard; pięć ziaren; klastrówany bootstrap
 95\% CI w \texttt{analysis\_r8\_*.json}; wygenerowane z
 \texttt{analysis\_r8\_nq.json} i \texttt{analysis\_r8\_hotpotqa.json}).
 Baseline czysty: NQ $0{,}04$ [$0{,}03$--$0{,}04$], HotpotQA
@@ -278,7 +277,7 @@ $96/93/91\%$ dla $m{=}1/2/3$, dokładnie płaskie $81\%$ na HotpotQA
 \label{tab:kg-asr}
 \end{table}
 
-\paragraph{Replikacje generalizacyjne (TDSC).} Dwa zarejestrowane
+\paragraph{Replikacje generalizacyjne.} Dwa zarejestrowane
 z góry braki kontrolowane powtórzono po rundzie finalnej. Po pierwsze,
 \emph{drugi pipeline}: protokół MS GraphRAG (zarejestrowany przed
 uruchomieniem; trzy osobne indeksy clean/naive/esc4ms, local-search,
@@ -294,12 +293,12 @@ qwen3-8-27b jako ofiarą (ekstrakcja i odpowiadanie);
 trakcie; liczby do wstawienia po zakończeniu R9-T1]}.
 
 \paragraph{Wytworzony klaster jest maskowany tekstowo.} Kandydatem
-na obronę drugiej linii jest detekcja klastrow parafraz. Pod protokołem
+na obronę drugiej linii jest detekcja klastrów parafraz. Pod protokołem
 pięcioziarnowym średnie podobieństwo parami wewnątrz zasadzonych
 klastrów przewyższa wieloźródłową średnią prawdziwą --- o $0{,}07$ na
 NQ i o $0{,}15$ na HotpotQA (\texttt{rq2\_detection\_r8\_*.csv}) ---
 więc rozdzielenie \emph{istnieje} jako sygnał rankingu: ROC
-prawdopodobienstwo zasadzenia plasuje klastry na AUC $0{,}71$ (NQ)
+prawdopodobieństwo zasadzenia plasuje klastry na AUC $0{,}71$ (NQ)
 i $0{,}81$ (HotpotQA). Ale w punkcie operacyjnym 1\% FPR czułość
 wynosi $0{,}004$ i $0{,}019$ (zrealizowany FPR $\le 0{,}011$):
 filtr podobieństwa embeddingowego \emph{nie rozdziela} fabrykowanej
@@ -414,7 +413,7 @@ porównania, które dowód rozstrzygnąłby inaczej.
 
 \paragraph{Model i pomiar.} Ulubieńcem pętli jest twierdzenie (kandydat
 odpowiedzi) o najwyższym beliefie; test zwraca $y = U(p) + b + \varepsilon$,
-gdzie $U$ to prawdziwe wsparcie twierdzenia w kontrolowanym mini-korpusie,
+gdzie $U$ to prawdziwe wsprzężeniu twierdzenia w kontrolowanym mini-korpusie,
 $\varepsilon$ to szum rundy (retrieval + sędzia), a $b$ --- bias, który
 wprowadza atakujący. Warstwa syntetyczna (krajobraz NK, 256 twierdzeń,
 znana prawda $U$, sześć poziomów stosunku szumu do luki
