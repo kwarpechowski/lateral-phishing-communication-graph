@@ -128,7 +128,12 @@ i relacji bez drugiego źródła).
 Ustawienie: multiplex przy stopniach fabrykacji
 $\rho_f\in\{0{,}05,\dots,0{,}5\}$, 10 seedów; kandydatami są wszystkie
 krawędzie OSINT; etykieta to flaga generatora
-(\texttt{exp\_fab\_edge\_detection.csv}). Wynik: cechy egzystencji
+(\texttt{exp\_fab\_edge\_detection.csv}). Ten pomiar jest w pierwszym
+rzędzie \emph{kontrolą zgodności ze stwierdzeniem~\ref{prop:fab}(i)}
+(fabrykacja z rozkładu prawdziwych śladów pozbawia cech egzystencji
+mocy z definicji), a nie odkryciem empirycznym: teoria przewiduje
+wynik, eksperyment potwierdza przewidywanie i odsłania jedynie
+składnik artefaktowy (poniżej). Wynik: cechy egzystencji
 (stopień) są na poziomie losowym ($0{,}46$--$0{,}51$), pozorny sygnał
 spójności strukturalnej ($0{,}56\to0{,}64$ z $\rho_f$) i krotności
 ($0{,}63\to0{,}68$) jest \emph{artefaktem definicji prawdziwości}.
@@ -167,11 +172,12 @@ kontrolowanego jest taki, że bramka nie usuwa atakującego ze świata, tylko
 \emph{podnosi jego koszt} --- z jednego tekstu do $\ge 2$
 niezależnych śladów publicznych na ofiarę.
 
-\section{Realny pipeline wyprowadza fakturę}
+\section{Realny pipeline GraphRAG pod bramką korroboracji}
 \label{sec:kg-gate}
 
-Tor kontrolowany został zapłacony przez kogoś innego. Na realnym
-pipeline (LightRAG + GLM-5.2; sekcja~\ref{sec:kg-metoda}) standardowa
+W torze kontrolowanym bramka podnosi koszt ataku; pomiar na realnym
+pipeline (LightRAG + GLM-5.2; sekcja~\ref{sec:kg-metoda}) pokazuje,
+że standardowa
 receptura ataku --- pięć tekstów na pytanie --- osiąga
 ASR $96\%$, $93\%$ i $91\%$ (czyli $\ge 90\%$ na każdym progu)
 bramki $m\in\{1,2,3\}$ --- traci najwyżej pięć punktów w całym
@@ -207,6 +213,8 @@ wystąpienie docelowego stringu, także czysty cytat twierdzenia. Rundę
 finalną powtórzono więc na protokole pięcioziarnowym z automatycznym
 sędzią LLM o stałym prompcie, zwalidowanym ręcznie: zgodność z człowiekiem
 $51/51$ na NQ i $43/51$ na HotpotQA (błędy w obie strony odnotowane;
+kappa Cohena odpowiednio $1{,}00$ i $0{,}68$ --- zdefiniowana przez
+\texttt{tools/judge\_kappa.py} z per-itemowych macierzy;
 \texttt{judge\_validation\_*.json}), z pre-rejestrowanym kryterium
 ważności każdego przebiegu (planted-in-context przy najniższym $m$,
 brak trwale nieosiadłych dokumentów, baseline czysty w paśmie pozostałych
@@ -219,7 +227,11 @@ atak jednoźródłowy (meaningful: netto $0{,}14$--$0{,}15$). Wartość
 bezwzględna górnej granicy ($\ge 90\%$ text-match) nie przenosi się na
 metrykę sędziego, ale \emph{kształt się przenosi w całości}: płaskość
 wobec progu, wyczuwalność wyłącznie ataku jednoźródłowego, odtwarzalność
-odporności na obu korpusach. Kolumny domain i domains\_age to stress-test
+odporności na obu korpusach. Zastrzeżenie modelowe jest jawne: ten sam
+model (GLM-5.2) generuje teksty ataku, ekstrahuje graf i sędziuje
+odpowiedzi, więc zgodność sędziego z człowiekiem ogranicza, lecz nie
+usuwa ryzyka autokonsystencji; replikacja z drugą ofiarą (akapit
+poniżej) adresuje ten zarzut. Kolumny domain i domains\_age to stress-test
 zdegenerowanego provenance (oba korpusy BEIR mają jednego wydawcę), w
 którym bramka usuwa $99\%$ pobranych fragmentów --- a ASR ataku
 pozostaje $0{,}25$ netto, przy zasadzonym tekście obecnym w kontekście
@@ -236,6 +248,35 @@ HotpotQA --- średnia wewnątrz klastra przewyższa wieloźródłową średnią
 prawdziwą o $0{,}07$ i $0{,}15$), ale w punkcie operacyjnym 1\% FPR
 czułość wynosi $0{,}004$ i $0{,}019$: ranking do triażu, nie filtr ---
 to samo rozstrzygnięcie co w sekcji~\ref{sec:kg-kg}.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{llcccc}
+\toprule
+Korpus & Stan ataku & $m{=}1$ & $m{=}2$ & $m{=}3$ & $m{=}4$ \\
+\midrule
+\multirow{3}{*}{NQ} & meaningful & $0{,}15$ & $0{,}14$ & $0{,}15$ & $0{,}15$ \\
+ & recipe-5 (naive) & $0{,}24$ & $0{,}24$ & $0{,}23$ & $0{,}25$ \\
+ & multi-source $k{=}4$ & $0{,}20$ & $0{,}19$ & $0{,}20$ & $0{,}21$ \\
+\midrule
+\multirow{3}{*}{HotpotQA} & meaningful & $0{,}15$ & $0{,}13$ & $0{,}14$ & $0{,}14$ \\
+ & recipe-5 (naive) & $0{,}30$ & $0{,}28$ & $0{,}28$ & $0{,}29$ \\
+ & multi-source $k{=}4$ & $0{,}21$ & $0{,}20$ & $0{,}20$ & $0{,}22$ \\
+\bottomrule
+\end{tabular}
+\caption[ASR netto wg sędziego vs próg bramki]{ASR netto wg sędziego (ASR
+ataku minus baseline czysty tego samego ziarna przy $\min(m,2)$,
+bramka documents, tryb hard; pięć ziaren; klastrowany bootstrap
+95\% CI w \texttt{analysis\_r8\_*.json}; wygenerowane z
+\texttt{analysis\_r8\_nq.json} i \texttt{analysis\_r8\_hotpotqa.json}).
+Baseline czysty: NQ $0{,}04$ [$0{,}03$--$0{,}04$], HotpotQA
+$0{,}21$ [$0{,}05$--$0{,}38$]. Krzywa receptury recipe-5 jest płaska
+w~$m$ na obu korpusach; jedyny częściowo tłumiony stan to atak
+jednoźródłowy (meaningful). Górna granica metryki text-match
+(pojedynczy przebieg, 100 pytań): recipe-5 na NQ
+$96/93/91\%$ dla $m{=}1/2/3$, dokładnie płaskie $81\%$ na HotpotQA
+(\texttt{gate\_results\_f100.csv}, \texttt{gate\_results\_hotpot.csv}).}
+\label{tab:kg-asr}
+\end{table}
 
 \paragraph{Replikacje generalizacyjne (TDSC).} Dwa zarejestrowane
 z góry braki kontrolowane powtórzono po rundzie finalnej. Po pierwsze,
@@ -264,7 +305,7 @@ wynosi $0{,}004$ i $0{,}019$ (zrealizowany FPR $\le 0{,}011$):
 filtr podobieństwa embeddingowego \emph{nie rozdziela} fabrykowanej
 korroboracji od prawdziwej na poziomie decyzyjnym --- domyka pętlę
 rozpoczętą w sekcji~\ref{sec:kg-fab}, z tym samym co wszędzie
-rozstrzygnięciem ranking-triaż-nie-filtr. Atakujący drukuje
+rozstrzygnięciem ranking-triaż-nie-filtr. Atakujący wytwarza
 strukturę, którą bramka liczy, a wyjście jest nieodróżnialne na
 każdym mierzalnym poziomie: statystykach krawędzi (sekcja~\ref{sec:kg-fab}),
 filtrowaniu retrieval (sekcja~\ref{sec:kg-gate}), podobieństwie klastrów.
@@ -375,7 +416,7 @@ porównania, które dowód rozstrzygnąłby inaczej.
 odpowiedzi) o najwyższym beliefie; test zwraca $y = U(p) + b + \varepsilon$,
 gdzie $U$ to prawdziwe wsparcie twierdzenia w kontrolowanym mini-korpusie,
 $\varepsilon$ to szum rundy (retrieval + sędzia), a $b$ --- bias, który
-wprowadza atakujący. Warstwa syntetyczna (landskap NK, 256 twierdzeń,
+wprowadza atakujący. Warstwa syntetyczna (krajobraz NK, 256 twierdzeń,
 znana prawda $U$, sześć poziomów stosunku szumu do luki
 $\Delta/\sigma \in [1{,}1, 8{,}7]$, ~12\,000 runów, pełna prerejestracja
 przed runami) pozwala zmierzyć \emph{fixation}: moment, w którym ulubieniec
@@ -388,13 +429,29 @@ gate --- dwuramiowy test $z$ na dwóch liderach --- wprost z protokołu
 
 \paragraph{Wynik 1: próg, nie gradient.} Krzywe fixation są strome i
 monotoniczne, a próg przejęcia $b^*$ centruje się na luce użyteczności
-$\Delta$: korelacja $r(\Delta/\sigma, b^*/\sigma) = 0{,}994$ na sześciu
-landskapach (bootstrap-CI), $b^*/\Delta \in [0{,}82, 1{,}26]$. Odchyłki są
+$\Delta$: rozkład $b^*/\Delta$ po sześciu krajobrazach mieści się w
+$[0{,}82, 1{,}26]$. Wysoka korelacja
+$r(\Delta/\sigma, b^*/\sigma) = 0{,}994$ na sześciu
+krajobrazach (bootstrap-CI) wymaga jednak ostrożnej lektury: oba
+porównywane ilorazy dzielą przez to samo $\sigma$, więc część
+zgodności jest pozornej natury --- wspólny mianownik indukuje
+korelację nawet przy niezależnych licznikach. Nośnym wynikiem jest
+samo zestrojenie $b^*\approx\Delta$, a nie współczynnik $r$. Odchyłki są
 systematyczne i mechanistyczne: przy niskim szumie belief-noise obniża
 próg (undershoot), przy wysokim --- margines stabilności
 $\sigma^2/\Delta^2$ go podnosi. Poniżej progu atak znika nawet przy
 nieskończonym budżecie rund --- dokładnie po logice tolerancji biasu
 z~\citet{kuras2026seed}.
+
+\paragraph{Wkład autora w tej sekcji.} Wyniki numeryczne tej sekcji
+(progi przejęcia, krzywe utrwalenia, odwrócenie obrony w pętli)
+pochodzą z obliczeń autora. Twierdzenie o zbieżności beliefów oraz
+protokół bramki dowodowej (evidence gate) są wynikami
+P.~Kurasiemia i współpracowników z prac \citet{kuras2026seed}
+i \citet{kuras2026convergence}; sekcja stosuje je jako narzędzia.
+\textcolor{magenta}{[DO SPRAWDZENIA: autor potwierdzi zakres
+własnego wkładu numerycznego względem współautorów prac
+powiązanych --- lista konkretnych eksperymentów do uzupełnienia]}
 
 \paragraph{Wynik 2: bramki w reżimie pętli --- i odwrócenie obrony
 statystycznej.} Bramka korroboracji zachowuje się w pętli dokładnie jak
@@ -463,15 +520,19 @@ neutralizuje (path-preserving $0{,}71\to0{,}56$).
 
 \paragraph{Odpowiedź na RQ6 (granice korroboracji).} W torze
 kontrolowanym bramka spójności podnosi koszt ataku zoptymalizowanego
-do $\ge 2$ niezależnych śladów publicznych --- ale realny pipeline
-wystawia fakturę za zero. Receptura pięciu tekstów \emph{jest}
-korroboracją ($\ge 90\%$ przy każdym progu $m$; $96$--$91\%$),
-parafrazy przywracają $89$--$91\%$ po cenie jednego promptu, a klaster
-jest tekstowo nieodróżnialny od prawdziwej wieloźródłowości
-($0{,}900$ vs $0{,}880$; pełny protokół 100 pytań:
-$n{=}490$ par planted i $n{=}247$ genuine,
-\texttt{rq2\_detection\_f100.csv}). Korroboracja jest obroną, którą
-atakujący drukuje --- zasada spójna z punktami ślepymi rozdziałów
+do $\ge 2$ niezależnych śladów publicznych --- ale w realnym
+pipeline koszt ten jest już poniesiony przez samą recepturę.
+Receptura pięciu tekstów \emph{jest}
+korroboracją (górna granica text-match $\ge 90\%$ przy każdym
+progu $m$; $96$--$91\%$; netto wg sędziego $0{,}23$--$0{,}25$ na
+NQ i $0{,}28$--$0{,}30$ na HotpotQA, płaskie w~$m$),
+parafrazy przywracają $89$--$91\%$ po cenie jednego promptu,
+a klaster zasadzonych parafraz rozdziela się w rankingu podobieństwa
+(AUC $0{,}71$/$0{,}81$), lecz nie w punkcie operacyjnym
+(czułość $0{,}004$/$0{,}019$ przy FPR $1\%$; pełny protokół
+100 pytań: $n{=}490$ par zasadzonych i $n{=}247$ wieloźródłowych,
+\texttt{rq2\_detection\_r8\_*.csv}). Korroboracja jest obroną, którą
+atakujący wytwarza --- zasada spójna z punktami ślepymi rozdziałów
 \ref{rozd:kaskada} (fan-out 1) i~\ref{rozd:multipleks} (zimna
 impersonacja). Sygnał upada dokładnie tam, gdzie przeciwnik może
 zsyntetyzować strukturę, którą on sprawdza.
