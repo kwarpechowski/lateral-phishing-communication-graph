@@ -227,9 +227,12 @@ obserwowalny fakt.
 
 Stwierdzamy jedną cyrkularność jawnie. W modelu zdarzeń legalny
 nowy nadawca jest \emph{zdefiniowany} jako konto siedzące na
-jakiejś warstwie OSINT ofiary, więc część likwidacji fałszywych
-alarmów jest prawdziwa z konstrukcji, bo detektor kontaktowy nie może
-tej warstwy zobaczyć, a multiplex może. Reszta dowodu jest
+jakiejś warstwie OSINT ofiary, a atak zewnętrzny jako nadawca spoza
+wszystkimi warstwami, więc likwidacja fałszywych alarmów
+($1{,}00\to0{,}00$) i część przyrostu AUC nad detektorem
+kontaktowym są skutkiem definicji, nie odkryciem: detektor
+kontaktowy nie może tej warstwy zobaczyć, a multiplex może.
+Reszta dowodu jest
 nietautologiczna i opiera się na trzech elementach. Kontrola
 tasowania zachowuje brzegowe rozkłady cech i spada do losowego
 ($0{,}51$, \emph{poniżej} samych kontaktów) --- zysk zależy więc
@@ -237,7 +240,16 @@ od rzeczywistej wspólnej struktury cech. Sweep fabrykacji pokazuje,
 że fałszywe ślady erodują przewagę stopniowo, nie skokowo
 (sekcja~\ref{sec:m-fabrykacja}). Wynik Enronu wreszcie
 (sekcja~\ref{sec:m-enron}) jest zbudowany z prawdziwych nagłówków,
-gdzie każda warstwa jest liczona z samych danych.
+gdzie każda warstwa jest liczona z samych danych. Te kontrole
+ograniczają tautologię, ale nie są samodzielnym dowodem reszty:
+Enron nie ma warstw OSINT, więc korpus realny nie testuje
+mechanizmu z definicji (T1b pozostaje zwalidowane na warstwach
+syntetycznych). Wartość metody należy więc nazywać wprost:
+\emph{filtr fałszywych alarmów na legalnych nowych nadawcach},
+nie detektor zimnej impersonacji --- zimne BEC pozostają
+niewykrywane (czułość $0{,}06$@1\% przy poziomie losowym $0{,}01$,
+z uczciwą podatnością $\mathrm{Susc}=1{,}00$ w cross-fittingu,
+sekcja~\ref{sec:m-susc}).
 
 \begin{table}[htbp]\centering
 \begin{tabular}{lcc}
@@ -480,19 +492,41 @@ rozdziału. Pod wyciekającą estymacją samej warstwy czasowej,
 detektor rytmu raportuje pozorną czułość $0{,}73$@FPR$1\%$;
 pod uczciwym podziałem czasowym --- $0{,}03$
 ($0{,}03/0{,}06/0{,}15$ przy FPR $1/2/5\%$, czyli dokładnie
-$3\times$FPR: blok ataków bez historii jest związany z blokiem
-legalnej poczty poza uczciwie estymowanym rytmem, a próg
-odpalający ułamkową część listy bierze tę samą część obu --- choć
-AUC jest wciąż $0{,}75$). Pełny multipleks zachowuje czułość
+$3\times$FPR --- szczegóły w akapcie poniżej). Pełny multipleks zachowuje czułość
 $0{,}17$ (AUC $0{,}82$), a z ruchem off-hours --- $0{,}10$
 (AUC $0{,}77$); warstwy strukturalne liczone z wczesnych $60\%$,
 jak rytm. Zgodnie z twierdzeniem~\ref{thm:lookahead} luka
 $(0{,}73\to0{,}03)$ jest dokładnie obciążeniem look-ahead.
 Estymacja rytmu nadawcy na okresie ewaluacji daje pozorną
-czułość, która znika pod kontrolą przyczynowości. To ostrzeżenie
-dla całej klasy detektorów behawioralnych: \emph{każdy} rytm,
+czułość, która znika pod kontrolą przyczynowości.
+
+Warto rozdzielić dwa mechanizmy tej pułapki, bo działają różnie
+i naprawia się je osobno. Mechanizm pierwszy to \emph{look-ahead}:
+profil z pełnej historii obejmuje także okres testowy, więc
+rytm, którym detektor ocenia zdarzenie, częściowo sam jest
+policzony z tego zdarzenia i jego otoczenia (wstrzyknięte
+zdarzenia ataku wchodzą w skład profilu, którym są oceniane ---
+patrz \texttt{exp\_enron\_temporal\_split.py}, wariant
+\texttt{leaky}). Mechanizm drugi jest \emph{definicyjny}:
+legalne zdarzenia ewaluacyjne to prawdziwe wiadomości nadawcy,
+które z samej konstrukcji podtrzymują jego własny profil
+--- stąd wariant \texttt{contacts-only} osiągał $0{,}75$
+z samej definicji, zanim jakakolwiek warstwa dodała sygnał.
+Sam odczyt $0{,}03$@1\% trzeba przy tym czytać jako artefakt
+konwencji budżetu: w bloku zdarzeń ataku bez własnej historii
+próg odpalający ułamkową część listy bierze tę samą część
+bloku legalnej poczty poza uczciwie estymowanym rytmem
+($3\times$FPR), podczas gdy AUC warstwy czasowej pozostaje
+$0{,}75$ --- \emph{ranking} nie znika, znika tylko punkt
+pracy odczytany z zawyżonej krzywej. To ostrzeżenie
+dla całej klasy detektorów behawioralnych, będące jednocześnie
+instancją pułapki \emph{temporal snooping} znanej z metodyki
+uczenia maszynowego \citep{arp2022dos}: \emph{każdy} rytm,
 profil aktywności czy baseline liczony na pełnej historii zawyża
-czułość detektora, który potem jest na nim ewaluowany.
+czułość detektora, który potem jest na nim ewaluowany, a rozprawa
+mierzy rozmiar tego zawyżenia dla detektorów rytmu na realnym
+korpusie pocztowym ($0{,}73\to0{,}03$@1\%, przy zachowanym
+rankingu AUC $0{,}75$).
 
 Warto odtworzyć drogę do tej pułapki krok po kroku, bo nie prowadzi
 do niej niedbałość, lecz naturalna kolejność pracy eksperymentalnej.
@@ -738,9 +772,9 @@ atakującego} (wszystko, co w grafie jest pomocne, jest materiałem
 OSINT na pretekst, sekcja~\ref{sec:p-osint}) i \emph{celem ataku}
 (kto kontroluje krawędzie, kontroluje decyzję; wektorami ataku
 są: fabrykacja
-krawędzi --- tw.~\ref{prop:fab} i sweep z
+krawędzi --- stw.~\ref{prop:fab} i sweep z
 sekcji~\ref{sec:m-fabrykacja}, trucie korpusu i osadzeń
-\citep{zugner2018adversarial,zugner2019adversarial,dai2022towards}
+\citep{zhang2019poisoning,you2023mass}
 oraz iniekcja treści w RAG \citep{zou2024poisonedrag,
 greshake2023not}). Ten obraz pomiarów wygląda w skrócie tak. Detekcja
 krawędziowa wobec fabrykacji z rozkładu prawdziwych śladów jest
@@ -760,7 +794,8 @@ rozdziału~\ref{rozd:kg}.
 \label{sec:m-podsumowanie}
 
 \paragraph{RQ3 (sygnał międzywarstwowy).} Niespójność międzywarstwowa
-jest rzeczywistym sygnałem na grafie studyjnym. Fuzja warstw z rytmem
+jest rzeczywistym sygnałem na grafie studyjnym. Mieszanka domyślna
+--- fuzja warstw \emph{bez rytmu} (tab.~\ref{tab:m-fuzja}) ---
 podnosi AUC $0{,}70\to0{,}88$ i likwiduje $100\%$ fałszywych alarmów
 na legalnych nowych nadawcach, kontrola tasowania spada do losowego
 ($0{,}51$), a uczciwa kontrola tylko-OSINT i tc-split lokalizują
