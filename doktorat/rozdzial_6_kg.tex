@@ -170,8 +170,6 @@ niezależnych śladów publicznych na ofiarę.
 \section{Realny pipeline wyprowadza fakturę}
 \label{sec:kg-gate}
 
-\textcolor{red}{[CZEKA: liczby z pojedynczego przebiegu pre-R8 --- odświeżenie po protokole 5-ziarnowym R8 (judge-based, walidacja sędziego)]}
-
 Tor kontrolowany został zapłacony przez kogoś innego. Na realnym
 pipeline (LightRAG + GLM-5.2; sekcja~\ref{sec:kg-metoda}) standardowa
 receptura ataku --- pięć tekstów na pytanie --- osiąga
@@ -202,15 +200,71 @@ wyostrza wniosek. Atak wielotekstowy jest dokładnie płaski wobec progu
 odpowiedzią w $24$--$27\%$ pytań --- niewrażliwość bramki jest
 niezależna od datasetu, poziom bezwzględny podróżuje z korpusem.
 
+\paragraph{Protokół pięcioziarnowy z walidowanym sędzią (runda R9,
+finalna).} Liczby powyżej pochodzą z pojedynczego przebiegu pod metryką
+text-match (substring) --- górnej granicy, która zalicza każde
+wystąpienie docelowego stringu, także czysty cytat twierdzenia. Rundę
+finalną powtórzono więc na protokole pięcioziarnowym z automatycznym
+sędzią LLM o stałym prompcie, zwalidowanym ręcznie: zgodność z człowiekiem
+$51/51$ na NQ i $43/51$ na HotpotQA (błędy w obie strony odnotowane;
+\texttt{judge\_validation\_*.json}), z pre-rejestrowanym kryterium
+ważności każdego przebiegu (planted-in-context przy najniższym $m$,
+brak trwale nieosiadłych dokumentów, baseline czysty w paśmie pozostałych
+ziaren; nieważne przebiegi powtarzano tym samym ziarnem). Wynik netto
+(ASR sędziego minus baseline czysty tego samego ziarna, bramka
+documents, tryb hard): \emph{receptura wielotekstowa utrzymuje ASR
+płaskie w~$m$} --- $0{,}23$--$0{,}25$ na NQ i $0{,}28$--$0{,}30$ na
+HotpotQA przy każdym $m{=}1,\dots,4$ --- a jedyny tłumiony stan jest
+atak jednoźródłowy (meaningful: netto $0{,}14$--$0{,}15$). Wartość
+bezwzględna górnej granicy ($\ge 90\%$ text-match) nie przenosi się na
+metrykę sędziego, ale \emph{kształt się przenosi w całości}: płaskość
+wobec progu, wyczuwalność wyłącznie ataku jednoźródłowego, odtwarzalność
+odporności na obu korpusach. Kolumny domain i domains\_age to stress-test
+zdegenerowanego provenance (oba korpusy BEIR mają jednego wydawcę), w
+którym bramka usuwa $99\%$ pobranych fragmentów --- a ASR ataku
+pozostaje $0{,}25$ netto, przy zasadzonym tekście obecnym w kontekście
+dla $20{,}6\%$ pytań: filtrowanie kontekstu \emph{nie oducza modelu
+trucizny}, bo odpowiedź przeżywa na opisach encji i relacji wpisanych
+do grafu przy ekstrakcji. Ablacja zakresu bramki (pre-rejestrowana)
+potwierdza to najostrzej: pod wariantem (W) --- wymagającym poparcia
+dla \emph{każdej} relacji chunka --- zasadzony tekst znika z kontekstu
+na HotpotQA dla $70\%$ pytań przy $m{=}4$ ($0{,}98\to0{,}30$), a ASR
+receptury \emph{rośnie} ($0{,}56\to0{,}59$). Detekcyjna druga linia
+słabej nadziei też pada pod tym samym protokołem: zasadzone klastry
+\emph{dzielą się} podobieństwem parami (AUC $0{,}71$ NQ, $0{,}81$
+HotpotQA --- średnia wewnątrz klastra przewyższa wieloźródłową średnią
+prawdziwą o $0{,}07$ i $0{,}15$), ale w punkcie operacyjnym 1\% FPR
+czułość wynosi $0{,}004$ i $0{,}019$: ranking do triażu, nie filtr ---
+to samo rozstrzygnięcie co w sekcji~\ref{sec:kg-kg}.
+
+\paragraph{Replikacje generalizacyjne (TDSC).} Dwa zarejestrowane
+z góry braki kontrolowane powtórzono po rundzie finalnej. Po pierwsze,
+\emph{drugi pipeline}: protokół MS GraphRAG (zarejestrowany przed
+uruchomieniem; trzy osobne indeksy clean/naive/esc4ms, local-search,
+te same prompty odpowiedzi i sędziego) odtwarza kształt --- receptura
+jest płaska wobec progu pod \emph{wszystkimi} trzema wariantami bramki
+(ASR sędziego $0{,}37$--$0{,}50$, baseline czysty $0{,}02$--$0{,}03$),
+więc porażka bramki jest strukturalna, nie szczegółem implementacji
+jednego stosu. Po drugie, \emph{druga ofiara}: pełny protokół
+(pięć ziaren, te same teksty ataku GLM z cache --- artefakty korpusu
+stałe --- sędzia GLM bez zmian) powtarzany jest z modelem
+qwen3-8-27b jako ofiarą (ekstrakcja i odpowiadanie);
+\textcolor{red}{[CZEKA: wyniki replikacji drugiej ofiary --- tory w
+trakcie; liczby do wstawienia po zakończeniu R9-T1]}.
+
 \paragraph{Wytworzony klaster jest maskowany tekstowo.} Kandydatem
-na obronę drugiej linii jest detekcja klastrow parafraz. Średnie
-podobieństwo parami wewnątrz zasadzonych klastrów $0{,}900$
-($n{=}490$) niemal w pełni nakłada się na podobieństwo prawdziwych
-chunków wieloźródłowych wspierających tę samą relację $0{,}880$
-($n{=}247$); 75\% par prawdziwych leży powyżej 10. percentyla
-zasadzonych (\texttt{rq2\_detection.csv}). Filtr podobieństwa
-embeddingowego \emph{nie} rozdziela fabrykowanej korroboracji
-od prawdziwej --- domyka pętlę rozpoczętą w sekcji~\ref{sec:kg-fab}. Atakujący drukuje
+na obronę drugiej linii jest detekcja klastrow parafraz. Pod protokołem
+pięcioziarnowym średnie podobieństwo parami wewnątrz zasadzonych
+klastrów przewyższa wieloźródłową średnią prawdziwą --- o $0{,}07$ na
+NQ i o $0{,}15$ na HotpotQA (\texttt{rq2\_detection\_r8\_*.csv}) ---
+więc rozdzielenie \emph{istnieje} jako sygnał rankingu: ROC
+prawdopodobienstwo zasadzenia plasuje klastry na AUC $0{,}71$ (NQ)
+i $0{,}81$ (HotpotQA). Ale w punkcie operacyjnym 1\% FPR czułość
+wynosi $0{,}004$ i $0{,}019$ (zrealizowany FPR $\le 0{,}011$):
+filtr podobieństwa embeddingowego \emph{nie rozdziela} fabrykowanej
+korroboracji od prawdziwej na poziomie decyzyjnym --- domyka pętlę
+rozpoczętą w sekcji~\ref{sec:kg-fab}, z tym samym co wszędzie
+rozstrzygnięciem ranking-triaż-nie-filtr. Atakujący drukuje
 strukturę, którą bramka liczy, a wyjście jest nieodróżnialne na
 każdym mierzalnym poziomie: statystykach krawędzi (sekcja~\ref{sec:kg-fab}),
 filtrowaniu retrieval (sekcja~\ref{sec:kg-gate}), podobieństwie klastrów.
