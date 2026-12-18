@@ -15,6 +15,19 @@ atakującego i narażenie ludzkie, czyli stronę ataku
 grafowe; sekcja~\ref{sec:p-rygor} --- rygor ewaluacji w bezpieczeństwie
 uczenia maszynowego, do którego rozdział formalny dodaje twierdzenia.
 
+\paragraph{Metoda przeglądu.} Przegląd zbudowano metodą śniegowej
+kuli (snowballing) od artykułów stanowiących podstawę rozprawy:
+startowo od ich bibliografii, następnie w przód i w tył po cytowaniach
+(Scholar, DBLP), z pokryciem kanonicznych pozycji każdej linii
+(behawioralna detekcja poczty, sieci multiplex, temporalne GNN,
+rygor ewaluacji, trucie grafów wiedzy i RAG). Kryterium doboru:
+pozycje reprezentatywne dla mechanizmu, którym rozprawa się zajmuje
+--- sygnał grafowy, przyczynowość ewaluacji, obrona strukturalna ---
+a nie kompletność tematyczna; przeglądy domenowe \citep{wu2021comprehensive,
+christophides2021overview,ji2022survey} domykają obszary poza
+tymi mechanizmami. Literaturę weryfikowano u źródła (DOI/arXiv);
+konwencja cytowań podąża za wersjami finalnymi.
+
 \section{Detekcja phishingu: ogon masowy i ogon ukierunkowany}
 \label{sec:p-ogon}
 
@@ -60,7 +73,11 @@ oflagowują wysyłki odbiegające od własnego profilu aktywności;
 \citet{gascon2018reading} modelują rytm pisania,
 \citet{duman2016emailprofiler} łączą nagłówki ze stylometrią,
 a \citet{luo2024characterizing} analizują infrastrukturę
-przekazywania poczty (relay). W rodzinie logów systemowych Hopper \citep{ho2021hopper}
+przekazywania poczty (relay), a w realu korporacyjnym
+\citet{ho2017detecting} wykrywają spearphishing credentialowy po
+stronie \emph{żertwy} --- wtórnych zalogowaniach z przejętych kont
+--- co potwierdza, że ogon ukierunkowany zostawia mierzalny ślad
+systemowy, ale po stronie odbiorczej, nie nadawczej. W rodzinie logów systemowych Hopper \citep{ho2021hopper}
 wykrywa lateral movement w grafach logowań, czytając ścieżkę
 przyczynową do rzadkiego celu --- ideę, którą rozdział~\ref{rozd:kaskada}
 przenosi na graf poczty jako baseline path-based. Wszystkie te detektory
@@ -172,7 +189,9 @@ traktują jako obywatela pierwszej kategorii modelu zagrożeń.
 Po stronie obrony literatura jest młodsza i częściowa. Obrony ataków
 na retrieval działają na etapie wyszukiwania (sparsyfikacja uwagi
 \citep{cheng2025securerag}, maskowanie części zapytania
-\citep{pathmanathan2025ragpart}), a najbliższy obronie GraphRAG
+\citep{pathmanathan2025ragpart}) albo agregują generację po
+niezależnych podzbiorach dokumentów z certyfikowanym ograniczeniem
+kontaminacji \citep{xiang2024robustrag}, a najbliższy obronie GraphRAG
 VeriCypher \citep{gusarov2025veritycypher} rekonstruuje odpowiedź
 tekst-to-Cypher z tego samego, potencjalnie zatrutego grafu ---
 zamiast żądać korroboracji z kanałów, do których atakujący nie ma
@@ -210,7 +229,7 @@ narzędzie i jako cel) mierzy rozdział~\ref{rozd:kg}.
 \section{Grafowe modele uczone w czasie}
 \label{sec:p-gnn}
 
-Tematyczne sieci grafowe uczą reprezentacje na grafie statycznym;
+Grafowe sieci neuronowe uczą reprezentacje na grafie statycznym;
 kanoniczną linię wyznaczają konwolucyjne sieci grafowe
 \citep{kipf2017semisupervised}, uczenie indukcyjne na dużych grafach
 \citep{hamilton2017inductive}, sieci uwagi grafowej
@@ -224,7 +243,14 @@ self-uwaga po migawkach grafu \citep{sankar2020dysat}, ewolucja
 wag konwolucji w czasie \citep{pareja2020evolvegcn} oraz --- jako
 klasa reprezentatywna dla tej rozprawy --- pamięć węzłów
 aktualizowana strumieniem zdarzeń, TGN \citep{rossi2020temporal}
-i jego późniejsze ramy \citep{you2022roland}.
+i jego późniejsze ramy \citep{you2022roland}. Sam rygor oceny
+modeli temporalnych jest osobną lekcją tej linii: negatywne
+próbkowanie w predykcji dynamicznych krawędzi potrafi generować
+przyszłość (wyciek czasu) i fałszować wyniki
+\citep{poursafaei2022towards}, a \citet{huang2023tgb} budują
+benchmark (TGB), który wymusza uczciwe podziały czasowe i porównywalne
+negatywy --- oba wnioski są bezpośrednio spokrewnione z warunkami
+przyczynowości rozdziału~\ref{rozd:formalny}.
 
 Grafowe modele zastosowano już do phishingu poza pocztą firmową ---
 najobszerniej w ekosystemie krypto: detekcja scamów phishingowych
@@ -253,9 +279,20 @@ stosowane w detekcji anomalii i intruzji \citep{nayeri2026alert,weng2024rtapt}.
 \section{Rygor ewaluacji detektorów bezpieczeństwa}
 \label{sec:p-rygor}
 
-Wyniki detektorów ML w bezpieczeństwie łatwo ulegają zawyżeniu. Ich
-przyczyną są wycieki cech, nieuczciwe podziały i nagłówkowy AUC \citep{arp2022dos};
-ewaluacje świadome czasu pokazują, jak dylatacja czasowa
+Wyniki detektorów ML w bezpieczeństwie łatwo ulegają zawyżeniu.
+Ich przyczyną są wycieki cech, nieuczciwe podziały i nagłówkowy AUC;
+\citet{arp2022dos} nazywają dwa mechanizmy po imieniu --- \emph{data
+snooping} (test bada własności zbioru, nie zadanie) i \emph{base
+rate fallacy} (nagłówkowa dokładność przy znikomej prewalencji) ---
+a ich \emph{spatial+temporal consistency} jest bezpośrednią motywacją
+kontroli tasowania tej rozprawy. Wyciek jako problem definicji
+eksperymentu sformalizowali \citet{kaufman2012leakage} (definicje
+wycieku i protokół detect--avoid; w tym zakaz „podróży w czasie":
+żadna cecha nie może liczyć przyszłości), a \citet{kapoor2023leakage}
+pokazują, że wycieki są pervasive w nauce opartej na ML i podważają
+jej replikowalność --- obie pozycje dostarczają słownika, którym
+rozdział formalny operacjonalizuje wycieki jako twierdzenia.
+Ewaluacje świadome czasu pokazują, jak dylatacja czasowa
 zniekształca wyniki (TESSERACT; \citep{pendlebury2019tesseract}).
 Głębszy problem jest starszy niż uczenie grafowe i dotyka samego
 układu eksperymentu. Atakujący adaptacyjny potrafi optymalizować
@@ -280,7 +317,7 @@ korpusie Enron \citep{klimt2004enron}.
 \section{Podsumowanie luki badawczej}
 \label{sec:p-luka}
 
-Z przeglądu wyłaniają się trzy luki, które rozprawa zamyka;
+Z przeglądu wyłaniają się cztery luki, które rozprawa zamyka;
 poniżej każda z nich jest doprecyzowana o wynik, który ją zamyka,
 i o rozdział, w którym się on znajduje.
 
@@ -315,11 +352,22 @@ na realnym korpusie. Zamykają go wspólnie rozdziały
 przyczynowości zredukowane do twierdzeń z konstrukcyjnymi
 kontrprzykładami (tw.~\ref{thm:lookahead} i następujące), a ich
 naruszenie zmierzone na realnym Enronie jako pułapka wycieku rytmu
---- pozorna czułość $0{,}73$ spada do $0{,}00$ pod uczciwym
-podziałem czasowym (mapowanie obiektów formalnych na zmierzone
-wielkości: tab.~\ref{tab:mapping}).
+--- pozorna czułość $0{,}73$ spada do $0{,}03$ (poziom
+$3\times$FPR) pod uczciwym podziałem czasowym (mapowanie obiektów
+formalnych na zmierzone wielkości: tab.~\ref{tab:mapping}).
 
-Trzy luki nie są niezależne. Wspólny mianownik jest metodyczny.
+\emph{Luka czwarta: nieprzebita obrona strukturalna.} Naturalna
+obrona grafu wiedzy --- korroboracja źródłowa, wymóg $\ge m$
+niezależnych śladów --- nigdy nie została sprawdzona pod recepturą
+trucia \emph{jak opublikowaną} (wielotekstową), pod walidowanym
+metrykiem sukcesu (sędzia LLM zamiast dopasowania tekstu) ani w
+realnym pipeline GraphRAG; obrony ataków na retrieval testowano
+tylko pod wariantami pojedynczego tekstu \citep{xiang2024robustrag,
+cheng2025securerag}. Zamyka ją rozdział~\ref{rozd:kg}: bramka
+spójności pod walidowanym sędzią, w realnym pipeline, z pełnym
+rachunkiem kosztów na ruchu legalnym.
+
+Cztery luki nie są niezależne. Wspólny mianownik jest metodyczny.
 Detekcja ukierunkowana opiera się na relacjach; relacje dają się
 fabrykować i przeciekać; jedyny uczciwy sposób odróżnienia sygnału
 od artefaktu ewaluacyjnego to połączenie definicji formalnej

@@ -92,6 +92,34 @@ def main():
         clean = d["per_cell"].get(str(("clean", 1, "hard", "docs")))
         if clean:
             add(f"CClean{tag}", pl(clean["asr_judge_mean"]))
+    # tab. 4.1 — hierarchia detektorow kaskady (exp_cascade_weeks3.csv)
+    tabk = {r["model"]: r for r in rd("exp_cascade_weeks3.csv")}
+    for key, tag in [
+        ("time_only", "BucketCtl"),
+        ("tab_1hop", "Onehop"),
+        ("gnn_static", "Static"),
+        ("tab_ctx", "Ctx"),
+        ("compa", "Compa"),
+        ("gnn_temporal", "Temporal"),
+        ("gnn_temporal_shuf", "TemporalShuf"),
+        ("tab_ctx_norhythm", "CtxNorhythm"),
+        ("gnn_temporal_norhythm", "TemporalNorhythm"),
+        ("rhythm_only", "RhythmEst"),
+        ("rhythm_only_oracle", "RhythmOracle"),
+    ]:
+        row = tabk.get(key)
+        if row:
+            add(f"TabK{tag}AUC", pl(float(row["auc"])))
+            add(f"TabK{tag}Sens", pl(float(row["recall_fpr1"]), 2))
+    # mieszanka domyślna multipleksu (exp_multiplex.csv, config=default)
+    mpx = {r["config"]: r for r in rd("exp_multiplex.csv")}
+    d0 = mpx.get("default")
+    if d0:
+        add("MuxContactAUC", pl(float(d0["contact_auc"])))
+        add("MuxFusionAUC", pl(float(d0["mux_auc"])))
+        add("MuxEstAUC", pl(float(d0["mux_est_auc"])))
+        add("MuxOracleAUC", pl(float(d0["mux_orc_auc"])))
+        add("MuxShufAUC", pl(float(d0["shuf_auc"])))
     # detekcja klastrow (runda finalna)
     det_nq = nq.get("detection", {}).get("pooled", {})
     det_hp = hp.get("detection", {}).get("pooled", {})

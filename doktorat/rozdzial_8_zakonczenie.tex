@@ -10,10 +10,11 @@
 \paragraph{RQ1 (sygnał kaskadowy).} Tak, przejęte konto zgodne
 z każdą statyczną relacją jest wykrywalne z dynamiki kaskady.
 Hierarchia detektorów jest jednoznaczna w środowisku syntetycznym
-pod uczciwą oceną na tygodniu ataku (1-hop $0{,}82$; GNN
-statyczny $0{,}85$; \emph{ręczny kontekst} $0{,}86$ z czułością
-operacyjną $0{,}11$@1\%; temporalny GNN $0{,}82$; COMPA
-najsłabsza w rankingu, $0{,}78$, z najlepszą czułością $0{,}26$):
+pod uczciwą oceną na tygodniu ataku (tab.~\ref{tab:k-detektory}:
+1-hop \TabKOnehopAUC; GNN
+statyczny \TabKStaticAUC; \emph{ręczny kontekst} \TabKCtxAUC{} z czułością
+operacyjną \TabKCtxSens@1\%; temporalny GNN \TabKTemporalAUC; COMPA
+najsłabsza w rankingu, \TabKCompaAUC, z najlepszą czułością \TabKCompaSens):
 nauczony temporalny GNN nie dodaje nic ponad cechy ręczne, a
 tasowanie czasu go nie porusza --- nie ma przewagi do
 zniszczenia.
@@ -51,7 +52,7 @@ $10^2$--$10^3$ fałszywych alarmów na wykrycie.
 \paragraph{RQ3 (sygnał międzywarstwowy).} Tak, niespójność
 międzywarstwowa oddziela impersonację zewnętrzną od legalnych
 nowych nadawców --- warstwy strukturalne i OSINT same podnoszą
-AUC z $0{,}70$ na $0{,}88$ i likwidują
+AUC z $\MuxContactAUC$ na $\MuxFusionAUC$ i likwidują
 fałszywe alarmy
 $100\%\to0\%$; uczciwie estymowany rytm (z historii nadawcy ---
 jedyny dostępny w wdrożeniu) dokłada w tej mieszance $+0{,}02$
@@ -72,7 +73,12 @@ największy pojedynczy zysk: $0{,}65\to0{,}79$; LOO $0{,}14$),
 w mieszance domyślnej ranking robią warstwy, a wartość
 operacyjna OSINT leży po stronie fałszywych
 alarmów; sygnał eroduje pod realistyczną fabrykacją zgodnie ze
-stwierdzeniem~\ref{prop:fab}.
+stwierdzeniem~\ref{prop:fab}. T1(b) jest przy tym warunkowe:
+zimna impersonacja --- nadawca bez historii i bez pokrycia ---
+pozostaje poza zasięgiem niespójności międzywarstwowej (czułość
+$0{,}06$@$1\%$ przy poziomie losowym $0{,}01$), więc uczciwa
+nazwa tej klasy to \emph{filtr fałszywych alarmów} na legalnych
+nowych nadawcach, nie detektor zimnego startu.
 
 \paragraph{RQ4 (narażenie i granice).} Narażenie napędza kanał
 ataku, nie ranga ofiar. Przy progu $1\%$ w protokole
@@ -119,27 +125,34 @@ właściwość mierzoną przez cechę, neutralizuje ją
 do zera i podnosi koszt ataku do $\ge 2$ niezależnych śladów
 publicznych na ofiarę, w cenie 92{,}5\% opodatkowania legalnych
 jednoźródłowych więzi międzyorganizacyjnych. W realnym pipeline
-(LightRAG + GLM-5.2, protokół PoisonedRAG na NQ) ta faktura
-zostaje wystawiona za zero. Receptura \emph{jako opublikowana}
---- pięć tekstów na pytanie --- osiąga ASR $\ge 90\%$ przy
-\emph{każdym} progu $m\in\{1,2,3\}$ ($96$--$91\%$; dokładnie płaskie
-$81\%$ na HotpotQA) --- pięć wariantów korroboruje
-się nawzajem --- jedynie atak jednoźródłowy jest tłumiony
-częściowo ($38\%\to28$--$32\%$), parafrazy przywracają $89$--$91\%$
-po koszcie jednego promptu, a klaster zasadzony jest tekstowo
-nieodróżnialny od prawdziwej wieloźródłowości ($0{,}900$ vs
-$0{,}880$, $n{=}490/247$; separacja $0{,}020 < 0{,}05$ --- poniżej
-progu pre-registracji). Korroboracja jest obroną, którą atakujący
-drukuje --- trzeci, po stealthie i zimnym starcie, przypadek
+(LightRAG + GLM-5.2, protokół PoisonedRAG na NQ) ta obrona nie
+kosztuje atakującego praktycznie nic. Receptura \emph{jako
+opublikowana} --- pięć tekstów na pytanie --- utrzymuje ASR netto
+płaskie względem progu bramki pod walidowanym sędzią (pięć ziaren;
+$0{,}23$--$0{,}25$ NQ, $0{,}28$--$0{,}30$ HotpotQA), a metryka
+text-match z pojedynczego przebiegu --- górna granica --- pozostaje
+$\ge 90\%$ przy \emph{każdym} progu $m\in\{1,2,3\}$
+($96$--$91\%$; dokładnie płaskie $81\%$ na HotpotQA): pięć wariantów
+korroboruje się nawzajem, jedynie atak jednoźródłowy jest tłumiony
+częściowo ($38\%\to28$--$32\%$), a parafrazy przywracają
+$89$--$91\%$ po koszcie jednego promptu (wszystkie wartości
+text-match z pojedynczego przebiegu na 100 pytaniach). Klaster
+zasadzony rozdziela się w rankingu podobieństwa (AUC
+\CdetAUCnq/\CdetAUChp), lecz nie w punkcie operacyjnym $1\%$ FPR
+(czułość \Cdetsensnq/\Cdetsenshp) --- sygnał obronny istnieje, ale
+nie sięga punktu pracy. Korroboracja jest obroną, którą atakujący
+wytwarza --- trzeci, po stealthie i zimnym starcie, przypadek
 zasady kanału zapisu (rozdz.~\ref{sec:s-trzy}).
 
 \section{Wkład rozprawy}
 \label{sec:z-wklad}
 
 Rozprawa wnosi: (i)~ramę formalną ewaluacji strumieniowej ---
-klasę cech i detektorów zdarzeniowo-przyczynowych, cztery
-mechanizmy wycieku jako twierdzenia z konstrukcyjnymi
-kontrprzykładami, dekompozycję wyniku detektora na składową
+klasę cech i detektorów zdarzeniowo-przyczynowych, trzy
+mechanizmy wycieku (look-ahead, cecha definiująca etykietę,
+sygnatura iniekcji) jako twierdzenia z konstrukcyjnymi
+kontrprzykładami oraz ślepotę wewnątrzkubełkową jako źródło
+zaniżenia, dekompozycję wyniku detektora na składową
 czysto czasową i sprzęgającą czas z grafem, twierdzenie o
 nierozróżnialności śladów przy realistycznej fabrykacji
 (rozdz.~\ref{rozd:formalny}); (ii)~pomiar i formalizację lateral
@@ -155,10 +168,12 @@ organizacyjnego grafu wiedzy jako celu ataku i narzędzia obrony
 --- bramka spójności zeruje atak zoptymalizowany w torze
 kontrolowanym przy koszcie $92{,}5\%$ oflagowanych legalnych
 jednoźródłowych więzi na czystym korpusie, natomiast standardowa
-receptura trucia z własną, wytworzoną korroboracją utrzymuje
-ASR $\ge 90\%$ na każdym progu --- uczciwie wypowiedziana granica
-obrony opartej na sygnale, który atakujący może wytworzyć z treści
-(rozdz.~\ref{rozd:kg}); (v)~metodologię ewaluacji
+receptura trucia z własną, wytworzoną korroboracją utrzymuje ASR
+netto płaskie względem progu bramki pod walidowanym sędzią
+($0{,}23$--$0{,}30$ na obu korpusach; text-match z pojedynczego
+przebiegu, górna granica: $\ge 90\%$) --- uczciwie wypowiedziana
+granica obrony opartej na sygnale, który atakujący może wytworzyć
+z treści (rozdz.~\ref{rozd:kg}); (v)~metodologię ewaluacji
 leak-aware, scalającą protokoły literaturowe z warunkami
 twierdzonymi i operacjonalizowaną w paczce reprodukcyjnej, z
 jawną arytmetyką bazy i granicami wypowiedzianymi
@@ -182,7 +197,8 @@ z konstrukcji. Skala jest ograniczona ($N{=}150$ w studium;
 realne grafy do $\sim\!2$k węzłów), a graf studyjny jest gęstszy
 niż typowa poczta korporacyjna --- nośnikiem mechanizmu poza
 tym ustawieniem są replikacje Enron/SNAP, z zastrzeżeniem
-kierunkowym (3--8 ziaren). Próg operacyjny pozostaje otwarty --- nawet najlepszy punkt pracy
+kierunkowym (Enron: 8 ziaren; grafy SNAP: 10 ziaren; kontrola
+bibliotecznego TGN: 3 ziarna). Próg operacyjny pozostaje otwarty --- nawet najlepszy punkt pracy
 jest rzędy wielkości od progu produkcyjnego ($<\!4$ FP/M), więc
 tę lukę raportujemy jako wymaganie
 otwarte, nie rozwiązane.
@@ -273,11 +289,15 @@ systematycznie oszukują.
 
 Osobną linią jest walidacja LLM-as-a-judge, na której opiera
 się metryka ASR w protokole PoisonedRAG. Automatyczny sędzia
-modelowy był tu używany zgodnie z oryginalnym protokołem,
-ale jego zgodność z oceną ludzką nie została zmierzona
-w paczce reprodukcyjnej. Kalibracja sędziego --- pomiar
-zgodności z ocenami ludzkimi na próbie stratyfikowanej,
-oszacowanie typical-biasu i wrażliwości werdyktu na parafrazę
-pytania --- jest warunkiem, by liczby ASR rozdziału~\ref{rozd:kg}
+modelowy był tu używany zgodnie z oryginalnym protokołem;
+wewnętrzna walidacja --- kappa Cohena z sędzią referencyjnym ---
+wynosi $1{,}00$ na NQ i $0{,}68$ na HotpotQA
+(rozdz.~\ref{rozd:kg}), lecz obaj sędziowie są z tej samej
+rodziny modeli, a sędzia bierze w protokole potrójną rolę
+(ekstrakcja, odpowiedź, ocena), więc dalsza kalibracja ---
+sędzia z \emph{innej} rodziny modeli oraz pomiar
+zgodności z ocenami ludzkimi na próbie stratyfikowanej
+--- pozostaje wymaganym krokiem, by liczby ASR
+rozdziału~\ref{rozd:kg}
 były porównywalne między pracami, i naturalnym pierwszym
 krokiem jego rozszerzeń.

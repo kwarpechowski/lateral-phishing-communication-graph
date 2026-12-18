@@ -8,8 +8,7 @@
 \label{sec:s-mapa}
 
 Rozdziały empiryczne nie są ilustracjami do rozdziału formalnego ---
-jego twierdzenia zostały \emph{sformułowane pod} pomiarami, a każdy
-warunek ma swoją empiryczną instancję w paczce reprodukcyjnej.
+każdy warunek ma swoją empiryczną instancję w paczce reprodukcyjnej.
 Tablica~\ref{tab:mapping} (rozdz.~\ref{rozd:formalny}) zamyka
 mapowanie; tu zbieramy jego wnioski po obu stronach.
 
@@ -41,8 +40,11 @@ mierzy czysto czasowy brzeg sygnału (lemat~\ref{lem:probe}); po
 zastąpieniu odstępów iniekcji rozkładem tła detektor temporalny
 zachowuje marżę $+0{,}10$ AUC nad wolumetrycznym (Enron
 $0{,}77$ wobec $0{,}67$), podczas gdy cechy ręczne spadają do
-poziomu wolumetrycznego --- marża, która przeżywa, jest sygnałem
-interakcyjnym (tw.~\ref{thm:injection}).
+poziomu wolumetrycznego --- marża, która przeżywa, jest
+\emph{kandydatem} do sygnału interakcyjnego
+(osłabione tw.~\ref{thm:injection}); to pomiar protokołu rzadkiego
+tła (${\approx}3$ wiadomości na kubełek) --- przy pełnej gęstości
+wolumetria osiąga $0{,}98$--$0{,}99$ (tab.~\ref{tab:k-enron}).
 
 \paragraph{Warunek (d): realistyczna fabrykacja.} Sweep fabrykacji
 rozdziału~\ref{sec:m-fabrykacja} pokazuje erozję stopniową
@@ -71,12 +73,15 @@ sygnał wymaga fan-outu $\ge2$, nie wymaga propagacji, degraduje
 łagodnie ze skalą, kurczy się pod szumem etykiet i przy realnej
 prewalencji pozostaje instrumentem triażu.
 \item \textbf{RQ3 (sygnał międzywarstwowy;
-rozdz.~\ref{rozd:multipleks})} --- tak, gdyż niespójność międzywarstwowa
-oddziela impersonację zewnętrzną od legalnych nowych nadawców
-i likwiduje fałszywe alarmy, przy czym większość sygnału
-rankingowego niesie spójność czasowa (największy pojedynczy zysk
-ablacji), a wartość OSINT leży po
-stronie fałszywych alarmów.
+rozdz.~\ref{rozd:multipleks})} --- tak, warunkowo: niespójność
+międzywarstwowa oddziela impersonację zewnętrzną od legalnych nowych
+nadawców i likwiduje fałszywe alarmy (mieszanka domyślna --- fuzja
+warstw bez rytmu --- $\MuxContactAUC\to\MuxFusionAUC$; rytm estymowany dokłada
+$0{,}02$; w mieszance ablacyjnej cecha spójności czasowej ma
+największy pojedynczy zysk, $0{,}65\to0{,}79$), ale jest
+przede wszystkim \emph{filtrem fałszywych alarmów}: zimnej
+impersonacji nie wykrywa (czułość $0{,}06$@$1\%$), a wartość OSINT
+leży po stronie fałszywych alarmów.
 \item \textbf{RQ4 (narażenie i granice;
 rozdz.~\ref{rozd:multipleks})} --- narażenie napędza kanał ataku,
 nie ranga ofiar (przy progu $1\%$ w protokole cross-fittingu zimna
@@ -97,7 +102,7 @@ znający cechę ją neutralizuje.
 \item \textbf{RQ6 (granice korroboracji; rozdz.~\ref{rozd:kg})} ---
 odpowiedź jest dwuwarstwowa. W torze kontrolowanym bramka podnosi
 koszt ataku do $\ge2$ niezależnych śladów, ale w realnym pipeline
-receptura wielotekstowa drukuje korroborację, której bramka
+receptura wielotekstowa wytwarza korroborację, której bramka
 żąda: pod metryką text-match (górna granica) utrzymuje
 ASR $\ge90\%$ przy każdym progu, a pod walidowanym sędzią
 (netto, pięć ziaren) --- ASR $0{,}23$--$0{,}30$ płaskie w~$m$
@@ -124,9 +129,11 @@ naprawie generatora; etykietowo-ślepy estymator czyta
 znacznie niżej --- bit znanego nadawcy $0{,}57$, bit rytmu
 $0{,}71$, para prostych bitów $0{,}74$ wobec pełnego modelu
 $0{,}79$ --- głodzony przez nadawców bez
-historii), sama topologia jest
-niewystarczająca (statyczny GNN $0{,}85$ z czułością $0{,}10$),
-a sam sygnał ma mierzalne granice. Fan-out $\ge2$ (punkt ślepy),
+historii), a sama topologia nie jest wystarczająca jako sygnał
+operacyjny: GNN statyczny rankinguje blisko najlepszych detektorów
+(AUC $0{,}84$, tab.~\ref{tab:k-detektory}), ale jego
+czułość@$1\%$ jest niska --- pozycja w grafie porządkuje, nie
+łapie. Sam sygnał ma mierzalne granice: fan-out $\ge2$ (punkt ślepy),
 szum etykiet (nauczony model degraduje najszybciej), prewalencja
 (triage, nie autonomiczna obrona).
 
@@ -165,11 +172,11 @@ stromość tej krzywej mówi, czy detektor jest odporny na zmianę
 wygasa --- benchmark musi to przewidywać jako wynik \emph{poprawny},
 a nie traktować jako awarię metody; inaczej karze projekty uczciwe
 i nagradza te, które nieświadomie mierzą artefakt generatora.
-Po czwarte wreszcie, spójność z rozdziałem formalnym. Gęstość tła
-jest empirycznym odpowiednikiem warunku (d) --- fabrykator
+Po czwarte wreszcie: tło jest częścią modelu zagrożeń ---
+fabrykator
 działający na tle rzadkim vs gęstym zmienia to, co cecha może
-skopiować, więc tło należy traktować jako część modelu zagrożeń,
-nie jako parametr techniczny.
+skopiować, więc tło należy traktować jako element projektowy
+eksperymentu, nie jako parametr techniczny.
 
 \section{Trzy role grafu i jedna zasada}
 \label{sec:s-trzy}
@@ -185,24 +192,35 @@ występuje w trzech rolach jako trójkąt: (a)~atak rozłożony
 w czasie \emph{nie uruchamia} struktury, którą detektor liczy
 (stealth $K{=}1$ likwiduje sygnał wolumetryczny), (b)~zimny start
 \emph{nie ma z czym być niespójny} (zimna impersonacja zostawia
-narażenie $1{,}00$), (c)~trucie wielotekstowe \emph{drukuje}
+narażenie $1{,}00$), (c)~trucie wielotekstowe \emph{wytwarza}
 strukturę, którą obrona liczy (pięć tekstów na pytanie to już
 korroboracja; text-match $96\%$, $93\%$, $91\%$ ($m{=}1,2,3$) na NQ
 --- dokładnie płaskie $81\%$ na HotpotQA; netto wg sędziego
 $0{,}23$--$0{,}25$ (NQ) i $0{,}28$--$0{,}30$ (HotpotQA) płaskie
-w~$m$, klaster parafraz wyżej w rankingu --- AUC $0{,}71$/$0{,}81$
+w~$m$, klaster parafraz wyżej w rankingu --- AUC \CdetAUCnq/\CdetAUChp
 --- ale nieodróżnialny w punkcie 1\% FPR, czułość
-$0{,}004$/$0{,}019$).
+\Cdetsensnq/\Cdetsenshp).
 
 \subsection{Zasada kanału zapisu i jej interpretacja operacyjna}
 \label{sec:s-kanal}
 
-Trzy upadki komponują się w jedną regułę. Sygnał obronny zachowuje
-moc wtedy i tylko wtedy, gdy jest ugruntowany w kanale, do którego
-atakujący nie ma dostępu zapisu --- i ma mierzalne punkty ślepe także
-wtedy (fala odbiorcza wymaga fan-outu $\ge2$; warstwy wewnętrzne
+Trzy upadki komponują się w jedną regułę --- \emph{zasadę projektową},
+nie twierdzenie: sygnał obronny zachowuje moc, gdy jest ugruntowany
+w kanale, do którego atakujący nie ma dostępu zapisu. Zasada ma
+mierzalne punkty ślepe także po swojej stronie
+(fala odbiorcza wymaga fan-outu $\ge2$; warstwy wewnętrzne
 multiplexu są poza zasięgiem OSINT, ale milczą dla nadawców
-zimnych). Struktura jest realnym nośnikiem sygnału --- ale każdy
+zimnych), a przeciwna nie jest automatyczna --- znane są
+kontrprzykłady w obie strony: (i)~liczniki po stronie nadawcy
+--- kanał, do którego atakujący \emph{ma} zapis --- wygrywają na
+realnych grafach przy pełnej gęstości tła (Enron: COMPA
+$0{,}98$--$0{,}99$, tab.~\ref{tab:k-enron}), bo mimo zapisu
+atakującego jego budżet (jedna wysyłka na kubełek) nie wystarcza
+do podrobienia normalnej wolumetrii; (ii)~warstwy wewnętrzne
+--- kanał bez dostępu zapisu --- milczą dla zimnych nadawców,
+bo nie mają czym być niespójne. Zasada mówi więc, \emph{gdzie
+szukać} trwałego sygnału, nie gwarantuje go. Struktura jest
+realnym nośnikiem sygnału --- ale każdy
 sygnał, który jest \emph{treścią}, atakujący może wytworzyć:
 liczniki (treść: liczba wysyłek), spójność (treść: zgoda warstw),
 korroboracja (treść: liczba źródeł). Obrona grafowa jest więc
@@ -218,8 +236,13 @@ inny wniosek dla obrońcy:
 samo przejęte konto --- może on pisać treść i sterować własną
 wolumetrią nadawczą, więc cechy liczone \emph{po stronie nadawcy}
 (rytm, liczniki) są do skopiowania, a sygnał trwały mieszka
-po stronie \emph{odbiorców} (fala kaskady), których atakujący
-musi poruszyć, ale nie może wygenerować. Wniosek: monitorować
+po stronie \emph{odbiorców} (fala kaskady), której atakujący
+nie może wytworzyć samym zapisem treści: fala powstaje dopiero,
+gdy odbiorcy \emph{realnie zareagują} --- odpowiedzą albo
+zalogują się z przejętych kont --- czyli gdy atak faktycznie
+zadziałał; atakujący może ją kupić tylko ceną prawdziwej
+zakażności kaskady ($p_{\mathrm{inf}}$), nie promptem.
+Wniosek: monitorować
 reakcje otoczenia, nie emisje konta.
 \item \emph{Multiplex OSINT jako mapa atakującego}
 (rozdz.~\ref{rozd:multipleks}): warstwy publiczne są w całości
@@ -234,7 +257,7 @@ publiczno-publiczną jako niewiarygodną z konstrukcji.
 (rozdz.~\ref{rozd:kg}): kanałem zapisu atakującego jest treść
 wstawianych dokumentów --- zarówno w korpusie, jak i (poprzez
 ekstrakcję) w grafie; multiplicity źródeł, na której polega
-bramka korroboracji, jest w całości drukowalna. Wniosek:
+bramka korroboracji, jest w całości wytwarzalna. Wniosek:
 integralność retrievalu musi pochodzić z \emph{provenance}
 --- czasu iniekcji, tożsamości wstawiającego, historii rewizji
 --- czyli z metadanych kanału wstawiania, nie z treści

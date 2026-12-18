@@ -149,10 +149,13 @@ gdy atakujący może zsyntetyzować strukturę, którą one sprawdzają ---
 temporalne rozłożenie wysyłek pokonuje liczniki wolumetryczne
 (rozdz.~\ref{rozd:kaskada}), zimny start pokonuje niespójność
 międzywarstwową (rozdz.~\ref{rozd:multipleks}), a trucie
-wielotekstowe pokonuje korroborację źródłową. Standardowa receptura
-pięciu tekstów na pytanie \emph{jest} korroboracją, której bramka
-żąda ($\ge 90\%$ przy każdym progu: 96--91\%), a jej wytworzony klaster
-parafraz jest tekstowo nieodróżnialny od prawdziwej wieloźródłowości
+wielotekstowe pokonuje korroborację źródłową. Pod walidowanym sędzią
+LLM standardowa receptura pięciu tekstów na pytanie utrzymuje ASR
+netto płaskie względem progu bramki na obu korpusach
+($0{,}23$--$0{,}30$; metryka tekstowa z pojedynczego przebiegu daje
+górną granicę $\ge 90\%$), a jej wytworzony klaster parafraz rozdziela
+się w rankingu podobieństwa (AUC \CdetAUCnq/\CdetAUChp), lecz nie w
+punkcie operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp)
 (rozdz.~\ref{rozd:kg}). Sygnał obronny zachowuje moc wtedy i tylko
 wtedy, gdy jest ugruntowany w kanale, do którego atakujący nie ma
 dostępu zapisu.
@@ -198,17 +201,17 @@ uczciwym podziałem czasowym
 \emph{kto} jest najbardziej narażony, i co się dzieje z tą klasą
 detektorów, gdy ich ewaluacja przecieka? Podteza: kanał ataku, nie ranga
 ofiar w organizacji, napędza narażenie (zimna impersonacja zostawia
-strukturalną podłogę $\mathrm{Susc}=1{,}00$ na każdym stanowisku),
-a wyciek rytmu powoduje zawyżenie czułości detektorów behawioralnych o ponad rząd
-wielkości (rozdz.~\ref{rozd:multipleks}).
+strukturalną podłogę narażenia na każdym stanowisku),
+a wyciek rytmu powoduje zawyżenie raportowanej czułości detektorów
+behawioralnych o ponad rząd wielkości (rozdz.~\ref{rozd:multipleks}).
 \item[RQ5 (granice detekcji fabrykacji).] Czy --- i na jakich
 poziomach --- daje się wykryć fabrykację śladów losowaną z rozkładu
 prawdziwych, oraz fabrykację trójek na publicznym grafie wiedzy?
-Podteza: detekcja krawędziowa jest bezsilna (AUC $\approx 0{,}5$;
-pozorny sygnał jest artefaktem definicji prawdziwości), spójność
-relacyjna rankinguje ($0{,}72$ vs $0{,}52$), ale jej czułość w FPR
-$1\%$ jest zerowa --- masa prawdziwych izolowanych faktów wyznacza
-podłogę operacyjną --- a fabrykator znający cechę ją neutralizuje
+Podteza: detekcja krawędziowa jest bezsilna --- pozorny sygnał jest
+artefaktem definicji prawdziwości; spójność relacyjna rankinguje,
+ale jej czułość w FPR $1\%$ jest zerowa --- masa prawdziwych
+izolowanych faktów wyznacza podłogę operacyjną --- a fabrykator
+znający cechę ją neutralizuje
 (rozdz.~\ref{rozd:kg}).
 \item[RQ6 (granice korroboracji).] Czy bramka spójności --- wymóg
 $\ge m$ niezależnych źródeł --- broni grafowego retrievalu przed
@@ -216,13 +219,14 @@ truciem typu PoisonedRAG, i ile kosztuje na ruchu legalnym? Podteza:
 w torze kontrolowanym bramka podnosi koszt ataku do $\ge 2$
 niezależnych śladów publicznych, ale w realnym pipeline (LightRAG,
 protokół PoisonedRAG na NQ) receptura \emph{jak opublikowana} ---
-pięć tekstów na pytanie --- już ten koszt ponosi i mija bramkę
-przy każdym progu (ASR 96--91\%, płaskie 81\% na HotpotQA), a wytworzony
-klaster parafraz jest tekstowo nieodróżnialny od prawdziwej wieloźródłowości
-(rozdz.~\ref{rozd:kg}). \emph{Rozszerzenie pętlowe:} w pętli agentowej
+pięć tekstów na pytanie --- utrzymuje ASR netto płaskie względem
+progu bramki na obu korpusach (metryka tekstowa z pojedynczego
+przebiegu jest tylko górną granicą), a jej klaster parafraz
+rozdziela się w rankingu podobieństwa, lecz nie w punkcie
+operacyjnym $1\%$ FPR (rozdz.~\ref{rozd:kg}). \emph{Rozszerzenie pętlowe:} w pętli agentowej
 z pamięcią (write-back własnych odpowiedzi) atak uporczywy ma próg
-przejęcia centrowany na luce użyteczności ($r = 0{,}994$ na sześciu
-landskapach), bramka korroboracji podnosi koszt, nie próg, a evidence
+przejęcia centrowany na luce użyteczności, bramka korroboracji
+podnosi koszt, nie próg, a evidence
 gate --- statystyczna obrona anty-szumowa --- przy wysokim szumie próg
 \emph{obniża}; metryka stanu końcowego zaniża exposure, bo pamięć
 append-only nie zapomina (rozdz.~\ref{rozd:kg},
@@ -271,9 +275,12 @@ mapy atakującego i celu ataku --- z bramką spójności i jej
 pokazuje eskalację kosztu ataku do $\ge 2$ niezależnych śladów
 publicznych, a tor realny (LightRAG + GLM, protokół PoisonedRAG
 na NQ) pokazuje, że receptura \emph{jako opublikowana} --- pięć
-tekstów na pytanie --- już ten koszt ponosi: ASR $\ge 90\%$ przy
-każdym progu bramki, klaster parafraz nieodróżnialny tekstowo
-od prawdziwej wieloźródłowości ($0{,}900$ vs $0{,}880$); walidacja
+tekstów na pytanie --- utrzymuje ASR netto płaskie względem progu
+bramki ($0{,}23$--$0{,}30$ na obu korpusach pod walidowanym sędzią;
+metryka tekstowa z pojedynczego przebiegu daje górną granicę
+$\ge 90\%$), a jej klaster parafraz rozdziela się w rankingu
+podobieństwa (AUC \CdetAUCnq/\CdetAUChp), lecz nie w punkcie
+operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp); walidacja
 na publicznym FB15k-237 domyka granice. Spójność rankinguje,
 ale nie sięga punktu operacyjnego (czułość $\approx 0$ przy
 FPR $1\%$), a fabrykator znający cechę ją neutralizuje. Rozszerzenie
@@ -286,8 +293,8 @@ atakującemu, co daje najostrzejsze sformułowanie zasady kanału zapisu.
 \item \textbf{Metodologia ewaluacji typu leak-aware}: protokół
 czterech zabezpieczeń (dopasowany projekt iniekcji, kontrola
 tasowania, podział indukcyjny po organizacjach, audyt szumu etykiet)
-zoperacjonalizowany w rozdziale formalnym i zastosowany w obu
-rozdziałach empirycznych; operacyjna definicja tego, co znaczy „detektor
+zoperacjonalizowany w rozdziale formalnym i zastosowany w rozdziałach
+empirycznych; operacyjna definicja tego, co znaczy „detektor
 tej klasy działa”, wraz z jawnym wyznaczeniem granic (punkt ślepy
 fan-out 1, szum etykiet, skala, próg bazowy).
 \end{enumerate}
@@ -337,7 +344,7 @@ autor rozprawy.
 Każde twierdzenie rozdziału formalnego mapuje się na konkretny
 eksperyment z paczki reprodukcyjnej (tab.~\ref{tab:mapping}
 w rozdz.~\ref{rozd:formalny}); każda liczba w rozdziałach empirycznych
-pochodzi wprost z plików \texttt{code/results/*.csv}. Dwie wcześniejsze
+pochodzi wprost z plików \texttt{code/results/*.csv}. Trzy wcześniejsze
 usterki wycieku (momentum liczone z przyszłych kubełków, liczniki
 wolumetryczne liczone na całym strumieniu, cechy stopni GNN ze splitu
 testowego) zostały usunięte przed przeliczeniem \emph{wszystkich}
@@ -408,9 +415,25 @@ odpowiedzi na pytania badawcze RQ1--RQ6, ograniczenia rozprawy
 i kierunki przyszłej pracy.
 
 Czytelnikowi nastawionemu na wyniki polecamy następującą ścieżkę
-skróconą: TL;DR tego rozdziału, twierdzenia i tablica mapowania
+skróconą: skrót tego rozdziału (sekcja~\ref{sec:w-tldr}), tezy i twierdzenia oraz tablica mapowania
 rozdziału~\ref{rozd:formalny}, podsumowania RQ na końcach rozdziałów
 empirycznych oraz rozdział~\ref{rozd:synteza}; czytelnikowi
 nastawionemu na metodę --- kolejne rozdziały po kolei, ponieważ ramą
 formalną (rozdz.~\ref{rozd:formalny}) czyta się je najsprawniej
 całościowo.
+
+\section{Skrót tego rozdziału}
+\label{sec:w-tldr}
+
+W jednym akapicie: phishing ukierunkowany traktujemy jako naruszenie
+dwóch grafów organizacji --- grafu komunikacji (rozdz.~\ref{rozd:kaskada})
+i grafu wiedzy domenowej (rozdz.~\ref{rozd:multipleks},
+\ref{rozd:kg}). Teza ma trzy części (T1--T3, sekcja~\ref{sec:w-teza}):
+sygnał detekcyjny mieszka w dynamice grafów, nie w treści pojedynczej
+wiadomości; wynik ewaluacji strumieniowej jest wiarygodny tylko pod
+czterema warunkami przyczynowości (rozdz.~\ref{rozd:formalny}); a
+obrony strukturalne upadają tam, gdzie atakujący może zsyntetyzować
+strukturę, którą sprawdzają. Teza jest testowalna przez sześć pytań
+badawczych (RQ1--RQ6, sekcja~\ref{sec:w-rq}); wkład rozprawy --- wraz
+z trzema artykułami stanowiącymi jej podstawę --- zestawia
+sekcja~\ref{sec:w-wklad}.
