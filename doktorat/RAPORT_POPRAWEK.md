@@ -429,3 +429,108 @@ na miejscu, grepy wzorców zakazanych czyste, `brown2025web` tylko w bib.
 Weryfikacja: build rc=0, 107 stron, 0 „??", czerwone znak w znak,
 magenta (6.8) na miejscu, grep wzorców czysty (poza dozwolonymi l. 185/190
 rozdz. 1 — pytanie RQ1 i obalona hipoteza).
+
+---
+
+# Runda 5 (grupy B i C, po 6cb209c)
+
+## Etap B (commit osobny)
+- **B1**: rozdz. 2 — Ho 2017 jako nazwany wyjątek (czyta reakcję ofiary), wkład = pomiar
+  sygnału w otoczeniu odbiorców z granicami; RobustRAG zawężone do obrony
+  korroboracyjnej w realnym pipeline; TGN-lite = instrument, którego rozdzielenia
+  (topologia vs czas) w protokole końcowym nie uzyskano (0,84 vs 0,85; tasowanie
+  0,81→0,81); luka 3: „sformalizowane jako twierdzenia, stwierdzenia i obserwacja"
+  + AUC 0,86→0,75; **IC3 2024** (2,77 mld USD, 21 442 zgłoszeń, klucz fbi2025ic3,
+  zweryfikowane w oficjalnym PDF ic3.gov; raport opublikowany IV 2025).
+- **B2**: def. detektora rozdziela (a)/(b), podział po ofiarach = protokół; AUC z
+  warunkowym składnikiem remisów; prop:split bez „tw. 3.6 stosuje się ponownie"
+  (przeciek przez tożsamość ofiary — wybrana wersja argumentu bezpośredniego,
+  nie remark); wniosek indukcyjny = odesłanie do 4.9; obs:shuffle bez błędnego
+  koła (ograniczenie czystego wkładu porządku przy założeniu; Δ<0 → puste);
+  prop:fab „próbkuje", (iii) jakościowe bez stałej, zarys = szkic; 1.5/8.2
+  „stwierdzenie o nierozróżnialności" + obiekty dekompozycji wskazane
+  (lem:probe, thm:injection); „aksjomatyzacja" → „operacyjna rama warunków";
+  literatura → „mechanizmy opisane w literaturze (tab:mech-lit)"; mapa
+  pojęcie–rozdział: ślepota kubełkowa + usunięcie sygnatury → rozdz. 4,
+  look-ahead (Enron) zostaje przy rozdz. 5.
+- **B3**: lemat KS tylko analogią (2 miejsca, dane: rhythm-only 0,53 emp przy K=1
+  — potwierdzone w exp_cascade_stealth_weeks3.csv); „pięć zabezpieczeń"; fuzja:
+  znak ΔAUC zdefiniowany, 0,89 = „na poziomie" kontekstu z wyrocznią (0,892 vs
+  0,888 — różnica w trzecim miejscu), fale legalne zdefiniowane (exp_legal_cascade.py:
+  ~30%, fan-out ≤2, p_inf 0,35, 3 hopy), zdanie o wielokrotności (tylko H3–H5
+  konfirmacyjne).
+- **B4**: Dodatek A „Korekty protokołu eksperymentalnego" (dodatek_a.tex): ocena na
+  wszystkich tygodniach (0,90→0,80 z exp_cascade.csv, WEEKS=1, 5 ziaren), naprawa
+  generatora (58–64% niekontaktowanych, ~1/3 od bezczynnych — z komentarzy kodu),
+  twierdzenie o slotach 0,50 wycofane, tabela 26 reżimów fuzji (r15_summary +
+  r15_real_summary; H3 z r15_verdicts). Tekst główny skrócony z odesłaniami;
+  8.1 bez „po naprawie generatora".
+- **B5**: tasowanie = użyteczność cech (struktura = permutacja OSINT 0,79→0,74,
+  exp_osint_shuffle.csv); sec:m-kg skrócone (sprawdzono: brak \ref{sec:m-kg}
+  z innych miejsc); 7.6: pozorna przewaga kadry najwyższego szczebla = artefakt
+  progu (0,066 [0,050; 0,082] po kalibracji).
+- **B6**: sec:kg-gate — sędzia (miara podstawowa) pierwszy, text-match jako
+  górna granica; tab:kg-asr z 95% CI z analysis_r8 net_asr (n_valid_seeds=5 ≥ 5,
+  wpisane w podpis); próba sędziego: 51/corpus, manual_sample_*.json, daty
+  walidacji z JSON — **brak w repo**: protokół losowania próby i tożsamość
+  anotatora → % TODO(author) w komentarzu LaTeX; RobustRAG = hipoteza robocza;
+  zakres wniosku (2 pipeline'y, 1 model, 2×100 pytań) — podsumowanie rozdz. 6 i 8.3.
+- **B7**: ±SD po ziarnach dodane do tab:k-detektory (exp_cascade_weeks3_perseed),
+  tab:k-noise (cb_labelnoise_perseed), tab:m-enronsplit
+  (exp_enron_temporal_split_perseed — plik istnieje, rozrzut dostępny);
+  TGN 3 ziarna = orientacyjny (tekst + podpis).
+- **B8**: Dodatek B „Parametry generatorów syntetycznych" — tabela z kolumną
+  „źródło" (plik + stała); tylko wartości z kodu (T_BUCKETS=28, N_CASCADES=18,
+  P_INFECT=0,6, BENIGN=60/kubełek, OFF_RHYTHM=0,15, DIM=24, EPOCHS=200,
+  LEGAL_FRAC=0,30, BENIGN_MIX 40/30/30, EVENTS_PER_VICTIM=24,
+  BENIGN_OFFHOURS=0,15, ATTACKER_MIMICS=0,25, 8 warstw OSINT c3–c8,
+  p_cross 0,5, OFF_BOTH=0,175).
+- **B9**: makra Rhythm* (enronsplit), Noise* (cb_labelnoise), InjProbe*
+  (per-seed realgraphs, min/max średnich per reżim: 0,73–0,86); 0,67→TabKBucketCtlAUC,
+  0,24→TabKCompaSens; 4,2·10² pozostaje ręczne (wyprowadzenie z r i prewalencji —
+  odnotowane jako wyjątek). **Błąd znaleziony po drodze**: makra z cyfrą w nazwie
+  (\RhythmLeakyR1) są nieważne w TeX-u — rename na *Sens. check_numbers po
+  zmianie: mniej pozycji niż 117 (wartości z rozdz. 1/7/8 na makrach).
+
+## Etap C
+- **C1**: fig 4.1 + 5.1 (tools/plot_fig_org_case_pl.py — polskie etykiety ról,
+  legendy, adnotacje; kaskada hop1/hop2 z Contact graph; bez tytułu w grafice)
+  i fig 5.4 (plot_fig_enron_audit_pl.py — czułość@FPR 1%, przecinek dziesiętny,
+  legendy PL). Uwaga: fig_org_case_study_cascade.pdf nie miał bieżącego
+  generatora w repo (stary PDF z ~2026-11) — odtworzony z tych samych danych
+  (twin_self.csv + build_layers); wierzchołki kaskady wyznaczone deterministycznie
+  z grafu kontaktów (s0 = środkowy twin, jak w inv1).
+- **C2**: audyt wszystkich „prefiks + \ref{obiekt}" programowo — **0 niezgodnych
+  pozostało** (poprawki typów wykonane wcześniej w rundach 3–5: prop:shuffle →
+  Obs. itd.); przy okazji: rozdz. 2 „stw. o kontroli tasowania" → „obserwacja",
+  „aksjomatyzuje" → „operacjonalizuje".
+- **C3**: wtruwać→wstrzykiwać; „jakiemukolwiek statystyce można by podać" →
+  przeredagowane; tanii→tani; fauld×4 → „podzbiór walidacji krzyżowej (fold)" /
+  foldem; P. Kurasiemia→Kurasia; „does not come back" → „nie wraca";
+  „Faktura z toru..." → „Koszt korroboracji jest już zawarty w recepturze ataku";
+  supervisja→nadzór merytoryczny; executive'ów/mid-levelów w prozie → kadry
+  kierowniczej najwyższego/średniego szczebla (etykiety tabel zostają —
+  objęte wykazem terminów).
+- **C4**: \usepackage{xspace} + \xspace w generatorze; liczby.tex przegenerowany;
+  w PDF zniknęły zlepki (0,004i / 0,81HotpotQA / 0,017przy — testy negatywne),
+  brak zbędnych spacji przed przecinkami/nawiasami.
+- **C5**: „qwen3-8-27b" — zgodne z konfiguracją (t1_victim_r9.py LLM_MODEL) —
+  bez zmian.
+- **C6**: „Wykaz terminów i skrótów" po spisie treści (19 haseł: blast, stealthy
+  det/emp, adaptive, matched-core, środowisko cb, fan-out, baseline, text-match,
+  recipe-5, meaningful, multi-source, ASR netto, Susc, tc-split, FPR, AUC,
+  czułość@FPR, COMPA, TGN, executive/mid-level) — definicje z tekstu z odesłaniami.
+- **C7**: „Artykuły stanowiące podstawę rozprawy (manuskrypty)" (chapter* + TOC);
+  TODO(user) nietknięte.
+
+## Rzeczy nieobecne w repo (do decyzji autora)
+1. Protokół losowania próby 51 przykładów sędziego i tożsamość anotatora —
+   % TODO(author) w rozdz. 6 (dane w manual_sample_*.json bez metadanych).
+2. Generator fig_org_case_study_cascade.pdf (stary PDF) — odtworzony z danych
+   wspólnej bazy; oryginalny skrypt nie występuje w historii code/analysis.
+3. 4,2·10² (arytmetyka bazy) — wyprowadzenie, nie wartość z CSV; odnotowane.
+
+## Weryfikacja końcowa
+Build rc=0, 115 stron, 0 „??", czerwone znak w znak, magenta (6.8) na miejscu,
+wykaz terminów i oba dodatki w spisie treści, grepy wzorców zakazanych czyste,
+check_numbers < 117 pozycji.

@@ -37,7 +37,7 @@ def main():
     macros = []
 
     def add(name, val):
-        macros.append(f"\\newcommand{{\\{name}}}{{{val}}}")
+        macros.append(f"\\newcommand{{\\{name}}}{{{val}\\xspace}}")
 
     # --- Rozdzial 4: kaskada (tab. k-stealth, emp timing) ---
     stealth = [r for r in rd("exp_cascade_stealth_weeks3.csv") if r["timing"] == "emp"]
