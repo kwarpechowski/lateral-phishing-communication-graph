@@ -61,9 +61,11 @@ def main():
         # pierwsza kolumna wg wierszy: zachowujemy surowe wartosci do raportu
     # headline multiplex AUC: z cb_headline_ci.csv (jesli jest wiersz multiplex)
     if (CR / "cb_headline_ci.csv").exists():
+        _num = {"1": "one", "2": "two", "3": "three", "5": "five"}
         for r in rd("cb_headline_ci.csv"):
             tag = r["rezim"].replace(" ", "").replace("-", "")
             det = r["detektor"].replace(" ", "").replace("-", "")
+            det = "".join(_num.get(ch, ch) for ch in det)
             add(f"Mpx{tag}{det}AUC", pl(float(r["auc_mean"])))
             add(f"Mpx{tag}{det}CIlo", pl(float(r["ci_lo"])))
             add(f"Mpx{tag}{det}CIhi", pl(float(r["ci_hi"])))
