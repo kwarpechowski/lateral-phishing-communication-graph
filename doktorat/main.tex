@@ -98,27 +98,35 @@ Rozprawa traktuje phishing ukierunkowany (lateral phishing z przejętego konta
 oraz impersonację zewnętrzną typu BEC) jako naruszenie grafów organizacji:
 grafu komunikacji i grafu wiedzy domenowej. Teza rozprawy jest
 trójczłonowa.
-Po pierwsze, sygnał detekcyjny dla ogona ukierunkowanego mieszka w dynamice
-czasowej i strukturalnej tych grafów, nie w treści pojedynczej wiadomości:
-odbiorcza fala kaskady (temporal GNN, AUC 0{,}87; degradacja łagodniejsza niż
-degradacja detekcji wolumetrycznej pod atakiem skrytym) oraz niespójność międzywarstwowa
-multipleksu (AUC 0{,}70$\to$0{,}88, likwidacja fałszywych alarmów na legalnych
-nowych nadawcach). Po drugie, empiryczny wynik detektora strumieniowego mówi
-cokolwiek o warunkach produkcyjnych tylko pod czterema warunkami
+Po pierwsze, sygnał detekcyjny dla ogona ukierunkowanego pochodzi
+z dynamiki czasowej i strukturalnej tych grafów, nie z treści
+pojedynczej wiadomości: odbiorcza fala kaskady utrzymuje przewagę
+nad detekcją wolumetryczną pod atakiem skrytym na tle rzadkim
+(na strumieniu o pełnej gęstości wygrywa wolumetria), a
+niespójność międzywarstwowa multipleksu (AUC $0{,}70\to0{,}88$,
+likwidacja fałszywych alarmów na legalnych nowych nadawcach) jest
+przede wszystkim filtrem fałszywych alarmów --- nie wykrywa zimnej
+impersonacji. Po drugie, empiryczny wynik detektora strumieniowego mówi
+cokolwiek o warunkach wdrożeniowych tylko pod warunkami
 przyczynowości: przyczynowości zdarzeniowej cech, rozłączności podziału po
 ofiarach, usunięciu brzegowej sygnatury czasu i realistycznej fabrykacji
-śladów; naruszenie każdego z nich powoduje zawyżenie raportowanych liczb, co rozprawa
-pokazuje formalnie (twierdzenia i konstrukcyjne kontrprzykłady) i empirycznie
-(pułapka wycieku rytmu: pozorna czułość 0{,}73 spada do 0{,}03 --- poziomu
+śladów; naruszenia trzech z nich rozprawa pokazuje formalnie
+(twierdzenia i konstrukcyjne kontrprzykłady) i empirycznie
+(pułapka wycieku rytmu: pozorna czułość 0,73 spada do 0,03 --- poziomu
 $3\times$FPR --- pod uczciwym
-podziałem czasowym). Po trzecie, gdy graf wiedzy staje się narzędziem
-operacyjnym --- notatnikiem, pamięcią GraphRAG --- naturalna obrona
-przed fabrykacją, korroboracja źródłowa, upada dokładnie tam, gdzie
-atakujący może zsyntetyzować strukturę, którą ona liczy: standardowa
-receptura trucia (pięć tekstów na pytanie) osiąga
-powyżej 90\% skuteczności przy każdym progu bramki korroboracji
-(96--91\% na NQ; dokładnie płaskie 81\% na HotpotQA), a jej klaster parafraz jest
-tekstowo nieodróżnialny od prawdziwej wieloźródłowości --- sygnał
+podziałem czasowym, przy nienaruszonym rankingu), a czwarty
+(przyczynowość kubełkowa) jest warunkiem projektu eksperymentu,
+którego złamanie zaniża, nie zawyża wynik. Po trzecie, gdy graf wiedzy
+staje się narzędziem operacyjnym --- notatnikiem, pamięcią GraphRAG
+--- naturalna obrona przed fabrykacją, korroboracja źródłowa, upada
+dokładnie tam, gdzie atakujący może zsyntetyzować strukturę, którą
+ona liczy: pod walidowanym sędzią LLM (pięć ziaren) standardowa
+receptura trucia utrzymuje ASR netto płaskie względem progu bramki
+na obu korpusach ($0{,}23$--$0{,}30$; górna granica metryki
+tekstowej z pojedynczego przebiegu: $\ge90\%$), jej zaszczyt
+replikuje się w drugim pipeline GraphRAG, a klaster parafraz
+rozdziela się w rankingu podobieństwa, lecz nie w punkcie
+operacyjnym 1\% FPR --- sygnał
 obronny zachowuje moc tylko wtedy, gdy jest ugruntowany w kanale,
 do którego atakujący nie ma dostępu zapisu. Wszystkie liczby pochodzą
 z paczki reprodukcyjnej
@@ -139,30 +147,37 @@ The dissertation treats targeted phishing (lateral phishing from a
 compromised account and external BEC-style impersonation) as a violation
 of organizational graphs: the communication graph and the domain
 knowledge graph. The thesis of the dissertation has three parts.
-First, the detection signal for the targeted tail lives in the temporal
-and structural dynamics of these graphs, not in the content of a single
-message: the recipient-side cascade wave (temporal GNN, AUC 0.87;
-degradation milder than that of volumetric detection under a stealthy
-attack) and the cross-layer inconsistency of the multiplex (AUC
-0.70$\to$0.88, with false alarms on legitimate new senders eliminated).
-Second, an empirical result of a streaming detector says anything about
-production conditions only under four causality conditions: event-level
-causality of features, victim-disjoint splits, removal of the marginal
-time signature, and realistic trace fabrication; violating each of them
-inflates the reported numbers, which the dissertation shows formally
-(theorems with constructive counterexamples) and empirically (the
+First, the detection signal for the targeted tail comes from the
+temporal and structural dynamics of these graphs, not from the content
+of a single message: the recipient-side cascade wave holds its
+advantage over volumetric detection under a stealthy attack on a
+sparse background (at full background density volumetrics win), and
+the cross-layer inconsistency of the multiplex (AUC
+0.70$\to$0.88, with false alarms on legitimate new senders eliminated)
+is above all a false-alarm filter --- it does not detect cold
+impersonation. Second, an empirical result of a streaming detector says
+anything about production conditions only under causality conditions:
+event-level causality of features, victim-disjoint splits, removal of
+the marginal time signature, and realistic trace fabrication; the
+dissertation shows violations of the first three formally (theorems
+with constructive counterexamples) and empirically (the
 rhythm-leak trap: an apparent sensitivity of 0.73 drops to 0.03
 --- three times the chance level --- under an
-honest temporal split). Third, once the knowledge graph becomes an
-operational tool --- a notepad, the memory of GraphRAG --- the natural
-defense against fabrication, source corroboration, fails exactly where
-the attacker can synthesize the structure it counts: the standard
-poisoning recipe (five texts per question) achieves over 90\% success
-at every corroboration-gate threshold (96--91\% on NQ; exactly flat
-81\% on HotpotQA), and its paraphrase cluster is textually
-indistinguishable from genuine multi-source support --- the defensive
-signal retains power only when it is grounded in a channel to which the
-attacker has no write access. All numbers come from the reproduction
+honest temporal split, with the ranking intact), while the fourth
+(bucket-level causality) is an experiment-design condition whose
+violation deflates rather than inflates the result. Third, once the
+knowledge graph becomes an operational tool --- a notepad, the memory
+of GraphRAG --- the natural defense against fabrication, source
+corroboration, fails exactly where the attacker can synthesize the
+structure it counts: under a validated LLM judge (five seeds) the
+standard poisoning recipe keeps its net ASR flat in the gate
+threshold on both corpora (0.23--0.30; the single-run text-match
+metric is an upper bound of $\ge$90\%), the headline replicates in a
+second GraphRAG pipeline, and its paraphrase cluster separates in
+the similarity ranking but not at the 1\% FPR operating point ---
+the defensive signal retains power only when it is grounded in a
+channel to which the attacker has no write access. All numbers come
+from the reproduction
 package (code/results/*.csv); results were validated on real
 communication graphs (Enron, email-Eu-core, CollegeMsg), the public
 knowledge graph FB15k-237, and a real GraphRAG pipeline (LightRAG, the
