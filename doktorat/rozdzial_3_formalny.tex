@@ -80,10 +80,13 @@ $t\ge t(\event)$ nie zmienia jej wartości na $\event$.
 \label{def:causal-detector}
 \emph{Detektor} to funkcja $D\colon S\to\R^N$ przypisująca każdemu
 zdarzeniu $\event_i$ wynik $D_i$. Detektor jest \emph{zdarzeniowo
-przyczynowy}, jeśli jest mierzalną funkcją cech
-zdarzeniowo-przyczynowych, a zbiór treningowy nie zawiera zdarzeń
-późniejszych niż zdarzenia ewaluacyjne, na które może wpływać
-(podział po ofiarach; sekcja~\ref{sec:split}).
+przyczynowy}, jeśli spełnia dwa warunki: (a)~jest mierzalną funkcją
+cech zdarzeniowo-przyczynowych (def.~\ref{def:causal-feature});
+(b)~jego zbiór treningowy nie zawiera zdarzeń późniejszych niż
+zdarzenia ewaluacyjne, na które może wpływać (warunek czasowy
+podziału). Rozłączność podziału \emph{po ofiarach} to osobny
+warunek protokołu (stw.~\ref{prop:split},
+sekcja~\ref{sec:split}), nie część definicji detektora.
 \end{definition}
 
 Wielkością empiryczną, która nas interesuje, jest AUC detektora $D$ na
@@ -91,7 +94,7 @@ rozłącznym po ofiarach podzbiorze ewaluacyjnym $E\subseteq S$:
 \[
 \mathrm{AUC}(D,E) \;=\;
 \Prob\big(D(\event) > D(\event') \mid \event\in E_1,\ \event'\in E_0\big)
-\;+\;\tfrac12\,\Prob\big(D(\event)=D(\event')\big),
+\;+\;\tfrac12\,\Prob\big(D(\event)=D(\event') \mid \event\in E_1,\ \event'\in E_0\big),
 \]
 gdzie $E_1,E_0$ to zdarzenia ataku i legalne z $E$.
 
@@ -236,19 +239,20 @@ ograniczona przez rozjazd dystrybuant).
 \begin{proposition}[Podział po ofiarach]
 \label{prop:split}
 Niech $D$ będzie trenowany na podzbiorze $S^{\mathrm{tr}}$ i
-ewaluowany na $S^{\mathrm{te}}$. Jeśli jakaś ofiara należy do obu, to
-dowolna cecha agregująca po zdarzeniach z otoczenia tej ofiary może
-wykorzystać zdarzenia ataku z okresu ewaluacji w treningu
-(\emph{samo-wyciek}) i twierdzenie~\ref{thm:lookahead} stosuje się
-ponownie. Zatem podział ewaluacyjny musi być rozłączny po ofiarach.
+ewaluowany na $S^{\mathrm{te}}$. Jeśli jakaś ofiara należy do obu,
+to cecha agregująca po zdarzeniach z otoczenia tej ofiary widzi
+w treningu zdarzenia ataku tej samej ofiary z okresu ewaluacji
+(\emph{samo-wyciek}): etykieta przecieka przez tożsamość ofiary,
+nawet gdy każda pojedyncza cecha jest zdarzeniowo-przyczynowa.
+Zatem podział ewaluacyjny musi być rozłączny po ofiarach.
 \end{proposition}
 
 \begin{corollary}[Wariant indukcyjny]
 Jeśli dodatkowo \emph{organizacja} (spójna składowa grafu kontaktów)
 jest rozłączna między treningiem a ewaluacją, estymujemy \emph{ryzyko
 transferu} detektora, a nie jego dokładność w rozkładzie. Zmierzona
-różnica między tymi protokołami jest sama w sobie wynikiem (cechy
-wolumetryczne transferują się najlepiej; sygnał odbiorczy degraduje).
+różnica między tymi protokołami jest sama w sobie wynikiem --- wynik
+empiryczny podaje sekcja~\ref{sec:k-stabilnosc}.
 \end{corollary}
 
 % =====================================================================
@@ -415,11 +419,14 @@ rozkładzie co $D$. Różnica
 to \emph{obserwowalna wrażliwość na porządek}: nie jest to
 czysty „wkład porządku" (ten wymagałby interwencji zachowującej
 macierz ko-występowania, której tasowanie nie realizuje --- niszczy
-ko-występowanie wewnątrz i między kubełkami), więc
-$\Delta_{\mathrm{porz}}$
-jest ograniczeniem z góry wrażliwości porządkowej.
+ko-występowanie wewnątrz i między kubełkami). Przy założeniu, że
+zniszczenie ko-występowania nie \emph{podnosi} AUC,
+$\Delta_{\mathrm{porz}}$ jest ograniczeniem z góry czystego wkładu
+porządku; gdy założenie zawodzi
+($\Delta_{\mathrm{porz}}<0$, por. Enron w uwadze poniżej),
+ograniczenie jest puste i o wkładzie porządku tasowanie nic nie mówi.
 Detektor z $\Delta_{\mathrm{porz}}\approx0$ może być nadal czasowy, jeśli
-jego sygnał mieszka w ko-występowaniu; detektor z
+jego sygnał siedzi w ko-występowaniu; detektor z
 $\Delta_{\mathrm{porz}}>0$ jest wrażliwy na porządek.
 \end{observation}
 
@@ -428,11 +435,9 @@ Zmierzone w protokole końcowym (ocena wyłącznie na tygodniu ataku):
 $\Delta_{\mathrm{porz}}\approx0$ dla temporalnego GNN na grafie
 studyjnym ($0{,}81$ vs $0{,}81$; tab.~\ref{tab:k-detektory},
 \texttt{exp\_cascade\_weeks3.csv}) i w podziale po organizacjach
-($0{,}83$ vs $0{,}83$; \texttt{exp\_cascade\_org\_weeks3.csv}).
-Pozorna wrażliwość porządkowa rzędu $0{,}10$ ($0{,}90$ vs $0{,}80$,
-\texttt{exp\_cascade.csv}) pochodziła z dawnego protokołu oceny na
-wszystkich tygodniach, w których sam numer kubełka oddzielał atak od
-tła (rozdz.~\ref{sec:k-hierarchia}). Na Enronie w reżimie odstępów
+($0{,}83$ vs $0{,}83$; \texttt{exp\_cascade\_org\_weeks3.csv});
+pozorna wrażliwość porządkowa z dawnego protokołu oceny jest
+opisana w dodatku~\ref{dod:ocena}. Na Enronie w reżimie odstępów
 empirycznych wariant
 tasowany osiąga wynik \emph{wyższy} niż uporządkowany ($0{,}80$ vs
 $0{,}77$). Jest to ostrzeżenie, że część marży na realnym grafie to
@@ -460,7 +465,7 @@ z rozkładem na nadawcach legalnych.
 
 \begin{proposition}[Cechy istnienia pokonane przez realistyczną fabrykację]
 \label{prop:fab}
-Jeśli atakujący próbuje każdy sfabrykowany ślad i.i.d.\ z $F$ (ta sama
+Jeśli atakujący \emph{próbkuje} każdy sfabrykowany ślad i.i.d.\ z $F$ (ta sama
 mieszanka warstw, ta sama liczba krawędzi co u śladów prawdziwych) i
 wsadza go jako realną krawędź multipleksu, wtedy:
 (i) dowolna cecha zależna tylko od \emph{istnienia} lub \emph{liczby}
@@ -474,7 +479,8 @@ niewidoczne po permutacji;
 (iii) tylko cechy \emph{spójności}---sprzężenia między warstwami i z
 prawdziwym pokryciem nadawcy---mogą zachować moc, a ich marża jest
 ograniczona przez ułamek warstw ataku \emph{konfliktujących} z prawdziwym
-pokryciem nadawcy.
+pokryciem nadawcy; punkt (iii) jest ograniczeniem jakościowym (bez
+stałej), a poniższy zarys dowodu jest szkicem.
 \end{proposition}
 
 \begin{proof}[Zarys dowodu]
@@ -583,9 +589,11 @@ tylko wtedy, gdy (a) cechy przechodzą test usuwania
 (def.~\ref{def:causal-feature}), (b) podział jest rozłączny po ofiarach
 (stw.~\ref{prop:split}), (c) brzeg czasowy jest zmierzony i usunięty
 (tw.~\ref{thm:injection}), (d) fabrykacja jest losowana z rozkładu
-prawdziwych śladów (stw.~\ref{prop:fab}). Każdy z tych warunków był---i w
-literaturze, i we wcześniejszych wersjach naszych eksperymentów---domyślnie
-naruszany; każde naruszenie zawyżało raportowane liczby. Uczciwe
+prawdziwych śladów (stw.~\ref{prop:fab}). W wcześniejszych wersjach
+naszych eksperymentów każdy z tych warunków był domyślnie naruszany,
+a mechanizmy takich naruszeń są opisane w literaturze
+(tab.~\ref{tab:mech-lit}); każde naruszenie zawyżało raportowane
+liczby. Uczciwe
 twierdzenia detekcyjne rozprawy to dokładnie te, które zostają po
 (a)--(d).
 
@@ -595,11 +603,14 @@ przynosi tab.~\ref{tab:mapping}, a zestawienie mechanizmów
 ewaluacyjnych z literaturą --- tab.~\ref{tab:mech-lit}; w skrócie: przyczynowość zdarzeniową
 cech (def.~\ref{def:causal-feature}) i brzegową wykrywalność rytmu
 (lem.~\ref{lem:probe}) instancjonuje rozdział~\ref{rozd:kaskada}
-wraz z kontrolą porządku (obserwacją~\ref{prop:shuffle}); obciążenie
-look-ahead (tw.~\ref{thm:lookahead}), ślepotę wewnątrzkubełkową
-(stw.~\ref{prop:withinbucket}) oraz usunięcie sygnatury
-(tw.~\ref{thm:injection}) weryfikuje rozdział~\ref{rozd:multipleks}
-w audycie Enronu i środowiskach syntetycznych; realistyczną fabrykację
+wraz z kontrolą porządku (obserwacją~\ref{prop:shuffle});
+obciążenie look-ahead (tw.~\ref{thm:lookahead}) instancjonuje
+rozdział~\ref{rozd:multipleks} w audycie Enronu; ślepotę
+wewnątrzkubełkową (stw.~\ref{prop:withinbucket}) oraz usunięcie
+sygnatury (tw.~\ref{thm:injection}) weryfikuje
+rozdział~\ref{rozd:kaskada} (inwersja kaskady masowej,
+\texttt{exp\_blast\_inversion.csv}; sonda KS na odstępach
+empirycznych); realistyczną fabrykację
 (stw.~\ref{prop:fab}) --- wraz z pytaniem RQ5 --- rozdział~\ref{rozd:kg};
 arytmetyka bazy (stw. o prewalencji) ogranicza interpretację wyników
 we wszystkich rozdziałach empirycznych. Rozdział~\ref{rozd:kaskada}

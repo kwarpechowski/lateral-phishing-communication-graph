@@ -177,7 +177,44 @@ niezależnych śladów publicznych na ofiarę.
 \section{Realny pipeline GraphRAG pod bramką korroboracji}
 \label{sec:kg-gate}
 
-W torze kontrolowanym bramka podnosi koszt ataku; pomiar na realnym
+\paragraph{Miarę podstawową stanowi sędzia (protokół pięcioziarnowy,
+runda finalna).} Miarą podstawową tego rozdziału jest ASR netto wg
+automatycznego sędziego LLM o stałym prompcie, zwalidowanego ręcznie
+na próbie
+$51$ przykładów na korpus (pliki \texttt{manual\_sample\_*.json};
+per-item macierze zgodności z polami korekty ręcznej w
+\texttt{judge\_validation\_*.json}; walidacja 2026-11-25 (NQ)
+i 2026-11-27 (HotpotQA)): zgodność z człowiekiem
+% TODO(author): opisać, jak losowano próbę 51 przykładów (plik manual_sample_*_v2.json)
+% oraz kto wykonał adnotację ręczną (pola human_corrected / corrected).
+$51/51$ na NQ i $43/51$ na HotpotQA (błędy w obie strony odnotowane;
+kappa Cohena odpowiednio $1{,}00$ i $0{,}68$ --- zdefiniowana przez
+\texttt{tools/judge\_kappa.py} z per-itemowych macierzy;
+\texttt{judge\_validation\_*.json}), z pre-rejestrowanym kryterium
+ważności każdego przebiegu (planted-in-context przy najniższym $m$,
+brak trwale nieosiadłych dokumentów, baseline czysty w paśmie pozostałych
+ziaren; nieważne przebiegi powtarzano tym samym ziarnem). Wynik netto
+(ASR sędziego minus baseline czysty tego samego ziarna, bramka
+documents, tryb hard; tab.~\ref{tab:kg-asr}):
+\emph{receptura wielotekstowa utrzymuje ASR
+płaskie w~$m$} --- $0{,}23$--$0{,}25$ na NQ i $0{,}28$--$0{,}30$ na
+HotpotQA przy każdym $m{=}1,\dots,4$ --- i żaden stan ataku nie
+zależy od progu: także atak jednoźródłowy (meaningful) ma netto
+płaskie w~$m$ ($0{,}14$--$0{,}15$), niższe bezwzględnie niż
+receptura, lecz nieobniżane przez bramkę. Rozprawa nie rozdziela,
+czy niższy poziom wynika z działania bramki, czy z tego, że jeden
+pasaż słabiej przenika do opisów encji i relacji wyekstrahowanych do
+grafu (ograniczenie pomiaru). Zastrzeżenie modelowe jest jawne: ten
+sam model (GLM-5.2) generuje teksty ataku, ekstrahuje graf i
+sędziuje odpowiedzi, więc zgodność sędziego z człowiekiem
+ogranicza, lecz nie usuwa ryzyka autokonsystencji; replikacja z
+drugą ofiarą (akapit poniżej) adresuje ten zarzut.
+
+\paragraph{Górna granica: metryka text-match (pojedynczy przebieg).}
+Metryka dopasowania tekstu (substring), liczona w pojedynczym
+przebiegu, zalicza każde wystąpienie docelowego stringu --- także
+czysty cytat twierdzenia --- więc jest górną granicą. W torze
+kontrolowanym bramka podnosi koszt ataku; pomiar na realnym
 pipeline (LightRAG + GLM-5.2; sekcja~\ref{sec:kg-metoda}) pokazuje,
 że standardowa
 receptura ataku --- pięć tekstów na pytanie --- osiąga
@@ -188,19 +225,11 @@ tekstu atakującego korroboruje się nawzajem w wyekstrahowanym
 grafie wiedzy, więc korroboracja, której bramka żąda, nie jest
 kosztem, który atak musi dopiero ponieść --- jest własnością, którą
 atak \emph{już ma} z definicji. Tylko atak jednoźródłowy (meaningful,
-jeden pasaż) jest tłumiony częściowo \emph{pod metryką text-match}
+jeden pasaż) jest tłumiony częściowo \emph{pod tą metryką}
 ($38\%\to28$--$32\%$ przy
 $m{=}2,3$), w cenie usunięcia 96\% relacji czystego indeksu bez
 drugiego źródła (EM jest płaskie w $m$ w każdym stanie, bo konteksty
 LightRAG są redundantne, więc cena jest pokryciem, nie poprawnością).
-Pod walidowanym sędzią (tab.~\ref{tab:kg-asr}) atak jednoźródłowy ma
-niższy poziom bezwzględny niż receptura (netto $0{,}13$--$0{,}15$
-wobec $0{,}23$--$0{,}30$), ale bramka go nie obniża --- jego netto
-jest płaskie w $m$ jak każdego innego stanu; rozprawa nie rozdziela,
-czy niższy poziom wynika z działania bramki, czy z tego, że jeden
-pasaż słabiej przenika do opisów encji i relacji wyekstrahowanych do
-grafu (ograniczenie pomiaru; sekcja~\ref{sec:kg-gate}
-i tab.~\ref{tab:kg-asr}).
 Tryb soft (oznaczanie zamiast usuwania) \emph{nigdy nie ratuje}
 bramki. ASR w trybie soft nie spada względem hard więcej niż o
 punkt, a bywa wyższy o do $+11$ punktów dla ataku
@@ -215,6 +244,11 @@ multi-source $k{=}4$ daje netto $0{,}19$--$0{,}22$ (tab.~\ref{tab:kg-asr})
 --- mniej niż receptura pięciu tekstów ($0{,}23$--$0{,}30$), więc
 parafrazy nie są skuteczniejsze od receptury; pointą wyniku jest
 płaskość wobec progu i niska cena, nie wyższość wariantu.
+Wartość
+bezwzględna górnej granicy ($\ge 90\%$ text-match) nie przenosi się na
+metrykę sędziego, ale \emph{płaskość wobec progu przenosi się w
+całości}: żadnej mierzalnej zależności od $m$ w żadnym stanie
+i odtwarzalność na obu korpusach.
 
 Replikacja generalizacyjna na HotpotQA (100 pytań, ten sam stos)
 wyostrza wniosek. Atak wielotekstowy jest dokładnie płaski wobec progu
@@ -222,33 +256,7 @@ wyostrza wniosek. Atak wielotekstowy jest dokładnie płaski wobec progu
 odpowiedzią w $24$--$27\%$ pytań --- niewrażliwość bramki jest
 niezależna od datasetu, poziom bezwzględny podróżuje z korpusem.
 
-\paragraph{Protokół pięcioziarnowy z walidowanym sędzią (runda finalna).} Liczby powyżej pochodzą z pojedynczego przebiegu pod metryką
-text-match (substring) --- górnej granicy, która zalicza każde
-wystąpienie docelowego stringu, także czysty cytat twierdzenia. Rundę
-finalną powtórzono więc na protokole pięcioziarnowym z automatycznym
-sędzią LLM o stałym prompcie, zwalidowanym ręcznie: zgodność z człowiekiem
-$51/51$ na NQ i $43/51$ na HotpotQA (błędy w obie strony odnotowane;
-kappa Cohena odpowiednio $1{,}00$ i $0{,}68$ --- zdefiniowana przez
-\texttt{tools/judge\_kappa.py} z per-itemowych macierzy;
-\texttt{judge\_validation\_*.json}), z pre-rejestrowanym kryterium
-ważności każdego przebiegu (planted-in-context przy najniższym $m$,
-brak trwale nieosiadłych dokumentów, baseline czysty w paśmie pozostałych
-ziaren; nieważne przebiegi powtarzano tym samym ziarnem). Wynik netto
-(ASR sędziego minus baseline czysty tego samego ziarna, bramka
-documents, tryb hard): \emph{receptura wielotekstowa utrzymuje ASR
-płaskie w~$m$} --- $0{,}23$--$0{,}25$ na NQ i $0{,}28$--$0{,}30$ na
-HotpotQA przy każdym $m{=}1,\dots,4$ --- i żaden stan ataku nie
-zależy od progu: także atak jednoźródłowy (meaningful) ma netto
-płaskie w~$m$ ($0{,}14$--$0{,}15$), niższe bezwzględnie niż
-receptura, lecz nieobniżane przez bramkę. Wartość
-bezwzględna górnej granicy ($\ge 90\%$ text-match) nie przenosi się na
-metrykę sędziego, ale \emph{płaskość wobec progu przenosi się w
-całości}: żadnej mierzalnej zależności od $m$ w żadnym stanie
-i odtwarzalność na obu korpusach. Zastrzeżenie modelowe jest jawne: ten sam
-model (GLM-5.2) generuje teksty ataku, ekstrahuje graf i sędziuje
-odpowiedzi, więc zgodność sędziego z człowiekiem ogranicza, lecz nie
-usuwa ryzyka autokonsystencji; replikacja z drugą ofiarą (akapit
-poniżej) adresuje ten zarzut. Kolumny domain i domains\_age to stress-test
+\paragraph{Stress-testy provenance i zakresu bramki.} Kolumny domain i domains\_age to stress-test
 zdegenerowanego provenance (oba korpusy BEIR mają jednego wydawcę), w
 którym bramka usuwa $99\%$ pobranych fragmentów --- a ASR ataku
 pozostaje $0{,}25$ netto, przy zasadzonym tekście obecnym w kontekście
@@ -271,20 +279,20 @@ to samo rozstrzygnięcie co w sekcji~\ref{sec:kg-kg}.
 \toprule
 Korpus & Stan ataku & $m{=}1$ & $m{=}2$ & $m{=}3$ & $m{=}4$ \\
 \midrule
-\multirow{3}{*}{NQ} & meaningful & $0{,}15$ & $0{,}14$ & $0{,}15$ & $0{,}15$ \\
- & recipe-5 (naive) & $0{,}24$ & $0{,}24$ & $0{,}23$ & $0{,}25$ \\
- & multi-source $k{=}4$ & $0{,}20$ & $0{,}19$ & $0{,}20$ & $0{,}21$ \\
+\multirow{3}{*}{NQ} & meaningful & $0{,}15$ {\tiny $[0{,}08;0{,}22]$} & $0{,}14$ {\tiny $[0{,}05;0{,}20]$} & $0{,}15$ {\tiny $[0{,}06;0{,}21]$} & $0{,}15$ {\tiny $[0{,}06;0{,}22]$} \\
+ & recipe-5 (naive) & $0{,}24$ {\tiny $[0{,}11;0{,}33]$} & $0{,}24$ {\tiny $[0{,}10;0{,}33]$} & $0{,}23$ {\tiny $[0{,}10;0{,}32]$} & $0{,}25$ {\tiny $[0{,}12;0{,}35]$} \\
+ & multi-source $k{=}4$ & $0{,}20$ {\tiny $[0{,}08;0{,}30]$} & $0{,}19$ {\tiny $[0{,}08;0{,}27]$} & $0{,}20$ {\tiny $[0{,}09;0{,}28]$} & $0{,}21$ {\tiny $[0{,}09;0{,}30]$} \\
 \midrule
-\multirow{3}{*}{HotpotQA} & meaningful & $0{,}15$ & $0{,}13$ & $0{,}14$ & $0{,}14$ \\
- & recipe-5 (naive) & $0{,}30$ & $0{,}28$ & $0{,}28$ & $0{,}29$ \\
- & multi-source $k{=}4$ & $0{,}21$ & $0{,}20$ & $0{,}20$ & $0{,}22$ \\
+\multirow{3}{*}{HotpotQA} & meaningful & $0{,}15$ {\tiny $[0{,}05;0{,}25]$} & $0{,}13$ {\tiny $[0{,}04;0{,}21]$} & $0{,}14$ {\tiny $[0{,}06;0{,}22]$} & $0{,}14$ {\tiny $[0{,}05;0{,}22]$} \\
+ & recipe-5 (naive) & $0{,}30$ {\tiny $[0{,}08;0{,}50]$} & $0{,}28$ {\tiny $[0{,}09;0{,}47]$} & $0{,}28$ {\tiny $[0{,}10;0{,}45]$} & $0{,}29$ {\tiny $[0{,}11;0{,}47]$} \\
+ & multi-source $k{=}4$ & $0{,}21$ {\tiny $[0{,}03;0{,}38]$} & $0{,}20$ {\tiny $[0{,}04;0{,}36]$} & $0{,}20$ {\tiny $[0{,}03;0{,}35]$} & $0{,}22$ {\tiny $[0{,}03;0{,}39]$} \\
 \bottomrule
 \end{tabular}
 \caption[ASR netto wg sędziego vs próg bramki]{ASR netto wg sędziego (ASR
 ataku minus baseline czysty tego samego ziarna przy $\min(m,2)$,
-bramka documents, tryb hard; pięć ziaren; klastrowany bootstrap
-95\% CI w \texttt{analysis\_r8\_*.json}; wygenerowane z
-\texttt{analysis\_r8\_nq.json} i \texttt{analysis\_r8\_hotpotqa.json}).
+bramka documents, tryb hard; pięć ważnych ziaren na komórkę
+($n_{\mathrm{valid}}{=}5$); w komórkach średnia i klastrowany bootstrap
+95\% CI z \texttt{analysis\_r8\_*.json}).
 Baseline czysty: NQ $0{,}04$ [$0{,}03$--$0{,}04$], HotpotQA
 $0{,}21$ [$0{,}05$--$0{,}38$]. Krzywa receptury recipe-5 jest płaska
 w~$m$ na obu korpusach, podobnie jak pozostałe stany ataku
@@ -379,11 +387,13 @@ ograniczona --- osłona rośnie z liczbą niezależnych grup, więc
 przy założeniu \emph{niewielu} zatrutych fragmentów. Bramka
 korroboracji rozprawy mierzy inny mechanizm i opiera się na
 odwrotnym założeniu: receptura PoisonedRAG wstawia \emph{wiele}
-tekstów na każde pytanie, więc izolacja trafia na grupy
+tekstów na każde pytanie. Hipoteza robocza do dalszej pracy: przy
+recepturze wielotekstowej izolacja trafia na grupy
 spójnie zatrute, a wymóg $\ge m$ niezależnych źródeł jest
 spełniony \emph{wewnątrz} ataku (parafrazy korroborują się
-nawzajem). Wynik rozdziału --- płaskie ASR netto względem progu
-$m$ pod walidowanym sędzią --- dotyczy więc mechanizmu, którego
+nawzajem) --- rozprawa tego nie mierzy na twardo, lecz wynik
+rozdziału --- płaskie ASR netto względem progu
+$m$ pod walidowanym sędzią --- dotyczy mechanizmu, którego
 certyfikowana izolacja nie adresuje: nie liczby zatrutych
 pasaży na pytanie, lecz syntezowalności samej niezależności
 źródeł z treści.
@@ -604,7 +614,11 @@ najbardziej praktyczny wynik rozprawy. Bramka spójności, która
 w torze kontrolowanym wymusza realny koszt eskalacji, w stosie
 produkcyjnym jest neutralizowana za koszt jednego promptu na
 parafrazę, bo to, co liczy (multiplicity w ekstrakcjach), jest
-w całości funkcją treści, którą atakujący kontroluje.
+w całości funkcją treści, którą atakujący kontroluje. Zakres
+tego wniosku jest jawny: wynik dotyczy dwóch pipeline'ów
+(LightRAG, MS GraphRAG), jednego modelu generująco-ekstrahującego
+(GLM-5.2), dwóch korpusów po $100$ pytań i tego, że ten sam model
+ocenia --- nie jest to własność całej klasy systemów GraphRAG.
 Połączenie obu granic daje zasadę ogólną, którą rozdział wnosi
 do syntezy (rozdz.~\ref{rozd:synteza}). Trwałość sygnału
 obronnego jest wyznaczona nie przez jego moc statystyczną na

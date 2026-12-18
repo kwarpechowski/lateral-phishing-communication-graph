@@ -1,0 +1,157 @@
+% =====================================================================
+% DODATEK A — Korekty protokołu eksperymentalnego + parametry generatorów
+% =====================================================================
+\chapter{Korekty protokołu eksperymentalnego}
+\label{dodatek:a}
+
+Ten dodatek dokumentuje różnice między wcześniejszymi wersjami
+eksperymentów a protokołem końcowym, tak by treść główna rozprawy
+opisywała wyłącznie protokół końcowy. Wszystkie liczby pochodzą z
+paczki reprodukcyjnej (\texttt{code/results/*.csv}).
+
+\section{Ocena na tygodniu ataku zamiast całego strumienia}
+\label{dod:ocena}
+
+W pierwszej wersji protokołu kaskady ($\texttt{exp\_cascade.csv}$,
+$5$ ziaren) wyniki detektorów liczono na \emph{wszystkich}
+tygodniach strumienia, a nie wyłącznie na tygodniu ataku. Ponieważ
+sam numer kubełka częściowo oddzielał w tym ustawieniu atak od tła,
+wyniki były zawyżone i fałszywie sugerowały wrażliwość na porządek:
+temporalny GNN czytał tam $0{,}90$ AUC wobec $0{,}80$ po tasowaniu
+czasu ($\Delta_{\mathrm{porz}}=0{,}105$), a kontekst ręczny $0{,}92$
+wobec $0{,}91$ modelu nauczonego. Po poprawce --- ocenie wyłącznie na
+tygodniu ataku, osobno dla każdej ziarny --- tasowanie czasu nie
+porusza modelu ($0{,}81\to0{,}81$, \texttt{exp\_cascade\_weeks3.csv},
+$20$ ziaren; $0{,}83\to0{,}83$ w podziale po organizacjach,
+\texttt{exp\_cascade\_org\_weeks3.csv}), a przewaga kontekstu nad
+modelem naucznym spada do $0{,}04$--$0{,}05$
+(tab.~\ref{tab:k-detektory}). Uwaga za obserwacją
+\ref{prop:shuffle} pozostawia w tekście głównym tylko jedno zdanie
+z odesłaniem do tego dodatku.
+
+\section{Naprawa generatora ataku: adresaci przyczynowi}
+\label{dod:generator}
+
+Pierwotny generator ataku wybierał adresatów także spoza kontaktów
+sprzed kubełka wysyłki: $58$--$64\%$ wysyłek ataku trafiało do
+odbiorców niebędących dawnymi adresatami, a około $1/3$ wysyłek
+pochodziła od nosicieli bezczynnych od tygodnia --- obie cechy były
+relacjami z przyszłości względem momentu wysyłki i same w sobie
+rozdzielały klasy. Po naprawie (adresaci \emph{wyłącznie} przyczynowi:
+kontakty sprzed kubełka wysyłki; nosiciele aktywni we własnym
+kubełku) protokół spełnia przyczynowość zdarzeniową cech
+(def.~\ref{def:causal-feature}), a twierdzenie o nieodróżnialności
+slotów czasowych ($0{,}50$), uzyskane w wersji z niezgodnym rytmem
+generatora, zostało wycofane: w protokole końcowym etykietowo-ślepa
+estymacja rytmu pozostaje daleko pod wyrocznią
+(sekcja~\ref{sec:k-stealth}).
+
+\section{Panel fuzji: wszystkie reżimy i werdykty}
+\label{dod:fuzja}
+
+Tab.~\ref{tab:a-fuzja} przynosi pełną listę reżimów panelu fuzji
+($26$; \texttt{r15\_summary\_auc.csv}, \texttt{r15\_real\_summary\_auc.csv})
+wraz z AUC każdego detektora oraz górną granicą sparowanego
+95\%~CI bootstrapu po ziarnach dla różnicy
+$\mathrm{AUC}(\text{najlepszy pojedynczy}) -
+\mathrm{AUC}(\text{fuzja})$ (werdykty $H_3$/$H_4$:
+\texttt{r15\_verdicts.csv}, \texttt{r15\_real\_verdicts.csv});
+$H_5$ dotyczy metryki incydentowej i nie jest w tabeli. W reżimach
+\emph{legal-*} do strumienia dodano fale legalne
+(\texttt{exp\_legal\_cascade.py}: legalne kaskady propagacji,
+${\sim}30\%$ liczby kaskad atakowych, fan-out ${\le}2$,
+$p_{\mathrm{inf}}{=}0{,}35$, $3$ hopy, wolniejszy rytm, nadawcy o
+spokojnym rytmie).
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{llcccccc}
+\toprule
+Reżim & Timing & COMPA & kontekst & GNN & fuzja & rangowa & $H_3$ \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{graf studyjny (20 ziaren)}} \\
+kaskada domyślna & det & $0{,}77$ & $0{,}85$ & $0{,}82$ & $0{,}89$ & $0{,}89$ & OK \\
+fale legalne: baseline & det & $0{,}77$ & $0{,}85$ & $0{,}81$ & $0{,}89$ & $0{,}89$ & OK \\
+fale legalne: łagodne & det & $0{,}76$ & $0{,}86$ & $0{,}81$ & $0{,}89$ & $0{,}89$ & OK \\
+fale legalne: trudne & det & $0{,}75$ & $0{,}84$ & $0{,}79$ & $0{,}87$ & $0{,}87$ & OK \\
+skryty + fale trudne & det & $0{,}55$ & $0{,}72$ & $0{,}72$ & $0{,}75$ & $0{,}74$ & OK \\
+skryty + fale trudne (2) & det & $0{,}56$ & $0{,}72$ & $0{,}70$ & $0{,}74$ & $0{,}74$ & OK \\
+skryty $K{=}1$ & det & $0{,}49$ & $0{,}61$ & $0{,}52$ & $0{,}55$ & $0{,}56$ & --- \\
+skryty $K{=}2$ & det & $0{,}51$ & $0{,}70$ & $0{,}63$ & $0{,}72$ & $0{,}68$ & --- \\
+skryty $K{=}3$ & det & $0{,}54$ & $0{,}70$ & $0{,}71$ & $0{,}74$ & $0{,}73$ & OK \\
+skryty $K{=}5$ & det & $0{,}60$ & $0{,}73$ & $0{,}77$ & $0{,}78$ & $0{,}76$ & OK \\
+kaskada masowa & det & $0{,}59$ & $0{,}78$ & $0{,}82$ & $0{,}83$ & $0{,}80$ & --- \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{grafy realne (Enron i SNAP; $8$--$10$ ziaren)}} \\
+\texttt{CollegeMsg} adapt. ograniczony & emp & $0{,}78$ & $0{,}62$ & $0{,}73$ & $0{,}81$ & $0{,}82$ & --- \\
+\texttt{CollegeMsg} adapt. nieogran. & emp & $0{,}82$ & $0{,}69$ & $0{,}77$ & $0{,}86$ & $0{,}85$ & --- \\
+\texttt{CollegeMsg} kaskada masowa & det & $0{,}87$ & $0{,}85$ & $0{,}90$ & $0{,}96$ & $0{,}96$ & --- \\
+\texttt{CollegeMsg} skryty & det & $0{,}93$ & $0{,}70$ & $0{,}79$ & $0{,}94$ & $0{,}90$ & --- \\
+\texttt{CollegeMsg} skryty & emp & $0{,}92$ & $0{,}68$ & $0{,}71$ & $0{,}93$ & $0{,}87$ & --- \\
+Enron adapt. ograniczony & emp & $0{,}81$ & $0{,}69$ & $0{,}54$ & $0{,}77$ & $0{,}72$ & --- \\
+Enron adapt. nieogran. & emp & $0{,}89$ & $0{,}82$ & $0{,}82$ & $0{,}92$ & $0{,}91$ & --- \\
+Enron kaskada masowa & det & $0{,}98$ & $0{,}93$ & $0{,}76$ & $0{,}99$ & $0{,}96$ & --- \\
+Enron skryty & det & $0{,}98$ & $0{,}84$ & $0{,}82$ & $0{,}97$ & $0{,}94$ & --- \\
+Enron skryty & emp & $0{,}99$ & $0{,}81$ & $0{,}78$ & $0{,}97$ & $0{,}93$ & --- \\
+\texttt{email-Eu-core} adapt. ograniczony & emp & $0{,}75$ & $0{,}65$ & $0{,}62$ & $0{,}77$ & $0{,}76$ & --- \\
+\texttt{email-Eu-core} adapt. nieogran. & emp & $0{,}87$ & $0{,}67$ & $0{,}65$ & $0{,}89$ & $0{,}83$ & --- \\
+\texttt{email-Eu-core} kaskada masowa & det & $0{,}92$ & $0{,}86$ & $0{,}71$ & $0{,}96$ & $0{,}94$ & --- \\
+\texttt{email-Eu-core} skryty & det & $0{,}91$ & $0{,}72$ & $0{,}67$ & $0{,}93$ & $0{,}86$ & --- \\
+\texttt{email-Eu-core} skryty & emp & $0{,}92$ & $0{,}69$ & $0{,}67$ & $0{,}92$ & $0{,}85$ & --- \\
+\bottomrule
+\end{tabular}
+\caption[Panel fuzji: wszystkie reżimy]{Panel fuzji detektorów --- wszystkie
+reżimy (\texttt{r15\_summary\_auc.csv} dla grafu studyjnego,
+\texttt{r15\_real\_summary\_auc.csv} dla realnych; AUC zaokrąglone do
+dwóch miejsc). Kolumna $H_3$: czy górna granica sparowanego 95\%~CI
+bootstrapu różnicy „najlepszy pojedynczy minus fuzja'' jest
+nieujemna (OK = hipoteza potwierdzona w reżimie; --- = odrzucona).
+Szczegółowe CI: \texttt{r15\_verdicts.csv} i
+\texttt{r15\_real\_verdicts.csv}.}
+\label{tab:a-fuzja}
+\end{table}
+
+% =====================================================================
+\chapter{Parametry generatorów syntetycznych}
+\label{dodatek:b}
+
+Wszystkie wartości pochodzą z kodu paczki reprodukcyjnej; kolumna
+„źródło'' wskazuje plik i stałą.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{llp{0.34\textwidth}}
+\toprule
+Składnik & Wartość & Źródło \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{graf studyjny (kaskada)}} \\
+kubełki tygodnia & $28$ & \texttt{exp\_cascade.py}, \texttt{T\_BUCKETS} \\
+liczba kaskad na przebieg & $18$ & \texttt{exp\_cascade.py}, \texttt{N\_CASCADES} \\
+głębokość propagacji & $4$ & \texttt{exp\_cascade.py}, \texttt{MAX\_HOPS} \\
+zakaźność $p_{\mathrm{inf}}$ & $0{,}6$ & \texttt{exp\_cascade.py}, \texttt{P\_INFECT} \\
+punktowy ruch legalny & $60$ zdarzeń/kubełek & \texttt{exp\_cascade.py}, \texttt{BENIGN\_PER\_BUCKET} \\
+ruch legalny poza rytmem & $15\%$ & \texttt{exp\_cascade.py}, \texttt{OFF\_RHYTHM\_FRAC} \\
+skrytość $K$ (nosiciele) & $1,2,3,5,\infty$ (blast) & \texttt{exp\_cascade\_stealth*.py}, kolumna \texttt{K} \\
+okno cech burst/recency & $2$ kubełki & \texttt{exp\_cascade.py}, \texttt{WINDOW} \\
+model nauczony (stałe) & $\mathrm{DIM}{=}24$, $\mathrm{EPOCHS}{=}200$ & \texttt{exp\_cascade.py} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{fale legalne (trudne negatywy)}} \\
+liczba fal & ${\sim}30\%$ liczby kaskad atakowych & \texttt{exp\_legal\_cascade.py}, \texttt{LEGAL\_FRAC} \\
+fan-out / zakaźność / hopy & $\le2$ / $0{,}35$ / $3$ & \texttt{exp\_legal\_cascade.py} (docstring protokołu) \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{multipleks wiedzy domenowej (rozdz. 5)}} \\
+organizacje studyjne & $19$ firm, ${\sim}600$ person & \texttt{graph/build\_layers.py}; tab.~\ref{tab:m-warstwy} \\
+mieszanka legalna & $40/30/30$ (znani/nowi OSINT/zimni) & \texttt{exp\_extended.py}, \texttt{BENIGN\_MIX} \\
+zdarzeń na ofiarę & $24$ & \texttt{exp\_extended.py}, \texttt{EVENTS\_PER\_VICTIM} \\
+ruch legalny poza godzinami & $15\%$; mimicria ataku $25\%$ & \texttt{exp\_extended.py}, \texttt{BENIGN\_OFFHOURS}, \texttt{ATTACKER\_MIMICS} \\
+warstwy OSINT & $8$ (c3--c8: certyfikaty, umiejętności, rutyna, wydarzenia, preteksty, platformy, konferencje, publikacje/OSS) & \texttt{graph/build\_layers.py}, \texttt{build\_layers()}; \texttt{REAL\_OSINT} w \texttt{exp\_extended.py} \\
+sprzężenie międzywarstwowe & $p_{\mathrm{cross}}=0{,}5$ (sweep $0{,}2$--$0{,}8$) & \texttt{exp\_multiplex.csv}, kolumna \texttt{p\_cross} \\
+audyt off-hours (Enron) & grid $0$--$0{,}3$; punkt $0{,}175$ & \texttt{exp\_enron\_rhythm\_audit.py}, \texttt{OFF\_GRID}, \texttt{OFF\_BOTH} \\
+\addlinespace
+\multicolumn{3}{@{}l}{\emph{fabrykacja śladów (rozdz. 5--6)}} \\
+sweep fabrykacji & udział śladów fabrykowanych $10$--$100\%$ & \texttt{exp\_multiplex.csv}, kolumna \texttt{fab} \\
+odbiorcy ataku & wyłącznie kontakty sprzed kubełka wysyłki & \texttt{exp\_cascade.py} (protokół końcowy; patrz dod.~\ref{dod:generator}) \\
+\bottomrule
+\end{tabular}
+\caption[Parametry generatorów syntetycznych]{Parametry generatorów
+syntetycznych rozprawy wraz ze źródłem w kodzie paczki reprodukcyjnej.}
+\label{tab:a-generatory}
+\end{table}

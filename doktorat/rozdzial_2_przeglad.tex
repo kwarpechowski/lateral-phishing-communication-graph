@@ -54,8 +54,8 @@ i kosztowną klasę ataków, omijającą filtry treści;
 \citet{ho2019detecting} scharakteryzowali lateral phishing na
 113~milionach wiadomości, ustalając jednocześnie operacyjny próg
 praktyczny: mniej niż 4 fałszywe alarmy na milion wiadomości
-($4\cdot10^{-6}$). Straty BEC szacuje IC3 na $\sim$2{,}9 mld USD
-w 2023 r. \citep{fbi2024ic3}. Wniosek wspólny tej linii badań brzmi
+($4\cdot10^{-6}$). Straty BEC szacuje IC3 na $2{,}77$ mld USD
+w 2024 r. (21\,442 zgłoszeń) \citep{fbi2025ic3}. Wniosek wspólny tej linii badań brzmi
 następująco. Dla ogona ukierunkowanego sygnał treściowy jest z
 definicji słaby,
 bo atak respektuje wszystko, czego ofiara oczekuje
@@ -85,12 +85,14 @@ ofiary (kliknięcia, reputacja nadawcy w relacji do tła), nie po
 stronie emisji atakującego. W rodzinie logów systemowych Hopper \citep{ho2021hopper}
 wykrywa lateral movement w grafach logowań, czytając ścieżkę
 przyczynową do rzadkiego celu --- ideę, którą rozdział~\ref{rozd:kaskada}
-przenosi na graf poczty jako baseline path-based. Wszystkie te detektory
-czytają jednak \emph{stronę nadawcy}, czyli to, co atakujący
-kontroluje i świadomie rozkłada w czasie. Wkład rozprawy względem tej linii
-jest dwojaki: (i)~sygnał lokowany jest po \emph{stronie odbiorczej}
---- w falach wśród sąsiadów ofiary, których atakujący nie może
-ukryć bez rezygnacji z fan-outu (rozdz.~\ref{rozd:kaskada});
+przenosi na graf poczty jako baseline path-based. Poza pracą
+\citet{ho2017detecting}, która czyta reakcję ofiary na pojedynczą
+wiadomość, detektory tej linii czytają \emph{stronę nadawcy}, czyli
+to, co atakujący kontroluje i świadomie rozkłada w czasie. Wkład
+rozprawy względem tej linii
+jest dwojaki: (i)~rozprawa mierzy sygnał w \emph{otoczeniu
+odbiorców} --- w falach wśród sąsiadów ofiary --- wraz z jego
+granicami (fan-out, gęstość tła; rozdz.~\ref{rozd:kaskada});
 (ii)~rytm nadawcy, serce detekcji behawioralnej, okazuje się
 jednocześnie najłatwiejszym miejscem do nieumyślnego wycieku
 w~ewaluacji (pułapka wycieku rytmu, rozdz.~\ref{rozd:multipleks};
@@ -205,9 +207,11 @@ tekst-to-Cypher z tego samego, potencjalnie zatrutego grafu ---
 zamiast żądać korroboracji z kanałów, do których atakujący nie ma
 zapisu. Razem z pośrednią iniekcją promptu \citep{greshake2023not},
 która domyka łańcuch od zatrutej krawędzi do instrukcji dla modelu,
-obraz jest jeden. Atak jest zindustrializowany, a obrona nie została
-dotąd sprawdzona pod recepturą wielotekstową \citep{zou2024poisonedrag}
-tak jak opublikowana --- pomiarem dokładnie tej luki jest bramka
+obraz jest jeden. Atak jest zindustrializowany, a obrona oparta na
+korroboracji źródłowej --- wymowie $\ge m$ niezależnych źródeł ---
+nie została dotąd sprawdzona pod recepturą wielotekstową
+\citep{zou2024poisonedrag} w realnym pipeline GraphRAG;
+pomiarem dokładnie tej luki jest bramka
 korroboracji rozdziału~\ref{rozd:kg}.
 Według wiedzy autora niespójność międzywarstwowa nie została
 dotąd operacjonalizowana jako graf wiedzy domenowej poczty
@@ -278,10 +282,13 @@ formalny izoluje (tw.~\ref{thm:lookahead}) i który rozprawa usuwa
 per konstrukcja.
 
 W rozprawie architektura temporalna z pamięcią węzłów (TGN-lite)
-jest użyta jako \emph{instrument pomiarowy}. Różnica między nią
-a modelem statycznym (i spadek tej różnicy pod tasowaniem czasu)
-operacjonalizuje tezę, że sygnał kaskadowy jest dynamiczny, nie
-topologiczny. Graf komunikacji jako obiekt monitoringu operacyjnego
+jest użyta jako \emph{instrument pomiarowy}: miała rozdzielić wkład
+czasu i wkład topologii w sygnał kaskadowy. W protokole końcowym
+tego rozdzielenia nie uzyskano --- GNN statyczny z cechami
+krawędzi osiąga praktycznie tyle co kontekst ręczny
+($0{,}84$ wobec $0{,}85$), a tasowanie czasu nie porusza modelu
+($0{,}81\to0{,}81$; sekcja~\ref{sec:k-hierarchia}). Graf komunikacji
+jako obiekt monitoringu operacyjnego
 jest tej samej natury co grafy przepływów, alertów i proweniencji
 stosowane w detekcji anomalii i intruzji \citep{nayeri2026alert,weng2024rtapt}.
 
@@ -362,11 +369,13 @@ pod jakimi empiryczny AUC detektora strumieniowego mówi cokolwiek
 o produkcji, oraz pomiaru, jak duży jest zysk z ich naruszenia
 na realnym korpusie. Zamykają go wspólnie rozdziały
 \ref{rozd:formalny} i \ref{rozd:multipleks}. Cztery warunki
-przyczynowości zredukowane do twierdzeń z konstrukcyjnymi
+przyczynowości sformalizowane jako twierdzenia, stwierdzenia
+i obserwacja, z konstrukcyjnymi
 kontrprzykładami (tw.~\ref{thm:lookahead} i następujące), a ich
 naruszenie zmierzone na realnym Enronie jako pułapka wycieku rytmu
 --- pozorna czułość $0{,}73$ spada do $0{,}03$ (poziom
-$3\times$FPR) pod uczciwym podziałem czasowym (mapowanie obiektów
+$3\times$FPR; AUC $0{,}86\to0{,}75$) pod uczciwym podziałem
+czasowym (mapowanie obiektów
 formalnych na zmierzone wielkości: tab.~\ref{tab:mapping}).
 
 \emph{Luka czwarta: nieprzebita obrona strukturalna.} Naturalna

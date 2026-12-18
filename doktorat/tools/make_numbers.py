@@ -120,6 +120,46 @@ def main():
         add("MuxEstAUC", pl(float(d0["mux_est_auc"])))
         add("MuxOracleAUC", pl(float(d0["mux_orc_auc"])))
         add("MuxShufAUC", pl(float(d0["shuf_auc"])))
+    # B9: liczby powtarzane w rozdz. 1/7/8 — jedno zrodlo
+    # pulapka rytmu (exp_enron_temporal_split.csv)
+    ens = {}
+    for r in rd("exp_enron_temporal_split.csv"):
+        ens[(r["mode"], r["metric"])] = float(r["mean"])
+    if ("leaky", "temporal_r1") in ens:
+        add("RhythmLeakySens", pl(ens[("leaky", "temporal_r1")]))
+        add("RhythmSplitSens", pl(ens[("split", "temporal_r1")]))
+        add("RhythmLeakyAUC", pl(ens[("leaky", "temporal_auc")]))
+        add("RhythmSplitAUC", pl(ens[("split", "temporal_auc")]))
+    # szum etykiet (cb_labelnoise.csv, format szeroki): temporalny GNN 0%/20%
+    noise_rows = rd("cb_labelnoise.csv")
+    if noise_rows and "szum" in noise_rows[0]:
+        by_szum = {r["szum"]: r for r in noise_rows}
+        if "0.0" in by_szum:
+            add("NoiseTemporalZero", pl(float(by_szum["0.0"]["temporalny-GNN"])))
+            add("NoiseTemporalTwenty", pl(float(by_szum["0.2"]["temporalny-GNN"])))
+    # czas iniekcji w reżimie adaptacyjnym (probe w per-seed realgraphs)
+    try:
+        import csv as _csv
+        import glob as _glob
+
+        probes = []
+        means = {}
+        counts = {}
+        for f in _glob.glob(
+            str(CR / "exp_cascade_realgraphs_temporal_*adaptive*_seed*.csv")
+        ):
+            with open(f, encoding="utf-8") as fh:
+                for r in _csv.DictReader(fh):
+                    if r.get("regime", "").startswith("adaptive"):
+                        key = (r["dataset"], r["regime"], r["timing"])
+                        means[key] = means.get(key, 0.0) + float(r["probe"])
+                        counts[key] = counts.get(key, 0) + 1
+        regime_means = [means[k] / counts[k] for k in means]
+        if regime_means:
+            add("InjProbeMin", pl(min(regime_means)))
+            add("InjProbeMax", pl(max(regime_means)))
+    except Exception:
+        pass
     # detekcja klastrow (runda finalna)
     det_nq = nq.get("detection", {}).get("pooled", {})
     det_hp = hp.get("detection", {}).get("pooled", {})

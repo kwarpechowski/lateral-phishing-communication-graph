@@ -229,8 +229,10 @@ model pod rytmem estymowanym sięga $0{,}79$, przy czym skok od
 multipleksu statycznego ($0{,}65\to0{,}79$) jest największym
 pojedynczym zyskiem całej ablacji --- uczciwy rytm, nie wyrocznia,
 niesie kanał przejętych kont --- podczas gdy kontrola tasowania
-spada do losowego ($0{,}51$); przewaga pochodzi ze struktury warstw,
-nie z pojemności cech ani z wyroczni.
+spada do losowego ($0{,}51$): model korzysta z cech warstw, a nie z
+samej pojemności estymatora; o \emph{strukturze} warstw świadczy
+kontrola permutacji OSINT (sekcja~\ref{sec:m-osint}), nie tasowanie
+wszystkich cech.
 Najbardziej uderzająca jest strona fałszywych alarmów. Detektor
 kontaktowy flaguje \emph{każdego} legalnego nowego nadawcę
 (FP $1{,}00$), multiplex --- \emph{żadnego} ($0{,}00$). Pokrycie
@@ -246,9 +248,17 @@ kontaktowym są skutkiem definicji, nie odkryciem: detektor
 kontaktowy nie może tej warstwy zobaczyć, a multiplex może.
 Reszta dowodu jest
 nietautologiczna i opiera się na trzech elementach. Kontrola
-tasowania zachowuje brzegowe rozkłady cech i spada do losowego
-($0{,}51$, \emph{poniżej} samych kontaktów) --- zysk zależy więc
-od rzeczywistej wspólnej struktury cech. Sweep fabrykacji pokazuje,
+tasowania spada do losowego
+($0{,}51$, \emph{poniżej} samych kontaktów) --- pokazuje, że model
+korzysta z cech warstw, a nie z ich samych brzegów; ten sam wynik
+dałby jednak każdy użyteczny zestaw cech, więc sama w sobie nie
+wbija sygnału w \emph{strukturę} warstw. O strukturze warstw mówi
+dopiero kontrola tylko-OSINT i kontrola podziału czasowego
+(sekcja~\ref{sec:m-osint}): gdy permutacja przynależności OSINT
+zachowuje brzegi stopni, a zrywa wyłącznie sprzężenie między
+warstwami, pełny model cofa się o realny margines
+($0{,}79\to0{,}74$; \texttt{exp\_osint\_shuffle.csv}).
+Sweep fabrykacji pokazuje,
 że fałszywe ślady erodują przewagę stopniowo, nie skokowo
 (sekcja~\ref{sec:m-fabrykacja}). Wynik Enronu wreszcie
 (sekcja~\ref{sec:m-enron}) jest zbudowany z prawdziwych nagłówków,
@@ -584,13 +594,14 @@ raportować czułość, której wdrożenie nie zobaczy.
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 Rytm estymowany z & AUC & cz.@1\% & AUC & cz.@1\% \\
 \midrule
-pełnej historii (\emph{z wyciekiem})   & $0{,}86$ & $0{,}73$ & $0{,}94$ & $0{,}88$ \\
-wczesnego okna (\emph{podział czasowy}) & $0{,}75$ & $0{,}03$ & $0{,}82$ & $0{,}17$ \\
-wczesnego okna $+$ off-hours (\emph{oba}) & $0{,}68$ & $0{,}02$ & $0{,}77$ & $0{,}10$ \\
+pełnej historii (\emph{z wyciekiem})   & $0{,}86\pm0{,}00$ & $0{,}73\pm0{,}01$ & $0{,}94\pm0{,}01$ & $0{,}88\pm0{,}01$ \\
+wczesnego okna (\emph{podział czasowy}) & $0{,}75\pm0{,}02$ & $0{,}03\pm0{,}01$ & $0{,}82\pm0{,}02$ & $0{,}17\pm0{,}02$ \\
+wczesnego okna $+$ off-hours (\emph{oba}) & $0{,}68\pm0{,}02$ & $0{,}02\pm0{,}00$ & $0{,}77\pm0{,}02$ & $0{,}10\pm0{,}02$ \\
 \bottomrule
 \end{tabular}
 \caption[Kontrola wycieku rytmu na realnym grafie Enron]{Kontrola wycieku rytmu na realnym grafie Enron (20 ziaren;
-\texttt{exp\_enron\_temporal\_split.csv}; konwencja oczekiwanego
+średnia $\pm$ odchylenie standardowe po ziarnach,
+\texttt{exp\_enron\_temporal\_split\_perseed.csv}; konwencja oczekiwanego
 budżetu, poziom losowy $=$ FPR): estymacja rytmu na pełnej
 historii zawyża warstwę czasową do pozornej czułości $0{,}73$;
 uczciwy podział czasowy sprowadza ją do $0{,}03$ ($3\times$FPR),
@@ -794,19 +805,14 @@ krawędzi --- stw.~\ref{prop:fab} i sweep z
 sekcji~\ref{sec:m-fabrykacja}, trucie korpusu i osadzeń
 \citep{zhang2019poisoning,you2023mass}
 oraz iniekcja treści w RAG \citep{zou2024poisonedrag,
-greshake2023not}). Ten obraz pomiarów wygląda w skrócie tak. Detekcja
-krawędziowa wobec fabrykacji z rozkładu prawdziwych śladów jest
-bezradna (cechy istnienia AUC $\approx0{,}50$), na publicznym
-FB15k-237 spójność relacyjna rankinguje ($0{,}72$ wobec $0{,}52$),
-ale z czułością $\approx0$ przy FPR $1\%$, a bramka spójności
-zeruje atak zoptymalizowany w torze kontrolowanym --- w cenie
-$92{,}5\%$ oflagowanych legalnych jednoźródłowych więzi na czystym
-korpusie. Szczegółowy opis pomiarów (fabrykacja śladów, trucie
-korpusu GraphRAG z bramką spójności i jej upadek pod recepturą
-wielotekstową w realnym pipeline LightRAG, walidacja na FB15k-237;
-\texttt{exp\_fab\_edge\_detection.csv}, \texttt{exp\_rag\_poison.csv},
-\texttt{exp\_kg\_poisoning.csv}) stanowi przedmiot odrębnego
-rozdziału~\ref{rozd:kg}.
+greshake2023not}). Wszystkie trzy wektory --- detekcję fabrykacji
+krawędzi, granice spójności relacyjnej i upadek bramki
+korroboracji pod recepturą wielotekstową w realnym pipeline
+LightRAG --- mierzy odrębny
+rozdział~\ref{rozd:kg}; pomiary i pliki wynikowe
+(\texttt{exp\_fab\_edge\_detection.csv}, \texttt{exp\_rag\_poison.csv},
+\texttt{exp\_kg\_poisoning.csv}) opisane są tam i nie są tu
+powtarzane.
 
 \section{Podsumowanie rozdziału}
 \label{sec:m-podsumowanie}

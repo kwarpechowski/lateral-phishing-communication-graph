@@ -153,11 +153,11 @@ hiperparametry są stałymi w kodzie eksperymentu
 reżimów, tak by żaden detektor nie zyskał przewagi z doboru
 hiperparametrów.
 
-\section{Protokół ewaluacji: cztery zabezpieczenia}
+\section{Protokół ewaluacji: pięć zabezpieczeń}
 \label{sec:k-protokol}
 
-Grafowe detektory łatwo zawyżyć, dlatego protokół stosuje cztery
-zabezpieczenia, z których każde jest instancją warunku z rozdziału
+Grafowe detektory łatwo zawyżyć, dlatego protokół stosuje pięć
+zabezpieczeń, z których każde jest instancją warunku z rozdziału
 formalnego:
 \begin{enumerate}
 \item \emph{projekt dopasowany} (matched design): legalne i atakowe
@@ -253,9 +253,9 @@ a \emph{ręczny kontekst kaskadowy} prowadzi w rankingu (AUC $0{,}85$,
 czułość $0{,}12$). Nauczony temporalny GNN z pamięcią węzłów nie dodaje
 już nic ponad cechy ręczne (AUC $0{,}81$, poniżej kontekstu; kontrola z
 wyrocznią $0{,}86$ wobec $0{,}89$ kontekstu) --- wcześniejsza przewaga
-($0{,}92$ wobec $0{,}91$) i jej zniknięcie po tasowaniu czasu były
-artefaktem oceny na wszystkich tygodniach, w których sam numer kubełka
-oddziela atak od tła (kontrola samego numeru kubełka: $0{,}67$); po
+modelu nauczonego i jej zniknięcie po tasowaniu czasu były artefaktem
+dawnej oceny na wszystkich tygodniach (protokół i jego korekta:
+dodatek~\ref{dod:ocena}); po
 uczciwej naprawie tasowanie czasu nie porusza modelu
 ($0{,}81\to0{,}81$) --- nie ma przewagi do zniszczenia, zgodnie z
 obserwacją~\ref{prop:shuffle}. Zastrzeżenie do kontroli samej:
@@ -268,7 +268,8 @@ w całości, a wszystkie detektory w
 tab.~\ref{tab:k-detektory} należy czytać względem tego poziomu
 $0{,}67$. Wybór architektury znaczy mniej niż
 paradygmat: biblioteczny TGN \citep{rossi2020temporal} ląduje na poziomie
-modelu głównego (AUC $0{,}83$; 3 ziarna). Bez bitu rytmu kontekst
+modelu głównego (AUC $0{,}83$; 3 ziarna --- wynik orientacyjny,
+bez rozrzutu, nie służy do porównań). Bez bitu rytmu kontekst
 zachowuje większość sygnału ($0{,}81$), a GNN temporalny spada do
 poziomu 1-hop ($0{,}74$); sam bit rytmu to $0{,}71$ estymowany i
 $0{,}77$ z wyroczni.
@@ -278,29 +279,31 @@ $0{,}77$ z wyroczni.
 \toprule
 Detektor & AUC & czułość@FPR$1\%$ \\
 \midrule
-sam numer kubełka (kontrola) & $0{,}67$ & $0{,}00$ \\
-1-hop (tabular)            & $0{,}81$ & $0{,}02$ \\
-GNN statyczny              & $0{,}84$ & $0{,}12$ \\
-\textbf{Ręczny kontekst (tab.)} & $\mathbf{0{,}85}$ & $0{,}12$ \\
-COMPA (wolumetryczny)      & $0{,}77$ & $\mathbf{0{,}24}$ \\
-GNN temporalny             & $0{,}81$ & $0{,}10$ \\
-GNN temporalny (tasowany)   & $0{,}81$ & $0{,}09$ \\
-kontekst bez bitu rytmu      & $0{,}81$ & $0{,}04$ \\
-GNN temporalny bez bitu rytmu & $0{,}74$ & $0{,}02$ \\
-bit rytmu (est./wyrocznia)   & $0{,}70$/$0{,}77$ & $0{,}00$ \\
+sam numer kubełka (kontrola) & $0{,}67\pm0{,}04$ & $0{,}00\pm0{,}00$ \\
+1-hop (tabular)            & $0{,}81\pm0{,}02$ & $0{,}02\pm0{,}03$ \\
+GNN statyczny              & $0{,}84\pm0{,}02$ & $0{,}12\pm0{,}06$ \\
+\textbf{Ręczny kontekst (tab.)} & $\mathbf{0{,}85\pm0{,}02}$ & $0{,}12\pm0{,}06$ \\
+COMPA (wolumetryczny)      & $0{,}77\pm0{,}02$ & $\mathbf{0{,}24\pm0{,}03}$ \\
+GNN temporalny             & $0{,}81\pm0{,}03$ & $0{,}10\pm0{,}03$ \\
+GNN temporalny (tasowany)   & $0{,}81\pm0{,}02$ & $0{,}09\pm0{,}05$ \\
+kontekst bez bitu rytmu      & $0{,}81\pm0{,}01$ & $0{,}04\pm0{,}02$ \\
+GNN temporalny bez bitu rytmu & $0{,}74\pm0{,}03$ & $0{,}02\pm0{,}02$ \\
+bit rytmu (est./wyrocznia)   & $0{,}70\pm0{,}03$/$0{,}77\pm0{,}03$ & $0{,}00\pm0{,}00$ \\
 TGN biblioteczny (3 ziarna) & $0{,}83$ & $0{,}08$ \\
 \bottomrule
 \end{tabular}
 \caption[Hierarchia detektorów kaskady na grafie studyjnym]{Hierarchia detektorów kaskady na grafie studyjnym (podział
 po ofiarach, 20 ziaren, środowisko wielotygodniowe, ocena wyłącznie na
-tygodniu ataku; \texttt{exp\_cascade\_weeks3.csv}). Ręczny kontekst
+tygodniu ataku; średnia $\pm$ odchylenie standardowe po ziarnach,
+\texttt{exp\_cascade\_weeks3\_perseed.csv}). Ręczny kontekst
 kaskadowy łączy najwyższy AUC z miarą czułości operacyjnej; COMPA ma
 najwyższą czułość na tym reżimie, bo jej przyczynowo-zdarzeniowe
 liczniki widzą rozwijający się burst (stw.~\ref{prop:withinbucket}),
 ale załamuje się w reżimie skrytym (tab.~\ref{tab:k-stealth}). Nauczony
 model temporalny nie wyprzedza cech ręcznych, a tasowanie czasu nie
 porusza go --- nie ma przewagi do zniszczenia
-(obserwacja~\ref{prop:shuffle}).}
+(obserwacja~\ref{prop:shuffle}). Wynik TGN bibliotecznego (3 ziarna,
+bez rozrzutu) jest orientacyjny i nie służy do porównań.}
 \label{tab:k-detektory}
 \end{table}
 
@@ -333,8 +336,9 @@ detektor rhythm-only z rytmem z wyroczni markuje atak na każdym
 poziomie $K$ (AUC $0{,}77$--$0{,}79$), bo zgodnie z audytem rytmu
 (\texttt{exp\_cascade\_stealth\_tc\_weeks3.csv}) poczta poza rytmem
 to ${\sim}70\%$ zdarzeń ataku wobec $15\%$ ruchu legalnego.
-Wcześniejsze twierdzenie o nieodróżnialności slotów ($0{,}50$) było
-artefaktem niezgodności rytmu generatora z wyrocznią. Etykietowo-ślepa
+Dawne twierdzenie o nieodróżnialności slotów czasowych ($0{,}50$),
+uzyskane w wersji generatora o niezgodnym rytmie, zostało wycofane
+(korekta generatora: dodatek~\ref{dod:generator}). Etykietowo-ślepa
 estymacja (wyłącznie z poprzednich tygodni nadawcy) pozostaje daleko
 pod wyrocznią: w najgłębszym ukryciu sonda rhythm-only jest na poziomie
 losowym ($0{,}53$ przy $K{=}1$) i rośnie dopiero z zasięgiem
@@ -344,10 +348,11 @@ ruchu legalnego tygodnia ataku dzieli tę ślepotę, więc estymator nie
 rozdziela tam klas. Główne detektory są od tego niezależne: ich AUC
 pod rytmem estymowanym podąża za kontrolą z wyroczną na każdym
 poziomie. Sygnałem pozostaje fala po stronie \emph{odbiorców}, nie
-estymowany rytm nadawcy --- co jest empiryczną
-konsekwencją lematu~\ref{lem:probe}: skoro brzeg czasowy nie
-rozdziela klas, marża musi pochodzić ze sprzężenia czasu ze
-strukturą grafu.
+estymowany rytm nadawcy. Lemat~\ref{lem:probe} dotyczy rozkładu
+brzegowego odstępów i detektorów monotonicznych, więc jego rola tu
+jest analogią; to, co pokazują dane, jest prostsze: przy $K{=}1$
+sonda rhythm-only jest na poziomie losowym, a sygnał niesie
+kontekst odbiorczy.
 
 \paragraph{Skąd ten wynik: czemu COMPA nie widzi ataku $K{=}1$.}
 Ślepota detektora wolumetrycznego w reżimie ekstremalnie skrytym
@@ -572,14 +577,16 @@ wolumetryczna.
 \toprule
 Szum etykiet & COMPA & hopper & ręczny & temporalny \\
 \midrule
-$0\%$   & $0{,}59$ & $0{,}59$ & $0{,}61$ & $\mathbf{0{,}70}$ \\
-$5\%$   & $0{,}59$ & $0{,}58$ & $0{,}60$ & $\mathbf{0{,}66}$ \\
-$10\%$  & $0{,}59$ & $0{,}58$ & $0{,}59$ & $\mathbf{0{,}63}$ \\
-$20\%$  & $0{,}57$ & $0{,}57$ & $0{,}56$ & $\mathbf{0{,}58}$ \\
+$0\%$   & $0{,}59\pm0{,}02$ & $0{,}59\pm0{,}02$ & $0{,}61\pm0{,}02$ & $\mathbf{0{,}70\pm0{,}04}$ \\
+$5\%$   & $0{,}59\pm0{,}02$ & $0{,}58\pm0{,}02$ & $0{,}60\pm0{,}02$ & $\mathbf{0{,}66\pm0{,}04}$ \\
+$10\%$  & $0{,}59\pm0{,}03$ & $0{,}58\pm0{,}03$ & $0{,}59\pm0{,}03$ & $\mathbf{0{,}63\pm0{,}04}$ \\
+$20\%$  & $0{,}57\pm0{,}03$ & $0{,}57\pm0{,}03$ & $0{,}56\pm0{,}03$ & $\mathbf{0{,}58\pm0{,}04}$ \\
 \bottomrule
 \end{tabular}
-\caption[Szum etykiet treningowych]{Szum etykiet treningowych (AUC, 20 ziaren;
-\texttt{cb\_labelnoise.csv}, środowisko bez bitu rytmu): model nauczony degraduje
+\caption[Szum etykiet treningowych]{Szum etykiet treningowych (AUC, średnia $\pm$ odchylenie
+standardowe po 20 ziarnach;
+\texttt{cb\_labelnoise.csv} i \texttt{cb\_labelnoise\_perseed.csv},
+środowisko bez bitu rytmu): model nauczony degraduje
 najszybciej ($0{,}70\to0{,}58$ przy $20\%$), baseline wolumetryczny
 najwolniej.}
 \label{tab:k-noise}
@@ -782,17 +789,27 @@ przed pierwszym uruchomieniem.
 Ścisłe kryterium z prerejestracji --- najlepszy albo w~przedziale
 niepewności najlepszego w \emph{każdym} reżimie --- \emph{nie jest
 spełnione}: fuzja zawodzi tam, gdzie jeden detektor dominuje
-jednostronnie. Przy pojedynczym nośniku ataku ($K{=}1$) jest istotnie
+jednostronnie. W dalszym tekście $\Delta\mathrm{AUC}$ oznacza
+$\mathrm{AUC}(\text{najlepszy pojedynczy})-\mathrm{AUC}(\text{fuzja})$,
+więc wartość dodatnia znaczy, że fuzja jest gorsza. Przy pojedynczym
+nośniku ataku ($K{=}1$) jest istotnie
 gorsza od kontekstu ręcznego ($\Delta$AUC $=+0{,}06$), a na Enronie
 w reżimie skrytym --- od detektora wolumetrycznego ($+0{,}01$), który tam
 osiąga $0{,}99$ i nie zostawia pola pozostałym sygnałom. Poza tymi wyjątkami
 fuzja jest najlepsza albo statystycznie równa najlepszemu w $23$ z~$26$
-reżimów: w kaskadzie domyślnej czyta $0{,}89$ AUC (więcej niż ręczny
-kontekst z rytmem wyroczni), pod falami legalnymi trzyma $0{,}89/0{,}87$,
+reżimów: w kaskadzie domyślnej czyta $0{,}89$ AUC --- na poziomie
+ręcznego kontekstu z rytmem wyroczni ($0{,}89$) --- a w reżimach
+z falami legalnymi (legalne kaskady propagacji: newslettery,
+ogłoszenia HR, komunikaty incydentowe; ${\sim}30\%$ liczby kaskad
+atakowych, łagodniejszy fan-out i rytm, nadawcy o spokojnym
+rytmie; \texttt{exp\_legal\_cascade.py}) trzyma $0{,}89/0{,}87$,
 a w metrykach incydentowych jej bezetykietowy wariant rangowy utrzymuje
 najsilniejszy punkt pracy panelu na kaskadzie domyślnej ($94\%$ kampanii
 przy budżecie $1$ fałszywego alarmu na $1000$ wiadomości legalnych).
-Fuzja rangowa bez uczenia wystarcza w $15$ z~$26$ reżimów. Prerejestracja
+Fuzja rangowa bez uczenia wystarcza w $15$ z~$26$ reżimów. Pełna
+lista reżimów (26) wraz z AUC każdego detektora oraz werdyktami
+hipotez $H_3$ i $H_4$ ze sparowanymi 95\%~CI bootstrapu po ziarnach
+jest w tabeli~\ref{tab:a-fuzja} w dodatku~A. Prerejestracja
 wyznaczała trzy hipotezy: $H_3$ (fuzja nadzorowana out-of-fold jest
 najlepsza albo nieistotnie gorsza od najlepszego pojedynczego detektora
 --- górna granica 95\%~CI różnicy „najlepszy pojedynczy minus fuzja”
@@ -801,7 +818,10 @@ $H_4$ (to samo kryterium dla rangowej fuzji bez uczenia) i $H_5$
 (poziom incydentu: przy budżecie jednego fałszywego alarmu na $1000$
 wiadomości legalnych fuzja wykrywa co najmniej tyle kaskad co najlepszy
 pojedynczy detektor). Werdykt: $H_3$--$H_5$ pozostają
-\emph{niepotwierdzone} w brzmieniu ścisłym.
+\emph{niepotwierdzone} w brzmieniu ścisłym. Konfirmacyjne są tylko
+te trzy prerejestrowane hipotezy; pozostałe porównania panelu
+(detektor $\times$ reżim) mają charakter eksploracyjny i nie są
+korygowane na wielokrotność testów.
 Włączenie fuzji do pracy mimo niepotwierdzonej hipotezy jest decyzją
 autorską podjętą po wynikach, jawnie odstępującą od reguły z
 prerejestracji; pełne werdykty per reżim ze sparowanymi 95\%~CI
@@ -890,8 +910,11 @@ strumieniu o rzadkim tle utrzymuje się pod atakiem skrytym, a przy
 pełnej gęstości (Enron) hierarchia się odwraca i wygrywa wolumetria
 (wyjątek: kaskada masowa na \texttt{CollegeMsg}). Formalnie, sygnał
 pochodzi ze sprzężenia czasu ze strukturą grafu, nie z brzegu
-czasowego (lemat~\ref{lem:probe}: rhythm-only estymowany na poziomie
-losowym przy $K{=}1$), a jego
+czasowego: rhythm-only estymowany jest na poziomie losowym przy
+$K{=}1$ ($0{,}53$ w reżimie emp), a sygnał niesie kontekst
+odbiorski --- lemat~\ref{lem:probe} dotyczy detektorów
+monotonicznych w odstępie i pełni tu rolę analogii, nie dowodu;
+jego
 widoczność ogranicza ślepota wewnątrzkubełkowa dokładnie tak,
 jak opisuje stwierdzenie~\ref{prop:withinbucket}
 (\texttt{exp\_blast\_inversion.csv}: $0{,}21$--$0{,}25$ trafień

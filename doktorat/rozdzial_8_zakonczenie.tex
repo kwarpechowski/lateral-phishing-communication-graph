@@ -18,8 +18,7 @@ najsłabsza w rankingu, \TabKCompaAUC, z najlepszą czułością \TabKCompaSens)
 nauczony temporalny GNN nie dodaje nic ponad cechy ręczne, a
 tasowanie czasu go nie porusza --- nie ma przewagi do
 zniszczenia.
-Replikacja na realnych grafach --- po naprawie generatora
-(kontakty przyczynowe) i w protokole pełnej gęstości tła ---
+Replikacja na realnych grafach --- w protokole pełnej gęstości tła ---
 \emph{ogranicza} to twierdzenie zamiast je powielać. Na pełnym
 strumieniu Enrona i obu grafach SNAP z prawdziwym zegarem detektor
 wolumetryczny dominuje wszystkie reżimy zwykłego atakującego
@@ -43,7 +42,8 @@ na jednego odbiorcę: AUC $\approx0{,}5$ dla każdego detektora);
 propagacja nie jest konieczna (przy $p_{\mathrm{inf}}=0$ i fan-oucie
 $\ge2$ wykrywalność wraca). Sygnał degraduje łagodnie ze skalą,
 kurczy się pod szumem etykiet (nauczony model najszybciej:
-$0{,}70\to0{,}58$ przy $20\%$, tab.~\ref{tab:k-noise}), a ze
+$\NoiseTemporalZero\to\NoiseTemporalTwenty$ przy $20\%$,
+tab.~\ref{tab:k-noise}), a ze
 wzrostem skali najlepiej transferuje
 kontekst ręczny (COMPA trzyma czułość; sekcja~\ref{sec:k-stabilnosc}).
 Przy realnej prewalencji
@@ -101,12 +101,12 @@ Najważniejsze odkrycie metodyczne rozprawy --- pomiar rozmiaru
 zawyżenia, jakie wnosi pułapka wycieku rytmu (temporal snooping)
 dla detektorów rytmu na realnym korpusie pocztowym --- pokazuje,
 że rytm estymowany na pełnej historii zawyża
-czułość behawioralną z $0{,}03$ (uczciwie; poziom $3\times$FPR;
+czułość behawioralną z \RhythmSplitSens{} (uczciwie; poziom $3\times$FPR;
 spadek częściowo wynika z konwencji progu przy bloku remisów)
-do $0{,}73$ (z
+do \RhythmLeakySens{} (z
 wyciekiem), podczas gdy multipleks trzyma $0{,}17$; ranking
 warstwy czasowej pozostaje przy tym nienaruszony (AUC
-$0{,}86\to0{,}75$), więc zawyżenie dotyczy punktu pracy, nie sygnału. To miara ceny
+$\RhythmLeakyAUC\to\RhythmSplitAUC$), więc zawyżenie dotyczy punktu pracy, nie sygnału. To miara ceny
 naruszenia warunku przyczynowości
 na realnym korpusie.
 
@@ -164,8 +164,10 @@ mechanizmy wycieku (look-ahead, cecha definiująca etykietę,
 sygnatura iniekcji) jako twierdzenia z konstrukcyjnymi
 kontrprzykładami oraz ślepotę wewnątrzkubełkową jako źródło
 zaniżenia, dekompozycję wyniku detektora na składową
-czysto czasową i sprzęgającą czas z grafem, twierdzenie o
+czysto czasową (lem.~\ref{lem:probe}) i sprzęgającą czas z grafem
+(tw.~\ref{thm:injection}), stwierdzenie o
 nierozróżnialności śladów przy realistycznej fabrykacji
+(stw.~\ref{prop:fab})
 (rozdz.~\ref{rozd:formalny}); (ii)~pomiar granic sygnału
 odbiorczego fali kaskady i zależności rankingu detektorów od
 gęstości tła --- lateral
@@ -218,10 +220,10 @@ otwarte, nie rozwiązane.
 Osobne zastrzeżenie dotyczy warunku (iii) z T2 --- usunięcia
 brzegowej sygnatury czasowej iniekcji. W protokole końcowym
 rozprawa nie usuwa jej w całości: kontrola samego numeru
-kubełka utrzymuje AUC $0{,}67$ także przy ocenie wyłącznie na
+kubełka utrzymuje AUC \TabKBucketCtlAUC{} także przy ocenie wyłącznie na
 tygodniu ataku (tab.~\ref{tab:k-detektory}), a w reżimie
 adaptacyjnym na realnych grafach sam czas iniekcji rozdziela
-strumienie z AUC $0{,}73$--$0{,}86$ (tab.~\ref{tab:k-snap}) ---
+strumienie z AUC $\InjProbeMin$--$\InjProbeMax$ (tab.~\ref{tab:k-snap}) ---
 czyli część przewagi detektorów wolumetrycznych w tym reżimie
 wynika z czasu wstrzyknięcia, a wynik adaptacyjny nie spełnia
 warunku (iii) w pełni.
@@ -233,7 +235,11 @@ restrykcyjny w rozprawie. Po pierwsze, tor realny mierzy
 i odpowiedzi w LightRAG). Bramka liczy krawędzie wyekstrahowane
 przez ten właśnie model, więc wynikowi towarzyszy zastrzeżenie
 modelowe --- inny LLM ekstrakcji może inaczej ujednolicać
-parafrazy w relacje. Wrażliwość ASR na wymianę modelu ofiary
+parafrazy w relacje. Zakres wyniku rozdziału~\ref{rozd:kg} jest
+przy tym jawny: dwa pipeline'y (LightRAG, MS GraphRAG), jeden
+model generująco-ekstrahujący, dwa korpusy po $100$ pytań
+i sędzia z tej samej rodziny modeli --- to nie jest własność
+całej klasy systemów GraphRAG. Wrażliwość ASR na wymianę modelu ofiary
 mierzona jest replikacją z drugą ofiarą (qwen3-8-27b jako ofiara, te same
 teksty ataku i sędzia; pięć ziaren):
 \textcolor{red}{[CZEKA: tory replikacji drugiej ofiary w trakcie ---
