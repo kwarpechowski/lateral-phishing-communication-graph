@@ -229,3 +229,45 @@ załączniki manuskryptów; oświadczenia; data; wkład w 6.8).
    verify_bib_report.md).
 3. Wizualna kontrola renderu rysunków (rysunek 4.2 przegenerowany w rundzie 1).
 4. Liczby drugiej ofiary (qwen) — czerwone placeholdery czekają na koniec T1.
+
+---
+
+# Runda 3 (po commicie 766623e)
+
+Zakres punktowy (7 poprawek), wszystko wprowadzone ręcznie, każda zweryfikowana
+u źródła (Ho 2017: PDF USENIX — click-in-email, cechy reputacji nadawcy/domeny,
+DAS w budżecie analityka; RobustRAG: abstrakt arXiv — isolate-then-aggregate,
+certyfikowana odporność pod ograniczoną liczbą zatrutych pasaży; Poursafaei:
+abstrakt arXiv — EdgeBank, losowe negatywy zawyżają, negatywy historyczne/indykcyjne).
+
+1. **Luka czwarta (rozdz. 2):** usunięte błędne twierdzenie, że obrony retrieval
+   testowano tylko pod pojedynczym tekstem; luka przeformułowana na brak testu
+   obrony korroboracyjnej (≥ m niezależnych źródeł) pod recepturą wielotekstową,
+   walidowaną metryką i realnym pipeline. W rozdz. 6 (sec. kg-gate) nowy akapit
+   „Stosunek do RobustRAG": izoluj-i-agreguj vs korroboracja; odmienne założenie
+   o liczbie zatrutych pasaży (ograniczona vs wiele na pytanie); wynik rozprawy
+   dotyczy syntezowalności niezależności źródeł, nie liczby pasaży.
+2. **Ho 2017 (rozdz. 2.2):** opis wg źródła — e-maile wyłudzające dane logowania
+   (LBNL), cechy reputacji nadawcy i domeny + zdarzenia click-in-email, directed
+   anomaly scoring w stałym budżecie alertów. „żertwy"→„ofiary", „w realu"→
+   „w środowisku korporacyjnym", usunięte „wtórne zalogowania z przejętych kont".
+3. **2.6 + tab:mech-lit:** spatial-and-temporal consistency przypisana TESSERACT
+   (Pendlebury), nie Arp; data snooping = informacja niedostępna w praktyce
+   (w tym temporal snooping); Poursafaei: losowe negatywy zawyżają, propozycja
+   negatywów historycznych/indykcyjnych + EdgeBank (potwierdzone w abstrakcie);
+   „pervasive"→„powszechne".
+4. **7.5.1:** usunięte twierdzenie sprzeczne z tab. 4.4 (fala ≠ reakcja odbiorców);
+   zastąpione: atakujący kształtuje falę wyborem odbiorców i czasu; rozkładanie
+   wysyłek kasuje burst nadawczy, nie przestrzenne skupienie odbiorców
+   (p_inf=0, fan-out≥2: AUC 0,75–0,93, tab. k-fanout); punkt ślepy = fan-out 1.
+5. **Rozdz. 6:** „nieodróżnialne na każdym mierzalnym poziomie" doprecyzowane do
+   punktu operacyjnego 1% FPR (w rankingu AUC \CdetAUCnq/\CdetAUChp).
+6. **Streszczenia PL/EN + T2/T3:** „naruszenia każdego z nich" → operacjonalizacja
+   formalna + pomiar rozmiaru zawyżenia, z rozłącznością po ofiarach jako warunkiem
+   protokołu bez osobnego pomiaru; „zachowuje moc tylko wtedy, gdy" → zasada
+   projektowa (gdzie szukać trwałego sygnału) z kontrprzykładami — zgodnie z 7.5.1.
+7. **Literówki:** Neymana–Pearsona, monotonicznych, walidowaną metryką,
+   „Zgrubienie"→„Oszacowanie", „kształtuje fali"→„falę", „kasuje"→„likwiduje".
+
+Weryfikacja: build rc=0, 104 strony, 0 „??", czerwone znak w znak, wszystkie
+grepy wzorców czyste. Markery magenta bez zmian (decyzja autora).

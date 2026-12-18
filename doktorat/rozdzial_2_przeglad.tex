@@ -73,11 +73,16 @@ oflagowują wysyłki odbiegające od własnego profilu aktywności;
 \citet{gascon2018reading} modelują rytm pisania,
 \citet{duman2016emailprofiler} łączą nagłówki ze stylometrią,
 a \citet{luo2024characterizing} analizują infrastrukturę
-przekazywania poczty (relay), a w realu korporacyjnym
-\citet{ho2017detecting} wykrywają spearphishing credentialowy po
-stronie \emph{żertwy} --- wtórnych zalogowaniach z przejętych kont
---- co potwierdza, że ogon ukierunkowany zostawia mierzalny ślad
-systemowy, ale po stronie odbiorczej, nie nadawczej. W rodzinie logów systemowych Hopper \citep{ho2021hopper}
+przekazywania poczty (relay), a \citet{ho2017detecting} wykrywają w
+środowisku korporacyjnym (LBNL, wieloletni zbiór setek milionów
+e-maili) e-maile spearphishingowe wyłudzające dane logowania ---
+na podstawie cech reputacji nadawcy i reputacji domeny oraz
+zdarzeń kliknięcia w link (\emph{click-in-email}), z metodą
+\emph{directed anomaly scoring}, która porządkuje alerty w stałym
+budżecie analityka. Praca potwierdza, że ogon ukierunkowany
+zostawia mierzalny ślad systemowy --- ale czytany po stronie
+ofiary (kliknięcia, reputacja nadawcy w relacji do tła), nie po
+stronie emisji atakującego. W rodzinie logów systemowych Hopper \citep{ho2021hopper}
 wykrywa lateral movement w grafach logowań, czytając ścieżkę
 przyczynową do rzadkiego celu --- ideę, którą rozdział~\ref{rozd:kaskada}
 przenosi na graf poczty jako baseline path-based. Wszystkie te detektory
@@ -244,10 +249,11 @@ wag konwolucji w czasie \citep{pareja2020evolvegcn} oraz --- jako
 klasa reprezentatywna dla tej rozprawy --- pamięć węzłów
 aktualizowana strumieniem zdarzeń, TGN \citep{rossi2020temporal}
 i jego późniejsze ramy \citep{you2022roland}. Sam rygor oceny
-modeli temporalnych jest osobną lekcją tej linii: negatywne
-próbkowanie w predykcji dynamicznych krawędzi potrafi generować
-przyszłość (wyciek czasu) i fałszować wyniki
-\citep{poursafaei2022towards}, a \citet{huang2023tgb} budują
+modeli temporalnych jest osobną lekcją tej linii: losowe
+próbkowanie negatywów zawyża wyniki predykcji dynamicznych
+krawędzi, więc \citet{poursafaei2022towards} proponują negatywy
+historyczne i indukcyjne wraz z prostym baseline'em EdgeBank, a
+\citet{huang2023tgb} budują
 benchmark (TGB), który wymusza uczciwe podziały czasowe i porównywalne
 negatywy --- oba wnioski są bezpośrednio spokrewnione z warunkami
 przyczynowości rozdziału~\ref{rozd:formalny}.
@@ -282,14 +288,17 @@ stosowane w detekcji anomalii i intruzji \citep{nayeri2026alert,weng2024rtapt}.
 Wyniki detektorów ML w bezpieczeństwie łatwo ulegają zawyżeniu.
 Ich przyczyną są wycieki cech, nieuczciwe podziały i nagłówkowy AUC;
 \citet{arp2022dos} nazywają dwa mechanizmy po imieniu --- \emph{data
-snooping} (test bada własności zbioru, nie zadanie) i \emph{base
+snooping} (użycie w treningu lub ewaluacji informacji
+niedostępnej w praktyce, w tym \emph{temporal snooping}: cech
+policzonych z przyszłości względem punktu predykcji) i \emph{base
 rate fallacy} (nagłówkowa dokładność przy znikomej prewalencji) ---
-a ich \emph{spatial+temporal consistency} jest bezpośrednią motywacją
+a wymóg \emph{spatial and temporal consistency} (TESSERACT;
+\citep{pendlebury2019tesseract}) jest bezpośrednią motywacją
 kontroli tasowania tej rozprawy. Wyciek jako problem definicji
 eksperymentu sformalizowali \citet{kaufman2012leakage} (definicje
 wycieku i protokół detect--avoid; w tym zakaz „podróży w czasie":
 żadna cecha nie może liczyć przyszłości), a \citet{kapoor2023leakage}
-pokazują, że wycieki są pervasive w nauce opartej na ML i podważają
+pokazują, że wycieki są powszechne w nauce opartej na ML i podważają
 jej replikowalność --- obie pozycje dostarczają słownika, którym
 rozdział formalny operacjonalizuje wycieki jako twierdzenia.
 Ewaluacje świadome czasu pokazują, jak dylatacja czasowa
@@ -358,12 +367,15 @@ formalnych na zmierzone wielkości: tab.~\ref{tab:mapping}).
 
 \emph{Luka czwarta: nieprzebita obrona strukturalna.} Naturalna
 obrona grafu wiedzy --- korroboracja źródłowa, wymóg $\ge m$
-niezależnych śladów --- nigdy nie została sprawdzona pod recepturą
-trucia \emph{jak opublikowaną} (wielotekstową), pod walidowanym
-metrykiem sukcesu (sędzia LLM zamiast dopasowania tekstu) ani w
-realnym pipeline GraphRAG; obrony ataków na retrieval testowano
-tylko pod wariantami pojedynczego tekstu \citep{xiang2024robustrag,
-cheng2025securerag}. Zamyka ją rozdział~\ref{rozd:kg}: bramka
+niezależnych śladów --- nie została dotąd sprawdzona pod recepturą
+trucia \emph{wielotekstową}, pod walidowaną
+metryką sukcesu (sędzia LLM zamiast dopasowania tekstu) ani w
+realnym pipeline GraphRAG; istniejące obrony ataków na retrieval ---
+izolacja i agregacja \citep{xiang2024robustrag}
+oraz selekcja przy wyszukiwaniu \citep{cheng2025securerag} ---
+testowano pod wstrzykiwaniem ograniczonej liczby zatrutych pasaży,
+lecz żadna z nich nie jest obroną \emph{korroboracyjną} (wymóg
+$\ge m$ niezależnych źródeł). Zamyka ją rozdział~\ref{rozd:kg}: bramka
 spójności pod walidowanym sędzią, w realnym pipeline, z pełnym
 rachunkiem kosztów na ruchu legalnym.
 
