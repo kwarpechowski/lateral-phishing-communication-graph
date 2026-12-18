@@ -391,3 +391,41 @@ bibliography.bib (niecytowany).
 ## Weryfikacja końcowa
 Build rc=0, 106 stron, 0 „??", czerwone znak w znak, marker magenta w 6.8
 na miejscu, grepy wzorców zakazanych czyste, `brown2025web` tylko w bib.
+
+---
+
+# Runda 4b (domknięcie A1, po e0def58)
+
+1. Akapit po liście wkładów (1.5): usunięty „dowód, że sygnał odbiorczy
+   zależy od porządku czasowego, przenosi się kierunkowo... degraduje mniej" —
+   zastąpiony pomiarem granic sygnału odbiorczego i zależności rankingu
+   detektorów od gęstości tła (zgodnie z 8.2 (ii)).
+2. „Przenosi się kierunkowo" / „replikuje się kierunkowo": 1.5 wkład (ii),
+   4.13 (zakończenie rozdz.), 2.7 luka pierwsza — wszędzie zastąpione konkretem:
+   na realnych grafach sygnał obecny w dystansie, wolumetria dominuje,
+   wyjątek = kaskada masowa CollegeMsg. L. 185 i 190 rozdz. 1 zostawione
+   (pytanie RQ1 i treść obalonej hipotezy).
+3. Luka pierwsza (rozdz. 2): bez „fala czytana przez model temporalny
+   degraduje łagodniej" — sygnał odbiorczy (cechy kontekstu) utrzymuje się
+   nad losowym na tle rzadkim; ranking zależy od gęstości tła.
+4. „Z dynamiki kaskady" → „z relacji i czasu kaskady" (4.13, 7.2 RQ1, 8.1
+   RQ1); 7.3: „sygnał mieszka w dynamice" → „sygnał odczytywany z relacji
+   i czasu grafu komunikacji".
+5. 7.5.1 pkt 1: wniosek z zastrzeżeniem „na tle rzadkim"; na pełnej gęstości
+   emisje konta silniejsze także pod skrytym (COMPA 0,98–0,99 vs temporalny
+   0,79–0,82, tab. k-enron).
+6. Δ_porz: źródłem 0,10–0,13 był **stary protokół** — exp_cascade.csv
+   (WEEKS=1, ocena na wszystkich kubełkach, 5 ziaren: gnn_temporal 0,9016 vs
+   shuf 0,7967 → Δ=0,105). W protokole końcowym: exp_cascade_weeks3.csv
+   (0,8118 vs 0,8094, 20 ziaren) i exp_cascade_org_weeks3.csv (0,8271 vs
+   0,8283, 5 ziaren) → Δ≈0. Decyzja: wartości z dawnego protokołu usunięte
+   z uwagi po obs. prop:shuffle i z tab. 3.1; wpisane Δ≈0 (0,81 vs 0,81,
+   protokół końcowy) + wyjaśnienie skąd brała się pozorna 0,10; usunięte
+   „zgodnie z tezą". Część o Enronie (0,80 vs 0,77) zostaje.
+7. Literówki: „odbiorskiego" (1.5) i „odbiorszego" (8.2 (ii)) → „odbiorczego".
+8. Rys. 5.2 i 5.3: przecinek dziesiętny na osiach (FuncFormatter);
+   przegenerowane PDF-y.
+
+Weryfikacja: build rc=0, 107 stron, 0 „??", czerwone znak w znak,
+magenta (6.8) na miejscu, grep wzorców czysty (poza dozwolonymi l. 185/190
+rozdz. 1 — pytanie RQ1 i obalona hipoteza).

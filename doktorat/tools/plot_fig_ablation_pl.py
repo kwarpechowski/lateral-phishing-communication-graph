@@ -11,6 +11,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent.parent  # artykuly_bogdan
@@ -58,6 +59,9 @@ def main():
     ax.tick_params(axis="y", labelsize=9)
     ax.set_ylabel("AUC", fontsize=9)
     ax.set_ylim(0.45, 0.92)
+    ax.yaxis.set_major_formatter(
+        mticker.FuncFormatter(lambda v, _p: f"{v:.2f}".replace(".", ","))
+    )
     ax.set_title("Ablacja warstw (rytm estymowany)", fontsize=9)
     fig.tight_layout()
     fig.savefig(FIG / "fig_ablation.pdf")

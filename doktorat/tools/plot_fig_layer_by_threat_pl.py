@@ -10,6 +10,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent.parent  # artykuly_bogdan
@@ -52,6 +53,9 @@ def main():
         ax.set_xticklabels([l for _k, l, _c in cfgs], fontsize=9)
         ax.set_title(tlab, fontsize=10)
         ax.set_ylim(0.45, 0.95)
+        ax.yaxis.set_major_formatter(
+            mticker.FuncFormatter(lambda v, _p: f"{v:.2f}".replace(".", ","))
+        )
     axes[0].set_ylabel("AUC", fontsize=10)
     fig.tight_layout()
     fig.savefig(FIG / "fig_layer_by_threat.pdf")
