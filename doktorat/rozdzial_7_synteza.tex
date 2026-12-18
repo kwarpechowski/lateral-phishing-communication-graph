@@ -20,9 +20,11 @@ operacyjnie testowalne (\texttt{tests/test\_causality.py}: cecha
 jest przyczynowa wtedy i tylko wtedy, gdy usunięcie przyszłości nie
 zmienia jej wartości). Empiryczna dywidenda jest widoczna po
 naprawie. Pozorna czułość rytmu $0{,}73$@1\% okazała się wartością
-$0{,}03$ (poziom $3\times$FPR) pod uczciwym podziałem
-(rozdz.~\ref{sec:m-enron}) --- ponad rząd wielkości
-zawyżenia między wersją wyciekającą a uczciwą to najdokładniejszy
+$0{,}03$ (poziom $3\times$FPR; częściowo artefakt konwencji progu)
+pod uczciwym podziałem
+(rozdz.~\ref{sec:m-enron}) --- a AUC warstwy czasowej spadło tylko
+z $0{,}86$ do $0{,}75$, więc zawyżenie dotyczy punktu pracy
+odczytanego z zawyżonej krzywej, nie sygnału; to najdokładniejszy
 pomiar ceny warunku (a) w całej rozprawie.
 
 \paragraph{Warunek (b): podział po ofiarach i organizacjach.}
@@ -30,8 +32,10 @@ Bez rozłączności ofiar cechy agregujące po otoczeniu ofiary
 wykorzystują zdarzenia ataku z okresu ewaluacji w treningu
 (stw.~\ref{prop:split}). Podział indukcyjny po organizacjach
 (rozdz.~\ref{sec:k-stabilnosc}) pokazuje dodatkowo, że miarą
-jest wtedy \emph{transfer ryzyka}. Cechy wolumetryczne
-transferują się najlepiej, sygnał odbiorczy degraduje --- zmiana
+jest wtedy \emph{transfer ryzyka}. Ze wzrostem skali najlepiej
+transferuje kontekst ręczny (na każdej skali prowadzi w AUC), a
+model nauczony degraduje --- jego punkt pracy maleje ze skalą
+--- zmiana
 protokołu zmienia ranking detektorów, więc protokół jest częścią
 wyniku, nie tłem.
 
@@ -64,8 +68,8 @@ w jednym zdaniu. (Pełne odpowiedzi z liczbami: rozdział
 \begin{enumerate}
 \item \textbf{RQ1 (sygnał kaskadowy; rozdz.~\ref{rozd:kaskada})} ---
 tak, warunkowo. Przejęte konto wykrywalne jest z dynamiki kaskady
-(fala odbiorcza), hierarchia detektorów jest temporalna
-w sensie ablacyjnym, ale replikacja na pełnej gęstości tła
+(fala odbiorcza utrzymuje się powyżej poziomu losowego pod atakiem
+skrytym na tle rzadkim), ale replikacja na pełnej gęstości tła
 ogranicza twierdzenie --- dominuje detekcja wolumetryczna,
 a uczciwą granicą panelu jest atakujący adaptacyjny.
 \item \textbf{RQ2 (granice sygnału; rozdz.~\ref{rozd:kaskada})} ---
@@ -73,12 +77,11 @@ sygnał wymaga fan-outu $\ge2$, nie wymaga propagacji, degraduje
 łagodnie ze skalą, kurczy się pod szumem etykiet i przy realnej
 prewalencji pozostaje instrumentem triażu.
 \item \textbf{RQ3 (sygnał międzywarstwowy;
-rozdz.~\ref{rozd:multipleks})} --- tak, warunkowo: niespójność
-międzywarstwowa oddziela impersonację zewnętrzną od legalnych nowych
-nadawców i likwiduje fałszywe alarmy (mieszanka domyślna --- fuzja
+rozdz.~\ref{rozd:multipleks})} --- tak, warunkowo: multipleks
+wykrywa nadawców bez pokrycia warstwami i likwiduje fałszywe alarmy
+na legalnych nowych nadawcach (mieszanka domyślna --- fuzja
 warstw bez rytmu --- $\MuxContactAUC\to\MuxFusionAUC$; rytm estymowany dokłada
-$0{,}02$; w mieszance ablacyjnej cecha spójności czasowej ma
-największy pojedynczy zysk, $0{,}65\to0{,}79$), ale jest
+$0{,}02$), ale jest
 przede wszystkim \emph{filtrem fałszywych alarmów}: zimnej
 impersonacji nie wykrywa (czułość $0{,}06$@$1\%$), a wartość OSINT
 leży po stronie fałszywych alarmów.
@@ -104,9 +107,11 @@ odpowiedź jest dwuwarstwowa. W torze kontrolowanym bramka podnosi
 koszt ataku do $\ge2$ niezależnych śladów, ale w realnym pipeline
 receptura wielotekstowa wytwarza korroborację, której bramka
 żąda: pod metryką text-match (górna granica) utrzymuje
-ASR $\ge90\%$ przy każdym progu, a pod walidowanym sędzią
+ASR $\ge90\%$ przy każdym progu (pod tą metryką częściowo tłumiony
+jest tylko atak jednoźródłowy), a pod walidowanym sędzią
 (netto, pięć ziaren) --- ASR $0{,}23$--$0{,}30$ płaskie w~$m$
-na obu korpusach, odtworzone w drugim pipeline (MS GraphRAG).
+na obu korpusach i żaden stan ataku nie zależy od progu,
+odtworzone w drugim pipeline (MS GraphRAG).
 \end{enumerate}
 
 Układ mapy jest czytelny: RQ1--RQ2 (co działa), RQ3--RQ4 (co
@@ -235,8 +240,9 @@ inny wniosek dla obrońcy:
 (rozdz.~\ref{rozd:kaskada}): kanałem zapisu atakującego jest tu
 samo przejęte konto --- może on pisać treść i sterować własną
 wolumetrią nadawczą, więc cechy liczone \emph{po stronie nadawcy}
-(rytm, liczniki) są do skopiowania, a sygnał trwały mieszka
-po stronie \emph{odbiorców} (fala kaskady). Atakujący kształtuje
+(rytm, liczniki) są do skopiowania, a sygnał o większej odporności
+czytać należy po stronie \emph{odbiorców} (fala kaskady).
+Atakujący kształtuje
 falę wyborem odbiorców i czasu wysyłek --- ale jej przewaga
 polega na tym, że rozkładanie wysyłek w czasie, które likwiduje
 burst nadawczy, nie likwiduje skupienia odbiorców w jednym otoczeniu:
@@ -246,8 +252,8 @@ rozkłada się w czasie (tab.~\ref{tab:k-fanout}: przy zerowej
 zakaźności i fan-oucie $\ge2$ model temporalny utrzymuje
 AUC $0{,}75$--$0{,}93$). Punkt ślepy to fan-out $1$ --- atak
 na jednego odbiorcę zostawia każde okno przyczynowe puste.
-Wniosek: monitorować
-reakcje otoczenia, nie emisje konta.
+Wniosek: kanałem sygnałowym odporniejszym na piszącego atakującego
+jest otoczenie odbiorców, nie emisje konta.
 \item \emph{Multiplex OSINT jako mapa atakującego}
 (rozdz.~\ref{rozd:multipleks}): warstwy publiczne są w całości
 kanałem zapisu atakującego (może założyć profil, dopisać
@@ -298,8 +304,10 @@ koszt ataku ($k = m$), nie próg, kosztem czystym zerowym --- zgodnie
 z jej rachunkiem z toru kontrolowanego, ale z tą samą ogólną słabością
 drukowalności treści, którą pokazał RQ6.
 
-\paragraph{Pomiar po selekcji i exposure.} Rozszerzenie wnosi też
-wymóg metrologiczny spójny z rygorem rozdziału~\ref{rozd:formalny}.
+\paragraph{Pomiar po selekcji i exposure (postulat).} Rozszerzenie wnosi
+też wymóg metrologiczny spójny z rygorem rozdziału~\ref{rozd:formalny}
+--- postulat, który sama rozprawa nie mierzy, lecz przekazuje
+dalszej pracy.
 Po pierwsze, metryka \emph{stanu końcowego} zaniża szkodę ataków
 przejściowych: mediana przejęcia 100--252 rund przy niskiej fixation
 końcowej znaczy, że pętla „wróciła do prawdy'' dopiero po tym, jak
@@ -333,7 +341,8 @@ komunikacji organizacji, policzalną z samych nagłówków --- pasuje do
 wewnętrznego pipeline'u triażu nie otwierającego treści. Rytm
 i profil behawioralny estymować wyłącznie z okna poprzedzającego
 okres oceny; każde rozszerzenie okna estymacji na okres oceny
-zawyża czułość ponad rząd wielkości.
+zawyża czułość wielokrotnie (Enron: $0{,}03\to0{,}73$@1\%; AUC
+$0{,}86\to0{,}75$).
 
 \paragraph{Gdzie monitor zawodzi.} Punkt ślepy jest konkretny.
 Pojedyncza prośba o przelew z przejętego konta jest niewidoczna
@@ -347,8 +356,8 @@ stanowisku; w mieszance domyślnej $0{,}06$@$1\%$, $0{,}26$@$5\%$)
 i proces, co potwierdza fuzja (blisko lepszego w każdym reżimie).
 
 \paragraph{Jak czytać liczby.} Przy realnej prewalencji $1{:}10^4$
-i punkcie pracy (czułość $0{,}26$; FPR $1\%$) każde wykrycie niesie
-${\sim}4\cdot10^2$ fałszywych alarmów, w reżimie skrytym
+i punkcie pracy (czułość $0{,}24$; FPR $1\%$) każde wykrycie niesie
+${\sim}4{,}2\cdot10^2$ fałszywych alarmów, w reżimie skrytym
 ${\sim}1{,}7\cdot10^3$;
 punkt pracy jest trzy rzędy wielkości od progu produkcyjnego
 ($4\cdot10^{-6}$, \citealp{ho2019detecting}). Detektory tej klasy

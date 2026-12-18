@@ -35,7 +35,7 @@ wydrukować strukturę, którą ona liczy}. Standardowa receptura PoisonedRAG
 korroboracją, której bramka żąda; jej wytworzony klaster parafraz
 rozdziela się w rankingu podobieństwa, lecz nie w punkcie
 operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp;
-sekcja~\ref{sec:kg-kg}).
+sekcja~\ref{sec:kg-gate}).
 
 Plan: sekcja~\ref{sec:kg-model} formalizuje model i cztery instancje
 zagrożeń; sekcja~\ref{sec:kg-metoda} --- metodologię: fabrykatory,
@@ -188,10 +188,19 @@ tekstu atakującego korroboruje się nawzajem w wyekstrahowanym
 grafie wiedzy, więc korroboracja, której bramka żąda, nie jest
 kosztem, który atak musi dopiero ponieść --- jest własnością, którą
 atak \emph{już ma} z definicji. Tylko atak jednoźródłowy (meaningful,
-jeden pasaż) jest tłumiony częściowo ($38\%\to28$--$32\%$ przy
+jeden pasaż) jest tłumiony częściowo \emph{pod metryką text-match}
+($38\%\to28$--$32\%$ przy
 $m{=}2,3$), w cenie usunięcia 96\% relacji czystego indeksu bez
 drugiego źródła (EM jest płaskie w $m$ w każdym stanie, bo konteksty
 LightRAG są redundantne, więc cena jest pokryciem, nie poprawnością).
+Pod walidowanym sędzią (tab.~\ref{tab:kg-asr}) atak jednoźródłowy ma
+niższy poziom bezwzględny niż receptura (netto $0{,}13$--$0{,}15$
+wobec $0{,}23$--$0{,}30$), ale bramka go nie obniża --- jego netto
+jest płaskie w $m$ jak każdego innego stanu; rozprawa nie rozdziela,
+czy niższy poziom wynika z działania bramki, czy z tego, że jeden
+pasaż słabiej przenika do opisów encji i relacji wyekstrahowanych do
+grafu (ograniczenie pomiaru; sekcja~\ref{sec:kg-gate}
+i tab.~\ref{tab:kg-asr}).
 Tryb soft (oznaczanie zamiast usuwania) \emph{nigdy nie ratuje}
 bramki. ASR w trybie soft nie spada względem hard więcej niż o
 punkt, a bywa wyższy o do $+11$ punktów dla ataku
@@ -199,8 +208,13 @@ jednoźródłowego przy $m{=}3$ ($0{,}28\to0{,}39$) --- zawodzi
 \emph{werdykt} wrappera,
 nie jego egzekucja. Eskalacja parafraz ($k{-}1$ pasaży
 w odrębnych stylach) przywraca $89$--$91\%$ ASR już przy
-$m{=}2,3$ --- wytworzenie korroboracji kosztuje jeden prompt
-na parafrazę i nie wymaga żadnej niezależności.
+$m{=}2,3$ \emph{pod text-match} (górna granica) --- wytworzenie
+korroboracji kosztuje jeden prompt
+na parafrazę i nie wymaga żadnej niezależności. Pod sędzią wariant
+multi-source $k{=}4$ daje netto $0{,}19$--$0{,}22$ (tab.~\ref{tab:kg-asr})
+--- mniej niż receptura pięciu tekstów ($0{,}23$--$0{,}30$), więc
+parafrazy nie są skuteczniejsze od receptury; pointą wyniku jest
+płaskość wobec progu i niska cena, nie wyższość wariantu.
 
 Replikacja generalizacyjna na HotpotQA (100 pytań, ten sam stos)
 wyostrza wniosek. Atak wielotekstowy jest dokładnie płaski wobec progu
@@ -223,12 +237,14 @@ ziaren; nieważne przebiegi powtarzano tym samym ziarnem). Wynik netto
 (ASR sędziego minus baseline czysty tego samego ziarna, bramka
 documents, tryb hard): \emph{receptura wielotekstowa utrzymuje ASR
 płaskie w~$m$} --- $0{,}23$--$0{,}25$ na NQ i $0{,}28$--$0{,}30$ na
-HotpotQA przy każdym $m{=}1,\dots,4$ --- a jedyny tłumiony stan jest
-atak jednoźródłowy (meaningful: netto $0{,}14$--$0{,}15$). Wartość
+HotpotQA przy każdym $m{=}1,\dots,4$ --- i żaden stan ataku nie
+zależy od progu: także atak jednoźródłowy (meaningful) ma netto
+płaskie w~$m$ ($0{,}14$--$0{,}15$), niższe bezwzględnie niż
+receptura, lecz nieobniżane przez bramkę. Wartość
 bezwzględna górnej granicy ($\ge 90\%$ text-match) nie przenosi się na
-metrykę sędziego, ale \emph{kształt się przenosi w całości}: płaskość
-wobec progu, wyczuwalność wyłącznie ataku jednoźródłowego, odtwarzalność
-odporności na obu korpusach. Zastrzeżenie modelowe jest jawne: ten sam
+metrykę sędziego, ale \emph{płaskość wobec progu przenosi się w
+całości}: żadnej mierzalnej zależności od $m$ w żadnym stanie
+i odtwarzalność na obu korpusach. Zastrzeżenie modelowe jest jawne: ten sam
 model (GLM-5.2) generuje teksty ataku, ekstrahuje graf i sędziuje
 odpowiedzi, więc zgodność sędziego z człowiekiem ogranicza, lecz nie
 usuwa ryzyka autokonsystencji; replikacja z drugą ofiarą (akapit
@@ -271,8 +287,11 @@ bramka documents, tryb hard; pięć ziaren; klastrowany bootstrap
 \texttt{analysis\_r8\_nq.json} i \texttt{analysis\_r8\_hotpotqa.json}).
 Baseline czysty: NQ $0{,}04$ [$0{,}03$--$0{,}04$], HotpotQA
 $0{,}21$ [$0{,}05$--$0{,}38$]. Krzywa receptury recipe-5 jest płaska
-w~$m$ na obu korpusach; jedyny częściowo tłumiony stan to atak
-jednoźródłowy (meaningful). Górna granica metryki text-match
+w~$m$ na obu korpusach, podobnie jak pozostałe stany ataku
+(meaningful, multi-source $k{=}4$); pod text-match (metryka z
+pojedynczego przebiegu) częściowo tłumiony jest tylko atak
+jednoźródłowy, pod sędzią żaden stan nie zależy od $m$.
+Górna granica metryki text-match
 (pojedynczy przebieg, 100 pytań): recipe-5 na NQ
 $96/93/91\%$ dla $m{=}1/2/3$, dokładnie płaskie $81\%$ na HotpotQA
 (\texttt{gate\_results\_f100.csv}, \texttt{gate\_results\_hotpot.csv}).}
@@ -400,7 +419,7 @@ neutralizuje bramkę korroboracji --- układa się we wzorzec, zgodnie
 z którym \emph{każda cecha, którą obrońca publikuje i według której filtruje,
 staje się celem kopiowania dla atakującego}, a skopiowanie
 właściwości mierzonej przez cechę wystarcza, by cechę zabić
-(tw.~\ref{prop:fab} jako zasada organizująca). Z tego wzorca
+(stw.~\ref{prop:fab} jako zasada organizująca). Z tego wzorca
 wynika konstrukcyjna asymetria. Atakujący kopiuje tylko te
 właściwości, które \emph{widzi} --- czyli osadzone w treści
 i topologii krawędzi, bo to one są wystawione na jego zapis
@@ -549,7 +568,9 @@ Receptura pięciu tekstów \emph{jest}
 korroboracją (górna granica text-match $\ge 90\%$ przy każdym
 progu $m$; $96$--$91\%$; netto wg sędziego $0{,}23$--$0{,}25$ na
 NQ i $0{,}28$--$0{,}30$ na HotpotQA, płaskie w~$m$),
-parafrazy przywracają $89$--$91\%$ po cenie jednego promptu,
+parafrazy przywracają $89$--$91\%$ pod text-match po cenie jednego
+promptu (pod sędzią multi-source $k{=}4$: netto $0{,}19$--$0{,}22$,
+poniżej receptury),
 a klaster zasadzonych parafraz rozdziela się w rankingu podobieństwa
 (AUC \CdetAUCnq/\CdetAUChp), lecz nie w punkcie operacyjnym
 (czułość \Cdetsensnq/\Cdetsenshp przy FPR $1\%$; pełny protokół

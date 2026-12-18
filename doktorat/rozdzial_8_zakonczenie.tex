@@ -43,15 +43,17 @@ na jednego odbiorcę: AUC $\approx0{,}5$ dla każdego detektora);
 propagacja nie jest konieczna (przy $p_{\mathrm{inf}}=0$ i fan-oucie
 $\ge2$ wykrywalność wraca). Sygnał degraduje łagodnie ze skalą,
 kurczy się pod szumem etykiet (nauczony model najszybciej:
-$0{,}72\to0{,}59$ przy $20\%$), a między organizacjami AUC zbiegają
-przy skali studyjnej, ze wzrostem skali najlepiej transferuje
-kontekst ręczny (COMPA trzyma czułość). Przy realnej prewalencji
+$0{,}70\to0{,}58$ przy $20\%$, tab.~\ref{tab:k-noise}), a ze
+wzrostem skali najlepiej transferuje
+kontekst ręczny (COMPA trzyma czułość; sekcja~\ref{sec:k-stabilnosc}).
+Przy realnej prewalencji
 detektory pozostają instrumentem triażu, generującym rzędu
 $10^2$--$10^3$ fałszywych alarmów na wykrycie.
 
-\paragraph{RQ3 (sygnał międzywarstwowy).} Tak, niespójność
-międzywarstwowa oddziela impersonację zewnętrzną od legalnych
-nowych nadawców --- warstwy strukturalne i OSINT same podnoszą
+\paragraph{RQ3 (sygnał międzywarstwowy).} Tak, warunkowo: multipleks
+wykrywa nadawców bez pokrycia warstwami i przede wszystkim likwiduje
+fałszywe alarmy na legalnych nowych nadawcach --- warstwy
+strukturalne i OSINT same podnoszą
 AUC z $\MuxContactAUC$ na $\MuxFusionAUC$ i likwidują
 fałszywe alarmy
 $100\%\to0\%$; uczciwie estymowany rytm (z historii nadawcy ---
@@ -99,11 +101,12 @@ Najważniejsze odkrycie metodyczne rozprawy --- pomiar rozmiaru
 zawyżenia, jakie wnosi pułapka wycieku rytmu (temporal snooping)
 dla detektorów rytmu na realnym korpusie pocztowym --- pokazuje,
 że rytm estymowany na pełnej historii zawyża
-czułość behawioralną z $0{,}03$ (uczciwie; poziom $3\times$FPR)
+czułość behawioralną z $0{,}03$ (uczciwie; poziom $3\times$FPR;
+spadek częściowo wynika z konwencji progu przy bloku remisów)
 do $0{,}73$ (z
 wyciekiem), podczas gdy multipleks trzyma $0{,}17$; ranking
 warstwy czasowej pozostaje przy tym nienaruszony (AUC
-$0{,}75$), więc zawyżenie dotyczy punktu pracy, nie sygnału. To miara ceny
+$0{,}86\to0{,}75$), więc zawyżenie dotyczy punktu pracy, nie sygnału. To miara ceny
 naruszenia warunku przyczynowości
 na realnym korpusie.
 
@@ -133,10 +136,17 @@ $0{,}23$--$0{,}25$ NQ, $0{,}28$--$0{,}30$ HotpotQA), a metryka
 text-match z pojedynczego przebiegu --- górna granica --- pozostaje
 $\ge 90\%$ przy \emph{każdym} progu $m\in\{1,2,3\}$
 ($96$--$91\%$; dokładnie płaskie $81\%$ na HotpotQA): pięć wariantów
-korroboruje się nawzajem, jedynie atak jednoźródłowy jest tłumiony
+korroboruje się nawzajem, pod text-match jedynie atak jednoźródłowy
+jest tłumiony
 częściowo ($38\%\to28$--$32\%$), a parafrazy przywracają
 $89$--$91\%$ po koszcie jednego promptu (wszystkie wartości
-text-match z pojedynczego przebiegu na 100 pytaniach). Klaster
+text-match z pojedynczego przebiegu na 100 pytaniach). Pod sędzią
+żaden stan ataku nie zależy od progu (tab.~\ref{tab:kg-asr}):
+atak jednoźródłowy ma niższe netto bezwzględne ($0{,}13$--$0{,}15$)
+niż receptura, lecz bramka go nie obniża --- jego krzywa jest
+płaska w~$m$; rozprawa nie rozstrzyga, czy niższy poziom wynika z
+bramki, czy ze słabszej penetracji pojedynczego pasaża do opisów
+encji. Klaster
 zasadzony rozdziela się w rankingu podobieństwa (AUC
 \CdetAUCnq/\CdetAUChp), lecz nie w punkcie operacyjnym $1\%$ FPR
 (czułość \Cdetsensnq/\Cdetsenshp) --- sygnał obronny istnieje, ale
@@ -147,18 +157,20 @@ zasady kanału zapisu (rozdz.~\ref{sec:s-trzy}).
 \section{Wkład rozprawy}
 \label{sec:z-wklad}
 
-Rozprawa wnosi: (i)~ramę formalną ewaluacji strumieniowej ---
-klasę cech i detektorów zdarzeniowo-przyczynowych, trzy
+Rozprawa wnosi: (i)~operacyjną ramę warunków przyczynowości
+ewaluacji strumieniowej, z testami w kodzie paczki reprodukcyjnej
+--- klasę cech i detektorów zdarzeniowo-przyczynowych, trzy
 mechanizmy wycieku (look-ahead, cecha definiująca etykietę,
 sygnatura iniekcji) jako twierdzenia z konstrukcyjnymi
 kontrprzykładami oraz ślepotę wewnątrzkubełkową jako źródło
 zaniżenia, dekompozycję wyniku detektora na składową
 czysto czasową i sprzęgającą czas z grafem, twierdzenie o
 nierozróżnialności śladów przy realistycznej fabrykacji
-(rozdz.~\ref{rozd:formalny}); (ii)~pomiar i formalizację lateral
-phishingu jako naruszenia grafu komunikacji w czasie --- z
-odbiorczą falą kaskady jako niezmiennikiem, atakującym skrytym
-jako testem krytycznym i replikacją na trzech realnych
+(rozdz.~\ref{rozd:formalny}); (ii)~pomiar granic sygnału
+odbiorszego fali kaskady i zależności rankingu detektorów od
+gęstości tła --- lateral
+phishing jako naruszenie grafu komunikacji w czasie, z atakującym
+skrytym jako testem krytycznym i replikacją na trzech realnych
 topologiach (rozdz.~\ref{rozd:kaskada}); (iii)~pomiar
 i formalizację impersonacji zewnętrznej jako naruszenia grafu
 wiedzy domenowej --- multipleks, niespójność międzywarstwowa,
@@ -186,7 +198,7 @@ jawną arytmetyką bazy i granicami wypowiedzianymi
 przejęciami i ich propagacją, dlatego złośliwość w naszych
 eksperymentach jest syntetyczna. Walidujemy w niej mechanizm ---
 rozłożona w czasie kaskada separuje się od ruchu legalnego
-dynamiką odbiorczą --- a nie detekcję realnych intruzów; warstwy OSINT są syntetyczne także na realnym grafie
+sygnałem odbiorczym --- a nie detekcję realnych intruzów; warstwy OSINT są syntetyczne także na realnym grafie
 --- konstrukcja sprzężenia między warstwami jest kalibrowana
 parametrami generatora, a nie porównaniem z profilem OSINT
 rzeczywistej organizacji, więc rozkład pokrycia publicznego
@@ -202,6 +214,17 @@ bibliotecznego TGN: 3 ziarna). Próg operacyjny pozostaje otwarty --- nawet najl
 jest rzędy wielkości od progu produkcyjnego ($<\!4$ FP/M), więc
 tę lukę raportujemy jako wymaganie
 otwarte, nie rozwiązane.
+
+Osobne zastrzeżenie dotyczy warunku (iii) z T2 --- usunięcia
+brzegowej sygnatury czasowej iniekcji. W protokole końcowym
+rozprawa nie usuwa jej w całości: kontrola samego numeru
+kubełka utrzymuje AUC $0{,}67$ także przy ocenie wyłącznie na
+tygodniu ataku (tab.~\ref{tab:k-detektory}), a w reżimie
+adaptacyjnym na realnych grafach sam czas iniekcji rozdziela
+strumienie z AUC $0{,}73$--$0{,}86$ (tab.~\ref{tab:k-snap}) ---
+czyli część przewagi detektorów wolumetrycznych w tym reżimie
+wynika z czasu wstrzyknięcia, a wynik adaptacyjny nie spełnia
+warunku (iii) w pełni.
 
 Ograniczenia rozdziału~\ref{rozd:kg} wymagają osobnego
 wypowiedzenia, bo jego wynik negatywny jest najbardziej

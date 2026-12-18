@@ -271,3 +271,123 @@ abstrakt arXiv — EdgeBank, losowe negatywy zawyżają, negatywy historyczne/in
 
 Weryfikacja: build rc=0, 104 strony, 0 „??", czerwone znak w znak, wszystkie
 grepy wzorców czyste. Markery magenta bez zmian (decyzja autora).
+
+---
+
+# Runda 4 (grupa A recenzji, po commicie 9e75812)
+
+## A1 — T1/RQ1 zgodne z rozdz. 4 ✅
+- T1: sygnał „można odczytać z relacji i czasu grafów"; (a) fala utrzymuje się
+  powyżej losowego pod atakiem skrytym NA TLE RZADKIM, na pełnej gęstości wygrywa
+  wolumetria; (b) multipleks wykrywa nadawców bez pokrycia + filtr FA. Zmienione:
+  T1 (1.3), RQ1 (1.4 — hipoteza robocza + odpowiedź: nie potwierdziła się),
+  1.2, wkład pkt 2 (1.5 — pomiar granic sygnału i zależności rankingu od gęstości
+  tła), Skrót rozdz. 1, streszczenie PL/EN, 7.1(b) (bez „cechy wolumetryczne
+  transferują się najlepiej" — wg 4.9 prowadzi kontekst ręczny, degraduje model
+  nauczony), 7.2 RQ1 (bez „temporalny w sensie ablacyjnym") i RQ3 (jedno brzmienie),
+  7.5.1 pkt 1 (bez „sygnał trwały mieszka po stronie odbiorców" i „monitorować
+  reakcje otoczenia"; „Pomiar po selekcji" → postulat), 8.1 RQ3, 8.2 (i)
+  „operacyjna rama warunków przyczynowości z testami w kodzie" (ii) „pomiar granic
+  sygnału odbiorczego i zależności rankingu od gęstości tła", 8.3 (bez
+  „dynamiką odbiorczą").
+- 7.5(a) trójkąt: zostawiono (zdanie warunkowe, zgodne z wynikami).
+
+## A2 — rozdz. 4 ✅
+1. „Sygnał musi pochodzić z dynamiki" usunięte; wstawione: GNN statyczny uczy się na
+   cechach 1-hop z bitem rytmu (exp_cascade.py, macierz ef) — 0,84 ≈ kontekst 0,85,
+   rozprawa nie rozdziela topologii od czasu; wariantu statycznego bez bitu rytmu
+   nie mierzono (opcjonalny eksperyment — patrz niżej).
+2. l. 141 i 372: przepisane wg tab. k-detektory (tasowanie nie porusza modelu,
+   0,81→0,81); w l. 372 zostawiona druga połowa (rozsmarowanie nie likwiduje fali).
+3. „łamie detekcję wolumetryczną, ale nie dynamikę" → poprawione (przy K=1 model
+   nauczony losowy, trzyma się kontekst ręczny).
+4. „jedyny detektor bez reżimu załamania" → zastrzeżone do środowiska cb
+   (w głównym przy K=1: 0,52) — tekst i podpis tab. k-baselines.
+5. 4.13 (iii): „degraduje model nauczony; kontekst ręczny prowadzi na każdej
+   skali" + literówka „rozrzedzony".
+6. „Rozdział obronił tezę" → co rozdział wykazał (sygnał istnieje, przeżywa skryty
+   na rzadkim tle; ranking zależy od gęstości tła).
+
+## A3 — resztkowa sygnatura iniekcji ✅
+1. sec:k-hierarchia: 0,67 kontroli kubełka = resztkowa sygnatura iniekcji w
+   rozumieniu tw. thm:injection; detektory czytać względem tego poziomu.
+2. Podpis tab:k-snap: bez „odbrzmia"; wprost — czas iniekcji 0,73–0,86, wynik
+   adaptacyjny nie spełnia warunku (iii).
+3. 8.3: nowy punkt o resztkowej sygnaturze z obiema liczbami i odesłaniami.
+4. T2/rozdz. 3 nieosłabione.
+
+## A4 — bramka pod sędzią ✅
+- Rozdzielone miary wszędzie (sec:kg-gate, tab:kg-asr podpis, 8.1 RQ6, synteza
+  rozdz. 7): pod text-match atak jednoźródłowy częściowo tłumiony (38→28–32%);
+  pod sędzią niższy poziom bezwzględny (0,13–0,15), ale bramka go nie obniża
+  (płaski w m); dodane zdanie: rozprawa nie rozdziela, czy niższy poziom to
+  bramka, czy słabsza penetracja pojedynczego pasaża (ograniczenie).
+- „kształt się przenosi w całości": zostawiona płaskość, usunięta
+  „wyczuwalność wyłącznie ataku jednoźródłowego".
+- Parafrazy: 89–91% opisane jako text-match (górna granica); pod sędzią k=4:
+  0,19–0,22 < receptura; wniosek „koszt jednego promptu" zostaje, bez sugestii
+  wyższości parafraz.
+
+## A5 — rozdz. 5 i rysunki ✅
+1. sec:m-mechanizm: nowy akapit — zimne BEC wykrywane przez brak pokrycia,
+   niespójność w ścisłym sensie testowana w sweepie fabrykacji; RQ3 w 7.2/8.1
+   jednym brzmieniem.
+2. Rys. 5.2: przegenerowany (tools/plot_fig_ablation_pl.py) z exp_ablation.csv —
+   CSV ma wyłącznie kumulatywę pod rytmem ESTYMOWANYM (ostatni słupek 0,79;
+   brak kolumny wyroczni). Poprzedni PDF w doktoracie był z przebiegu pod
+   wyrocznią (0,86) i starym tytułem z tezą. Podpis bez zmian liczbowych
+   (zgodny z CSV).
+3. Rys. 5.3: przegenerowany (tools/plot_layer_by_threat_pl.py) z
+   exp_layer_by_threat.csv (przejęcia: czas 0,78, pełny 0,78, OSINT 0,51) —
+   stary PDF był z poprzedniego przebiegu (0,64/0,62). Tekst 5.5 i rysunek
+   wskazują teraz ten sam plik.
+4. Etykiety PL na obu rysunkach; usunięte „real OSINT categories" (warstwy
+   syntetyczne).
+
+## A6 — pułapka rytmu ✅
+- Wszędzie obie wielkości razem: cz.@1% 0,73→0,03 ORAZ AUC 0,86→0,75 (5.9 ×3,
+  uwaga 3.8, tab. 3.1, RQ4 w 1.4, 7.1, 7.5.2 „Co monitorować", 8.1 RQ4,
+  streszczenia PL/EN, podsumowania rozdz. 5).
+- „ponad rząd wielkości" usunięte (1.4, 7.1, 7.5.2) → „wielokrotnie" + liczby;
+  dodane zastrzeżenie o konwencji progu przy bloku remisów (tam, gdzie
+  nagłówkowe).
+- „dokładnie obciążeniem look-ahead" (2 miejsca) → „obciążeniem look-ahead
+  wzmocnionym mechanizmem definicyjnym"; tw. 3.6 = konstrukcja egzystencjalna,
+  nie przypisuje wielkości luki na Enronie.
+- „contacts-only 0,75": wariantu NIE MA w exp_enron_temporal_split.csv (tryby:
+  leaky/split/split_oh) ani w tab. m-enronsplit — zdanie usunięte (nie dodano
+  wartości, której nie ma w CSV).
+
+## A7 — niezgodne liczby ✅
+- r=0,26→0,24 (4.12 arytmetyka bazy; 7.6 „Jak czytać liczby"); 3,9·10²→4,2·10²
+  (4.12); 4·10²→4,2·10² (rozdz. 7).
+- 8.1 RQ2: 0,72→0,59 → 0,70→0,58 (tab. k-noise, cb_labelnoise.csv); usunięte
+  „między organizacjami AUC zbiegają przy skali studyjnej" (tabela transferu
+  4.9 tego nie pokazuje; zostawione odesłanie do 4.9).
+- Uwaga 3.8: 0,88→0,14→0,01 → 0,88→0,17→0,10 (tab. m-enronsplit).
+- Tab. 3.1: „0,73→0 czułości" → „czułość 0,73→0,03 (AUC 0,86→0,75)";
+  „shuffle płaski 0,50" → „shuffle 0,50–0,53 (tab. m-fab)" wg exp_multiplex.csv.
+- Typy obiektów: prop:shuffle to Obserwacja — „Stw./stw." → „Obs./obserwacją"
+  (tab. 3.1, rozdz. 3, rozdz. 4 ×3); rozdz. 6 l. 403: „tw. prop:fab" → „stw."
+- Rozdz. 6 (6.1): odesłanie za czułością klastra → sec:kg-gate (poprzednio
+  sec:kg-kg).
+
+## A8 — brown2025web ✅
+Usunięte z trzech miejsc (1.2 personalizacja — zostaje dewan2014+heiding2024;
+2.2 koszt personalizacji — heiding2024; 2.3 ślady OSINT — przeformułowane jako
+decyzja projektowa z odesłaniem do generatora rozdz. 5). Klucz zostaje w
+bibliography.bib (niecytowany).
+
+## Rozbieżności CSV/tekst nierozstrzygnięte
+1. `contacts-only 0,75` (5.9) — brak w CSV; usunięte zdanie zamiast wstawiania
+   wartości.
+2. check_numbers: 117 pozycji (wzrost z ~102) — wyłącznie z powodu A6-mandated
+   podwójnego raportowania (AUC obok czułości) i liczb z tab. k-fanout w 7.5.1;
+   każda nowa liczba pochodzi z tabeli zweryfikowanej z CSV.
+3. Nie uruchomiono żadnego z „opcjonalnych eksperymentów" (GNN statyczny bez
+   bitu rytmu; adaptacyjny na SNAP z dopasowanym czasem; próg deterministyczny
+   dla tab. m-enronsplit) — zgodnie z zakresem rundy.
+
+## Weryfikacja końcowa
+Build rc=0, 106 stron, 0 „??", czerwone znak w znak, marker magenta w 6.8
+na miejscu, grepy wzorców zakazanych czyste, `brown2025web` tylko w bib.

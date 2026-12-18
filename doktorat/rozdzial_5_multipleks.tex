@@ -204,6 +204,18 @@ ufności $w_L$ (równ.~\eqref{eq:m-coverage}), liczba krawędzi
 \section{Niespójność międzywarstwowa jako mechanizm}
 \label{sec:m-mechanizm}
 
+Warto najpierw doprecyzować, co dokładnie mierzy niezmiennik w
+obu kanałach ataku. Zimne BEC to nadawca \emph{bez pokrycia} ---
+nie występuje w żadnej warstwie (kontakty, hierarchia, OSINT),
+więc multipleks wykrywa go przez brak pokrycia warstwami, nie
+przez ich wzajemną sprzeczność. Niespójność w ścisłym sensie ---
+obecność w jednej warstwie, której przeczą pozostałe --- jest
+testowana w sweepie fabrykacji
+(sekcja~\ref{sec:m-fabrykacja}, tab.~\ref{tab:m-fab}), gdzie
+fabrykator wstawia ślady tylko do części warstw. Termin
+„niespójność międzywarstwowa" zachowujemy dla całej rodziny
+sygnałów: brak pokrycia jest jej przypadkiem brzegowym.
+
 Tabela~\ref{tab:m-inv1} testuje niezmiennik na dwóch przypadkach
 z rysunku~\ref{fig:m-casestudy}. Fuzja warstw wiedzy domenowej
 podnosi AUC z $0{,}70$ (same kontakty) do $0{,}88$ --- \emph{bez
@@ -489,14 +501,19 @@ estymowanym rytmem.
 
 Tabela~\ref{tab:m-enronsplit} jest wynikiem metodologicznym
 rozdziału. Pod wyciekającą estymacją samej warstwy czasowej,
-detektor rytmu raportuje pozorną czułość $0{,}73$@FPR$1\%$;
+detektor rytmu raportuje pozorną czułość $0{,}73$@FPR$1\%$
+(AUC $0{,}86$);
 pod uczciwym podziałem czasowym --- $0{,}03$
 ($0{,}03/0{,}06/0{,}15$ przy FPR $1/2/5\%$, czyli dokładnie
-$3\times$FPR --- szczegóły w akapcie poniżej). Pełny multipleks zachowuje czułość
+$3\times$FPR --- szczegóły w akapcie poniżej) przy AUC
+spadającym do $0{,}75$. Pełny multipleks zachowuje czułość
 $0{,}17$ (AUC $0{,}82$), a z ruchem off-hours --- $0{,}10$
 (AUC $0{,}77$); warstwy strukturalne liczone z wczesnych $60\%$,
-jak rytm. Zgodnie z twierdzeniem~\ref{thm:lookahead} luka
-$(0{,}73\to0{,}03)$ jest dokładnie obciążeniem look-ahead.
+jak rytm. Luka $(0{,}73\to0{,}03$@$1\%$; AUC $0{,}86\to0{,}75)$
+jest obciążeniem
+look-ahead wzmocnionym mechanizmem definicyjnym (akapit niżej);
+twierdzenie~\ref{thm:lookahead} jest konstrukcją egzystencjalną
+i nie przypisuje wielkości luki na Enronie.
 Estymacja rytmu nadawcy na okresie ewaluacji daje pozorną
 czułość, która znika pod kontrolą przyczynowości.
 
@@ -509,10 +526,9 @@ zdarzenia ataku wchodzą w skład profilu, którym są oceniane ---
 patrz \texttt{exp\_enron\_temporal\_split.py}, wariant
 \texttt{leaky}). Mechanizm drugi jest \emph{definicyjny}:
 legalne zdarzenia ewaluacyjne to prawdziwe wiadomości nadawcy,
-które z samej konstrukcji podtrzymują jego własny profil
---- stąd wariant \texttt{contacts-only} osiągał $0{,}75$
-z samej definicji, zanim jakakolwiek warstwa dodała sygnał.
-Sam odczyt $0{,}03$@1\% trzeba przy tym czytać jako artefakt
+które z samej konstrukcji podtrzymują jego własny profil.
+Sam odczyt $0{,}03$@1\% trzeba przy tym czytać jako częściowo
+artefakt
 konwencji budżetu: w bloku zdarzeń ataku bez własnej historii
 próg odpalający ułamkową część listy bierze tę samą część
 bloku legalnej poczty poza uczciwie estymowanym rytmem
@@ -526,7 +542,7 @@ profil aktywności czy baseline liczony na pełnej historii zawyża
 czułość detektora, który potem jest na nim ewaluowany, a rozprawa
 mierzy rozmiar tego zawyżenia dla detektorów rytmu na realnym
 korpusie pocztowym ($0{,}73\to0{,}03$@1\%, przy zachowanym
-rankingu AUC $0{,}75$).
+rankingu AUC $0{,}86\to0{,}75$).
 
 Warto odtworzyć drogę do tej pułapki krok po kroku, bo nie prowadzi
 do niej niedbałość, lecz naturalna kolejność pracy eksperymentalnej.
@@ -542,7 +558,9 @@ ten sam korpus i ta sama metryka dają $0{,}03$ pod uczciwym
 podziałem czasowym. Jedyna zmiana to estymacja rytmu z wczesnych
 $60\%$ okresu z ewaluacją na późniejszych $40\%$. Różnica
 $0{,}73\to0{,}03$ nie jest szumem ziarna --- jest systematycznym
-obciążeniem look-ahead (tw.~\ref{thm:lookahead}). Skoro rytm
+obciążeniem look-ahead wzmocnionym mechanizmem definicyjnym
+(akapit wyżej; tw.~\ref{thm:lookahead} pokazuje konstrukcyjnie,
+że taki rozjazd jest możliwy, nie jego wielkość). Skoro rytm
 nadawcy był liczony również z okresu testowego, legalna poczta
 testowa \emph{z konstrukcji} mieści się w wygładzonym profilu,
 a atak bez historii --- nie. Implikacja dla recenzentów jest
@@ -827,7 +845,8 @@ oszczędzającym analitykom
 SOC fałszywej pracy, nie zamiennikiem detekcji treści. Po drugie,
 znaczna część zysku rankingowego pochodzi z kanału przejętych
 kont, gdzie rozstrzyga rytm --- a rytm jest akurat cechą
-najłatwiej psującą się pod wyciekiem (Enron: $0{,}73\to0{,}03$),
+najłatwiej psującą się pod wyciekiem (Enron: $0{,}73\to0{,}03$@1\%,
+AUC $0{,}86\to0{,}75$),
 więc operacyjna trwałość tej przewagi jest warunkowana re-estymacją
 profilów na oknie przyczynowym; wartość sygnału jest realna,
 ale jego miara wymaga tej samej dyscypliny, którą rozdział
@@ -855,7 +874,7 @@ Granice ewaluacji tej klasy
 detektorów ujawnia pułapka wycieku rytmu. Pozorna czułość
 $0{,}73$@1\% detektora rytmu estymowanego na pełnej historii
 spada do $0{,}03$ (poziom $3\times$FPR) pod uczciwym podziałem
-czasowym, podczas gdy
+czasowym (AUC $0{,}86\to0{,}75$), podczas gdy
 multipleks trzyma $0{,}17$ --- empiryczna instancja
 twierdzenia~\ref{thm:lookahead} i praktyczna reguła, by rytm, profil
 i baseline behawioralny estymować wyłącznie z okresu

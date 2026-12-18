@@ -140,8 +140,10 @@ m_v^{(b)} &= \mathrm{GRU}\!\Big(\tfrac{1}{d_v^{(b)}}
 \end{align}
 gdzie $d_v^{(b)}$ to in-stopień $v$ w kubełku $b$. To właśnie
 odczytywanie pamięci sprzed aktualizacji pozwala fali odbiorczej
-stać się sygnałem --- i to właśnie tasowanie czasu niszczy
-(stw.~\ref{prop:shuffle}). Jako sanity-check architektury porównujemy
+stać się sygnałem --- natomiast w protokole końcowym, przy ocenie
+wyłącznie na tygodniu ataku, tasowanie czasu nie porusza modelu
+nauczonego (tab.~\ref{tab:k-detektory}: $0{,}81\to0{,}81$; nie ma
+przewagi do zniszczenia). Jako sanity-check architektury porównujemy
 też biblioteczną implementację TGN \citep{rossi2020temporal}
 (wartości w sekcji~\ref{sec:k-hierarchia}); modele trenujemy
 z ustalonymi jednolicie hiperparametrami --- budżet strojenia był
@@ -168,7 +170,7 @@ jest artefaktem topologii lub tożsamości \citep{pendlebury2019tesseract};
 ablacja jest selektywna tylko w ograniczeniu --- tasowanie psuje też
 ko-występowanie wewnątrz kubełka, więc $\Delta_{\mathrm{porz}}$ jest
 ograniczeniem \emph{z góry} wkładu samego porządku
-(stw.~\ref{prop:shuffle});
+(obserwacją~\ref{prop:shuffle});
 \item \emph{podziały}: po ofiarach (rozłączne zbiory ofiar;
 stw.~\ref{prop:split}) w badaniach głównych oraz po organizacjach
 (walidacja indukcyjna);
@@ -235,8 +237,13 @@ kontaktu; zdradzają ją wyłącznie czas i fala po stronie odbiorców.}
 Przejęte konto przechodzi każdą relację statyczną, więc sama pozycja
 w grafie niesie mało sygnału operacyjnego. GNN statyczny osiąga AUC
 $0{,}84$, ale czułość@FPR$1\%$ tylko $0{,}12$
-(tab.~\ref{tab:k-detektory}). Sygnał musi więc pochodzić z dynamiki.
-Tabela~\ref{tab:k-detektory} testuje T1 na kaskadzie domyślnej --- ocenianej
+(tab.~\ref{tab:k-detektory}) --- praktycznie tyle co ręczny
+kontekst kaskadowy. Wariant GNN statycznego uczy się tu jednak na
+cechach krawędzi 1-hop, które zawierają bit rytmu
+(\texttt{exp\_cascade.py}, macierz \texttt{ef}), więc rozprawa
+\emph{nie rozdziela} w tym miejscu wkładu topologii od wkładu
+czasu; osobny wariant GNN statycznego bez bitu rytmu nie był
+mierzony. Tabela~\ref{tab:k-detektory} testuje T1 na kaskadzie domyślnej --- ocenianej
 wyłącznie na tygodniu ataku (tygodnie historii zasilają estymatory, nie
 zbiór przykładów) --- i pokazuje hierarchię przeniesioną z modelu nauczonego
 na cechy. Lokalne cechy 1-hop rankują ataki, ale nie strzelają
@@ -250,8 +257,16 @@ wyrocznią $0{,}86$ wobec $0{,}89$ kontekstu) --- wcześniejsza przewaga
 artefaktem oceny na wszystkich tygodniach, w których sam numer kubełka
 oddziela atak od tła (kontrola samego numeru kubełka: $0{,}67$); po
 uczciwej naprawie tasowanie czasu nie porusza modelu
-($0{,}81\to0{,}81$) --- nie ma przewagi do zniszczenia, zgodnie ze
-stwierdzeniem~\ref{prop:shuffle}. Wybór architektury znaczy mniej niż
+($0{,}81\to0{,}81$) --- nie ma przewagi do zniszczenia, zgodnie z
+obserwacją~\ref{prop:shuffle}. Zastrzeżenie do kontroli samej:
+nawet w protokole końcowym --- przy ocenie wyłącznie na tygodniu
+ataku --- sam numer kubełka utrzymuje AUC $0{,}67$, więc pozycja
+kubełka w tygodniu ataku nadal częściowo oddziela atak od tła.
+To resztkowa sygnatura iniekcji w rozumieniu
+tw.~\ref{thm:injection}: brzeg czasowy nie został usunięty
+w całości, a wszystkie detektory w
+tab.~\ref{tab:k-detektory} należy czytać względem tego poziomu
+$0{,}67$. Wybór architektury znaczy mniej niż
 paradygmat: biblioteczny TGN \citep{rossi2020temporal} ląduje na poziomie
 modelu głównego (AUC $0{,}83$; 3 ziarna). Bez bitu rytmu kontekst
 zachowuje większość sygnału ($0{,}81$), a GNN temporalny spada do
@@ -285,7 +300,7 @@ liczniki widzą rozwijający się burst (stw.~\ref{prop:withinbucket}),
 ale załamuje się w reżimie skrytym (tab.~\ref{tab:k-stealth}). Nauczony
 model temporalny nie wyprzedza cech ręcznych, a tasowanie czasu nie
 porusza go --- nie ma przewagi do zniszczenia
-(stw.~\ref{prop:shuffle}).}
+(obserwacja~\ref{prop:shuffle}).}
 \label{tab:k-detektory}
 \end{table}
 
@@ -293,7 +308,10 @@ porusza go --- nie ma przewagi do zniszczenia
 \label{sec:k-stealth}
 
 Tabela~\ref{tab:k-stealth} jest testem głównym T1: atakujący skryty
-łamie detekcję wolumetryczną, ale nie dynamikę. Przy atakującym,
+łamie detekcję wolumetryczną, a sygnał utrzymuje się powyżej
+poziomu losowego --- przy najściślejszym wariancie ($K{=}1$)
+utrzymuje się już tylko kontekst ręczny, model nauczony jest
+wtedy na poziomie losowym. Przy atakującym,
 który rozkłada wysyłki w czasie ($K$ nosicieli, jedna wysyłka na
 kubełek), detektor wolumetryczny nie ma z czego liczyć sygnału:
 AUC $0{,}49$--$0{,}59$ przy czułości ${\le}0{,}03$ na każdym poziomie
@@ -369,8 +387,8 @@ i nadawców jest w niej zakodowana niezależnie od tego, jak
 rzadko nadawcy piszą. Fala odbiorcza jest więc strukturą
 relacyjno-czasową, a nie wolumetryczną. Nie zależy od liczby
 wysyłek na kubełek, tylko od zsynchronizowania trafień
-w otoczeniu ofiary --- dlatego tasowanie czasu ją niszczy
-(stw.~\ref{prop:shuffle}), a rozsmarowanie wysyłek już nie.
+w otoczeniu ofiary --- dlatego rozsmarowanie wysyłek jej
+nie likwiduje.
 
 \begin{table}[htbp]\centering
 \begin{tabular}{lccccccc}
@@ -423,10 +441,13 @@ $0{,}51$). Hopper degraduje w środkowym zakresie skrytości
 \emph{precursor} (odpowiednik świeżości kontekstu ręcznego):
 po jej ablacji AUC spada do $0{,}51$ już przy $K{=}1$; przy
 kaskadzie masowej hopper wraca ($0{,}82$), bo atak z szerokim
-zasięgiem jest znowu widoczny. Temporalny GNN jest jedynym
-detektorem bez reżimu załamania --- w przedziale
+zasięgiem jest znowu widoczny. Temporalny GNN nie ma reżimu
+załamania w tym panelu --- w przedziale
 $0{,}63$--$0{,}85$ przez wszystkie poziomy, na prowadzeniu od
-$K{=}2$.
+$K{=}2$. Zastrzeżenie: dotyczy to środowiska \texttt{cb}
+(tab.~\ref{tab:k-baselines}); w środowisku głównym
+(tab.~\ref{tab:k-stealth}) przy $K{=}1$ model temporalny jest
+na poziomie losowym ($0{,}52$).
 
 \begin{table}[htbp]\centering\small
 \begin{tabular}{lcccccc}
@@ -446,7 +467,7 @@ bitu rytmu --- patrz uwaga~w~sekcji~\ref{sec:k-fuzja}). Hopper i ręczny konteks
 $K{=}1$; hopper degraduje w środkowym zakresie skrytości
 (prekursor niesie jego sygnał: $0{,}66\to0{,}51$ po ablacji),
 przy kaskadzie masowej wraca ($0{,}82$);
-temporalny GNN jest jedynym detektorem bez reżimu załamania.}
+temporalny GNN nie ma w tym środowisku reżimu załamania (zastrzeżenie: dotyczy środowiska \texttt{cb}; w środowisku głównym, tab.~\ref{tab:k-stealth}, przy $K{=}1$ model temporalny ma $0{,}52$).}
 \label{tab:k-baselines}
 \end{table}
 
@@ -735,13 +756,15 @@ wolumetryczny wygrywa wszystkie bloki oprócz blastu
 ($0{,}90$, kontrola permutacji $0{,}66$ --- sygnał porządku);
 reżim adaptacyjny ścina marżę wolumetrycznego na obu grafach, a
 wariant ograniczony (najbliższe aktywne kubełki, $H\le7$ dni) jeszcze
-głębiej ($0{,}78$/$0{,}75$). Audyt sondy czasu pokazuje jednak, że
-czymś łagodniejszym odbrzmia niż brzmi: mediana opóźnienia iniekcji
+głębiej ($0{,}78$/$0{,}75$). Audyt sondy czasu: mediana opóźnienia iniekcji
 to zaledwie $1{,}2$--$1{,}4$ dnia (wobec $14$--$51$ dni w wariancie
 nieograniczonym), a sam czas iniekcji rozdziela strumienie na poziomie
 $0{,}73$--$0{,}86$ AUC --- część przewagi wolumetrycznego nad
 insiderem adaptacyjnym to struktura czasu wstrzyknięcia, nie odchyłka
-profilu konta.}
+profilu konta. Wnioskując wprost: w reżimie adaptacyjnym warunek (iii)
+usunięcia sygnatury czasowej iniekcji (T2) nie jest spełniony ---
+sam czas wstrzyknięcia osiąga AUC $0{,}73$--$0{,}86$, więc wynik
+adaptacyjny należy czytać z tym zastrzeżeniem.}
 \label{tab:k-snap}
 \end{table}
 
@@ -792,11 +815,11 @@ odpowiedniki \texttt{r15\_real\_*} dla grafów realnych).
 \paragraph{Arytmetyka bazy.} Czułość przy danym FPR jest niezależna
 od prewalencji, ale precyzja spada, gdy atak jest rzadki. Z
 arytmetyki Bayesa (stw. o~bazie, rozdz.~\ref{rozd:formalny}). Przy
-punkcie pracy (czułość $r{=}0{,}26$ --- najlepszy punkt pracy
+punkcie pracy (czułość $r{=}0{,}24$ --- najlepszy punkt pracy
 kaskady domyślnej, należący do COMPA; detektory odbiorcze pracują
 niżej, $r{=}0{,}10$--$0{,}11$, FPR $\alpha{=}1\%$) i realnej
 prewalencji $1{:}10^4$ każde wykryte zdarzenie ataku niesie
-${\sim}3{,}9\cdot10^2$ fałszywych alarmów; w reżimie skrytym, gdzie
+${\sim}4{,}2\cdot10^2$ fałszywych alarmów; w reżimie skrytym, gdzie
 $r\le0{,}15$, na każde wykrycie przypada co najmniej
 $7\cdot10^2$ fałszywych alarmów. Nasz punkt pracy ($\alpha=10^{-2}$) jest przy tym
 \emph{liberalny} wobec progu operacyjnego realnej poczty
@@ -903,9 +926,11 @@ ataku jest autentycznie uporządkowany (blast \texttt{CollegeMsg});
 (ii) znaczna część tego, co czyta wyuczona pamięć, to
 ko-występowanie, nie porządek --- autentyczny komponent porządku
 jest mierzalny kontrolą permutacji, lecz mniejszy niż sugerował
-środowisko rozrzedzony; (iii) w podziale indukcyjnym po organizacjach
-sygnał odbiorczy degraduje --- model temporalny pozostaje
-detektorem operacyjnym w rozkładzie, nie rankerem między
+środowisko rozrzedzone; (iii) w podziale indukcyjnym po
+organizacjach degraduje model nauczony --- jego punkt pracy
+maleje ze skalą, podczas gdy kontekst ręczny prowadzi w AUC na
+każdej skali (sekcja~\ref{sec:k-stabilnosc}); model temporalny
+pozostaje detektorem operacyjnym w rozkładzie, nie rankerem między
 organizacjami. Dla RQ2: (i) punkt ślepy fan-out 1 jest granicą
 \emph{modelu zagrożeń}, nie detektora --- każda metoda czytająca
 wyłącznie kanał komunikacji jest tam ślepa z definicji;
@@ -920,7 +945,11 @@ między „sygnał istnieje” a „sygnał jest użyteczny” przebiega
 zatem przez trzy zmienne poza detektorem: gęstość tła,
 wiedzę atakującego o własnym rytmie i prewalencję ataku.
 
-Rozdział obronił tezę dla kanału lateral. Komplementarny kanał ---
+Rozdział wykazał dla kanału lateral, że sygnał odbiorczy istnieje,
+przeżywa atak skryty na tle rzadkim i przenosi się kierunkowo na
+realne grafy, natomiast ranking detektorów zależy od gęstości tła
+--- na tle pełnej gęstości wygrywa detekcja wolumetryczna.
+Komplementarny kanał ---
 impersonacja zewnętrzna roli/autorytetu, wymagająca wiedzy
 wykraczającej poza graf komunikacji --- jest przedmiotem
 rozdziału~\ref{rozd:multipleks}.

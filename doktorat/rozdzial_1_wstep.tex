@@ -33,7 +33,7 @@ W drugim scenariuszu, lustrzanym wobec pierwszego, na skrzynkę dyrektora
 finansowego trafia prośba o pilny przelew od „prezesa”. Treść jest
 dopracowana, pretekst wiarygodny, a nadawca --- zewnętrzny --- respektuje
 wszystko, czego adresat oczekuje: właściwe nazwisko, właściwy projekt,
-właściwy ton \citep{dewan2014analyzing,brown2025web}; koszt takiej
+właściwy ton \citep{dewan2014analyzing}; koszt takiej
 personalizacji językowe modele obniżają z każdym rokiem
 \citep{heiding2024evaluating}. To \emph{impersonacja zewnętrzna}, czyli
 spear phishing w reżimie BEC.
@@ -68,10 +68,11 @@ całości.
 które atakujący respektuje, żeby pozostać wiarygodnym --- rytm
 nadawcy, otoczenie odbiorcy, spójność między warstwami wiedzy --- są
 dla detektora kanałem sygnałowym. Obrońca nie musi czytać treści.
-Wystarczy, że czyta dynamikę grafu. Rozdział~\ref{rozd:kaskada}
-pokazuje, że fala po stronie odbiorców kaskady jest widoczna
-dla detektora temporalnego i degraduje pod atakiem skrytym łagodniej
-niż detekcja wolumetryczna; rozdział~\ref{rozd:multipleks} pokazuje,
+Wystarczy, że czyta relacje i czas grafu. Rozdział~\ref{rozd:kaskada}
+pokazuje, że fala po stronie odbiorców kaskady utrzymuje się powyżej
+poziomu losowego pod atakiem skrytym na tle rzadkim --- takim, który
+łamie detekcję wolumetryczną --- natomiast na tle pełnej gęstości
+wygrywa wolumetria; rozdział~\ref{rozd:multipleks} pokazuje,
 że niespójność międzywarstwowa multipleksu wiedzy domenowej oddziela
 impersonację zewnętrzną od legalnych nowych nadawców tam, gdzie
 detektor oparty wyłącznie na kontaktach zawodzi całkowicie.
@@ -118,13 +119,16 @@ zewnętrznej --- jest mierzalnym naruszeniem \emph{grafów organizacji}:
 grafu komunikacji (kto koresponduje z kim, w jakim rytmie) oraz grafu
 wiedzy domenowej (wielowarstwowa struktura relacji: kontakty,
 hierarchia, kompetencje, publiczny ślad OSINT, rytm czasowy). Sygnał
-detekcyjny dla ogona ukierunkowanego mieszka w dynamice czasowej i
-strukturalnej tych grafów, a nie w treści pojedynczej wiadomości:
-(a)~odbiorcza fala kaskady jest widoczna dla detektora temporalnego
-i degraduje łagodniej niż detekcja wolumetryczna pod atakiem skrytym,
-który rozkłada wysyłki w czasie; (b)~niespójność międzywarstwowa
-multipleksu wiedzy domenowej oddziela impersonację zewnętrzną od
-legalnych nowych nadawców --- tam, gdzie detektor oparty wyłącznie na
+detekcyjny dla ogona ukierunkowanego można odczytać z relacji
+i czasu tych grafów, a nie z treści pojedynczej wiadomości:
+(a)~odbiorcza fala kaskady utrzymuje się powyżej poziomu losowego
+pod atakiem skrytym, który rozkłada wysyłki w czasie i łamie
+detekcję wolumetryczną --- na tle o rzadkiej gęstości; na tle
+o pełnej gęstości wygrywa detektor wolumetryczny, więc ranking
+detektorów zależy od gęstości tła; (b)~multipleks wiedzy
+domenowej wykrywa nadawców bez pokrycia warstwami i przede
+wszystkim likwiduje fałszywe alarmy na legalnych nowych
+nadawcach --- tam, gdzie detektor oparty wyłącznie na
 kontaktach zawodzi całkowicie.
 \item[T2 (ewaluacja).] Empiryczny wynik detektora strumieniowego --- AUC,
 czułość w punkcie pracy --- mówi cokolwiek o zachowaniu w warunkach
@@ -180,10 +184,16 @@ z trzech artykułów stanowiących podstawę rozdziałów empirycznych.
 \item[RQ1 (sygnał kaskadowy).] Czy przejęte konto, zgodne z każdą
 statyczną relacją grafu komunikacji, da się wykryć z dynamiki kaskady ---
 i czy sygnał przeżywa atakującego skrytego, który rozkłada wysyłki
-w czasie? Podteza: detektor temporalny czytający odbiorczą falę bije
-detekcję wolumetryczną w niskim FPR i pod skrytym atakiem degraduje
-mniej; przewaga znika pod kontrolą tasowania czasu i przenosi się
-kierunkowo na realne topologie (rozdz.~\ref{rozd:kaskada}).
+w czasie? Hipoteza robocza zakładała, że detektor temporalny
+czytający odbiorczą falę bije detekcję wolumetryczną w niskim FPR,
+degraduje mniej pod skrytym atakiem, a jego przewaga znika pod
+kontrolą tasowania czasu i przenosi się kierunkowo na realne
+topologie. Hipoteza ta \emph{nie potwierdziła się}: tasowanie czasu
+nie porusza modelu temporalnego (nie ma przewagi do zniszczenia),
+na grafie studyjnym prowadzą cechy kontekstu ręcznego, a pod
+atakiem skrytym sygnał utrzymuje się na tle rzadkim --- na tle
+pełnej gęstości wygrywa wolumetria
+(sekcja~\ref{sec:k-hierarchia}; rozdz.~\ref{rozd:kaskada}).
 \item[RQ2 (granice sygnału kaskadowego).] Jakie są operacyjne granice
 tego sygnału? Podteza: sygnał wymaga fan-outu $\ge2$ (atak chirurgiczny
 na jednego odbiorcę jest niewidoczny dla wszystkich detektorów),
@@ -203,8 +213,11 @@ uczciwym podziałem czasowym
 detektorów, gdy ich ewaluacja przecieka? Podteza: kanał ataku, nie ranga
 ofiar w organizacji, napędza narażenie (zimna impersonacja zostawia
 strukturalną podłogę narażenia na każdym stanowisku),
-a wyciek rytmu powoduje zawyżenie raportowanej czułości detektorów
-behawioralnych o ponad rząd wielkości (rozdz.~\ref{rozd:multipleks}).
+a wyciek rytmu zawyża raportowaną czułość detektorów
+behawioralnych wielokrotnie --- z uczciwych $0{,}03$ do $0{,}73$@1\%
+(AUC $0{,}86\to0{,}75$), przy czym sam poziom $0{,}03$ częściowo
+wynika z konwencji progu przy bloku remisów
+(rozdz.~\ref{rozd:multipleks}).
 \item[RQ5 (granice detekcji fabrykacji).] Czy --- i na jakich
 poziomach --- daje się wykryć fabrykację śladów losowaną z rozkładu
 prawdziwych, oraz fabrykację trójek na publicznym grafie wiedzy?
@@ -254,12 +267,15 @@ fabrykacji oraz arytmetyka bazy.
 (rozdz.~\ref{rozd:kaskada}, na bazie artykułu A, \emph{Journal of
 Network and Computer Applications}): lateral phishing jako temporalne
 naruszenie grafu komunikacji organizacji, z modelem zagrożeń obejmującym
-kaskadę naiwną i atakującego skrytego; odbiorcza fala kaskady jako
-niezmiennik detekcyjny --- hierarchia detektorów, kontrola tasowania
-czasu, wynik główny (detekcja wolumetryczna załamuje się poniżej losowego
-podstawienia pod atakiem skrytym, sygnał odbiorczy degraduje mniej
-i trzyma się powyżej losowego); replikacja mechanizmu na trzech realnych
-grafach komunikacji (Enron, \texttt{email-Eu-core}, \texttt{CollegeMsg}).
+kaskadę naiwną i atakującego skrytego; pomiar granic sygnału
+odbiorskiego fali kaskady --- na tle rzadkim sygnał utrzymuje się
+powyżej losowego pod atakiem skrytym, który łamie detekcję
+wolumetryczną, i przenosi się kierunkowo na trzy realne grafy
+komunikacji (Enron, \texttt{email-Eu-core}, \texttt{CollegeMsg}),
+a tasowanie czasu nie porusza modelu nauczonego; pomiar zależności
+rankingu detektorów od gęstości tła --- ewaluacja wyłącznie na rzadkim
+tle daje błędny ranking detektorów (na pełnej gęstości wygrywa
+wolumetria).
 \item \textbf{Formalizacja i pomiar naruszenia grafu wiedzy domenowej}
 (rozdz.~\ref{rozd:multipleks}, na bazie
 artykułu B, \emph{Journal of Information Security and
@@ -430,7 +446,8 @@ W jednym akapicie: phishing ukierunkowany traktujemy jako naruszenie
 dwóch grafów organizacji --- grafu komunikacji (rozdz.~\ref{rozd:kaskada})
 i grafu wiedzy domenowej (rozdz.~\ref{rozd:multipleks},
 \ref{rozd:kg}). Teza ma trzy części (T1--T3, sekcja~\ref{sec:w-teza}):
-sygnał detekcyjny mieszka w dynamice grafów, nie w treści pojedynczej
+sygnał detekcyjny można odczytać z relacji i czasu grafów, nie z
+treści pojedynczej
 wiadomości; wynik ewaluacji strumieniowej jest wiarygodny tylko pod
 czterema warunkami przyczynowości (rozdz.~\ref{rozd:formalny}); a
 obrony strukturalne upadają tam, gdzie atakujący może zsyntetyzować
