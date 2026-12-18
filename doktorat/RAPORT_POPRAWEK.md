@@ -135,3 +135,97 @@ załączniki manuskryptów; oświadczenia; data; wkład w 6.8).
    selekcji"), 8.2 wkład (iv) bez „≥90%", 8.3 ziarna, korekta Holma dla kontrastów K.
 5. Render PNG stron z rysunkami do kontroli wizualnej (rysunek 4.2 przegenerowany, ale
    kontrola wzrokowa tabel/rysunków po stronie autora).
+
+---
+
+# Runda 2 (po commicie d0bf5e5)
+
+## Etap A — naprawa błędów rundy 1 ✅
+- Bibliografia z serwisów (DOI content negotiation, arXiv API/bibtex, metatagi USENIX/NDSS):
+  poursafaei2022towards (Poursafaei, Huang, Pelrine, Rabbany; arXiv:2207.10128),
+  huang2023tgb (10 autorów; arXiv:2307.01026), xiang2024robustrag (Xiang, Wu, Zhong,
+  Wagner, Chen, Mittal; arXiv, venue ICLR niepotwierdzona — @misc),
+  gu2024lightrag (Guo, Xia, Yu, Ao, Huang), ho2017detecting (Ho, Sharma, Javed,
+  Paxson, Wagner), kaufman2012/kapoor2023 (DOI OK).
+- Język: „ryżorem"→rygorem, „liczba wyjściowy wskaźnik"→liczba wysyłek,
+  „sprzężeniu"→sprzężenie, „na środowisku"→w środowisku, „w blastzie"→w kaskadzie
+  masowej (2×), „nie z brzegu czasowym"→czasowego, „prógowy"→progowy (2×),
+  „klastrówany"→klastrowany, „zaszczyt"→kształt, „wsprzężeniu"→wsparcie (4× — zamiana
+  „sparcie→sprzężeniu" z rundy 1 zepsuła „wsparcie").
+- Streszczenia PL/EN: cztery warunki przyczynowości (i)–(iv) bez mieszania ze ślepotą
+  wewnątrzkubełkową; ślepota = zaniżenie przez narzucenie przyczynowości kubełkowej.
+
+## Etap B — rozdział 3 (matematyka) ✅
+- Lem. KS: usunięta fałszywa nierówność TV≤2·D_KS; dowód: LRT daje TPR−FPR=TV,
+  wklęsłość ROC ⇒ AUC_opt≥½+TV/2≥½+D_KS/2 (bo D_KS≤TV); próg w max-rozjeździe daje
+  D_KS, nie TV; uwaga: mała D_KS odcina tylko detektory monotoniczne w odstępie.
+- Tw. look-ahead: nowa konstrukcja bez wyroczni (etykieta pisze tylko w przyszłość —
+  odpowiedź w kubełku b+1; historia niezależna ⇒ AUC przyczynowy = ½ dokładnie;
+  φ=odpowiedź ⇒ AUC=1; punkt (c) natychmiast). Uwaga o dwóch mechanizmach przeniesiona
+  do pułapki rytmu.
+- Prop. cechy definiującej: obie klasy dodatniej masy; detektor g∘φ (nie próg na φ);
+  AUC=1 dokładnie.
+- Przyczynowość kubełkowa = warunek silniejszy (cechy kubełkowe ⊆ zdarzeniowe).
+- Uwaga po tw. iniekcji: „kandydatem" + kontekst rzadkiego tła (~3/kubełek) vs COMPA
+  0,98–0,99 przy pełnej gęstości (tab. k-enron).
+- Obserwacja tasowania zgodna z kodem exp_cascade.py (niezależny losowy kubełek per
+  zdarzenie; ko-występowanie wewnątrz i między kubełkami niszczone; brzegi NIE
+  zachowane) — sprzeczność 3.5 vs 4.4 usunięta.
+- Uwaga 3.7: „spada do zera" → „spada do 0,03 (3×FPR)".
+
+## Etap C — rozdziały 1, 2, 7, 8 ✅
+- Rozdz. 1: T3 i wkład-4 netto pod sędzią (0,23–0,30) + klaster rozdzielalny
+  w rankingu, nie w 1% FPR; RQ1–RQ6 przepisane jako przewidywania (bez liczb
+  wynikowych); „TL;DR" → nowa sekcja „Skrót tego rozdziału"; „Dwie"→„Trzy" usterki;
+  „w obu rozdziałach"→„w rozdziałach".
+- Rozdz. 2: akapit o metodzie przeglądu (snowballing); ho2017 w 2.2; poursafaei+tgb
+  w 2.5; kaufman/kapoor/arp (data snooping, base rate fallacy) w 2.6; RobustRAG w 2.4;
+  „Grafowe sieci neuronowe"; luka 3: 0,73→0,03; nowa luka czwarta → rozdz. 6.
+- Rozdz. 3: nowa tab. mechanizm→literatura→wkład (tab:mech-lit).
+- Rozdz. 4.13 RQ1: usunięte „trzyma się powyżej losowego"; K=1: GNN 0,52, kontekst 0,61.
+- Rozdz. 6: teza cząstkowa bez „tekstowo nieodróżnialny" (AUC 0,71/0,81; 1% FPR:
+  czułość 0,004/0,017 — z pooled analysis_r8; UWAGA: wcześniejsze „0,019" zastąpione
+  makrem Cdetsenshp=0,017 wg danych; per-seed mean = 0,028 — patrz verify).
+- Rozdz. 7: bez „sformułowane pod pomiarami"; (c) „kandydatem"+rzadkie tło; RQ3 = filtr
+  FA (0,70→0,88, zimny start 0,06@1%); RQ6 netto główne; statyczny GNN 0,84 wg tab. 4.1
+  (nie 0,85/0,10); zasada kanału zapisu = zasada projektowa (bez „wtedy i tylko
+  wtedy"), kontrprzykłady: COMPA 0,98–0,99 (zapis atakującego nie przesądza), warstwy
+  wewnętrzne milczą dla zimnych; fala odbiorcza = koszt realnej zakażności, nie „nie
+  może wygenerować"; 7.4 bez „empirycznym odpowiednikiem warunku (d)".
+- Rozdz. 8: RQ1 z makr TabK* (tab. 4.1); RQ3 + granica T1(b); RQ6 i wkład (iv) netto +
+  text-match tylko jako górna granica; ziarna: Enron 8, SNAP 10, TGN 3; 8.4: kappa
+  NQ 1,00 / HP 0,68 + potrójna rola sędziego + dalsza kalibracja (inna rodzina modeli)
+  — usunięte „zgodność z oceną ludzką nie została zmierzona".
+- Makra: make_numbers.py 97 makr — TabK* (exp_cascade_weeks3), Mux* (exp_multiplex
+  default), Cdetsens/CdetAUC (pooled z analysis_r8). Kluczowe liczby streszczenia,
+  rozdz. 1/6/7/8 na makrach. Pozostałe liczby w rozdz. 1/7/8 (zakresy netto z tab.
+  kg-asr, liczby jednorazowe z tab. 5.x) — uzasadnione wyjątki: pochodzą z tabel
+  zweryfikowanych z CSV w rundzie 1 i są cytowane z odesłaniem do tabeli.
+
+## Etap D — weryfikacja bibliografii ✅
+- tools/verify_bib.py (162 wpisów): 113 OK automatycznie (DOI/arXiv/eprint/arXiv-title),
+  26 „różnic" wyjaśnionych (konwencje lat venue-vs-preprint, artefakty parsera
+  LaTeX-escape), 0 niepotwierdzonych, 23 MANUAL (14 cytowanych zweryfikowanych ręcznie:
+  NDSS/USENIX metatagi, arXiv API; 2 manuskrypty kuras/warpechowski poza weryfikacją —
+  patrz DECYZJE.md).
+- Poprawki: daluwatta (Kariyawasam **Sanduni**, nie „Roshan"), nayebi (Mohsen,
+  William Andrew, Xin Sun), schmelzeisen 2021, hogan „Jos{\'e}", ma2021 rok 2023,
+  gusarov nota prosta (v1=Multi-Agent GraphRAG, v2=VeriCypher).
+- Markery magenta: 0 — wszystkie cytowane klucze zweryfikowane.
+- Raport: verify_bib_report.md.
+
+## Etap E — weryfikacja końcowa ✅
+- Build: rc=0, 103 strony, 0 „??", 0 znaków sterujących.
+- Czerwone elementy: znak w znak zgodne z _czerwone_przed.txt.
+- grep wzorców zakazanych (ryżor/wyjściowy wskaźnik/zaszczyt/blastzie/prógowy/
+  klastrówany/Tematyczne sieci/TL;DR/sformułowane pod/0{,}900/3–8 ziaren/
+  nie została zmierzona): czysto.
+- Wszystkie „≥90%" w streszczeniu/1/7/8 opisane jako górna granica text-match.
+
+## Czego nie zrobiono w rundzie 2
+1. Pełna makroizacja pojedynczych liczb rozdz. 1/7/8 wywodzących się z tabel 5.x
+   (uzasadnione wyjątki — każda z odesłaniem do tabeli zweryfikowanej z CSV).
+2. Wpisy bib niecytowane (9 szt.) — zostawione decyzji autora (lista w
+   verify_bib_report.md).
+3. Wizualna kontrola renderu rysunków (rysunek 4.2 przegenerowany w rundzie 1).
+4. Liczby drugiej ofiary (qwen) — czerwone placeholdery czekają na koniec T1.
