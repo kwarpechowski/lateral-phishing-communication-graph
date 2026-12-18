@@ -116,44 +116,66 @@ do $1$ zależnie od tego, czy cecha jest przyczynowa.
 
 \begin{theorem}[Obciążenie look-ahead]
 \label{thm:lookahead}
-Niech $\mathcal{D}$ będzie dowolnym przyczynowym rozkładem strumienia,
-a $\varphi$ cechą \emph{niespełniającą} definicji
-\ref{def:causal-feature}, tj.\ istnieje para strumieni $S,S'$
-zgadzających się na $H_{\strict\event}\cup\{\event\}$, dla której
-$\varphi(S,\event)\ne\varphi(S',\event)$. Wtedy dla każdego
-$\varepsilon>0$ istnieją przyczynowe $\mathcal{D}$ i nieprzyczynowa
-cecha $\varphi$ takie, że:
+Dla każdego $\varepsilon>0$ istnieją przyczynowy rozkład strumienia
+$\mathcal{D}$ (w sensie definicji powyżej) oraz cecha
+$\varphi\notin$ definicji~\ref{def:causal-feature}, takie że:
 \begin{enumerate}
 \item[(a)] każdy detektor zdarzeniowo-przyczynowy ma
       $\mathrm{AUC}\le \tfrac12+\varepsilon$ na $\mathcal{D}$
-      (brak sygnału nadającego się do deploymentu), podczas gdy
-\item[(b)] sam próg na $\varphi$ osiąga $\mathrm{AUC}\ge 1-\varepsilon$.
+      (brak sygnału nadającego się do wdrożenia), podczas gdy
+\item[(b)] sam próg na $\varphi$ osiąga $\mathrm{AUC}\ge 1-\varepsilon$;
+\item[(c)] nie istnieje nietrywialne ograniczenie luki: dla każdej
+      funkcji $f\colon[0,1]\to[0,1]$ z $f(\tfrac12)<1$ konstrukcję
+      można przeskalować tak, że
+      $\mathrm{AUC}(\varphi) > f\big(\mathrm{AUC}_{\text{przyczyn.}}\big)$.
 \end{enumerate}
-Przy tym luka jest \emph{nieograniczona}: nie istnieje funkcja
-$f\colon[0,1]\to[0,1]$ ograniczająca AUC cechy „przeciekającej" przy danym
-AUC przyczynowym.
 \end{theorem}
 
-\begin{proof}[Dowód (konstrukcyjny; „bit rytmu")]
-Niech strumień składa się ze zdarzeń legalnych, których kubełki są
-losowane z \emph{pełnohistorycznego} zbioru aktywności ich nadawcy,
-oraz ze zdarzeń ataku, których kubełki pochodzą z jego dopełnienia; obie
-klasy mają te same rozkłady nadawców, odbiorców i brzegowe kubełków.
-Zdefiniujmy $\varphi(\event)=\mathbf{1}[b \in A_s]$, gdzie $A_s$ to
-\emph{pełnohistoryczny} zbiór aktywności nadawcy $s$, liczony z
-całego $S$ wraz z okresem ewaluacji.
-(a) Każdy detektor zdarzeniowo-przyczynowy widzi z konstrukcji dwie
-wymienne podklasy kubełków. Wewnątrz $H_{\strict\event}$ procesy
-generowania klasy legalnej i ataku zbiegają, więc jego rozkład jest
-niezmienniczy wobec przestawień etykiet niewidzianych zdarzeń; jego
-oczekiwany AUC zbiega do $\tfrac12$ (moc $\tfrac12+\varepsilon$
-osiągamy, biorąc dostatecznie dużo ziaren).
-(b) Bit $\varphi$ jest z konstrukcji równy etykiecie, więc próg na nim
-rozdziela klasy idealnie z dokładnością do błędu próbkowania
+\begin{proof}[Dowód (konstrukcyjny)]
+Konstrukcja niech liczy, dla każdego nadawcy $s$ i każdego kubełka
+$b$, zbiór aktywności $A_s(b)$ \emph{niezależnie} od historii:
+kubełki legalnych zdarzeń $s$ w okresie $b$ są losowane i.i.d.\ z
+rozkładu $\pi_s$, który nie zależy od $H$ (przeszłość nie mówi
+nic o bieżącym okresie), a zdarzenia ataku $s$ padają w kubełkach
+z dopełnienia $A_s(b)$. Brzegowe rozkłady nadawców, odbiorców
+i liczności kubełkowych są po obu stronach identyczne; sam rozkład
+$\mathcal{D}$ jest przyczynowy --- generowanie respektuje porządek $t$,
+a niezależność $A_s(b)$ od $H$ jest legalnym mechanizmem
+generatywnym, nie wyciekiem. Cecha
+$\varphi(\event)=\mathbf{1}[b(\event)\in A_s(b)]$ liczy $A_s(b)$
+z \emph{całego strumienia okresu bieżącego}, łącznie ze zdarzeniami
+o $t'\ge t$ --- jest więc nieprzyczynowa w sensie
+definicji~\ref{def:causal-feature}.
+(a) Rozkład warunkowy historii $H_{\strict\event}$ i obserwowalnych
+brzegów zdarzenia jest \emph{ten sam} w klasie legalnej i ataku
+(przeszłość nie niesie informacji o $A_s(b)$, a brzegi
+wyrównane), więc rozkład score każdego detektora
+zdarzeniowo-przyczynowego jest niezmienniczy wobec zamiany etykiet;
+jego oczekiwany AUC jest $\tfrac12$, a koncentracja przy
+dostatecznej liczbie okresów daje $\tfrac12+\varepsilon$.
+(b) $A_s(b)$ z definicji zawiera kubełki legalne i wyklucza
+kubełki ataku, więc $\varphi$ \emph{definiuje} etykietę:
+próg rozdziela klasy z dokładnością do błędu próbkowania
 kontrolowanego przez $\varepsilon$.
-Nieograniczoność: przeskalujmy konstrukcję, zmniejszając prewalencję
-ataku $\pi\to0$; przyczynowy AUC pozostaje $\tfrac12$, a przeciekający $1$.
+(c) Przeskalowując prewalencję i rozmiar okresów izolujemy AUC
+przyczynowy w $[\tfrac12,\tfrac12+\varepsilon]$, podczas gdy
+$\mathrm{AUC}(\varphi)\to1$; żadna funkcja $f$ z $f(\tfrac12)<1$
+nie może więc ograniczać $\mathrm{AUC}(\varphi)$ przez AUC
+przyczynowy.
 \end{proof}
+
+\begin{remark}[Dwa odrębne mechanizmy]
+\label{rem:two-mechanisms}
+Konstrukcja operuje dwoma mechanizmami, które warto rozdzielić,
+bo naprawia się je osobno. \emph{Look-ahead}: $\varphi$ czyta
+strumień okresu bieżącego, więc częściowo jest policzona z
+zdarzeń, które ocenia. \emph{Cecha definiująca etykietę}:
+z konstrukcji $\varphi$ równa się etykiecie, więc jej moc jest
+z definicji, nie z sygnału. Pułapka rytmu w rozdziale~\ref{rozd:multipleks}
+realizuje oba naraz; rozdz.~\ref{sec:injection} pokazuje czysty
+przypadek brzegowy (sygnatura iniekcji), w którym wystarczy
+dopasować brzeg, by część luki znikła.
+\end{remark}
 
 \begin{remark}
 Twierdzenie~\ref{thm:lookahead} jest obiektem formalnym stojącym za
@@ -170,8 +192,36 @@ kontroli odpowiednio wobec fali kaskady i wobec fabrykacji trójek.
 \end{remark}
 
 % =====================================================================
-\section{Cechy definujące etykietę i warunek podziału}
+\section{Cechy definiujące etykietę i warunek podziału}
 \label{sec:split}
+
+\begin{definition}[Cecha definiująca etykietę]
+\label{def:label-defining}
+Cecha $\varphi$ jest \emph{definiująca etykietę} na rozkładzie
+$\mathcal{D}$, jeśli etykieta zdarzenia jest funkcją mierzalną
+cechy (i ewentualnie wartości obserwowalnych współdzielonych
+przez obie klasy): istnieje mierzalne $g$ takie, że dla
+prawie wszystkich zdarzeń $y(\event) = g\big(\varphi(\event)\big)$.
+Detektor oparty na cesze definiującej etykietę osiąga
+$\mathrm{AUC}\to1$ \emph{z definicji}, niezależnie od jakiegokolwiek
+sygnału w danych.
+\end{definition}
+
+\begin{proposition}[Moc cechy definiującej]
+Jeśli $\varphi$ definiuje etykietę na $\mathcal{D}$ i przyjmuje
+co najmniej dwie wartości o dodatnich masach w obu klasach,
+to prógowy detektor na $\varphi$ osiąga
+$\mathrm{AUC}\ge 1-\delta$ przy $n$ rosnącym, dla każdego
+$\delta>0$. Dowód: etykieta jest funkcją $\varphi$, więc klasy
+są rozdzielone progiem z dokładnością do błędu próbkowania.
+\end{proposition}
+
+Odróżnienie cechy definiującej od przyczynowo-informatywnej jest
+warunkiem sensowności raportowania: pierwsza mierzy definicję
+generatora, druga sygnał, który przeżyje wdrożenie. Konstrukcja
+w tw.~\ref{thm:lookahead}(b) jest cechą definiującą; sonda
+brzegowa z lematu~\ref{lem:probe} --- już nie (jej moc jest
+ograniczona przez rozjazd dystrybuant).
 
 \begin{proposition}[Podział po ofiarach]
 \label{prop:split}
@@ -233,38 +283,68 @@ Ataki wstrzykiwane niosą nie tylko wzorzec grafowy, ale też
 \emph{brzegowy rozkład czasu}: rozkład $Q$ odstępów między wysyłkami
 atakującego.
 
-\begin{lemma}[Wykrywalność brzegowa]
+\begin{lemma}[Wykrywalność brzegowa, detektory monotoniczne]
 \label{lem:probe}
-Niech odstępy legalne (dla każdego nadawcy osobno) będą i.i.d.\ z $P$, a
-odstępy ataku z $Q$. Wtedy dwuprobowy test KS $D_{KS}(P,Q)$ ogranicza z góry AUC
-optymalnego czysto czasowego detektora \emph{brzegowego}, a detektor ten
-osiąga
+Niech odstępy legalne (dla każdego nadawcy osobno) będą i.i.d.\ z $P$,
+a odstępy ataku z $Q$. Dla detektora brzegowego \emph{monotonicznego
+w wartości odstępu} (score rosnący lub malejący w odstępie) zachodzi
 \[
-\mathrm{AUC}_{\mathrm{probe}} \;=\; \tfrac12 + \Theta\big(D_{KS}(P,Q)\big).
+\big|\mathrm{AUC}_{\mathrm{probe}} - \tfrac12\big| \;\le\; D_{KS}(P,Q),
 \]
+gdzie $D_{KS}(P,Q)=\sup_x\,|F_P(x)-F_Q(x)|$ jest odległością
+Kołmogorowa--Smirnowa. Zgrubienie w drugą stronę dla detektora
+optymalnego: $\mathrm{AUC}_{\mathrm{opt}} \ge \tfrac12 +
+\mathrm{TV}(P,Q)/2 \ge \tfrac12 + D_{KS}(P,Q)/2$, gdzie
+$\mathrm{TV}$ to odległość total variation (własność
+$\mathrm{TV}\le 2D_{KS}$ daje drugie nierówność).
 \end{lemma}
 
 \begin{proof}[Zarys dowodu]
-Optymalny test jednoprogiowy dla wartości odstępu ma przewagę
-ograniczoną przez odległość total variation rozkładów odstępów,
-która z kolei jest ograniczona z góry przez $2D_{KS}$ (standardowa
-relacja dla dwuprobowego testu Kołmogorowa--Smirnowa); $D_{KS}$
-ogranicza ją z dołu przez próg w punkcie KS.
+Dla detektora monotonicznego $\mathrm{AUC} - \tfrac12 =
+\int (F_P - F_Q)\, dF_Q$ (tożsamość Mann--Whitneya po
+przekształceniu całkowym; znak zależy od kierunku monotoniczności).
+Ponieważ $|F_P - F_Q|\le D_{KS}$ punktowo,
+$\big|\mathrm{AUC}-\tfrac12\big| \le D_{KS}\int dF_Q = D_{KS}$.
+Dla detektora optymalnego (progu w punkcie największego rozjazdu
+dystrybuant) klasyczna nierówność między testami jedno- i
+dwuprogowymi daje $\mathrm{AUC}_{\mathrm{opt}}\ge\tfrac12+\mathrm{TV}/2$;
+$\mathrm{TV}\le 2D_{KS}$ (dystrybuanty nie mogą rozjechać się
+w punkcie o więcej niż $D_{KS}$, a $\mathrm{TV}$ całkuje rozjazd
+z wagą co najwyżej $2$) domyka twierdzenie. Zauważmy, że
+$\Theta(D_{KS})$ w obie strony \emph{nie} zachodzi: dystrybuanty
+przecinające się dają detektor monotoniczny z $\mathrm{AUC}=1/2$
+przy $D_{KS}>0$.
 \end{proof}
 
-\begin{theorem}[Usunięcie sygnatury]
+\begin{remark}
+Lemat ogranicza z góry klasę detektorów monotonicznych w odstępie ---
+detektor optymalny (próg wolny) może osiągać więcej, ale nie mniej
+niż $\tfrac12 + D_{KS}/2$; w naszych reżimach $D_{KS}$ małej
+odległości odpowiada brzegowi praktycznie niedźwigniętemu przez
+żaden detektor czasowy.
+\end{remark}
+
+\begin{theorem}[Usunięcie sygnatury odstępów]
 \label{thm:injection}
 Zastąpienie rozkładu odstępów ataku $Q$ przez empiryczny rozkład tła
 $\widehat P$ (odstępy próbkowane z legalnych nadawców tego samego
-harnessu) sprowadza składową brzegową do podłogi próbkowania:
+środowiska) sprowadza \emph{składową odstępową} do podłogi
+próbkowania, w zakresie detektorów monotonicznych w odstępie
+(lemat~\ref{lem:probe}):
 \[
 \E\big[\mathrm{AUC}_{\mathrm{probe}}\big] \;\le\; \tfrac12 +
-O\big(D_{KS}(\widehat P, P)\big),
+D_{KS}(\widehat P, P),
 \qquad D_{KS}(\widehat P,P)\to 0 \text{ gdy } n\to\infty.
 \]
-W konsekwencji każda marża detektora, która \emph{przeżywa} zastąpienie,
-jest przypisywalna cechom sprzęgającym czas ze strukturą grafu
-(członom interakcyjnym), a nie samemu brzegowi czasowemu.
+Zastrzeżenia są dwojakie. Po pierwsze, zastąpienie usuwa wyłącznie
+brzegowy rozkład \emph{odstępów}; inne brzegi --- pora dnia, rozmiar
+burstu, stopnie nadawcy --- pozostają niedopasowane i mogą nieść
+sygnał detektorom, które je czytają. Po drugie, osłabienie dotyczy
+detektorów monotonicznych w odstępie; detektor optymalny może
+eksploatować niemonotoniczny kształt $Q$. W konsekwencji każda marża
+detektora, która \emph{przeżywa} zastąpienie, jest \emph{kandydatem}
+do przypisania cechom sprzęgającym czas ze strukturą grafu
+(członom interakcyjnym), a nie samemu brzegowi odstępów.
 \end{theorem}
 
 \begin{remark}
@@ -294,21 +374,26 @@ kontrastu w obu reżimach czasowania, nie jako pogorszenie.
 \section{Zależność od porządku: kontrola tasowania}
 \label{sec:shuffle}
 
-\begin{proposition}[Kontrola tasowania ogranicza zależność od porządku]
+\begin{observation}[Kontrola tasowania a wrażliwość na porządek]
 \label{prop:shuffle}
-Niech $\sigma$ będzie losowym przestawieniem przypisań kubełków, a
-$D^\sigma = D\circ\sigma$ detektorem przetrenowanym na tasowanym
-strumieniu. Wtedy
+\begin{observation}[Kontrola tasowania porządku]
+\label{prop:shuffle}
+Niech tasowanie przestawia przydziały kubełków, zachowując brzegowe
+liczności (ko-występowanie w obrębie kubełka zostaje nietknięte),
+a $D^{\sigma}$ oznacza detektor \emph{przetrenowany na tasowanym
+strumieniu} i oceniony na tym samym rozkładzie co $D$. Różnica
 \[
 \Delta_{\mathrm{porz}} \;=\; \mathrm{AUC}(D) - \mathrm{AUC}(D^\sigma)
 \]
-jest \emph{ograniczeniem z góry} wkładu samego porządku czasowego:
-tasowanie niszczy też ko-występowanie wewnątrz kubełków, więc
-$\Delta_{\mathrm{porz}}$ nie identyfikuje czystej składowej porządku.
+to \emph{obserwowalna wrażliwość na porządek}: nie jest to
+czysty „wkład porządku" (ten wymagałby interwencji zachowującej
+macierz ko-występowania, której tasowanie nie realizuje --- niszczy
+ko-występowanie między kubełkami), więc $\Delta_{\mathrm{porz}}$
+jest ograniczeniem z góry wrażliwości porządkowej.
 Detektor z $\Delta_{\mathrm{porz}}\approx0$ może być nadal czasowy, jeśli
 jego sygnał mieszka w ko-występowaniu; detektor z
 $\Delta_{\mathrm{porz}}>0$ jest wrażliwy na porządek.
-\end{proposition}
+\end{observation}
 
 \begin{remark}
 Zmierzone: $\Delta_{\mathrm{porz}}\approx0{,}10$--$0{,}13$ dla
