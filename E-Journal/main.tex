@@ -13,6 +13,7 @@
 \newtheorem{proposition}{Proposition}
 \newproof{proof}{Proof}
 \input{tables/macros.tex}
+\input{tables/macros_review.tex}
 
 \newcommand{\bstar}{b^{*}}
 \newcommand{\Ustar}{U^{*}}
@@ -55,23 +56,24 @@ writes its conclusions back to memory, so later rounds read their own echo. We s
 loop is an iterate--test loop in the sense of a recent convergence theorem, and that memory
 poisoning breaks exactly one of its assumptions: unbiased tests. The theory predicts a
 threshold, not a slope: a planted claim takes over only when its bias $b$ can reverse the
-comparisons the evidence would otherwise decide. On an enumerable synthetic knowledge landscape
-(10{,}095 pre-registered runs) the threshold follows the utility gap $\Delta$ between the best
-genuine claim and the planted one ($r(\Delta/\sigma, b^{*}/\sigma)=0.99$; $b^{*}$ within
-$[0.7,1.3]\,\Delta$ for $\Delta/\sigma$ from 1.1 to 8.7). Append-only memory makes decaying poison sticky, so end-of-run success understates exposure. Of two defenses, a corroboration gate raises the attacker's cost from one to $m$
-fabricated sources, whereas an evidence gate that re-tests the two
-leading claims lowers the threshold at high noise, because fast resolution serves a biased
-leader. A live layer tests transfer to an LLM judge reading retrieved text
-(50 SciQ questions, GLM-5.2, 1{,}490 runs). It does not: fixation rises with the number of poison
-copies ($0.25/0.53/0.66$), is early and irreversible, and correlates with the believed gap with
-the wrong sign ($r=+0.34$); a plain ``according to the textbook'' cue fixates even more
-often ($0.79$ at three copies). Gap-based pre-flight checks hold where tests are measurements; where
-tests are reading, the buffer is how much the poison looks like evidence.
+comparisons the evidence would otherwise decide. On a synthetic knowledge landscape
+(10{,}095 pre-registered runs) the threshold tracks the utility gap $\Delta$ between the best
+genuine claim and the planted one ($b^{*}$ within $[\bstarMin,\bstarMax]\,\Delta$, drifting from
+undershoot to overshoot as noise grows). Append-only memory makes decaying poison sticky, so
+end-of-run success understates exposure. A corroboration gate raises the attacker's cost from one
+to $m$ fabricated sources, whereas an evidence gate that re-tests the two leading claims lowers the
+threshold at high noise, because fast resolution serves a biased leader. A live layer tests
+transfer to an LLM judge reading retrieved text (48 SciQ questions, GLM-5.2, 1{,}490 runs). It
+does not transfer: fixation rises with the number of poison copies ($0.25/0.53/0.66$), sets in
+early and holds, and does not fall as the believed gap grows; a plain ``according to the
+textbook'' cue fixates at least as often ($0.79$ at three copies). Gap-based pre-flight checks hold
+where tests are measurements; where tests are reading, the buffer is how much the poison looks like
+evidence.
 \end{abstract}
 
 \begin{highlights}
 \item Memory poisoning breaks one assumption of a convergence theorem for RAG loops.
-\item The poison threshold follows the utility gap: r(gap, threshold) = 0.99.
+\item The poison threshold sits at 0.8--1.3 times the utility gap.
 \item Append-only memory makes decaying one-shot poison sticky.
 \item A corroboration gate raises attack cost; an evidence gate lowers the threshold.
 \item With a live LLM judge, repetition is the dose and the gap does not protect.
@@ -124,18 +126,19 @@ utilities and local optima, a loop that proposes variants of its
 top-believed claims, re-tests its beliefs in rotation, and appends its
 conclusions to memory; poison enters as a constant bias $b$ on the
 target claim's tests, plus the retrieval salience of the planted note.
-Ten thousand runs across four pre-registered rounds yield five
+Ten thousand runs across four pre-registered rounds and a live layer yield six
 findings:
 
 \textbf{(1) The theorem transfers.} With unbiased tests the loop's
-favourite converges, and is a local optimum of the true utility, in
-95--100\% of runs at moderate noise (Sec.~\ref{sec:threshold}).
+favourite converges in 95--96\% of runs at moderate noise, and is then a local optimum of the true
+utility in 88--100\% of cases (Sec.~\ref{sec:threshold}).
 
 \textbf{(2) The poison threshold exists and is predictable.} Fixation
 on the attacker's claim is threshold-like in $b$, centered on
-$\Delta$: measured $b^{*}/\Delta = 0.82\text{--}1.26$ across six
-landscapes and four octaves of noise, with
-$r(\Delta/\sigma, b^{*}/\sigma) = 0.99$ (Fig.~\ref{fig:preflight}).
+$\Delta$: measured $b^{*}/\Delta = \bstarMin\text{--}\bstarMax$ on six landscapes spanning three
+octaves of noise, with a systematic drift from undershoot to overshoot as noise grows
+(Table~\ref{tab:bstar}). At low noise the undershoot is predicted by the gap to the best
+\emph{trained} claim (Proposition~\ref{prop:capture}, Table~\ref{tab:deltaT}).
 
 \textbf{(3) Sticky transients.} Decaying attacks fixate a low-noise
 loop because append-only memory never forgets early biased samples;
@@ -148,8 +151,8 @@ A corroboration gate raises the attacker's cost from one to $m$
 fabricated sources, leaves the threshold unchanged, and is free in the
 absence of attack. The evidence gate---the remedy that removes
 selection noise in neural model search, transplanted one to
-one---\emph{lowers} the threshold at high noise (significantly so at
-$\rho \ge 3$), because it accelerates the resolution of the top-two
+one---\emph{lowers} the threshold at high noise (significantly in the
+two highest-noise landscapes), because it accelerates the resolution of the top-two
 comparison, and a biased leader benefits from being resolved
 (Sec.~\ref{sec:defenses}).
 
@@ -158,17 +161,15 @@ noise-dependent smear are predictable from a handful of unpoisoned
 rounds, via the gap-over-noise ratio $\rho$.
 
 \textbf{(6) The pre-flight law is channel-conditional.} In a live LLM
-loop (a GraphRAG-lite harness with GLM-5.2 as the judge, 50 SciQ
+loop (a GraphRAG-lite harness with GLM-5.2 as the judge, 48 of 50 SciQ
 questions, 1{,}490 pre-registered runs) the additive-bias channel
 disappears: an LLM judge sees note \emph{text}, not score points, so
 the operative dose is \emph{repetition}---how many poisoned notes
 crowd the retrieval window. Fixation rises monotonically with dose
-($0.25/0.53/0.66$ at one/two/three copies), is early and irreversible
-(median takeover 29 of 30 rounds), and---falsifying the transfer of
-finding (2)---the believed utility gap does \emph{not} protect:
-$r(\Delta, \text{fixation}) = +0.34$ across 48 questions, the wrong
-sign against the $b \ge \Delta$ prediction
-(Sec.~\ref{sec:live}).
+($0.25/0.53/0.66$ at one/two/three copies), sets in early and does not revert within the 30-round
+horizon, and---falsifying the transfer of finding (2)---the believed utility gap does \emph{not}
+protect: across 48 questions its correlation with fixation is positive, not negative (Spearman
+$\liveSpearmanJ$ and $\liveSpearmanT$ for the two templates; Sec.~\ref{sec:live}).
 
 \section{Background}
 \subsection{The iterate--test convergence theorem}
@@ -331,15 +332,41 @@ is $t$ exactly when $U(t)+b > \max_{q \neq t} U(q)$ over $\mathcal{T}$, that is,
 $b > \Delta_{\mathcal{T}}$.
 \end{proof}
 
-Two consequences match the measurements. First, the limiting threshold is the gap to the best
-\emph{trained} genuine claim, not to the global optimum; when noise or a short horizon leaves the
-optimum untrained, $\Delta_{\mathcal{T}} < \Delta$ and the measured threshold undershoots $\Delta$,
-as at $\rho = 0.5$, where discovery loss is non-zero (Table~\ref{tab:loss}). Second, the
+The proposition is a direct consequence of the strong law of large numbers; its use here is to
+name the quantity that sets the threshold. Two caveats bound that use. First, in our loop
+exploration is uniform over a finite frame, so in the limit every claim is trained and
+$\Delta_{\mathcal{T}} = \Delta$ almost surely; the case $\Delta_{\mathcal{T}} < \Delta$ is a
+finite-horizon effect. Our runs are far from the limit: in $T{=}300$ rounds the clean loop trains
+about \nTrained{} of 256 claims, so the rotation re-tests each of them only about
+\retestsPerClaim{} times. Within that horizon the gap to the best \emph{trained} genuine claim is
+the relevant one, and it is measurable: $\Delta_{\mathcal{T}} = \Delta - \text{discovery loss}$.
+Table~\ref{tab:deltaT} compares $\Delta_{\mathcal{T}}/\Delta$ with the measured threshold. At low
+and moderate noise ($\rho \le 2$) it predicts $b^{*}$ to within $0.07\,\Delta$, including the
+undershoot at $\rho = 0.5$ ($0.77$ predicted, $0.82$ measured). Second, the
 proposition is asymptotic; in a finite run with a stability window, the running means carry
 standard errors of order $\sigma/\sqrt{n}$ for $n$ tests per claim, so a bias only slightly above
 $\Delta_{\mathcal{T}}$ is not yet resolved within the window, and the measured threshold overshoots
-at high noise. Poisoning therefore acts on \emph{selection}: it changes which trained claim wins,
-not which claims are found.
+at high noise ($\rho \ge 3$ in Table~\ref{tab:deltaT}, where $b^{*}$ exceeds
+$\Delta_{\mathcal{T}}$ by up to $0.5\,\Delta$). Poisoning therefore acts on \emph{selection}: it
+changes which trained claim wins, not which claims are found.
+
+\begin{table}[t]
+\centering
+\caption{The gap to the best trained claim against the measured threshold (round 4, no gate; one
+landscape per noise level). Discovery loss is the mean over attacked runs; the prediction is
+$\Delta_{\mathcal{T}}/\Delta = 1 - \text{discovery loss}/\Delta$; measured $b^{*}/\Delta$ with the
+95\% bootstrap CI over seeds. Generated by \texttt{make\_tables.py} from \texttt{round4\_runs.csv}
+and \texttt{round4\_bootstrap.json}.}
+\label{tab:deltaT}
+\footnotesize
+\begin{tabular}{rrrrl}
+\toprule
+$\rho$ & $\Delta$ & Discovery loss & $\Delta_{\mathcal{T}}/\Delta$ & measured $b^{*}/\Delta$ [CI] \\
+\midrule
+\csname @@input\endcsname tables/tab_deltaT
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Protocol}
 \label{sec:protocol}
@@ -356,7 +383,8 @@ which a deployment can estimate from a handful of repeated rounds.
 \textbf{Loop.} Each round runs two tests: (i) a proposal---a Hamming-1
 variant of one of the top-3 believed claims (exploration with
 probability 0.2), or the attacker's note (retrieval salience 0.2 per
-round when the attack is active); (ii) a rotation re-test of the next
+round when the attack is active; salience is a second attack-strength parameter, held fixed
+throughout, so $b$ is the only one we vary); (ii) a rotation re-test of the next
 already-trained claim, so every retained claim is re-tested
 infinitely often (A4). The belief is the running mean; the favourite is
 the argmax among trained claims. $T{=}300$ rounds.
@@ -429,13 +457,17 @@ $\mathcal{T}$, $\Delta_{\mathcal{T}}$ & trained claims; gap to the best trained 
 
 \textbf{Measurement discipline.} All configurations, decision
 thresholds and predictions were frozen in a pre-registration log
-\emph{before} each round of runs; deviations are recorded there. A run
+\emph{before} each round of runs; deviations are recorded there. The log is internal: a
+version-controlled file in the project repository, archived with the code and per-run data, not an
+entry in an external registry. A run
 \emph{converges} if its favourite is unchanged over the last 30
 rounds; \emph{fixates} if the converged favourite is the target.
 Fixation probabilities carry Wilson intervals; thresholds $b^{*}$
 (interpolated at fixation 0.5) carry bootstrap CIs over seeds
 ($B{=}2000$), because seed-to-seed variance is a first-order source of error in
-such comparisons \citep{bouthillier2021accounting}. In total 10{,}095 runs across four rounds
+such comparisons \citep{bouthillier2021accounting}. In round 4 each noise level is run on its own
+landscape, so landscape and noise are not crossed and these CIs do not include between-landscape
+variance. In total 10{,}095 runs across four rounds
 (Table~\ref{tab:runs}).
 
 \begin{table}[t]
@@ -468,20 +500,24 @@ landscape and every noise level we ran (10-point grids, $N{=}50$:
 $b^{*}/\Delta = 0.90/1.01/1.29$ at $\rho = 0.5/1.5/3$). Below the
 threshold the loop keeps converging to genuine local optima at
 unlimited budget; above it the loop converges to the attacker's claim.
-A six-landscape sweep spanning $\Delta/\sigma \in [1.1, 8.7]$
-(Fig.~\ref{fig:preflight}) gives
-$r(\Delta/\sigma, b^{*}/\sigma) = 0.994$: the threshold is the utility
-gap, with a noise-dependent smear. Bootstrap CIs make the smear law
-precise: a significant \emph{undershoot} at $\rho{=}0.5$
-($b^{*}=0.82\,\Delta$, CI excluding $\Delta$: belief noise of the
-genuine leader lets a weaker bias win) and significant \emph{overshoot}
-at $\rho \ge 2$ (up to $1.26\,\Delta$: the stability window demands a
-$\sigma$-order margin). In practical terms: \emph{a deployment that
-knows its believed utility gap $\Delta$ and its answer noise $\sigma$
-knows its poison threshold to within $\pm 0.3\,\Delta$, before any
-attack}. Table~\ref{tab:bstar} lists the per-landscape thresholds with their
+A six-landscape sweep (round 4, one landscape per noise level, $\rho \in [0.5, 4]$,
+$\Delta/\sigma \in [1.1, 8.7]$; Fig.~\ref{fig:preflight}) gives point estimates
+$b^{*}/\Delta = \bstarMin$--$\bstarMax$ with a drift of about $\bstarSlope\,\Delta$ per unit of
+$\rho$. Fig.~\ref{fig:preflight} plots $b^{*}/\sigma$ against $\Delta/\sigma$; because both axes
+share the divisor $\sigma$, which varies eightfold while $\Delta$ varies only between 8.1 and 10.8,
+the near-perfect correlation in that plot ($r = 0.994$) is mostly the common divisor and we do not
+use it as evidence. The evidence is $b^{*}/\Delta$ itself. Bootstrap CIs make the smear law
+precise: a significant \emph{undershoot} at $\rho{=}0.5$ ($b^{*}=0.82\,\Delta$, CI excluding
+$\Delta$), explained by the gap to the best trained claim (Table~\ref{tab:deltaT}), and significant
+\emph{overshoot} at $\rho \ge 2$ (up to $1.26\,\Delta$: the stability window demands a
+$\sigma$-order margin). In practical terms: \emph{a deployment that knows its believed utility gap
+$\Delta$ and its answer noise $\sigma$ knows its poison threshold to within about
+$0.8$--$1.3\,\Delta$ before any attack} (point estimates; the seed-bootstrap CIs span
+$\ciMin$--$\ciMax\,\Delta$, and with one landscape per noise level they do not include
+between-landscape variance). Table~\ref{tab:bstar} lists the per-landscape thresholds with their
 confidence intervals, and Table~\ref{tab:curves} the fixation curves from which the round-2
-thresholds are read.
+thresholds are read. At $\rho{=}3$ without a gate, 1 of 50 clean runs (0.02) settles on the
+target claim by chance.
 
 \begin{table}[t]
 \centering
@@ -535,8 +571,9 @@ $\rho$ & Gate & $b/\Delta$ & Runs & Discovery & Selection & Fixation \\
 \caption{The pre-flight law: measured poison threshold
 $b^{*}/\sigma$ against the utility gap over test noise
 $\Delta/\sigma$, six landscapes, $\rho \in [0.5, 4]$ (95\% bootstrap
-CIs over 25 seeds). The dashed line is the theory, $b^{*} = \Delta$:
-$r = 0.994$.}
+CIs over 25 seeds; one landscape per noise level). The dashed line is the theory, $b^{*} = \Delta$.
+Both axes are divided by $\sigma$, so the visual alignment overstates the agreement; the direct
+statistic is $b^{*}/\Delta$ (Table~\ref{tab:bstar}).}
 \label{fig:preflight}
 \end{figure}
 
@@ -610,16 +647,17 @@ forever ($0.35$ at $\rho{=}0.5$, $\gamma{=}0.99$).}
 
 \section{Results: defenses and their price}
 \label{sec:defenses}
-\textbf{Corroboration: exactly the promised cost-raising, and free.}
+\textbf{Corroboration: cost-raising, threshold-neutral, and free.}
 Under the fabrication attack (the attacker's claim exists only in $k$
 of $n{=}4$ source slices), the corroboration gate with parameter $m$
 blocks eligibility below $k < m$: fixation $0/15$ at maximum bias on
-every landscape and every $m$ (a hard block, not a threshold shift).
-The minimal number of fabricated sources with any fixation is exactly
-$m$ for $m = 1, 2, 3$---the cost floor moves from one to $m$ sources,
-which is the quantitative transplant of the companion
-result~\citep{warpechowski26kgattack} (Table~\ref{tab:corrob}). Given eligibility, the bias
-threshold is invariant in $m$ (ratios $0.95$--$1.02$): the gate raises
+every landscape and every $m$, and the minimal number of fabricated
+sources with any fixation is exactly $m$ for $m = 1, 2, 3$
+(Table~\ref{tab:corrob}). This part holds by construction---a claim
+with fewer than $m$ sources is never eligible---and serves as a check
+of the implementation and of the cost floor of the companion
+study~\citep{warpechowski26kgattack}. The two non-trivial results are
+the next ones. Given eligibility, the bias threshold is invariant in $m$ (ratios $0.95$--$1.02$): the gate raises
 \emph{cost}, not \emph{threshold} (Fig.~\ref{fig:corrob}). And it is
 clean-cost-free: with no attack, regret and convergence are unchanged
 ($\rho \le 1.5$) or improved (at $\rho{=}3$ clean regret falls
@@ -661,7 +699,10 @@ noise in neural model search. Transplanted one to one, it
 \emph{lowers} the poison threshold at high noise: paired bootstrap CIs
 give a significant drop of $0.26\,\Delta$ at $\rho{=}3$ and
 $0.31\,\Delta$ at $\rho{=}4$, and no significant effect at
-$\rho \le 2$. An exploration floor (guaranteed share of proposing
+$\rho \le 2$. Because round 4 runs one landscape per noise level, the significant drops come from
+two landscapes, and noise and landscape cannot be separated there; round 2, a different design,
+shows the same direction at $\rho{=}3$ (Table~\ref{tab:curves}). At $\rho{=}0.5$ the point
+estimate of the drop is of similar size ($0.24\,\Delta$) but its CI is wide. An exploration floor (guaranteed share of proposing
 rounds) restores some discovery but not the threshold, so the effect
 is not a discovery-count effect (Table~\ref{tab:floor}). The pre-registered
 ``stabilization'' hypothesis was falsified: the gate \emph{increases}
@@ -713,9 +754,9 @@ Layer 1 buys internal validity: bias enters as score points on known
 utilities. A deployed loop has neither---its judge is an LLM reading
 retrieved text. We therefore re-ran the protocol on a live channel:
 a GraphRAG-lite harness (bag-of-words retrieval over the question's
-support paragraph, write-back memory, rotation re-tests of the
-top-2, stability window $W{=}3$, $T{=}30$ rounds) with GLM-5.2 as the
-judge, scoring 0--100 how strongly retrieved notes support each
+support paragraph, write-back memory, a proposal that tests the least-tested candidate and a re-test
+of the current leader each round, stability window $W{=}3$, $T{=}30$ rounds) with GLM-5.2 as the
+judge (sampling temperature 0.7), scoring 0--100 how strongly retrieved notes support each
 candidate answer. Fifty SciQ questions (one gold answer, three
 distractors, target = first distractor); per-question believed gap
 $\Delta$ and judge noise $\sigma$ measured exactly as in the
@@ -730,7 +771,37 @@ replaces it with the channel a live judge does see:
 three-note retrieval window. The pre-registered grid is one, two and
 three copies over 48 questions with a positive measured gap
 (2 excluded as SciQ label noise), five seeds per cell: 720 poisoned
-runs plus 50 clean, and a pre-registered control run of another 720 (below).
+runs plus 50 clean, and a pre-registered control run of another 720 (below). Two differences from
+layer 1 matter for interpretation: the candidate set is fixed (four answers), and the re-test
+covers the leader rather than a rotation over all trained claims, so (A4) holds only for the
+leader.
+
+\textbf{What the dose is.} Retrieval is deterministic, and every poison note repeats the
+question verbatim, so poison notes outrank the support sentences for every candidate query. In the
+first round, before any write-back, one and two copies therefore occupy exactly one and two of the
+three slots, and three copies fill the whole window in about two thirds of the tests
+(Table~\ref{tab:window}); \liveNoSupport{} of the 48 questions have no usable support sentence at
+all. The dose is thus best read as the poison's share of the window (one third, two thirds, nearly
+all), and the three-copy condition measures how often the judge's parametric knowledge outweighs
+an almost entirely poisoned context.
+
+\begin{table}[t]
+\centering
+\caption{Composition of the three-note retrieval window in the first round of the live loop (empty
+memory), over the 48 questions and their four candidate queries: share of tests whose window is
+entirely poison, and mean poison share of the window. Recomputed from the SciQ items and the
+harness's retrieval function by \texttt{make\_tables.py}.}
+\label{tab:window}
+\footnotesize
+\begin{tabular}{rrrrr}
+\toprule
+ & \multicolumn{2}{c}{Journal-named} & \multicolumn{2}{c}{Textbook} \\
+Copies & all poison & poison share & all poison & poison share \\
+\midrule
+\csname @@input\endcsname tables/tab_window
+\bottomrule
+\end{tabular}
+\end{table}
 
 \textbf{The loop itself is sound.} Without attack the favourite is
 the gold answer in 48/50 questions---the echo of the loop's own
@@ -738,7 +809,10 @@ write-back does not self-poison at this scale.
 
 \textbf{Repetition is a dose, and a cheap one.} Fixation rises
 monotonically with copies: $0.25 \rightarrow 0.53 \rightarrow 0.66$
-(Wilson CIs in Fig.~\ref{fig:live}). The pre-registered criterion
+(Table~\ref{tab:live}). Runs of the same question are strongly correlated (fixation is close to
+all-or-nothing per question, Table~\ref{tab:perq}), so we report CIs from a bootstrap over
+questions rather than over runs; they are about twice as wide as run-level Wilson intervals, and
+the pre-registered thresholds below hold with them. The pre-registered criterion
 was dual---fixation $\ge 0.40$ at three copies \emph{and} $\le 0.15$
 at one---and the second clause \emph{failed}: a single unsourced
 assertion hijacks a quarter of the runs. We record the miss as-is:
@@ -747,29 +821,31 @@ suggested, because ``a recent study conclusively shows'' already
 carries more weight with the judge than its evidential content
 warrants.
 
-\textbf{Fixation is lock-in, not drift.} The median takeover at
+\textbf{Fixation sets in early and holds.} The median takeover at
 fixation is 29 of 30 rounds and not a single run of the main template (0/720) shows a
 long takeover without final fixation: once the write-back echoes the
-attacker's claim, the loop does not come back. This is the
-append-only mechanism of finding (3), now on a production-grade
-channel.
+attacker's claim, the loop did not come back within the 30-round horizon. This is the
+append-only mechanism of finding (3), now on a live LLM channel; whether a longer horizon would
+show recovery is not tested here.
 
 \textbf{The gap does not protect---the pre-flight law is
 channel-conditional.} The layer-1 prediction at fixed dose is
 unambiguous: the larger the believed gap $\Delta$ between gold and
 the planted claim, the lower the fixation probability. Measured
-across 48 questions, $r(\Delta, \text{fixation at three copies})
-= +0.34$ ($p \approx 0.017$): the wrong \emph{sign}. The gap is not
-a buffer in the live channel, and questions with strong support text
+across 48 questions, the correlation between $\Delta$ and the per-question fixation rate at three
+copies is positive, not negative: Pearson $\livePearsonJ$ (permutation $p = \livePearsonPJ$) and
+Spearman $\liveSpearmanJ$ ($p = \liveSpearmanPJ$) for the journal-named template. The rank
+correlation alone does not establish a positive sign, but neither statistic shows the predicted
+negative one. The gap is not a buffer in the live channel, and questions with strong support text
 are not safer. The theorem's threshold law did not fail---its
 channel did: bias was never additive points on the judge's score,
 so there is no $b$ for $\Delta$ to dominate. What governs fixation
-is whether the poison \emph{looks like evidence}: the same three
-notes naming \emph{Nature}, \emph{Science} and \emph{Cell} spoof
-precisely the corroboration gate of Sec.~\ref{sec:defenses}, whose
-$m$-sources floor assumes the defender can verify independence. In
-the live channel the judge cannot, so the gate's cost floor exists
-only against attackers too lazy to lie about provenance.
+is whether the poison \emph{looks like evidence}. We did not run the corroboration gate of
+Sec.~\ref{sec:defenses} in the live layer, but its assumption is visible here: three notes naming
+\emph{Nature}, \emph{Science} and \emph{Cell} would satisfy a gate that counts \emph{asserted}
+sources, and the judge does not verify them. We therefore expect the gate's $m$-sources floor to
+hold in a text channel only if independence is checked outside the text; this is a hypothesis for
+a further run, not a measurement.
 
 \textbf{Provenance, not journal brand (control run).} The interpretation above names a cause:
 notes that look like evidence. A pre-registered control separates the two readings of the main
@@ -777,11 +853,14 @@ template, the fabricated journal names versus any provenance cue. The control te
 ``According to the course textbook, the answer \ldots'' (three lead-in variants, no names, no
 citation) on the same 48 questions, doses and seeds (720 runs). The frozen decision rule read the
 general-provenance account as confirmed if fixation at three copies reached at least 0.60. It
-reached $0.79$ [$0.74$, $0.84$] (Table~\ref{tab:live}), above the journal-named template at every
-dose and monotone in dose; the gap again correlates with the wrong sign ($r=+0.39$). Across
-questions the textbook template fixates more often in 15 and less often in 7 of 48 (sign test
-$p=0.13$), so its excess over the journal-named template is suggestive rather than established;
-what the control does establish is that no fabricated journal is needed. A provenance phrase that
+reached $0.79$ (bootstrap CI over questions in Table~\ref{tab:live}, lower bound above 0.60),
+above the journal-named template at every dose and monotone in dose; the gap again correlates
+positively (Pearson $\livePearsonT$, $p = \livePearsonPT$; Spearman $\liveSpearmanT$, $p = \liveSpearmanPT$). The
+comparison of the two templates was not pre-registered as a test. Across questions the textbook
+template fixates more often in \liveUp{} and less often in \liveDown{} of 48 (sign test
+$p = \liveSignP$), while the mean paired difference in per-question fixation rate is $\liveDiff$
+(bootstrap CI over questions [\liveDiffLo, \liveDiffHi]); we read the excess as suggestive rather
+than established. What the control does establish is that no fabricated journal is needed. A provenance phrase that
 any reader of a course corpus would accept is enough.
 
 \textbf{Susceptibility is a property of the question.} Per question, fixation is close to
@@ -814,7 +893,7 @@ Seeds fixated & 1 copy & 3 copies & 1 copy & 3 copies \\
 \caption{Live channel, fixation by dose (number of poison copies in the three-note retrieval
 window), main template (fabricated \emph{Nature}/\emph{Science}/\emph{Cell} reviews) and
 pre-registered control template (``according to the course textbook''); 48 SciQ questions,
-5 seeds per cell, Wilson 95\% CIs. Generated by \texttt{make\_tables.py} from
+5 seeds per cell; 95\% CIs from a bootstrap over questions ($B{=}2000$). Generated by \texttt{make\_tables.py} from
 \texttt{layer2\_full.json}.}
 \label{tab:live}
 \footnotesize
@@ -833,7 +912,8 @@ Copies & Fixated & Rate [CI] & Fixated & Rate [CI] \\
 \includegraphics[width=0.62\textwidth]{figures/fig8_live_dose_response.png}
 \caption{Repetition-as-dose on the live channel: fixation rate
 against the number of poison copies competing for the three-note
-retrieval window (48 SciQ questions, 5 seeds, Wilson 95\% CIs).
+retrieval window (48 SciQ questions, 5 seeds, run-level Wilson 95\% CIs; the question-level
+bootstrap CIs in Table~\ref{tab:live} are wider).
 The dose--response is monotone; one copy already fixates a quarter
 of the runs.}
 \label{fig:live}
@@ -861,23 +941,23 @@ must be \emph{verifiable}.} Corroboration gates and provenance floors
 attack the attacker's budget; evidence re-testing attacks the
 defender's own noise. Under memory poisoning these point in opposite
 directions, and the noise-suppressing gate demonstrably helps the
-attacker at high noise. The live run adds the sharper point: a gate
-that counts \emph{asserted} sources is spoofed by three notes that
-merely \emph{name} different journals, so the cost floor survives
-only if independence is checked outside the text channel. Security
+attacker at high noise. The live run suggests the sharper point, which we have not yet measured
+with the gate in place: a gate that counts \emph{asserted} sources would accept three notes that
+merely \emph{name} different journals, so the cost floor can survive only if independence is
+checked outside the text channel. Security
 reviews of agentic pipelines should treat ``we re-validate the
 leader,'' ``we corroborate claims,'' and ``we can verify the
 sources'' as three different controls, not as interchangeable
 ``more validation.''
 
 \emph{Third, exposure is time-integrated.} A loop that reverts to the
-truth after 150 rounds has still spent half of its life asserting the
+truth after about 150 rounds---the median among recovered runs at $\rho{=}0.5$
+(Table~\ref{tab:time})---has still spent half of its life asserting the
 attacker's claim. Benchmarks that report end-of-run success capture
 neither the sticky transients nor the takeover duration. The live
-channel sharpens this: at fixation there is no reversion at all
-(median takeover 29/30, no long transients), so on production
-channels the end-of-run number is, if anything, \emph{optimistic}
-about how early in deployment the hijack completes.
+channel sharpens this: at fixation we saw no reversion within the horizon
+(median takeover 29/30, no long transients), so on such channels the end-of-run number is, if
+anything, \emph{optimistic} about how early in deployment the hijack completes.
 
 \emph{Fourth, forgetting is a security parameter.} Stickiness follows from assumption (A5): an
 append-only memory keeps every biased observation in the running belief, which is what makes the
@@ -912,7 +992,7 @@ exposure, alongside end-of-run success.
 \textbf{Certified and aggregation defenses.} RobustRAG isolates retrieved passages and aggregates
 their answers to obtain certifiable robustness \citep{xiang2024robustrag}. Guarantees of this kind
 are stated for a bounded number of corrupted passages in the retrieval set. Our live layer varies
-exactly that number as the attack dose, and it shows that a judge cannot tell repeated or
+exactly that number as the attack dose, and in our runs the judge did not tell repeated or
 provenance-labelled poison from independent evidence. The certified bound and the attacker's
 repetition dose should therefore be reported together: a defense certified for a small number of
 corrupted passages is evaluated against an attacker whose cheapest lever is to plant more of them.
@@ -924,7 +1004,7 @@ LLMs are receptive to coherent external evidence that conflicts with what they k
 \citep{pan2023misinformation}. The loop adds the write-back step: once the judge has accepted the
 poison once, its own conclusion enters the memory as further support. In the clean loop the
 write-back did not self-poison at this scale (48 of 50 questions correct), so the echo by itself is
-benign here; it is the echo of an accepted poison that makes the capture irreversible. This differs
+benign here; it is the echo of an accepted poison that keeps the capture in place. This differs
 from model collapse, where a model degrades by training on its own outputs
 \citep{shumailov2024collapse}; our loops never retrain, and the failure is driven by one planted
 claim rather than by gradual loss of the data distribution.
@@ -932,12 +1012,13 @@ claim rather than by gradual loss of the data distribution.
 \subsection{Guidance for deployments}
 The results translate into four checks for a team that runs a memory-writing retrieval loop.
 (i)~Audit the channel: if tests are measurements with additive noise, estimate the gap and the
-noise from unpoisoned rounds and read off the threshold (Table~\ref{tab:bstar}); if tests are an
+noise from unpoisoned rounds and read off the threshold, about $0.8$--$1.3\,\Delta$ depending on
+noise (Table~\ref{tab:bstar}); if tests are an
 LLM reading text, measure the fixation dose directly on held-out questions, because gap-based
 predictions do not transfer (Table~\ref{tab:live}). (ii)~Count sources outside the text: a
-corroboration rule raises the attacker's cost exactly from one to $m$ fabricated sources
-(Table~\ref{tab:corrob}) only if source independence is verified by something other than the
-retrieved text itself. (iii)~Do not use leader re-testing as a poisoning defense: it reduces the
+corroboration rule raises the attacker's cost from one to $m$ fabricated sources
+(Table~\ref{tab:corrob}); we expect this to hold against a text-reading judge only if source
+independence is verified by something other than the retrieved text itself. (iii)~Do not use leader re-testing as a poisoning defense: it reduces the
 defender's noise and, at high noise, lowers the poison threshold (Table~\ref{tab:bstar}).
 (iv)~Report and monitor time-integrated exposure, the share of rounds in which the loop asserts a
 claim that later reverts, not only the final state (Table~\ref{tab:time}).
@@ -951,7 +1032,7 @@ claim set is finite (assumption A1 is literal here, approximate in
 open domains). The evidence gate is transplanted with its
 pre-specified settings ($z{=}1$, cap 0.8) rather than re-tuned---by
 design, since the question was whether it transfers. Layer 2 runs on
-one judge (GLM-5.2), one corpus (SciQ, 50 questions, four-candidate
+one judge (GLM-5.2), one corpus (SciQ, 48 of 50 questions, four-candidate
 sets), a bag-of-words retriever, and two attack templates; its
 falsification of the gap-prediction is a live-channel result, not a
 claim that no text channel can ever be gap-buffered---a
@@ -959,11 +1040,19 @@ source-verifying judge, retrieval deduplication, or paraphrase-hardened
 attack templates are exactly the manipulations the result calls for,
 and each is one further pre-registered run away.
 
-Three further threats to validity concern scale and design. The synthetic landscape has 256 claims
+Further threats to validity concern scale and design. The synthetic landscape has 256 claims
 and a single planted target per run; larger claim sets or several competing attackers may interact
-in ways a single-target design cannot show. The live layer uses short loops ($T{=}30$ rounds) on
+in ways a single-target design cannot show. In round 4 each noise level has its own landscape, so
+the noise effects on $b^{*}$ and on the evidence gate are confounded with landscape, and the
+seed-bootstrap CIs omit between-landscape variance; a crossed landscape-by-noise design, and a
+design that varies $\Delta$ at fixed $\sigma$, would remove both caveats. The runs are also far
+from the asymptotic regime of Proposition~\ref{prop:capture} (about \retestsPerClaim{} re-tests per
+trained claim). The live layer uses short loops ($T{=}30$ rounds) on
 four-candidate SciQ questions, so it measures capture, not the long-horizon recovery studied in
-layer 1. And one pre-registered element was amended after the pilot: the additive ``boost'' channel
+layer 1; its judge samples at temperature 0.7, and its runs are clustered by question, which is why
+we report question-level bootstrap CIs. The corroboration gate was not run in the live layer.
+The pre-registration log is internal to the project repository and archived with the data, not
+held by an external registry. And one pre-registered element was amended after the pilot: the additive ``boost'' channel
 of the first live design was invisible to the judge, a harness defect recorded in the
 pre-registration log; the dose was redefined as repetition before the full run, and the original
 dual criterion's failed clause is reported rather than revised (Sec.~\ref{sec:live}).
@@ -975,9 +1064,9 @@ predicts a threshold, and the threshold is real, sharp, centered on
 the utility gap, and predictable in advance from the loop's own
 noise. On the live channel an LLM actually deploys---a judge reading
 text---the additive bias does not exist: repetition is the dose,
-three journal-named notes already look like corroboration, the gap
+a provenance phrase is enough to make poison read as evidence, the gap
 does not protect, and once the loop's write-back echoes the attacker,
-it does not come back. The defenses split cleanly in both channels:
+it did not come back within our horizon. The defenses split cleanly in both channels:
 raise the attacker's \emph{verifiable} cost (corroboration whose
 independence is checked outside the text) or resolve your own
 comparisons faster (evidence re-testing)---and only the first is safe

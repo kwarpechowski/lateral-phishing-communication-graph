@@ -132,3 +132,25 @@ w E samowystarczalne (dodatek), a cytowania C/D dołączone jako „supplementar
    zawierają retrieval), test Δ − strata odkrycia (pkt 6c-ii), statystyka b\*/Δ zamiast r (pkt 1) — bez API.
 3. Nowe runy (najmocniej podnoszą szanse): krzyżowy projekt krajobraz × ρ (pkt 2) i stałe σ ze zmiennym
    Δ (pkt 1) — tani, czysta symulacja numpy; opcjonalnie mały run LIVE z bramką korroboracji (pkt 4).
+
+## Stan po poprawkach (19.12.2026, gałąź `review-E`)
+
+Nowe statystyki liczy `make_tables.py` (funkcje `cluster_ci`, `review_stats`) z istniejących plików wyników;
+bez nowych runów i bez API. Nowe tabele: `tab_deltaT` (Δ\_𝒯 vs b\*), `tab_window` (skład okna),
+`tab_live` z CI z bootstrapu po pytaniach, makra w `tables/macros_review.tex`.
+
+| Pkt | Stan |
+|---|---|
+| 1 r = 0,994 | usunięte z abstraktu i highlights; w wynikach i podpisie rysunku opisane jako artefakt wspólnego σ; główna statystyka b\*/Δ = 0,82–1,26, dryf ≈0,11Δ na jednostkę ρ |
+| 2 spłątanie krajobraz × ρ | opisane w protokole, wynikach evidence gate i ograniczeniach; „istotny przy ρ ≥ 3” → „w dwóch krajobrazach o najwyższym szumie”; run krzyżowy nadal do zrobienia |
+| 3 klastrowanie LIVE | CI z bootstrapu po pytaniach (≈2× szersze); progi z prerejestracji nadal spełnione; Spearman z p permutacyjnym: szablon z czasopismami +0,23 (p = 0,12), podręcznikowy +0,37 (p = 0,008) — tekst mówi teraz „nie ujemna”, a nie „zły znak” |
+| 4 bramka w LIVE | przeformułowane na hipotezę we wszystkich miejscach; run nadal do zrobienia |
+| 5 okno | policzony skład okna w 1. rundzie: 1 i 2 kopie = 1/3 i 2/3 okna, 3 kopie = całe okno w ~2/3 testów; 5/48 pytań bez zdań wsparcia; dopisany akapit i tabela |
+| 6 Propozycja 1 | dopisane: to konsekwencja SLLN; asymptotycznie Δ\_𝒯 = Δ; reżim ~96 claimów, ~3 re-testy na claim; nowa tabela: Δ − strata odkrycia przewiduje b\* z dokładnością 0,07Δ dla ρ ≤ 2 (w tym undershoot 0,77 vs 0,82), przy ρ ≥ 3 b\* przekracza Δ\_𝒯 o do 0,5Δ |
+| 7 zakresy | ujednolicone: 0,8–1,3Δ (estymaty punktowe), CI 0,50–1,43Δ |
+| 8 korroboracja | blokada k < m opisana jako „z konstrukcji”; akcent na niezmienność progu i zerowy koszt |
+| 9 prerejestracja | opisana jako wewnętrzna (plik w repozytorium, archiwizowany z danymi) |
+| 10 prace własne | bez zmian w tekście — do listu przewodniego: dołączyć C i D jako materiał dla recenzentów |
+| mniejsze | 48 z 50 pytań, „five → six findings”, 95–96%, „production-grade” usunięte, „irreversible” złagodzone, re-test lidera (kod: `RETEST_K = 1`, tekst wcześniej mówił top-2 — błąd poprawiony), temperatura 0,7, salience jako drugi parametr, przypadkowa fixation 0,02, źródło „150 rund” |
+
+Abstrakt 247 słów, highlights ≤ 79 znaków, 18 stron, 0 „??”.
