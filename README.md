@@ -70,7 +70,7 @@ Przed/po w `code/results/R11_CHANGES.md` + `R11_numbers_po.csv`.
   brzmieniu ścisłym**: fuzja OOF najlepsza/równa najlepszemu w 23/26 reżimów, ale istotnie
   gorsza przy pojedynczym nośniku (K=1, Δ=+0.061) i na Enronie w reżimie skrytym (Δ≈+0.01,
   kontekst 0.99 dominuje). H4 (fuzja rangowa wystarcza) niepotwierdzona: 15/26. H5 (incydentowa)
-  niepotwierdzona: 10/11. Kaskada domyślna: fuzja 0.892±0.008 AUC (więcej niż kontekst z wyrocznią
+  niepotwierdzona: 9/11 (fail: legal stealth i stealth K=5; przeliczone 19.12.2026). Kaskada domyślna: fuzja 0.892±0.008 AUC (więcej niż kontekst z wyrocznią
   0.887), czujność 0.32; fale legalne 0.89/0.87; w metrykach incydentowych wariant rangowy
   trzyma 94% kampanii przy budżecie 1/1000 (przeciwko COMPA 87%). Fuzja weszła do A (R17) jako
   decyzja autorska post-hoc — pełna tabela w suplemencie S9; wyniki: `r15_*_perseed.csv`,

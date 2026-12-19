@@ -130,3 +130,16 @@ bazowe — tab_fusion.tex z r15_verdicts + r15_real_verdicts).
    b) zostawić bez zmian (fuzja jako wynik sekcyjny, nie teza).
 3. ~~Highlight wymieniony~~ ROZSTRZYGNIĘTE (3.12, decyzja autora): przywrócony punkt
    o rytmie-wyroczni; fuzja NIE w highlights (wynik sekcyjny, H3 niepotwierdzona).
+
+## Korekta 19.12.2026: H5 = 9/11 (nie 10/11)
+
+Przy sprawdzaniu powtarzalności archiwum Zenodo v2 `r15_analysis.py` uruchomiony na
+dumpach `scores/stealth_oof_*` z tego repozytorium dał inne wartości H5 w czterech
+wierszach `stealth` (K=2, 3, 5, 999) niż zapisany wcześniej `r15_verdicts.csv`.
+Kolumny H3 i H4 są identyczne, `tab_fusion`/`tab_incident` i `a_incident.csv` też.
+Prawdopodobna przyczyna: dumpy stealth zostały wygenerowane ponownie w R17 (mają kolumny
+`score_fusion_week`), a werdyktów H5 nie przeliczono. `r15_verdicts.csv` przeliczony;
+H5 **NIEPOTWIERDZONA — 9/11**: fail w legal stealth (d=+0.049, CI [+0.022,+0.078])
+i stealth K=5 (d=+0.063, CI [+0.008,+0.117]; kontekst 21.5% vs fuzja 15.1% kampanii
+przy budżecie 1/1000). Tekst A (sec:r-fusion) poprawiony. Wcześniejsze wpisy „H5 10/11”
+w tym pliku i w R15_RESULTS.md pozostawione jako zapis historyczny.
