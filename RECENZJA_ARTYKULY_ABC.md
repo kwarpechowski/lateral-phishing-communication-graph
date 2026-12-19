@@ -82,3 +82,19 @@ Błędy merytoryczne i obliczeniowe:
 - `code/experiments/exp_multiplex.py` (65 s) → `exp_multiplex*.csv` (nowe kolumny).
 - `exp_late_fusion.py` uruchomiony kontrolnie: błąd pAUC go nie dotyczył; inne wersje scikit-learn
   dawały drobne różnice w reżimie tell-tale, więc pliki referencyjne zostawiono bez zmian.
+
+## Runda 2 (gałąź `recenzja-runda-9`)
+
+- **A:** „best detector in 13 of 15 regime cells” na SNAP nie zgadzało się z tab. S9
+  (10 reżimów SNAP) → „punkt powyżej najlepszego detektora we wszystkich 10, CI bez
+  zera w 6”.
+- **C, RQ1:** kontrola warstwowana artefaktu etykiety (nowy skrypt
+  `code/experiments/exp_fab_stratified.py`, wynik `code/results/exp_fab_stratified.csv`):
+  w obrębie warstw liczby wspólnych społeczności (1, 2, 3, ≥4) wsparcie strukturalne
+  ma AUC 0,497–0,509 (surowe 0,564–0,641); także z tą samą organizacją jako drugą
+  warstwą. Wynik wpisany do RQ1, abstraktu i dostępności danych.
+- **C, język:** ujednolicona pisownia amerykańska (wcześniej mieszana: artefact/artifact,
+  organisation/organization, neighbour, labelling, favour, behaviour, modelling).
+- **C, abstrakt:** skrócony do ok. 243 słów (po rundzie 1 przekraczał 250).
+- **Rozprawa:** poprawki z B i C przeniesione do rozdz. 5, 6 i 8 (szczegóły:
+  `doktorat/RAPORT_POPRAWEK.md`, „Runda 8”).

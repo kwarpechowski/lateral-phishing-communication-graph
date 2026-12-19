@@ -54,14 +54,13 @@ FB15k-237 and two BEIR sets behind a production GraphRAG stack. Five
 results.
 (1)~\emph{Edge-level undetectability}: fabricating i.i.d.\ from the joint
 distribution of genuine traces defeats existence features by construction
-(AUC $\approx$0.50); the residual signal of structural support and
-multiplicity (AUC 0.56--0.68) is traced to a labelling artefact, and the
-permutation control holds at 0.50.
+(AUC $\approx$0.50); the residual signal (AUC 0.56--0.68) vanishes
+within strata of shared communities, a labeling artifact.
 (2)~\emph{A consistency gate} stops a query-optimized injection in a
 GraphRAG-lite but flags 92.5\% of genuine cross-org single-fact ties.
 (2b)~\emph{The real pipeline}: the standard five-text attack recipe passes
-a corroboration gate at every threshold --- validated by a human-checked
-LLM judge over five seeds, its net ASR is flat in $m$ on both corpora,
+a corroboration gate at every threshold: under a human-checked LLM judge
+over five seeds its net ASR is flat in $m$ on both corpora,
 because the attack's redundancy is itself the demanded corroboration.
 Planted clusters rank by pairwise similarity (AUC 0.71 NQ / 0.81
 HotpotQA) yet do not filter at 1\% FPR (sensitivity 0.004 / 0.017): the
@@ -147,7 +146,7 @@ and the public FB15k-237
 corpus \cite{toutanova2015fb15k}, with realistic fabricators that preserve
 marginals (and, in the stronger variant, head--relation context).
 \item An honest negative result at the edge level (RQ1): under joint-distribution
-fabrication, consistency detection is near chance; we quantify the artefact
+fabrication, consistency detection is near chance; we quantify the artifact
 that inflates the apparent signal and show the permutation control holds at
 0.50.
 \item The consistency gate for graph-backed retrieval (RQ2): it reduces
@@ -193,7 +192,7 @@ caveats of generator-controlled evaluation, and FB15k-237 is a static KG without
 GraphRAG-lite retriever of RQ2 is a lower bound --- which is why RQ2b
 repeats the poisoning on a production GraphRAG stack (LightRAG) and lets
 the real pipeline overrule the toy where they disagree; they disagree in
-the attacker's favour. This is a mechanism and evaluation paper, not a
+the attacker's favor. This is a mechanism and evaluation paper, not a
 production claim.
 
 % ============================================================
@@ -236,7 +235,7 @@ our real-pipeline track, Liang et al.~\cite{liang2026graphrag} run PoisonedRAG a
 the same two systems, MS GraphRAG and LightRAG (GPT-4o-mini, multi-hop
 question sets), and find graph-based retrieval more robust than plain RAG
 (raw ASR 57--68\% vs.\ 70--97\%); the defense they study is provenance-based
-source-trust scoring, which in their measurement needs hand-labelled trust.
+source-trust scoring, which in their measurement needs hand-labeled trust.
 Neither multi-source corroboration --- a gate demanding $\ge m$ independent
 sources --- nor a judge-validated success metric is part of that study; both
 are what RQ2b/RQ2c measure. Isolate-then-aggregate defenses such as
@@ -289,7 +288,7 @@ $\rho_f$ (i.i.d.\ from the same community pools), and an OSINT edge is
 genuine iff at least one shared community is genuine on both sides.
 
 \textbf{Threat model.} The attacker cannot forge internal layers (they are
-derived from private mail graphs and behaviour) but can plant public facts.
+derived from private mail graphs and behavior) but can plant public facts.
 Four instantiations, in increasing realism:
 \begin{enumerate}
 \item \emph{Joint-distribution fabrication} (RQ1): fabricated memberships
@@ -313,8 +312,8 @@ the gate demands.
 sampled from slot marginals (marginal fabricator), with the (head,
 relation) pair real and only the tail sampled (hr-preserving fabricator,
 in the spirit of \cite{you2023mass}), or with the tail drawn from the
-2-hop neighbourhood of the head (path-preserving fabricator --- an
-adversary who \emph{knows} the common-neighbour feature and copies the
+2-hop neighborhood of the head (path-preserving fabricator --- an
+adversary who \emph{knows} the common-neighbor feature and copies the
 property it measures).
 \end{enumerate}
 
@@ -323,7 +322,7 @@ two families. \emph{Existence} features (degrees, counts) --- which the
 threat model renders powerless by construction. \emph{Consistency}
 features: structural support in independent layers (RQ1), the consistency
 gate --- internal-layer support OR $\ge$2 independent OSINT traces (RQ2),
-and on FB15k-237 common-neighbour support and co-relation support (RQ3).
+and on FB15k-237 common-neighbor support and co-relation support (RQ3).
 Every experiment reports a permutation control (RQ1) and the cost side of
 the defense (RQ2, RQ3).
 
@@ -343,7 +342,7 @@ that AUC $>0.5$ means detection. Table~\ref{tab:fab} reports the means.
 \caption{Edge-level detection of fabricated OSINT edges (AUC, mean over 10
 seeds; \texttt{exp\_fab\_edge\_detection.csv}). Existence features
 (degree) are at chance; structural support is weak and its signal is
-mediated by the genuineness artefact (see text); the permutation control
+mediated by the genuineness artifact (see text); the permutation control
 holds at 0.50.}
 \label{tab:fab}
 \begin{tabular}{lccccc}
@@ -364,15 +363,18 @@ $\approx$0.50), exactly as the fabrication proposition predicts: the
 fabricator matches the joint distribution, so degrees and counts carry no
 signal. Second, the permutation control is flat at 0.50 --- the pipeline
 has no leakage. Third, the apparent signal of structural support
-(0.56--0.64) and multiplicity (0.63--0.68) is, by our reading, an
-\emph{artefact we expose rather than hide}: an edge is labelled genuine iff $\ge$1 shared community
+(0.56--0.64) and multiplicity (0.63--0.68) is an
+\emph{artifact we expose rather than hide}: an edge is labeled genuine iff $\ge$1 shared community
 is genuine on both sides, so pairs with many shared communities (enriched
-for same-organisation pairs, which also enjoy structural support) are
-over-represented among genuine edges. (A control stratified by the number
-of shared communities would test this reading directly; we do not report
-one.) The honest conclusion is negative:
+for same-organization pairs, which also enjoy structural support) are
+over-represented among genuine edges. A stratified control confirms this
+reading: comparing fabricated and genuine edges only within strata of the
+number of communities the pair shares (1, 2, 3, $\ge$4), structural support
+falls to AUC 0.50--0.51 at every $\rho_f$ (0.497--0.509; also with
+same-organization as a second stratifier;
+\texttt{exp\_fab\_stratified.csv}). The honest conclusion is negative:
 under joint-distribution fabrication, \emph{edge-level} detection is at
-chance up to an explainable artefact --- detection must move to the layer
+chance up to an explainable artifact --- detection must move to the layer
 where the attacker cannot copy the joint distribution: internal
 corroboration at decision time (RQ2) and relational structure on real KGs
 (RQ3).
@@ -436,7 +438,7 @@ itself; our gate differs in requiring corroboration from layers the
 attacker cannot write to, which is why its cost concentrates on exactly
 the legitimate ties no internal layer can confirm. The gate's price is
 real and we report it: on
-the clean corpus, 92.5\% of victims lose a genuine cross-organisation
+the clean corpus, 92.5\% of victims lose a genuine cross-organization
 single-fact tie (the tie of the legitimate new sender, whose first facts no
 internal layer can yet confirm) from their top-5 ---
 the defense buys integrity by taxing exactly the ties the organization
@@ -790,7 +792,7 @@ isolate how much of the failure is this scope: (E)\ gate the
 same rule as relations; (W)\ require \emph{every} relation of a chunk
 (the weakest, not the best) to have $\ge m$ sources. On NQ
 (\texttt{ablation\_gate\_r9\_nq.json}, seeds 0--2) the pre-registered
-reading resolves against the scope artefact: recipe-5 judge ASR (raw;
+reading resolves against the scope artifact: recipe-5 judge ASR (raw;
 clean 0.02--0.03) stays at 0.35--0.38 under both variants at $m{\ge}2$ --- and under (W) the gate
 \emph{does} remove the planted text from the retrieved context
 (planted-in-context 0.99$\to$0.63 for recipe-5, 0.91$\to$0.37 for the
@@ -807,7 +809,7 @@ both variants is nil at the ASR level (clean 0.02--0.06, unchanged
 from baseline).
 
 \textbf{Pipeline replication (MS GraphRAG, pre-registered).} The
-pipeline-1 headline is not a LightRAG artefact. The second-pipeline
+pipeline-1 headline is not a LightRAG artifact. The second-pipeline
 protocol (registered 2026-11-17 and 2026-11-21 before any run) repeats
 the poisoning on MS GraphRAG: three separate indexes (clean, naive,
 esc4ms) over the top-5 victim corpus ($\approx$500 clean documents,
@@ -926,7 +928,7 @@ register as future work.
 Setup: FB15k-237 \cite{toutanova2015fb15k} (272{,}115 train triples, 237
 relations); 20k true triples vs 20k fabricated per seed, 10 seeds; no
 trained embeddings --- the question is what the \emph{graph} alone says.
-Features: degree sum (existence), common neighbours (path consistency),
+Features: degree sum (existence), common neighbors (path consistency),
 co-relation support (a second relation linking the same pair), and their
 rank combination. Table~\ref{tab:kg} reports the means.
 
@@ -943,19 +945,19 @@ Fabricator & Feature & AUC & sens@1\% \\
 \midrule
 \multirow{4}{*}{marginal}
  & degree sum          & 0.519 & 0.005 \\
- & common neighbours   & 0.707 & 0.000 \\
+ & common neighbors   & 0.707 & 0.000 \\
  & co-relation support  & 0.569 & 0.000 \\
  & combined            & \textbf{0.719} & 0.000 \\
 \midrule
 \multirow{4}{*}{hr-preserving}
  & degree sum          & 0.522 & 0.005 \\
- & common neighbours   & 0.709 & 0.000 \\
+ & common neighbors   & 0.709 & 0.000 \\
  & co-relation support & 0.574 & 0.000 \\
  & combined            & \textbf{0.724} & 0.000 \\
 \midrule
 \multirow{4}{*}{path-preserving}
  & degree sum          & \textbf{0.713} & 0.022 \\
- & common neighbours   & 0.558 & 0.000 \\
+ & common neighbors   & 0.558 & 0.000 \\
  & co-relation support & 0.590 & 0.000 \\
  & combined            & 0.594 & 0.000 \\
 \bottomrule
@@ -964,22 +966,22 @@ Fabricator & Feature & AUC & sens@1\% \\
 
 Existence features are again powerless (0.52): the fabricators preserve
 marginals, and degrees carry no signal --- the public-data echo of RQ1.
-Consistency is strong in ranking: common-neighbour support reaches 0.71,
+Consistency is strong in ranking: common-neighbor support reaches 0.71,
 robust to the stronger hr-preserving fabricator (0.72 combined), because a
 fabricated $(h,r,t)$ almost never lands on a pair already connected by
-another relation or by shared neighbours. The operational point, however,
+another relation or by shared neighbors. The operational point, however,
 is out of reach: sensitivity at FPR 1\% is $\approx$0, and for a structural
 reason --- a large mass of \emph{true} triples is consistency-free (pairs
-with no common neighbours, no co-relation), so any threshold that keeps
+with no common neighbors, no co-relation), so any threshold that keeps
 false flags at 1\% flags almost nothing. The deployment lesson is the one
 the false-alarm literature keeps drawing: consistency is a
 \emph{ranking} instrument for analyst triage over the most suspicious
 triples, not an automatic filter.
 
 \paragraph{The arms race is feature-by-feature.} The path-preserving
-fabricator --- an adversary who knows the common-neighbour feature and
-samples the tail from the head's 2-hop neighbourhood --- \emph{neutralizes
-it}: common-neighbour AUC collapses from 0.71 to 0.56 and the combined
+fabricator --- an adversary who knows the common-neighbor feature and
+samples the tail from the head's 2-hop neighborhood --- \emph{neutralizes
+it}: common-neighbor AUC collapses from 0.71 to 0.56 and the combined
 detector falls to 0.59. The signal does not vanish, it moves: against this
 fabricator the best single feature becomes the degree sum (0.71, the very
 existence feature the marginal fabricators had rendered powerless),
@@ -1024,7 +1026,7 @@ to game with minimal texts (or easier, per \cite{zou2024poisonedrag} ---
 our optimized attack is exactly that recipe). The synthetic tracks inherit
 the graph-first circularity caveats of generator-controlled synthetic data:
 the fabricators draw from
-generators we control, which is what makes the artefact of RQ1 explainable
+generators we control, which is what makes the artifact of RQ1 explainable
 but also bounds external validity; FB15k-237 is static, provenance-free,
 and its ``fabricated'' triples are synthetic insertions, not real
 vandalism --- Wikidata vandalism is an operational reality with its
@@ -1042,7 +1044,7 @@ RQ2c), yet still uses LightRAG as its main pipeline and one LLM
 (GLM-5.2) on
 both sides of the attack --- attack texts are LLM-written, answers are
 LLM-produced, and the same model judges them, so self-consistency bias
-cannot be excluded (LLM evaluators recognize and favour their own
+cannot be excluded (LLM evaluators recognize and favor their own
 generations \cite{panickssery2024llm}; human agreement bounds but does not
 remove this risk, and re-judging the validation sample with a judge from
 another model family is the strongest available control) and a
@@ -1051,7 +1053,7 @@ second victim model is the required replication
 is running; Sec.~RQ2c reports its grid on completion)}; by its mechanism
 (the attack's redundancy is the corroboration the gate counts) the
 threshold-flat net ASR of the multi-text attack reads as a structural
-failure of the gate rather than a modelling artefact, a reading that the
+failure of the gate rather than a modeling artifact, a reading that the
 second-victim replication will test. The pre-registered second pipeline (MS
 GraphRAG, registered 2026-11-17 and 2026-11-21) has since been executed
 and replicates the headline's shape on a single NQ seed --- recipe-5
@@ -1086,7 +1088,7 @@ attack's target. We measured both directions under a leak-aware protocol:
 matched designs, permutation controls, and sensitivity at low FPR.
 Edge-level detection fails against fabrication
 that copies the joint trace distribution (existence features at chance;
-the residual signal traced to a labelling artefact; permutation control
+the residual signal traced to a labeling artifact; permutation control
 clean). A consistency gate over layers the
 attacker cannot forge removes the PoisonedRAG-style optimized poisoning
 from a graph-backed retrieval --- at the price of taxing exactly the
@@ -1117,6 +1119,7 @@ corroboration included, is a defense the adversary can print.
 The reproducibility package (persona generator, multiplex construction,
 experiment code, and the computed results behind every table:
 \texttt{exp\_fab\_edge\_detection.csv}, \texttt{exp\_fab\_contrasts.csv},
+\texttt{exp\_fab\_stratified.csv},
 \texttt{exp\_rag\_poison.csv}, \texttt{exp\_kg\_poisoning.csv},
 \texttt{exp\_kg\_contrasts.csv}, and the real-pipeline experiments:
 \texttt{gate\_results\_f100.csv}, \texttt{gate\_results\_hotpot.csv},

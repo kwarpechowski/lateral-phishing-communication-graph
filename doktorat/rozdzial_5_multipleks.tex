@@ -277,12 +277,12 @@ sekcja~\ref{sec:m-susc}).
 \begin{table}[htbp]\centering
 \begin{tabular}{lcc}
 \toprule
-Model & AUC & FP na nowych nadawcach \\
+Model & AUC & udział nowych nadawców w FP@1\% \\
 \midrule
-Kontakty               & $0{,}70$ & $1{,}00$ \\
+Kontakty               & $0{,}70$ & $0{,}59$ \\
 Warstwy (multiplex, bez rytmu) & $0{,}88$ & $\mathbf{0{,}00}$ \\
-\quad + rytm estymowany      & $0{,}90$ & --- \\
-\quad + rytm z wyroczni (kontrola) & $0{,}95$ & --- \\
+\quad + rytm estymowany      & $0{,}90$ & $0{,}00$ \\
+\quad + rytm z wyroczni (kontrola) & $0{,}95$ & $0{,}00$ \\
 Multiplex (tasowany)   & $0{,}51$ & --- \\
 \bottomrule
 \end{tabular}
@@ -292,7 +292,11 @@ budżetu). Warstwy strukturalne i OSINT (bez rytmu) podnoszą AUC
 z $0{,}70$ do $0{,}88$; rytm estymowany dokłada $0{,}02$
 ($0{,}90$), a rytm z wyroczni --- kontrolnie --- $0{,}08$
 ($0{,}95$). Fuzja likwiduje każdy fałszywy alarm na legalnych
-nowych nadawcach; czułość@1\%: rytm estymowany $0{,}06$, rytm
+nowych nadawcach: przy FPR $1\%$ stanowią oni $59\%$ fałszywych
+alarmów detektora kontaktowego i żadnego alarmu multipleksu
+(kolumna: udział legalnych nowych nadawców w oczekiwanych fałszywych
+alarmach; przy deterministycznej regule ,,nieznany nadawca $\to$
+alarm'' detektor kontaktowy flaguje każdego z nich); czułość@1\%: rytm estymowany $0{,}06$, rytm
 z wyroczni $0{,}28$; kontrola tasowania spada do $0{,}51$
 (poziom losowy: czułość $=$ FPR).}
 \label{tab:m-inv1}
@@ -466,8 +470,12 @@ $0{,}88\to0{,}81$ ($10\%$ fałszywych krawędzi) $\to0{,}74$
 (te degradują do $0{,}68$ przy tym poziomie fabrykacji) --- z częściowym odbiciem $0{,}69$--$0{,}71$ powyżej,
 gdy każdy atak niesie ślad wyglądający na prawdziwy i rozdzielają
 już tylko rezydualne sprzężenia; fałszywe alarmy na nowych nadawcach
-wracają już od $10\%$ fabrykacji
-($0/2{,}5/2{,}0/1{,}4/1{,}5/1{,}4\%$ przy $0$--$100\%$). Kontrola
+wracają już od $10\%$ fabrykacji: legalni nowi nadawcy stanowią
+wtedy $60$--$77\%$ fałszywych alarmów multipleksu przy FPR $1\%$
+(wobec $0\%$ bez fabrykacji), tyle co u detektora kontaktowego
+($59\%$) lub więcej --- model uczy się, że profil nowego nadawcy
+bywa sfałszowany (\texttt{exp\_multiplex.csv}, kolumny
+\texttt{fpshare\_*}). Kontrola
 tasowania pozostaje blisko podłogi, choć nieidealnie płaska
 ($0{,}51$ przy zerowej fabrykacji, $0{,}52$--$0{,}53$ powyżej
 $50\%$: skradziony profil pokrywa wiele ofiar, więc nawet błędnie
@@ -637,12 +645,15 @@ tygodni. \emph{Kanał, nie ranga, napędza
 narażenie}. Zimna impersonacja zewnętrzna przy progu $1\%$
 w cross-fittingu nie jest wykrywana --- $\mathrm{Susc}=1{,}00$
 [$1{,}00$, $1{,}00$] na \emph{każdym} poziomie --- i jest to
-własność progu, nie kanału: w protokole błędów
-(sekcja~\ref{sec:m-osint}) ten sam kanał czyta $0{,}06$@1\%
+własność progu, nie kanału: pomiar biegnie na mieszance ablacyjnej
+(jedynej z kanałem przejęcia), gdzie także protokół błędów
+(sekcja~\ref{sec:m-osint}) daje temu kanałowi $0{,}00$@1\% i
+$0{,}10$@5\%, bo znane kontakty poza rytmem zabierają budżet; bez
+nich, w mieszance nowych nadawców, ten sam kanał czyta $0{,}06$@1\%
 ($0{,}26$@5\%), bo zimnego atakującego i zimnego legalnego
 różni wyłącznie bit rytmu;
 przejęte konto jest mniej groźne
-(cz.@1\% $0{,}061$ [$0{,}053$, $0{,}070]$],
+(cz.@1\% $0{,}061$ [$0{,}053$, $0{,}070$],
 $\mathrm{Susc}=0{,}94$), bo znany kontakt poza rytmem to
 ostre, nisko-FP sprzężenie.
 
@@ -831,8 +842,9 @@ powtarzane.
 \paragraph{RQ3 (sygnał międzywarstwowy).} Niespójność międzywarstwowa
 jest rzeczywistym sygnałem na grafie studyjnym. Mieszanka domyślna
 --- fuzja warstw \emph{bez rytmu} (tab.~\ref{tab:m-inv1}) ---
-podnosi AUC $0{,}70\to0{,}88$ i likwiduje $100\%$ fałszywych alarmów
-na legalnych nowych nadawcach, kontrola tasowania spada do losowego
+podnosi AUC $0{,}70\to0{,}88$ i likwiduje fałszywe alarmy
+na legalnych nowych nadawcach ($59\%$ alarmów detektora kontaktowego
+przy FPR $1\%$, $0\%$ multipleksu), kontrola tasowania spada do losowego
 ($0{,}51$), a uczciwa kontrola tylko-OSINT i tc-split lokalizują
 margines przypisywalny strukturze OSINT (permutacja OSINT cofa pełny model
 $0{,}79\to0{,}74$, margines $0{,}05$ [$0{,}05$, $0{,}06$];
@@ -855,8 +867,9 @@ $0{,}01$; $0{,}26$@5\%).
 Wnioski graniczne dla RQ3 są trzy. Po pierwsze, sygnał
 międzywarstwowy jest realny, ale jego operacyjna wartość leży
 w unieważnianiu legalnych nowych nadawców --- redukcji fałszywych
-alarmów, które u detektora kontaktowego dotyczyły \emph{każdego}
-nowego nadawcy --- a nie w czułości na zimne podszywki
+alarmów, które u detektora kontaktowego stanowiły większość
+($59\%$ przy FPR $1\%$), a pod deterministyczną regułą dotyczyły
+\emph{każdego} nowego nadawcy --- a nie w czułości na zimne podszywki
 ($0{,}06$@1\%, ledwo nad poziom losowy). Multiplex jest filtrem
 oszczędzającym analitykom
 SOC fałszywej pracy, nie zamiennikiem detekcji treści. Po drugie,

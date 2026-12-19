@@ -625,3 +625,32 @@ metodologiczna”, naniesione bezpośrednio. Czerwone i magenta bez zmian.
 
 PDF zbudowany XeLaTeX-em: 115 stron, zero „??”, brak niezdefiniowanych
 cytowań i odwołań.
+
+## Runda 8 (poprawki przeniesione z recenzji artykułów B i C)
+
+Czerwone i purpurowe elementy rozdz. 6 i 8 bez zmian (porównane skryptem).
+
+- **Rozdz. 5, tab. 5.x (niespójność międzywarstwowa) i podsumowanie:** kolumna
+  „FP na nowych nadawcach” 1,00/0,00 była liczona innym progiem niż reszta pracy
+  (kwantyl 0,99 wszystkich wyników, remisy w całości), choć podpis mówi o progu
+  oczekiwanego budżetu. Teraz: udział legalnych nowych nadawców w fałszywych
+  alarmach przy FPR 1% w konwencji oczekiwanej — 0,59 dla kontaktów, 0,00 dla
+  multipleksu (także z rytmem estymowanym i z wyroczni). Odczyt deterministyczny
+  (każdy nowy nadawca) zostawiony w podpisie jako reguła „nieznany nadawca → alarm”.
+  Źródło: `exp_multiplex.csv`, nowe kolumny `fpshare_*` (stare kolumny odtworzone
+  co do bitu).
+- **Rozdz. 5, fabrykacja:** „fałszywe alarmy wracają (0/2,5/2,0/1,4/1,5/1,4%)” →
+  od 10% fabrykacji legalni nowi nadawcy to 60–77% alarmów multipleksu przy FPR 1%,
+  tyle co u kontaktów (59%) lub więcej.
+- **Rozdz. 5, narażenie:** zimna podszywka 0,06@1% / 0,26@5% pochodziła z mieszanki
+  nowych nadawców, a narażenie mierzy się na mieszance ablacyjnej (tam 0,00 / 0,10);
+  dopisane oba odczyty. Podwójny nawias w CI 0,061 [0,053, 0,070]].
+- **Rozdz. 8 (RQ3):** „fałszywe alarmy 100% → 0%” → 59% → 0% przy FPR 1%.
+- **Rozdz. 6, RQ1:** kontrola warstwowana artefaktu definicji prawdziwości
+  (`code/experiments/exp_fab_stratified.py`, `exp_fab_stratified.csv`): w obrębie
+  warstw liczby wspólnych społeczności wsparcie strukturalne ma AUC 0,50–0,51
+  (surowe 0,56–0,64) — odczytanie potwierdzone.
+- **Rozdz. 6, detekcja klastrów:** zrealizowany FPR „≤ 0,011” (maksimum per ziarno)
+  przy czułości zbiorczej → 0,010 (wartość zbiorcza, jak czułości 0,004/0,017).
+
+PDF zbudowany XeLaTeX-em: 115 stron, zero „??”.
