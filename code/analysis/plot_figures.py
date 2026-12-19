@@ -40,7 +40,7 @@ plt.rcParams.update(
 
 
 def fig_ablation():
-    # Reads labels DYNAMICALLY from CSV (real OSINT categories from twin fields c3-c8),
+    # Reads labels DYNAMICALLY from CSV (OSINT categories from the synthetic twin fields c3-c8),
     # in the cumulative order written by exp_extended.ablation().
     df = pd.read_csv(RESULTS / "exp_ablation.csv")
     _pl_to_en = {
@@ -70,7 +70,7 @@ def fig_ablation():
     ax.set_ylabel("AUC", fontsize=9)
     ax.set_ylim(0.45, 0.92)
     # BJ3/R5: tytul bez tezy (wnioski w podpisie LaTeX)
-    ax.set_title("Layer ablation (real OSINT categories)", fontsize=9)
+    ax.set_title("Cumulative layer ablation (synthetic OSINT layers)", fontsize=9)
     fig.tight_layout()
     fig.savefig(FIG / "fig_ablation.pdf")
     plt.close(fig)
@@ -268,49 +268,46 @@ def fig_enron_curve():
 
 
 def fig_enron_audit():
-    # R9-B-E2 (recenzja 26.11): ocena na POZNYM oknie (protokol Tab. IV) —
-    # dwie krzywe: rytm z PELNEJ historii nadawcy vs z wczesnych 60%.
-    # Zrodlo: exp_enron_leak_audit_late.csv; glowny plik (okno full)
-    # pozostaje jako pokaz pulapki pelnohistorycznej oceny.
+    # R9-B-E2 (recenzja 26.11): ocena na POZNYM oknie (protokol Tab. IV).
+    # Runda 7 recenzji (19.12): dwa modele (warstwa czasowa = linie ciagle,
+    # pelny multipleks = przerywane) x dwa okna estymacji rytmu, zeby rysunek
+    # zgadzal sie z podpisem (rhythm-only 0.73 -> 0.03; multipleks 0.17).
+    # Zrodlo: exp_enron_leak_audit_late.csv.
     df = pd.read_csv(RESULTS / "exp_enron_leak_audit_late.csv")
     rates = sorted(df["off_hours_rate"].unique())
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(6.4, 2.6))
-    for rh, c, ls, lab in [
-        ("full", "#1f77b4", "-", "rhythm from full history"),
-        ("early", "#ff7f0e", "--", "rhythm from early 60% history"),
+    xs = [r * 100 for r in rates]
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(6.4, 3.0))
+    for model, mk, ls, mlab in [
+        ("tc_only", "o", "-", "temporal layer only"),
+        ("full", "s", "--", "full multiplex"),
     ]:
-        d = df[(df.model == "full") & (df.rhythm == rh)].set_index("off_hours_rate")
-        a1.plot(
-            [r * 100 for r in rates],
-            [d.loc[r, "auc"] for r in rates],
-            "o",
-            c=c,
-            linestyle=ls,
-            label=lab,
-        )
-        a2.plot(
-            [r * 100 for r in rates],
-            [d.loc[r, "recall_fpr1"] for r in rates],
-            "o",
-            c=c,
-            linestyle=ls,
-            label=lab,
-        )
+        for rh, c, rlab in [
+            ("full", "#1f77b4", "rhythm from full history"),
+            ("early", "#ff7f0e", "rhythm from early 60% history"),
+        ]:
+            d = df[(df.model == model) & (df.rhythm == rh)].set_index("off_hours_rate")
+            lab = f"{mlab}, {rlab}"
+            a1.plot(xs, [d.loc[r, "auc"] for r in rates], marker=mk, c=c,
+                    linestyle=ls, label=lab)
+            a2.plot(xs, [d.loc[r, "recall_fpr1"] for r in rates], marker=mk,
+                    c=c, linestyle=ls, label=lab)
     a1.set_ylabel("AUC", fontsize=9)
     a1.set_title("AUC", fontsize=9)
     a1.set_ylim(0.6, 0.96)
     a2.set_ylabel("Sensitivity@FPR=1%", fontsize=9)
     # BJ3/R5: tytul bez tezy (wniosek w podpisie LaTeX)
     a2.set_title("Sensitivity@FPR=1%", fontsize=9)
+    a2.set_ylim(0, 0.8)
     for ax in (a1, a2):
         ax.set_xlabel("legitimate mail off-rhythm [%]", fontsize=9)
         ax.tick_params(labelsize=9)
-        ax.legend(fontsize=9)
         ax.grid(alpha=0.3)
-    fig.tight_layout()
+    h, l = a1.get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=2, fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, 0.17, 1, 1))
     fig.savefig(FIG / "fig_enron_audit.pdf")
     plt.close(fig)
-    print("[fig] fig_enron_audit.pdf (R8-B2: dwie krzywe rytmu)")
+    print("[fig] fig_enron_audit.pdf (dwa modele x dwie krzywe rytmu)")
 
 
 def main():

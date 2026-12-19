@@ -84,10 +84,14 @@ def pauc(y, s, fpr_t=0.05):
     if y.sum() == 0 or (y == 0).sum() == 0:
         return 0.0
     fpr, tpr, _ = roc_curve(y, s)
+    # Recenzja artykulow A-C (19.12): poprzednia wersja zwracala 0.0, gdy
+    # pierwszy niezerowy punkt ROC lezal powyzej fpr_t (blok remisow
+    # przekraczajacy budzet) — zerowala pAUC detektorow z remisami, sprzecznie
+    # z konwencja oczekiwanego budzetu. Odcinek ROC przez blok remisow jest
+    # dokladnie ulamkowym rozstrzygnieciem remisow, wiec calkujemy go wprost.
     m = fpr <= fpr_t
-    if not m.any() or fpr[m][-1] == 0:
-        return 0.0
-    # normalizowana czesciowa AUC (pionowo zdefiniowana, 0.5=szansa)
+    # normalizowana czesciowa AUC = srednia czulosc na FPR w [0, fpr_t];
+    # szansa (detektor bez sygnalu) = fpr_t / 2 (0.025 dla fpr_t = 0.05)
     x = np.append(fpr[m], fpr_t)
     yy = np.append(tpr[m], np.interp(fpr_t, fpr, tpr))
     return float(np.trapezoid(yy, x) / fpr_t)

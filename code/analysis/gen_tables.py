@@ -690,9 +690,9 @@ def fabrication():
             + " & "
             + _fmt(r["contact_auc"])
             + " & "
-            + _fmt(float(r["fp_newsender_contact"]) * 100)
+            + _fmt(float(r["fpshare_newsender_contact"]) * 100)
             + " & "
-            + _fmt(float(r["fp_newsender_mux"]) * 100)
+            + _fmt(float(r["fpshare_newsender_mux"]) * 100)
             + " "
             + "\\\\"
         )
@@ -727,7 +727,9 @@ def inv1():
         return _triage_cell(model, "default", metric, fmt)
 
     def fp(key):
-        return "%.0f\\%%" % (float(r[key]) * 100)
+        # Recenzja A-C (19.12): udzial legalnych nowych nadawcow w oczekiwanym
+        # budzecie FP przy FPR 1% (konwencja calej pracy), nie prog >= q99.
+        return "%.0f\\%%" % (float(r[key.replace("fp_", "fpshare_")]) * 100)
 
     _RB = chr(92) * 2
     MODELS = [

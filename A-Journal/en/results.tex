@@ -67,7 +67,7 @@ so this is the case that \emph{breaks} volume detection and isolates the receivi
 \emph{(iii)~Single-recipient surgical attack} ($p_\mathrm{inf}{=}0$, fan-out~$1$): no propagation at all,
 the \emph{blind spot} that no cascade detector can see, included to mark the lower boundary of the threat
 model (T2). The stealthy-attacker and baseline contrasts are averaged over $20$ random seeds on synthetic
-data and the detector hierarchy over $5$; real-graph validations use $8$ (Enron) and $10$ (SNAP) seeds.
+data and the detector hierarchy over $20$; real-graph validations use $8$ (Enron) and $10$ (SNAP) seeds.
 Seed counts are stated in every caption.
 
 \begin{figure}[pos=tbp]\centering
@@ -117,8 +117,10 @@ fan-out~$\ge2$ needed; graceful under noise and scale; triage, not autonomous de
 % cech statycznych pod przejeciami kont), nie tej tabeli. Dodano zdanie, ze przewaga GNN
 % nad kontekstem recznym dotyczy tylko zwyklej kaskady — w reżimie skrytym oba sa rowne.
 A compromised account passes every static relation, so static graph position alone carries little
-operational signal (the static GNN reaches AUC $0.84$ but only $0.12$ sensitivity at FPR~$1\%$). The
-signal must therefore lie in the dynamics. Table~\ref{tab:detectors} tests T1 on the default cascade of
+operational signal on its own; in our implementation, however, the static GNN is not time-blind, since its
+edge features include the rhythm bit, and it performs on par with the hand-crafted context (AUC $0.84$ vs
+$0.85$, sensitivity $0.12$ for both), so the table does not separate topology from timing (a static GNN
+without the rhythm bit was not measured). Table~\ref{tab:detectors} tests T1 on the default cascade of
 Fig.~\ref{fig:casestudy}, scored on the attack week only (Sec.~\ref{sec:m-events}): local 1-hop
 features rank attacks but barely fire at the operating point (AUC $0.81$, sensitivity $0.02$ at
 FPR~$1\%$), while the hand-crafted multi-hop context leads the table ($0.85$, sensitivity $0.12$).
@@ -127,7 +129,8 @@ different trade-off: it keeps the higher raw sensitivity at FPR~$1\%$ ($0.24$ vs
 default, visible cascade the volumetric features remain the better operational detector. The learned
 temporal GNN, however, no longer leads: under the attack-week protocol it lands at $0.81$, below the
 hand-crafted context ($0.85$) and level with the 1-hop baseline, and a time permutation does not move
-it ($0.81\!\to\!0.81$); the earlier lead ($0.92$ vs $0.91$) and its destruction by shuffling were an
+it ($0.81\!\to\!0.81$), in line with evidence that simple models with a fixed time encoding match or
+outperform TGN on temporal link prediction \citep{cong2023graphmixer}; the earlier lead ($0.92$ vs $0.91$) and its destruction by shuffling were an
 artifact of scoring on all three weeks, in which the bucket index alone separates attack from
 background (the all-weeks scores of $0.89$--$0.90$ that led the old hierarchy collapse to
 $0.67$ for the bucket-number-only control once the evaluation is restricted to the attack week,
@@ -207,7 +210,7 @@ collapse, which Table~\ref{tab:baselines} then qualifies. The temporal AUC climb
 operating point ($0.05 \to 0.02 \to 0.04 \to 0.06 \to 0.08$). The same
 sweep repeated with deterministically scheduled attack gaps sharpens the receiving-side contrast
 at every level: paired by seed, the hand-crafted context beats volume by $+0.15$--$0.27$ AUC
-(Wilcoxon $p{<}10^{-3}$, Cliff's $\delta\ge0.89$ at every $K$), the temporal GNN by $+0.08$--$0.25$
+(Wilcoxon $p{<}10^{-3}$, Cliff's $\delta\ge0.89$ at every $K$; \citealp{cliff1993dominance}), the temporal GNN by $+0.08$--$0.25$
 (significant at every $K$; $p{=}0.044$ at $K{=}1$), and the context leads the temporal GNN in the
 deepest stealth ($K{=}1$--$2$: $-0.09$--$-0.14$, $\delta$ $-0.64$/$-0.92$) while the temporal GNN
 edges ahead from $K{=}5$, so the
@@ -379,15 +382,16 @@ detector or within the bootstrap $95\%$ CI of the best in \emph{every} regime.
 \smallskip\noindent\textbf{That strict criterion is not met.} The out-of-fold fusion fails it in
 three of $26$ regimes. In the synthetic stealth harness with a single attack medium ($K{=}1$),
 where the receiving-side context dominates ($0.61$ against volume's $0.49$), the fusion is
-significantly \emph{worse} than the context detector ($\Delta\,\mathrm{AUC}=+0.061$,
+significantly \emph{worse} than the context detector ($\Delta\,\mathrm{AUC}=+0.061$, where
+$\Delta$ is the AUC of the best single detector minus that of the fusion;
 CI $[+0.010,+0.118]$): rank-averaging dilutes a single strong signal with two weak ones. The same
 happens on Enron under the stealthy attack in both timings (deterministic
-$\Delta=+0.010$, CI $[+0.001,+0.022]$; employment-based $\Delta=+0.012$,
-CI $[+0.004,+0.023]$), where the hand-crafted context reaches $0.99$ AUC and leaves nothing
+$\Delta=+0.010$, CI $[+0.001,+0.022]$; empirical-timing $\Delta=+0.012$,
+CI $[+0.004,+0.023]$), where the volumetric detector reaches $0.98$--$0.99$ AUC and leaves nothing
 for the other detectors to add. Everywhere else the fusion is the best or statistically tied
 with the best: $20$ of $21$ synthetic and SNAP regimes ($10/11$ synthetic, $10/10$ on the SNAP
 topologies) plus $3$ of $5$ Enron regimes. In the default cascade it reads $0.89$ AUC
-(Tab.~\ref{tab:detectors}), above the hand-crafted context with oracle rhythm ($0.89$), and
+(Tab.~\ref{tab:detectors}), level with the hand-crafted context with oracle rhythm ($0.89$), and
 under the legal-wave regimes it stays at $0.89$ (easy) and $0.87$ (hard), losing nothing to the
 hard negatives that cost the temporal GNN its operating point. On the SNAP topologies it is
 the best detector in $13$ of $15$ regime cells (Supplementary Tab.~S9). The rank fusion, which
@@ -396,11 +400,11 @@ cascade) but is significantly below the best single detector in $10$ of $26$ reg
 whenever one detector dominates, an unweighted rank mean inherits its weakness.
 
 \smallskip\noindent\textbf{Hypothesis verdicts.} $H_3$ (out-of-fold fusion best or in the CI of
-the best in every regime): \emph{not confirmed} — $23/26$ regimes, with the single-medium and
+the best in every regime): \emph{not confirmed} in the strict sense (it holds in $23$ of $26$ regimes), with the single-medium and
 Enron-stealth exceptions above. $H_4$ (the parameter-free rank fusion suffices): \emph{not
-confirmed} — $15/26$ regimes. $H_5$ (at the incident budget of one false alarm per $1000$
+confirmed} (holds in $15$ of $26$ regimes). $H_5$ (at the incident budget of one false alarm per $1000$
 legal test messages, the fusion detects at least as many cascades as the best single detector
-in every regime): \emph{not confirmed} — $10/11$ synthetic regimes, failing under the stealthy
+in every regime): \emph{not confirmed} (holds in $10$ of $11$ synthetic regimes), failing under the stealthy
 attack mixed with hard legal waves.
 
 \smallskip\noindent\textbf{Scope of this subsection.} The pre-registered rule tied the inclusion
@@ -485,7 +489,8 @@ contributing to each detector's event-causal history, and both SNAP graphs
 regenerated with their \emph{true} event timestamps ($10$~seeds each;
 $8$ on Enron). Attack targets are drawn \emph{causally}: a compromised
 account can only write to recipients it contacted strictly before the send
-(no future contacts; the pre-fix generator sent $58$--$64\%$ of attack mail
+(no future contacts; by construction this also defeats edge-memorization baselines such as EdgeBank
+\citep{poursafaei2022towards}, since every attack edge has been seen before; the pre-fix generator sent $58$--$64\%$ of attack mail
 to never-contacted recipients), and the \emph{adaptive} variant additionally
 restricts the carrier to its own historically active buckets (the pre-fix
 generator drew ${\approx}1/3$ of attack sends from week-inactive accounts).
@@ -612,7 +617,7 @@ marked, so the headline numbers read as a lower bound rather than a deployment c
 
 \smallskip\noindent\textbf{Variance and significance.} The stealthy-attacker, baseline, and label-noise
 contrasts are averaged over $20$ seeds on synthetic data; the detector hierarchy (Tab.~\ref{tab:detectors})
-uses $5$, the cascade sweep (Supplementary Tab.~S2) $8$, the inductive validation (Supplementary Tab.~S3)
+uses $20$, the cascade sweep (Supplementary Tab.~S2) $8$, the inductive validation (Supplementary Tab.~S3)
 $5$ or $3$, the sensitivity--FPR curve (Supplementary Fig.~S5) $10$, and the real-graph replications
 (Tab.~\ref{tab:realgraphs}) $8$ (Enron) and $10$ (SNAP); aggregate values for every table are
 available in the reproducibility package (\texttt{code/results/*.csv}), per-seed values are dumped

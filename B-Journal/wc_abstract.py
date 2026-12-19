@@ -13,6 +13,7 @@ plain = re.sub(r"[{}\\]", "", plain)
 # BJ3/R2: czysty plain-text (bez artefaktow LaTeX w formularzu zgloszeniowym)
 plain = plain.replace("150~personas", "150 personas")
 plain = plain.replace("(100!to!0)", "(100% to 0%)")
+plain = plain.replace("!to!", " to ")  # recenzja A-C: kazde \!\to\! -> " to "
 plain = plain.replace("FPR~1", "FPR 1")
 plain = plain.replace("~", " ")
 n = len(plain.split())

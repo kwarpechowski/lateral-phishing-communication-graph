@@ -292,6 +292,18 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
             "fp_newsender_mux",
             "fp_newsender_mux_est",
             "fp_newsender_mux_orc",
+            # Recenzja artykulow A-C (19.12): ten sam wskaznik w konwencji
+            # oczekiwanego budzetu calej pracy (prog na wynikach legalnych,
+            # FPR 1%, remisy ulamkowo): oczekiwany odsetek oflagowanych
+            # legalnych nowych nadawcow i ich udzial w budzecie falszywych alarmow.
+            "fpx_newsender_contact",
+            "fpx_newsender_mux",
+            "fpx_newsender_mux_est",
+            "fpx_newsender_mux_orc",
+            "fpshare_newsender_contact",
+            "fpshare_newsender_mux",
+            "fpshare_newsender_mux_est",
+            "fpshare_newsender_mux_orc",
         ]
     }
     for seed in SEEDS:
@@ -434,6 +446,18 @@ def run(p_cross, fabrication_rate, real=False, perseed_out=None):
         accum["fp_newsender_mux_orc"].append(
             float((smo[newm] >= thr_mo).mean()) if newm.any() else 0.0
         )
+        ben_te = yte == 0
+        for tag, sco in (("contact", sc), ("mux", sm), ("mux_est", sme), ("mux_orc", smo)):
+            thr_x, p_x = _calibrate_expected(sco[ben_te], 10.0)
+            fire = (sco > thr_x) + p_x * (sco == thr_x)
+            fa_total = float(fire[ben_te].sum())
+            fa_new = float(fire[newm].sum()) if newm.any() else 0.0
+            accum[f"fpx_newsender_{tag}"].append(
+                fa_new / float(newm.sum()) if newm.any() else 0.0
+            )
+            accum[f"fpshare_newsender_{tag}"].append(
+                fa_new / fa_total if fa_total > 0 else 0.0
+            )
         if perseed_out is not None:
             for k, v in accum.items():
                 perseed_out.append([seed, k, round(float(v[-1]), 4)])

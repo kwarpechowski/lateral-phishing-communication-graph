@@ -120,7 +120,29 @@ def noise_n():
             f"${n}$ & ${mf:.3f}$ $[{lf:.3f}, {hf:.3f}]$ & ${mr:.3f}$ $[{lr:.3f}, {hr:.3f}]$ \\\\"
         )
     (OUT / "supp_n.tex").write_text("\n".join(lines), encoding="utf-8")
-    print("ok supp_noise.tex + supp_n.tex")
+    # Recenzja artykulow A-C (19.12): przeglad mimikry (off-hours 0.15, N=150)
+    # — Tab. 1 artykulu B powolywal sie na niego, ale nie byl stablicowany.
+    mim = defaultdict(dict)  # mimic -> seed -> row
+    for r in rows:
+        if r["n"] in ("None", "", None) and r["off_hours"] == "0.15":
+            mim[r["mimic"]][r["seed"]] = r
+    lines = []
+    for mm in ("0.0", "0.1", "0.25", "0.4", "0.6", "0.8", "1.0"):
+        d = mim[mm]
+        if not d:
+            raise SystemExit(f"supp_mimic: brak danych perseed dla mimic={mm}")
+        fu = [float(d[s]["full_auc"]) for s in d]
+        fr = [float(d[s]["full_r1"]) for s in d]
+        st = [float(d[s]["static_auc"]) for s in d]
+        mf, lf, hf = boot(fu)
+        mr, lr, hr = boot(fr)
+        ms, ls, hs = boot(st)
+        lines.append(
+            f"${mm}$ & ${mf:.3f}$ $[{lf:.3f}, {hf:.3f}]$ & ${mr:.3f}$ $[{lr:.3f}, {hr:.3f}]$"
+            f" & ${ms:.3f}$ \\\\"
+        )
+    (OUT / "supp_mimic.tex").write_text("\n".join(lines), encoding="utf-8")
+    print("ok supp_noise.tex + supp_n.tex + supp_mimic.tex")
 
 
 def oracle():
