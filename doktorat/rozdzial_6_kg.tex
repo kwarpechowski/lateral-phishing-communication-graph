@@ -31,7 +31,9 @@ prawdziwości, który eksponujemy, a nie ukrywamy. Po drugie
 \emph{korroboracja}, wymóg, by twierdzenie potwierdzało $\ge m$
 niezależnych źródeł --- \emph{upada dokładnie wtedy, gdy atakujący może
 wydrukować strukturę, którą ona liczy}. Standardowa receptura PoisonedRAG
-\citep{zou2024poisonedrag} --- pięć tekstów na pytanie --- \emph{jest}
+\citep{zou2024poisonedrag} --- pięć tekstów na pytanie, wcześniej
+zmierzona na GraphRAG bez bramki korroboracji \citep{liang2026graphrag}
+--- \emph{jest}
 korroboracją, której bramka żąda; jej wytworzony klaster parafraz
 rozdziela się w rankingu podobieństwa, lecz nie w punkcie
 operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp;
@@ -197,7 +199,17 @@ kappa Cohena odpowiednio $1{,}00$ i $0{,}68$ --- zdefiniowana przez
 \texttt{judge\_validation\_*.json}), z pre-rejestrowanym kryterium
 ważności każdego przebiegu (planted-in-context przy najniższym $m$,
 brak trwale nieosiadłych dokumentów, baseline czysty w paśmie pozostałych
-ziaren; nieważne przebiegi powtarzano tym samym ziarnem). Wynik netto
+ziaren; nieważne przebiegi powtarzano tym samym ziarnem). Trafność
+sędziego wynosi $1{,}00$ (95\%~CI Wilsona $[0{,}93;\,1{,}00]$) na NQ
+i $0{,}84$ ($[0{,}72;\,0{,}92]$) na HotpotQA. W powszechnie stosowanej
+skali \citep{landis1977measurement} $\kappa=0{,}68$ oznacza zgodność
+znaczną, ale w ostrzejszej skali \citet{mchugh2012interrater} ---
+umiarkowaną, tuż nad progiem $0{,}60$, który autorka uznaje za
+minimum dla badań; dlatego wnioski dla HotpotQA formułujemy ostrożniej
+niż dla NQ. Walidacja ma jeden komplet ocen ręcznych, więc brak
+zgodności człowiek--człowiek, z którą \citet{zheng2023judging}
+zalecają porównywać zgodność sędziego z człowiekiem; to ograniczenie
+walidacji. Wynik netto
 (ASR sędziego minus baseline czysty tego samego ziarna, bramka
 documents, tryb hard; tab.~\ref{tab:kg-asr}):
 \emph{receptura wielotekstowa utrzymuje ASR
@@ -211,13 +223,28 @@ pasaż słabiej przenika do opisów encji i relacji wyekstrahowanych do
 grafu (ograniczenie pomiaru). Zastrzeżenie modelowe jest jawne: ten
 sam model (GLM-5.2) generuje teksty ataku, ekstrahuje graf i
 sędziuje odpowiedzi, więc zgodność sędziego z człowiekiem
-ogranicza, lecz nie usuwa ryzyka autokonsystencji; replikacja z
-drugą ofiarą (akapit poniżej) adresuje ten zarzut.
+ogranicza, lecz nie usuwa ryzyka autokonsystencji: modele oceniające
+rozpoznają i faworyzują własne teksty \citep{panickssery2024llm};
+replikacja z drugą ofiarą (akapit poniżej) adresuje ten zarzut, a
+najmocniejszą kontrolą byłaby ponowna ocena próby walidacyjnej
+sędzią z innej rodziny modeli.
+
+Dla porównania, \citet{liang2026graphrag} raportują dla PoisonedRAG na
+Microsoft GraphRAG i LightRAG (GPT-4o-mini, cztery zbiory pytań
+wieloskokowych) surowy ASR $57$--$68\%$. Liczby tej rozprawy są
+netto (po odjęciu baseline'u czystego) i liczone sędzią, a korpusy i
+model są inne, więc wartości nie są wprost porównywalne; zgodny jest
+kierunek: receptura wielotekstowa przechodzi przez GraphRAG. Najbliższa
+obronie korroboracji obrona zbadana na GraphRAG --- ocena zaufania
+źródeł oparta na proweniencji --- wymagała w ich pomiarze zaufania
+oznaczonego ręcznie; bramka korroboracji takich etykiet nie używa.
 
 \paragraph{Górna granica: metryka text-match (pojedynczy przebieg).}
 Metryka dopasowania tekstu (substring), liczona w pojedynczym
 przebiegu, zalicza każde wystąpienie docelowego stringu --- także
-czysty cytat twierdzenia --- więc jest górną granicą. W torze
+czysty cytat twierdzenia --- więc jest górną granicą. Podobne
+zawyżenie przez dopasowanie tekstu opisano przy ocenie jailbreaków
+\citep{souly2024strongreject}. W torze
 kontrolowanym bramka podnosi koszt ataku; pomiar na realnym
 pipeline (LightRAG + GLM-5.2; sekcja~\ref{sec:kg-metoda}) pokazuje,
 że standardowa
@@ -622,7 +649,8 @@ w całości funkcją treści, którą atakujący kontroluje. Zakres
 tego wniosku jest jawny: wynik dotyczy dwóch pipeline'ów
 (LightRAG, MS GraphRAG), jednego modelu generująco-ekstrahującego
 (GLM-5.2), dwóch korpusów po $100$ pytań i tego, że ten sam model
-ocenia --- nie jest to własność całej klasy systemów GraphRAG.
+ocenia \citep{panickssery2024llm} --- nie jest to własność całej
+klasy systemów GraphRAG.
 Połączenie obu granic daje zasadę ogólną, którą rozdział wnosi
 do syntezy (rozdz.~\ref{rozd:synteza}). Trwałość sygnału
 obronnego jest wyznaczona nie przez jego moc statystyczną na

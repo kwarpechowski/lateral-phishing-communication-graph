@@ -183,7 +183,15 @@ muszą przenieść się na realne topologie; przy kilku ziarnach na graf
 to kontrola kierunkowa, nie test istotności.
 \end{enumerate}
 Liczba ziaren jest podana przy każdej tabeli; wartości per-seed
-każdej tabeli są dostępne w paczce reprodukcyjnej.
+każdej tabeli są dostępne w paczce reprodukcyjnej. Ziarno losuje
+symulację strumienia (konta początkowe kaskad, propagację, ruch legalny
+i rytm) oraz podział po ofiarach; inicjalizacja modeli nie jest
+losowana niezależnie (stałe ziarna bibliotek). Rozrzut w tabelach
+mierzy więc zmienność danych i podziału, czyli źródło wariancji, które
+\citet{bouthillier2021accounting} wskazują jako największe.
+Kontrole artefaktów (sam numer kubełka, sam bit rytmu, tasowanie) służą
+temu, przed czym przestrzegają Sommer i Paxson~\citep{sommer2010outside}: wykazaniu, że
+detektor nie ma racji z niewłaściwego powodu.
 
 \section{Studium przypadku: organizacja}
 \label{sec:k-studium}
@@ -252,7 +260,10 @@ niżej w rankingu ($0{,}77$), ale zachowuje najlepszą czułość operacyjną ($
 a \emph{ręczny kontekst kaskadowy} prowadzi w rankingu (AUC $0{,}85$,
 czułość $0{,}12$). Nauczony temporalny GNN z pamięcią węzłów nie dodaje
 już nic ponad cechy ręczne (AUC $0{,}81$, poniżej kontekstu; kontrola z
-wyrocznią $0{,}86$ wobec $0{,}89$ kontekstu) --- wcześniejsza przewaga
+wyrocznią $0{,}86$ wobec $0{,}89$ kontekstu). Zgadza się to z wynikiem
+\citet{cong2023graphmixer}, w którym prosty model z ustalonym kodowaniem
+czasu i najnowszymi sąsiadami dorównuje TGN albo go przewyższa w
+predykcji krawędzi. Wcześniejsza przewaga
 modelu nauczonego i jej zniknięcie po tasowaniu czasu były artefaktem
 dawnej oceny na wszystkich tygodniach (protokół i jego korekta:
 dodatek~\ref{dod:ocena}); po
@@ -478,8 +489,8 @@ temporalny GNN nie ma w tym środowisku reżimu załamania (zastrzeżenie: dotyc
 \end{table}
 
 \paragraph{Kontrasty statystyczne.} Wzmocnienie głównego kontrastu
-na 20 ziarnach testem Wilcoxona i Cliffa $\delta$
-(po ziarnach; \texttt{exp\_cascade\_stealth\_weeks3\_perseed.csv};
+na 20 ziarnach testem Wilcoxona i miarą $\delta$ Cliffa
+\citep{cliff1993dominance} (po ziarnach; \texttt{exp\_cascade\_stealth\_weeks3\_perseed.csv};
 punkt kontrastu $K{=}2$).
 Sygnał odbiorczy bije detekcję wolumetryczną istotnie pod każdym
 protokołem: pod harmonogramem deterministycznym temporalny GNN
@@ -619,7 +630,9 @@ wchodzi w przyczynowo-zdarzeniową historię każdego detektora.
 \emph{Prawdziwy zegar SNAP}: oba grafy odtwarzane z ich własnych
 znaczników czasu (10 ziaren). \emph{Adresaci przyczynowi}: przejęte
 konto pisze wyłącznie do odbiorców, do których pisało ściśle przed
-kubełkiem wysyłki; reżim \emph{adaptacyjny} dodatkowo ogranicza
+kubełkiem wysyłki. Z konstrukcji oszukuje to baseline zapamiętujący
+widziane krawędzie, taki jak EdgeBank \citep{poursafaei2022towards}:
+każda krawędź ataku była już widziana. Reżim \emph{adaptacyjny} dodatkowo ogranicza
 nosiciela do jego własnych historycznie aktywnych kubełków (różnice
 względem wcześniejszej wersji generatora: dodatek~\ref{dod:generator}).
 

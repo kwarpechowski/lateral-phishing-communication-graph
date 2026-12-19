@@ -587,3 +587,41 @@ czerwone i magenta bez zmian. Poprawki tej rundy:
 PDF zbudowany lokalnie XeLaTeX-em (TeX Live, latexmk), bo pakiet tectonic nie
 pobiera bundla w tym środowisku: 113 stron, zero „??”, brak niezdefiniowanych
 odwołań. Przed złożeniem warto przebudować `tectonic main.tex`.
+
+## Runda 7 (literatura metodologiczna artykułów A–C)
+
+Uwagi z sekcji recenzji „Metodologia artykułów A–C a literatura
+metodologiczna”, naniesione bezpośrednio. Czerwone i magenta bez zmian.
+
+- **Bibliografia:** +12 pozycji (DOI sprawdzone w Crossref; arXiv tam, gdzie
+  brak DOI): liang2026graphrag (GraphRAG Under Fire, IEEE S&P 2026),
+  zheng2023judging, panickssery2024llm, souly2024strongreject,
+  mchugh2012interrater, landis1977measurement, sommer2010outside,
+  cong2023graphmixer, hardt2016equality, bouthillier2021accounting,
+  cliff1993dominance, chernozhukov2018double.
+- **Rozdz. 2:** 2.4 i luka czwarta — Liang i in. zmierzyli PoisonedRAG na MS
+  GraphRAG i LightRAG (ASR 57–68% wobec 70–97% dla RAG) i badali obronę przez
+  proweniencję; luka zawężona do korroboracji wieloźródłowej.
+- **Rozdz. 3, tab. 3.2:** sygnatura iniekcji → Arp P4 (spurious correlations)
+  + Sommer i Paxson; Poursafaei/TGB opisane jako prace pokrewne (zapamiętywanie,
+  negatywy, podziały chronologiczne), nie źródło podziału po ofiarach.
+- **Rozdz. 4:** 4.4 — co losuje ziarno (symulacja strumienia + podział po
+  ofiarach; inicjalizacja modeli stała) z Bouthillier i in.; kontrole
+  artefaktów z Sommer i Paxson; 4.6 — GraphMixer jako zewnętrzne potwierdzenie,
+  że prosty model wystarcza; 4.8 — Cliff 1993; 4.10 — adresaci przyczynowi
+  oszukują z konstrukcji baseline typu EdgeBank (Poursafaei i in.).
+- **Rozdz. 5:** cross-fitting → Chernozhukov i in. 2018; kalibracja per grupa →
+  Hardt i in. 2016 (wyrównuje FPR między stanowiskami). Opcjonalna arytmetyka
+  bazy dla multipleksu — pominięta (wymaga nowych obliczeń).
+- **Rozdz. 6:** 6.1 i 6.6 — Liang i in. (porównanie liczb z zastrzeżeniem
+  netto/surowy ASR; obrona przez proweniencję z ręcznym zaufaniem jako
+  najbliższy odpowiednik bramki); walidacja sędziego: przedziały Wilsona
+  (NQ [0,93; 1,00], HotpotQA [0,72; 0,92] z `judge_validation_*.json`),
+  skala κ (Landis i Koch; McHugh: 0,68 = umiarkowana), brak zgodności
+  człowiek–człowiek (Zheng i in.), self-preference (Panickssery i in.);
+  text-match jako górna granica (StrongREJECT).
+- **Rozdz. 8.3:** pułapki P1 i P9 (Arp i in.), grafy realne półsyntetyczne,
+  Sommer i Paxson; sędzia z tej samej rodziny modeli (Panickssery i in.).
+
+PDF zbudowany XeLaTeX-em: 115 stron, zero „??”, brak niezdefiniowanych
+cytowań i odwołań.
