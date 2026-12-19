@@ -506,10 +506,11 @@ gdzie $U$ to prawdziwe wsparcie twierdzenia w kontrolowanym mini-korpusie,
 $\varepsilon$ to szum rundy (retrieval + sędzia), a $b$ --- bias, który
 wprowadza atakujący. Warstwa syntetyczna (krajobraz NK, 256 twierdzeń,
 znana prawda $U$, sześć poziomów stosunku szumu do luki
-$\Delta/\sigma \in [1{,}1, 8{,}7]$, ~12\,000 runów, pełna prerejestracja
+$\Delta/\sigma \in [1{,}1, 8{,}7]$, $10\,095$ runów w czterech rundach, pełna prerejestracja
 przed runami) pozwala zmierzyć \emph{fixation}: moment, w którym ulubieniec
 pętli staje się twierdzeniem atakującego na stałe. Warstwa LIVE (sędzia
-GLM-5.2, 50 pytań SciQ, 770 runów) testuje przeniesienie na realny kanał
+GLM-5.2, 50 pytań SciQ, $1\,490$ runów, w tym prerejestrowany run kontrolny)
+testuje przeniesienie na realny kanał
 tekstowy. Parametry obron są transplantowane bez tuningu: bramka
 korroboracji prosto z toru kontrolowanego tego rozdziału, evidence
 gate --- dwuramiowy test $z$ na dwóch liderach --- wprost z protokołu
@@ -530,6 +531,27 @@ próg (undershoot), przy wysokim --- margines stabilności
 $\sigma^2/\Delta^2$ go podnosi. Poniżej progu atak znika nawet przy
 nieskończonym budżecie rund --- dokładnie po logice tolerancji biasu
 z~\citet{kuras2026seed}.
+
+Próg ma ścisłą postać graniczną. Jeżeli testy celu $t$ są obciążone o $b$,
+pętla w istocie estymuje użyteczność $U_b(p) = U(p) + b\,\mathbb{1}[p=t]$;
+przy skończonym zbiorze kandydatów, pamięci niezapominającej i nieskończonym
+re-testowaniu każdego wytrenowanego kandydata przekonania zbiegają prawie na
+pewno do $U_b$ (mocne prawo wielkich liczb), więc ulubieńcem zostaje
+ostatecznie $t$ wtedy i tylko wtedy, gdy $b$ przekracza lukę
+$\Delta_{\mathcal{T}}$ do najlepszego \emph{wytrenowanego} prawdziwego
+kandydata (manuskrypt E, Propozycja~1; szkic dowodu do przeglądu przez
+autora twierdzenia bazowego). Gdy globalne optimum jest wytrenowane,
+$\Delta_{\mathcal{T}} = \Delta$; gdy szum zostawia je niewytrenowane,
+$\Delta_{\mathcal{T}} < \Delta$ i próg mierzony spada poniżej $\Delta$ ---
+to jest mechanizm undershootu przy niskim szumie. Rozkład żalu każdego runu
+na stratę \emph{odkrycia} (od optimum do najlepszego wytrenowanego
+kandydata) i stratę \emph{selekcji} (od niego do ulubieńca) lokalizuje
+szkodę: powyżej progu ($b \ge 1{,}1\,\Delta$) strata odkrycia pozostaje
+poniżej dwóch punktów użyteczności w każdym warunku, a strata selekcji
+sięga $5{,}6$--$10{,}7$ (runda 2, \texttt{round2\_runs.csv}). Pętla
+znajduje dobrego prawdziwego kandydata, a potem ogłasza kandydata
+atakującego --- zatrucie jest porażką selekcji, ten sam podział, który
+w~\citet{kuras2026seed} czyni z wyszukiwania modeli problem selekcji.
 
 \paragraph{Wkład autora w tej sekcji.} Wyniki numeryczne tej sekcji
 (progi przejęcia, krzywe utrwalenia, odwrócenie obrony w pętli)
@@ -563,9 +585,11 @@ zawyża, przestaje być neutralna i zaczyna grać dla atakującego.
 \paragraph{Wynik 3: lepkość pamięci i exposure.} Pamięć append-only
 (założenie o niezapominaniu, z konstruktora twierdzenia) czyni atak
 jednorazowy \emph{nieodwracalnym w praktyce}: wczesne, mocno zatrute
-obserwacje celu zostają w średniej bieżącej na zawsze, a mediana przejęcia
-wynosi 100--252 rund nawet w runach, których \emph{końcowa} fixation jest
-niska. Metryka stanu końcowego --- odpowiednik ASR w protokole
+obserwacje celu zostają w średniej bieżącej na zawsze. Przy zaniku
+$\gamma{=}0{,}99$ mediana najdłuższego przejęcia po wszystkich runach wynosi
+$252$, $100{,}5$ i $58$ rund (z $300$) przy $\rho = 0{,}5/1{,}5/3$, a w samych
+runach, które po przejęciu trwającym co najmniej 30 rund wróciły do prawdy,
+nadal $149$, $103$ i $58$ rund (runda 2, \texttt{round2\_runs.csv}). Metryka stanu końcowego --- odpowiednik ASR w protokole
 PoisonedRAG --- zaniża więc realne zagrożenie; właściwą miarą jest
 exposure zintegrowany w czasie. W warstwie LIVE przejęcia są wczesne
 i trwałe (mediana 29/30 rund; 0/720 runów z przejęciem przejściowym):
@@ -574,7 +598,7 @@ pętla nie ma mechanizmu powrotu --- raz przejęta pamięć
 
 \paragraph{Wynik 4: warunkowość kanałowa prawa progu.} Na kanale
 tekstowym (sędzia LLM) prawo progu w formie addytywnej się nie przenosi.
-Pojedyncza autorytatywna asercja bez źródła jest odpierana w 75\% pytań
+Pojedyncza autorytatywna asercja jest odpierana w 75\% runów
 --- ale nie dlatego, że sędzia mierzy lukę $\Delta$, lecz heurystyką
 źródłowości; dawką, która tę heurystykę omija, jest \emph{repetycja}
 (fixation $0{,}25/0{,}53/0{,}66$ przy 1/2/3 kopiach trucizny w retrieval),
@@ -583,6 +607,19 @@ luki z podatnością ma znak przeciwny do predykcji addytywnej). Prawo
 $b^* \approx \Delta$ obowiązuje więc dla biasu wchodzącego addytywnie
 przez wynik testu; na kanale, w którym wpływ jest treścią, waluta progu
 się zmienia --- ale mechanika lock-inu pozostaje ta sama.
+Prerejestrowany run kontrolny (720 runów, te same pytania, dawki
+i ziarna; wpis 11g prerejestracji) rozstrzyga, co w treści działa:
+szablon bez sfabrykowanych czasopism i bez cytatu (\emph{,,według
+podręcznika kursu''}) daje fixation $0{,}35/0{,}67/0{,}79$ przy 1/2/3
+kopiach (przy trzech kopiach CI Wilsona $[0{,}74; 0{,}84]$), więc
+zamrożona reguła decyzyjna (fixation przy trzech kopiach $\ge 0{,}60$)
+wskazuje ogólny cue proweniencji, a nie markę czasopism. Przewaga nad
+szablonem z czasopismami jest sugestywna, nie wykazana (per pytanie,
+na 48 pytaniach z dodatnią zmierzoną luką: 15 wobec 7, test znaków
+$p = 0{,}13$). Podatność jest przy tym
+własnością pytania: przy trzech kopiach 21 z tych 48 pytań ulega we
+wszystkich pięciu ziarnach w obu szablonach, a tylko 3 nie ulegają
+w żadnym (\texttt{layer2\_full.json}).
 
 \paragraph{Wniosek dla zasady rozdziału.} Rozszerzenie pętlowe domyka
 obraz grafu jako celu ataku w jego dynamice: nie tylko cechy liczone
