@@ -1,3 +1,8 @@
+> **Uwaga (19.12.2026):** wersja konferencyjna (katalog `E-Conference/`, IEEEtran) została usunięta.
+> Artykuł jest teraz w `main.tex` (Elsevier CAS, Information Sciences); tabele generuje `make_tables.py`
+> z `code/results/` i `results/`. Kod, wyniki i prerejestracja (`PLAN.md`) zostały przeniesione tutaj
+> bez zmian; opis poniżej dotyczy stanu wersji konferencyjnej.
+
 # E-Conference — Iterate, Test, Poison
 
 Praca E: konwergencja pętli RAG z pamięcią pod zatruciem pamięci.

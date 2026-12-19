@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Generuje tabele LaTeX wersji czasopismowej E wylacznie z plikow wynikow.
 
-Wejscie: ../E-Conference/code/results/round4_bootstrap.json (runda 4, B=2000),
-         ../E-Conference/code/results/{pilot,round2,round3_*,round4}_runs.csv (liczby runow),
-         ../E-Conference/results/layer2_full.json (warstwa LIVE: stage_a/b/d).
+Wejscie: code/results/round4_bootstrap.json (runda 4, B=2000),
+         code/results/{pilot,round2,round3_*,round4}_runs.csv (liczby runow),
+         results/layer2_full.json (warstwa LIVE: stage_a/b/d).
 Wyjscie: tables/tab_bstar.tex (prog b* bez bramki i z evidence gate, 95% CI bootstrap),
          tables/tab_runs.tex (liczby runow per runda), tables/tab_live.tex (dawka-odpowiedz T1/T2, Wilson),
          tables/tab_time.tex (H3: atak staly vs one-shot), tables/tab_corrob.tex (H4b: bramka corroboration).
@@ -16,9 +16,9 @@ import pathlib
 import statistics
 
 HERE = pathlib.Path(__file__).resolve().parent
-RES = HERE.parent / "E-Conference" / "code" / "results"
+RES = HERE / "code" / "results"
 SRC = RES / "round4_bootstrap.json"
-LIVE = HERE.parent / "E-Conference" / "results" / "layer2_full.json"
+LIVE = HERE / "results" / "layer2_full.json"
 ROUNDS = [("Pilot (round 1)", "H1, H2", ["pilot_runs.csv"]),
           ("Round 2", "H2, H3, H4a", ["round2_runs.csv"]),
           ("Round 3", "H4b, H4c", ["round3_runs_h4b.csv", "round3_runs_h4c.csv"]),
