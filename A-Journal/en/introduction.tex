@@ -26,11 +26,12 @@ single, surgical message from a compromised account to one recipient---the class
 request---does not propagate and leaves no wave. It is the blind spot of every detector studied here; we
 measure it as such (Sec.~\ref{sec:res-baselines}), and it remains the domain of out-of-band process controls.
 
-Corporate email is a networked service, and the organization's communication graph is an operational
-monitoring object of the same kind as the flow, alert, and provenance graphs used for intrusion and anomaly
-detection \citep{nayeri2026alert,weng2024rtapt}. The detectors studied here are accordingly designed as
-components of a security operations center (SOC) triage pipeline that scores events on that graph, not as a
-standalone mail filter.
+We build and evaluate this view as an intelligent triage system for a security operations center (SOC).
+The organization's communication graph is an operational monitoring object of the same kind as the flow,
+alert, and provenance graphs used for intrusion and anomaly detection \citep{nayeri2026alert,weng2024rtapt}.
+The system scores every message event on that graph from headers alone, runs several detectors side by
+side, merges their rankings in a fusion layer, and hands the ranked events to analysts; it is a
+decision-support component of the SOC pipeline, not a standalone mail filter.
 
 We test this view through two research questions, each with a measurable hypothesis.
 \begin{description}[leftmargin=1.4em,noitemsep,topsep=2pt]
@@ -48,11 +49,13 @@ We test this view through two research questions, each with a measurable hypothe
 practical message follows from that. On a sparse background the receiving-side cascade is the signal that
 survives a stealthy attacker; on full-density real streams, plain attackers are caught by volume, and only
 an adaptive insider who writes inside their own rhythm and to past contacts erodes it. Because a defender
-rarely knows in advance which regime applies, the detectors are best combined: a pre-registered rank fusion is
-the best or statistically tied with the best detector in $23$ of $26$ regimes. The learning models themselves
-(a temporal graph network with node memory, a graph convolutional network, gradient boosting) are standard
-tools; what is new is the cascade view of lateral phishing, the map of regimes in which each signal holds,
-and an evaluation protocol that keeps the comparison honest. Graph-based detectors are easy to inflate:
+rarely knows in advance which regime applies, the detectors are best combined: a pre-registered supervised
+fusion of their ranks is the best or statistically tied with the best detector in $23$ of $26$ regimes,
+while the parameter-free mean rank is not enough ($15$ of $26$). The system is assembled from
+established learners (a temporal graph network with node memory, a graph convolutional network, gradient
+boosting) around a hand-crafted cascade feature; its novelty lies in the cascade view of lateral phishing,
+the map of regimes in which each signal holds, the fusion layer that spares the defender the choice of a
+single detector, and an evaluation protocol that keeps the comparison honest. Graph-based detectors are easy to inflate:
 real-world anchors leak rhythm, degree, or community alignment with labels, and synthetic generators can
 favor a model class. Following \citet{arp2022dos} and the TESSERACT protocol \citep{pendlebury2019tesseract},
 every result below is produced under a leak-aware protocol with causal controls and explicit base-rate
@@ -70,7 +73,8 @@ Our contributions are as follows.
   sparse background, volume dominates plain attackers on dense streams, and the adaptive insider---own
   rhythm, own past contacts---cuts volume's AUC by ${\approx}0.13$ and its operating point nearly
   four-fold, the measured boundary of every detector in the panel (Section~\ref{sec:results}; T1).
-  \item \emph{A rank fusion for unknown regimes}: a pre-registered, out-of-fold fusion of the three detectors,
+  \item \emph{A detector fusion for unknown regimes}: a pre-registered, out-of-fold logistic fusion of the
+  three detectors' percentile ranks,
   best or statistically tied with the best in $23$ of $26$ attack regimes, with named exceptions where a
   single detector dominates (Section~\ref{sec:r-fusion}).
   \item \emph{A leak-aware evaluation protocol}: attack-week-only scoring, label-blind rhythm estimates,

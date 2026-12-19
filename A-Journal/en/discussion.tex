@@ -1,5 +1,5 @@
 % ============================================================
-% Discussion — Paper A (JNCA): interpretation, implications, limitations
+% Discussion — Paper A: interpretation, implications, limitations
 % ============================================================
 \section{Discussion}
 \label{sec:discussion}
@@ -43,21 +43,30 @@ order-dependent; order dependence holds only where the permutation control's $95
 the real topologies (Supplementary Tab.~S7)---where shuffling removes the temporal order (and, as a side
 effect, within-bucket co-occurrence) together with the advantage over the static model.
 
-\subsection{Practical implications}
-For a SOC, the result says what to monitor and where the monitor fails. The receiving-side wave is a
-property of the organization's own communication graph, computable from headers alone, so it fits an in-house
-triage pipeline that does not inspect content. The blind spot is equally concrete: a single-recipient
-transfer request from a compromised account is invisible to every detector studied here, so out-of-band
-verification of transfers remains the control for that case, and the cascade detector should be paired with
-it rather than replace it. Two further boundaries shape deployment. The learned model is the most sensitive to
-noisy training labels, so retraining on analyst-confirmed labels matters more for it than for the volumetric
-baseline; and at a realistic base rate every detected attack comes with hundreds to thousands of false alarms, so the
-detectors are ranking instruments for analysts, not autonomous blockers. Combining header-only scoring on
-the graph with content and process controls is the realistic operating mode. The fusion adds a
-practical middle ground: it inherits all three signals, keeps the best operating point of the
-panel on the naive cascade ($94\%$ of campaigns at one false alarm per thousand legal messages,
-rank variant, no labels required), and its failure mode is as concrete as its strengths ---
-wherever a single detector dominates, as in the single-medium attack, the fusion dilutes it.
+\subsection{Practical implications and deployment guidelines}
+For a SOC, the result says what to monitor and where the monitor fails. We condense it into five guidelines
+for building and running such a triage system.
+\begin{enumerate}[noitemsep,topsep=2pt]
+  \item \emph{Score the receiving side from headers.} The receiving-side wave is a property of the
+  organization's own communication graph, computable from headers alone, so it fits an in-house triage
+  pipeline that does not inspect content.
+  \item \emph{Combine detectors instead of choosing one.} The fusion inherits all three signals and keeps the
+  best operating point of the panel on the naive cascade ($94\%$ of campaigns at one false alarm per thousand
+  legal messages, rank variant, no labels required). Its failure mode is as concrete as its strengths:
+  wherever a single detector dominates, as in the single-medium attack, the fusion dilutes it.
+  \item \emph{Estimate rhythm label-blind.} A rhythm feature taken from the sender's true schedule inflates
+  the result; only an estimate from earlier weeks reflects what a deployment can know
+  (Sec.~\ref{sec:res-stealth}).
+  \item \emph{Treat scores as a ranking for analysts.} At a realistic base rate every detected attack comes
+  with hundreds to thousands of false alarms, so the detectors are ranking instruments, not autonomous
+  blockers. The learned model is the most sensitive to noisy training labels, so retraining on
+  analyst-confirmed labels matters more for it than for the volumetric baseline.
+  \item \emph{Keep process controls for the blind spot.} A single-recipient transfer request from a
+  compromised account is invisible to every detector studied here, so out-of-band verification of transfers
+  remains the control for that case; the cascade detector should be paired with it rather than replace it.
+\end{enumerate}
+\noindent Combining header-only scoring on the graph with content and process controls is the realistic
+operating mode.
 
 \subsection{Limitations}
 The limitations define the scope of these claims. First, the maliciousness is synthetic. No public corpus

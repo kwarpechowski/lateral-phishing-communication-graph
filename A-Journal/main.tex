@@ -1,9 +1,13 @@
-%% Paper A — Elsevier CAS template (single-column) — target: Journal of Network and Computer Applications (JNCA)
-%% Split from the combined manuscript: this paper carries the cascade invariant (lateral phishing),
-%% the real-graph replication, and the leak-aware methodology. The cross-layer (OSINT multiplex)
-%% invariant, the rhythm-leak control on Enron, and the susceptibility metric form the companion
-%% conference paper (../paper-B-conf).
+%% Paper A — Elsevier CAS template (single-column) — target: Expert Systems with Applications (ESWA)
+%% ESWA uses double-anonymized review: the anonymized manuscript is produced by
+%% make_eswa_submission.py, which switches \anonymoustrue on and strips all comments;
+%% author details, CRediT, competing interests and the data DOI go to title_page.tex.
 \documentclass[a4paper,fleqn]{cas-sc}
+
+%% Double-anonymized review switch (ESWA). Keep false in the repository;
+%% the submission script replaces the next marker line with \anonymoustrue.
+\newif\ifanonymous
+%ANONYMOUS-SWITCH%
 
 \usepackage[authoryear]{natbib}
 
@@ -37,12 +41,18 @@
 
 %% Running head
 \shorttitle{Detecting lateral phishing on communication graphs}
+\ifanonymous
+\shortauthors{Anonymized for review}
+\RenewDocumentCommand\printorcid{}{}
+\else
 \shortauthors{K. Warpechowski, B. Ksi{\k{e}}{\.z}opolski}
+\fi
 
 %% Main title
 \title[mode=title]{Detecting Lateral Phishing on Organizational Communication Graphs:
-Cascade Signals, Rank Fusion, and Leak-Aware Evaluation}
+Cascade Signals, Detector Fusion, and Leak-Aware Evaluation}
 
+\ifanonymous\else
 %% First (corresponding) author, affiliations 1 and 2
 \author[1,2]{Kamil Warpechowski}
 \cormark[1]
@@ -68,6 +78,7 @@ Cascade Signals, Rank Fusion, and Leak-Aware Evaluation}
 \orcidauthor{0000-0003-1904-3222}{B. Ksi{\k{e}}{\.z}opolski}
 
 \cortext[1]{Corresponding author}
+\fi
 
 %% Abstract (inlined -- CAS abstract environment does not expand \input reliably)
 \begin{abstract}
@@ -83,8 +94,9 @@ background the cascade context ranks stealthy attacks at every pacing level (are
 the ROC curve, AUC $0.61$--$0.79$), while volume stays near chance ($0.49$--$0.60$). On full-density
 real streams volume dominates every plain attacker (AUC $0.87$--$0.99$), but an adaptive insider
 writing only to past contacts lowers it to $0.86$ and cuts its sensitivity at a $1\%$ false-positive
-rate nearly four-fold. A pre-registered rank fusion of three detectors is best or statistically tied
-with the best in $23$ of $26$ regimes, so a defender need not know in advance which regime applies.
+rate nearly four-fold. A pre-registered supervised fusion of the three detectors' ranks is best or
+statistically tied with the best in $23$ of $26$ regimes, so a defender need not pick one detector in
+advance, at the cost of labeled incidents for training.
 The protocol also exposes a trap: a rhythm feature taken from the sender's true schedule
 flags attacks (AUC $0.77$--$0.79$), but its label-blind estimate does not ($0.53$--$0.69$). At
 realistic prevalence they are triage instruments, not autonomous filters.
@@ -95,14 +107,14 @@ realistic prevalence they are triage instruments, not autonomous filters.
 \item Lateral phishing leaves a receiving-side cascade on the communication graph.
 \item On sparse backgrounds the cascade detector beats volume at every stealth level.
 \item Dense real streams favor volume; an adaptive insider cuts its sensitivity $\sim$4$\times$.
-\item Pre-registered rank fusion is best or tied with the best in 23 of 26 regimes.
+\item Pre-registered supervised fusion is best or tied with the best in 23 of 26 regimes.
 \item A true-rhythm feature flags stealth attacks; its label-blind estimate does not.
 \end{highlights}
 
 %% Keywords
 \begin{keywords}
 lateral phishing \sep Business Email Compromise \sep organizational communication graph \sep
-cascade dynamics \sep temporal graph networks \sep leak-aware evaluation
+cascade dynamics \sep temporal graph networks \sep detector fusion \sep leak-aware evaluation
 \end{keywords}
 
 \maketitle
@@ -116,7 +128,9 @@ cascade dynamics \sep temporal graph networks \sep leak-aware evaluation
 \input{en/discussion}
 \input{en/conclusion}
 
-%% ==== Back matter: required declarations (Elsevier / JNCA Guide for Authors) ====
+%% ==== Back matter: required declarations (Elsevier / ESWA Guide for Authors) ====
+%% Under double-anonymized review, CRediT and competing interests go to the title page.
+\ifanonymous\else
 \section*{CRediT authorship contribution statement}
 \textbf{Kamil Warpechowski:} Conceptualization, Methodology, Software, Investigation, Formal analysis,
 Data curation, Validation, Visualization, Writing -- original draft.
@@ -125,6 +139,7 @@ Data curation, Validation, Visualization, Writing -- original draft.
 \section*{Declaration of competing interests}
 The authors declare that they have no known competing financial interests or personal relationships
 that could have appeared to influence the work reported in this paper.
+\fi
 
 \section*{Funding}
 This research did not receive any specific grant from funding agencies in the public, commercial,
@@ -133,11 +148,13 @@ or not-for-profit sectors.
 \section*{Data availability}
 The reproducibility package, including the synthetic population generator, all experiment and
 analysis code, the generated population of $150$~personas, and the computed results from which
-the tables and figures are produced, is archived on Zenodo \citep{warpechowski2026zenodo}.
-The published record version~v1 covers the results of Tables~3--7 and the Supplement up to
-Sec.~S8; the detector fusion (Sec.~\ref{sec:r-fusion}, Tab.~\ref{tab:detectors} fusion row,
-Tab.~\ref{tab:incident} fusion rows, and Supplementary Sec.~S9) is part of the revision and
-will be archived in the next version of the same record. % TODO-AUTOR: po decyzji — nowa wersja rekordu Zenodo (ten sam concept DOI)
+every table and figure is produced (the detector fusion of Sec.~\ref{sec:r-fusion} and
+Supplementary Sec.~S9 included), is archived on Zenodo
+\ifanonymous
+(the DOI is withheld for double-anonymized review and is given on the title page).
+\else
+\citep{warpechowski2026zenodo}.
+\fi
 The real communication graphs used for validation are public datasets: the Enron email
 corpus \citep{enron2015dataset} and the SNAP temporal networks \texttt{email-Eu-core}
 \citep{paranjape2017eucore} and \texttt{CollegeMsg} \citep{panzarasa2009collegemsg}. The

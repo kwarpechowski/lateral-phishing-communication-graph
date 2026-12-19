@@ -1,0 +1,342 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{multirow}
+\graphicspath{{figures/}}
+
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+
+
+\title{Supplementary Material for\\
+\emph{Detecting Lateral Phishing on Organizational Communication Graphs:\\
+Cascade Signals, Detector Fusion, and Leak-Aware Evaluation}}
+
+\author{}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent This supplement contains secondary tables and figures referenced from the main text.
+All values are produced by the reproducibility package (\texttt{code/results/*.csv}); none are new
+experiments.
+
+\section*{S1. Detector hyperparameters}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{ll}
+\toprule
+Model / component & Hyperparameters (fixed, without tuning) \\
+\midrule
+GNN (static / TGN-lite / TGAT-lite) & $\mathrm{DIM}{=}24$; TGAT: $t_{\dim}{=}8$; $100$~epochs; \\
+                                       & Adam $\mathrm{lr}{=}0.01$, $\mathrm{wd}{=}5\!\cdot\!10^{-4}$; dropout $0.2$ \\
+GNN classifier head           & MLP, $48$ hidden units \\
+Tabular detectors (LightGBM)      & $\mathrm{n\_estimators}{=}200$--$250$, $\mathrm{seed}{=}42$, \\
+                                       & $\mathrm{num\_leaves}{=}31$, $\mathrm{lr}{=}0.1$ \\
+volumetric / path-based (LightGBM) & $\mathrm{n\_estimators}{=}200$, $\mathrm{seed}{=}42$; context window $W{=}2$~buckets \\
+\bottomrule
+\end{tabular}
+\caption{Detector hyperparameters: fixed \emph{uniformly} for all models of a given family, framework
+defaults or lightly chosen, without grid search. Architecture check ($5$~seeds, AUC / sensitivity@FPR$1\%$,
+\texttt{exp\_cascade\_arch.csv}): TGN-lite $0.945/0.311$, TGAT-lite $0.953/0.313$, hand-crafted context
+$0.912/0.158$---the attention variant of the temporal model matches or exceeds it at every seed.}
+\label{stab:hparams}
+\end{table}
+
+\section*{S2. Cascade detectors and the cascade-model sweep}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{fig_cascade_detectors.pdf}
+\caption{Detector hierarchy on AUC (left) and sensitivity@FPR1\% (right); values as in the cascade-detector
+table of the main text. The temporal GNN dominates; time shuffling (red) levels it with the static GNN.}
+\label{sfig:detectors}
+\end{figure}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{l ccccccc}
+\toprule
+$p_\mathrm{inf}$ & $0.05$ & $0.1$ & $0.2$ & $0.3$ & $0.5$ & $0.7$ & $0.9$ \\
+\midrule
+\csname @@input\endcsname tables/tab_sweep 
+\bottomrule
+\end{tabular}
+\caption{Cascade model sweep (AUC, depth~$4$, $8$~seeds; columns 1-hop / manual / volume / temporal):
+the hierarchy holds across the whole range of the
+infection probability, the volumetric baseline (with its event-causal counters) is a solid mid-table
+detector of the \emph{naive} cascade, and the receiving-side signal does not vanish at a realistically low
+$p_\mathrm{inf}$.}
+\label{stab:pinf}
+\end{table}
+
+\clearpage
+\section*{S3. Inductive validation under increasing scale}
+
+\begin{table}[h]\centering
+\begin{tabular}{lccccc}
+\toprule
+& \multicolumn{3}{c}{AUC} & \multicolumn{2}{c}{sensitivity@FPR$1\%$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Organizations & temp. & manual & volume & temp. & manual \\
+\midrule
+$19$  & $0.89$ & $0.90$ & $0.89$ & $0.254$ & $0.120$ \\
+$30$  & $0.81$ & $\mathbf{0.90}$ & $0.89$ & $0.165$ & $0.196$ \\
+$200$ & $0.83$ & $\mathbf{0.92}$ & $0.91$ & $0.124$ & $0.273$ \\
+\bottomrule
+\end{tabular}
+\caption{Inductive validation on unseen organizations ($19$~organizations: $5$~seeds; $30$ and
+$200$~organizations: $3$~seeds), with the volumetric baseline in the same pass: the hand-crafted context
+is the best \emph{transfer} detector on AUC ($0.90$--$0.92$), the volumetric baseline holds the best
+raw sensitivity ($0.33$--$0.40$ at FPR~$1\%$), and the learned temporal GNN loses its in-distribution
+edge as scale grows ($0.89\!\to\!0.81$--$0.83$)---the inductive boundary of the learned signal.}
+\label{stab:scale}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.62\linewidth]{fig_cascade_scale.pdf}
+\caption{Inductive validation: sensitivity@FPR1\% on unseen organizations against the number of companies
+(values as in Tab.~S3). The temporal detector's operating point decays with scale ($0.254\!\to\!0.124$)
+while the hand-crafted context's improves ($0.120\!\to\!0.273$); the volumetric baseline (not plotted)
+keeps the best raw sensitivity at every scale ($0.33$--$0.40$).}
+\label{sfig:scale}
+\end{figure}
+
+\clearpage
+\section*{S4. Replication on real topologies}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{llcc}
+\toprule
+Graph (regime) & Detector & AUC & sensitivity@FPR$1\%$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{(a) Enron, matched-core sampled background (${\approx}3$~msgs/bucket), $8$~seeds}} \\
+\csname @@input\endcsname tables/tab_realgraphs_sampled
+\bottomrule
+\end{tabular}
+\caption{The matched-core sampled-background protocol, retained as the density
+contrast to the full-density Tab.~6 of the main text
+(\texttt{exp\_cascade\_realtime\_enron.csv},
+\texttt{exp\_cascade\_realgraphs.csv}). Under this sparsified background the
+volumetric detector loses its entire operating point in the stealthy regime
+(sensitivity $0.000$) and the receiving side appears to be the only survivor
+--- the hierarchy that the full-density stream in Tab.~6 inverts. Background
+density, not detector design, is what separates the two readings.}
+\label{stab:realgraphs-sampled}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{fig_cascade_realgraphs.pdf}
+\caption{Two real topologies (\texttt{email-Eu-core}, \texttt{CollegeMsg}) under the sampled-background
+protocol. The volumetric detector wins the
+naive blast (its event-causal counters see the burst) and collapses under the stealthy attack---shown
+with attack gaps drawn from the background---where the
+temporal GNN (blue) stays ahead. Values as in the sampled
+Tab.~\ref{stab:realgraphs-sampled} (synthetic timing; the full-density
+replication with true event timestamps is Tab.~6 of the main text).}
+\label{sfig:realgraphs}
+\end{figure}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{fig_cascade_enron.pdf}
+\caption{The cascade invariant on Enron, in both regimes, with the volumetric detector included (values
+as in block~(a) of the sampled real-graph
+Tab.~\ref{stab:realgraphs-sampled}): under the naive blast the hand-crafted context is at the ceiling
+($0.99$) with the volumetric detector behind it at $0.87$; under the stealthy attacker, with attack gaps
+drawn from the background, the receiving-side signal wins ($0.79$ temporal GNN) while volume stays at $0.69$ and the hand-crafted
+context falls back to the volumetric level ($0.73$). Under the full-density
+background of the main-text Tab.~6 this ordering inverts: volume is at the
+ceiling in every regime.}
+\label{sfig:enroncasc}
+\end{figure}
+
+\clearpage
+\section*{S5. Rigor: label noise and the sensitivity--FPR curve}
+
+\begin{table}[h]\centering
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lccccc}
+\toprule
+Label noise & vol. & path & path (no precursor) & manual & temp. \\
+\midrule
+\csname @@input\endcsname tables/tab_labelnoise 
+\bottomrule
+\end{tabular}}
+\caption{Audit of noisy training labels (AUC; stealthy attack at $K{=}3$ in the second harness
+(\texttt{cascadebench}, $600$-account organization; the baseline table of the main text);
+$20$~seeds): the learned temporal model
+degrades fastest ($0.72\!\to\!0.59$), so its advantage shrinks under realistic label noise. Values at
+$K{=}3$ differ from the corresponding row of the baseline table by $\le 0.02$ AUC owing to run-to-run
+nondeterminism of the temporal model's training (thread scheduling in the GNN step); the qualitative
+ordering of detectors is unchanged.}
+\label{stab:labelnoise}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{fig_cascade_fpr.pdf}
+\caption{Sensitivity--FPR curve ($10$~seeds). At low FPR all methods are weak; the volumetric detector
+leads under the naive blast (its event-causal counters see the burst build up), while the temporal detector
+stays ahead of it under the stealthy attack.}
+\label{sfig:fpr}
+\end{figure}
+
+\clearpage
+\section*{S6. Seed counts per experiment}
+
+\begin{table}[h]\centering\small
+\resizebox{\textwidth}{!}{
+\begin{tabular}{llc}
+\toprule
+Experiment & Table / figure & Seeds \\
+\midrule
+Detector hierarchy (case study) & main-text detector table, Fig.~S1 & $5$ \\
+Library TGN (extra row) & main-text detector table & $3$ \\
+Architecture robustness (TGN-lite / TGAT-lite) & Sec.~S1 & $5$ \\
+Stealthy attacker sweep & main-text stealth table and figure & $20$ \\
+Baselines (a) stealth / (b) surgical & main-text baseline table & $20$ \\
+Legal broadcast waves (easy + hard, default + stealth) & main-text baselines section & $20$ \\
+Headline contrasts (Wilcoxon, Cliff's $\delta$; both benign protocols) & main-text rigor section & $20$ \\
+Injection-signature control (KS, probe, empirical) & main-text rigor table & $8$ / $10$ \\
+Label-noise audit & Tab.~S5 & $20$ \\
+Static-blindness audit (compromised senders) & --- & $20$ \\
+Cascade-model sweep & Tab.~S2 & $8$ \\
+Inductive validation ($19$ / $30$ / $200$ org.) & Tab.~S3, Fig.~S2 & $5$ / $3$ / $3$ \\
+Sensitivity--FPR curve & Fig.~S5 & $10$ \\
+Enron cascade & main-text real-graph table (a), Fig.~S4 & $8$ \\
+SNAP graphs (\texttt{email-Eu-core}, \texttt{CollegeMsg}) & main-text real-graph table (b) & $10$ \\
+\bottomrule
+\end{tabular}}
+\caption{Number of random seeds behind every reported aggregate. The stealthy, baseline,
+label-noise, and contrast experiments use $20$~seeds; the detector hierarchy and architecture checks
+$5$; real-graph replications use $8$ (Enron) and $10$ (SNAP), and are reported as directional
+confirmations.}
+\label{stab:seeds}
+\end{table}
+
+\clearpage
+\section*{S7. Time-order permutation controls with confidence intervals}
+
+\begin{table}[h]\centering\small
+\resizebox{\textwidth}{!}{
+\begin{tabular}{llllcc}
+\toprule
+Protocol & Graph & Regime (timing) & Detector & $\Delta$AUC & 95\% CI \\
+\midrule
+\csname @@input\endcsname tables/tab_permci
+\bottomrule
+\end{tabular}}
+\caption{Difference in AUC between each order-sensitive detector and its full-stream
+time-permutation control (model $-$ permuted), paired by seed, with the $95\%$ bootstrap CI
+over seeds (5000 resamples). The signal is order-dependent only where the lower CI bound is
+positive: on the matched-core protocol (deterministic timing) both detectors keep an
+order-dependent share on both graphs; on the full-density protocol the ordering claim survives
+on Enron blast/stealthy (det) and on the CollegeMsg adaptive regimes for the temporal GNN,
+while on \texttt{email-Eu-core} adaptive regimes and in the simulation itself (Tab.~3 of the
+main text) the permutation does not move the detector, so no order-dependence claim is made
+there. The Enron \texttt{adaptive\_bounded} row has a single seed and is omitted.}
+\label{stab:permci}
+\end{table}
+
+\noindent This table backs the scoped statements about temporal-order dependence in the main
+text: claims are made only for the protocol--regime combinations whose CI excludes zero.
+
+\section*{S8. Feature specification of every detector}
+
+\noindent All tabular detectors use the same learner (LightGBM, $200$--$250$~trees as in Tab.~S1, seed~$42$); they differ only in
+their features. Time is divided into buckets $b$; the context window is $W{=}2$ buckets. $\mathcal{N}(v)$ is
+the set of contacts of $v$ in the communication graph; $\mathrm{recv}(b)$ and $\mathrm{sent}(b)$ are the sets
+of accounts that received, respectively sent, mail in bucket $b$; $\mathrm{rhythm}(s,b)$ is the
+temporal-consistency bit $tc$. The two experiment harnesses of the package (\texttt{experiments/} for the
+cascade, stealth, scale, and real-graph tables; \texttt{cascadebench/} for the baseline, label-noise, and
+headline-contrast tables) implement identical feature definitions.
+
+\begin{itemize}
+  \item \textbf{1-hop (tabular).} For event $s\!\to\!v$ in bucket $b$: $\mathbf{1}[s\in\mathcal{N}(v)]$,
+  $\mathrm{rhythm}(s,b)$, $|\mathcal{N}(v)|$, $|\mathcal{N}(s)|$.
+  \item \textbf{Hand-crafted cascade context.} The 1-hop features plus three receiving-side statistics,
+  all computed \emph{event-causally}: an event $e$ at time $t(e)=(b,\text{position in stream})$ sees
+  only events with a strictly smaller $t(\cdot)$---the complete buckets $[b-W, b-1]$ of the window
+  \emph{and} the earlier events of its own bucket (ties broken by the fixed, shuffled stream order):
+  \emph{burst} $=|(\mathcal{N}(v)\setminus\{s\})\cap\mathrm{recv}(<t(e))|/|\mathcal{N}(v)|$
+  (how many of the victim's other contacts were hit strictly earlier within the window); \emph{freshness}
+  $=\mathbf{1}[s\in\mathrm{recv}(<t(e))]$ (the sender was itself hit just before);
+  \emph{propagation} $=|(\mathcal{N}(v)\setminus\{s\})\cap\mathrm{sent}(<t(e))|/|\mathcal{N}(v)|$
+  (how many of the victim's other contacts are themselves sending). An anti-leak unit test asserts that
+  every feature of $e$ is unchanged after deleting all events with $t\ge t(e)$
+  (\texttt{tests/test\_causality.py}).
+  \item \textbf{Volumetric baseline (inspired by COMPA).} Three per-event deviations of the sender from its own
+  profile, computed \emph{event-causally}: recipient novelty $1/(1+\#\{s\!\to\!v \text{ earlier}\})$, time novelty
+  $1/(1+\#\{\text{events of } s \text{ earlier}\})$, and sender activity $\#\{\text{events of } s \text{ earlier}\}$,
+  where ``earlier'' covers all earlier buckets \emph{and} the earlier events of the current bucket (in a fixed
+  stream order), so a burst building up within a bucket is visible to the detector. A naive implementation that
+  counts these statistics over the full stream would leak future information into every feature; the
+  counters here are causal by construction. COMPA
+  itself detects compromised accounts on social networks by comparing each new message with a behavioral
+  profile of the account (time of day, source, language, links, topics); we transfer only its
+  per-sender-deviation idea to email headers, restricted to volume and timing.
+  \item \textbf{Path-based baseline (inspired by Hopper).} All components are computed event-causally,
+  from events with strictly smaller $t(\cdot)$ within the window $[b-W,b]$:
+  \emph{precursor} $=\mathbf{1}[s\in\mathrm{recv}(<t(e))]$
+  (the sender was reached just before, i.e.\ is part of a chain); \emph{momentum} $=$ number of distinct
+  targets of $s$ among strictly earlier events within the window; \emph{rare target}
+  $=1/(1+\#\{s'\!\to\!v \text{ with } t<t(e)\})$;
+  \emph{unexplained} $=1-\mathrm{rhythm}(s,b)$; and the conjunction $\text{precursor}\times\text{unexplained}$.
+  Defining momentum over $[b,b+W]$ (future buckets), or counting over the full stream,
+  would be a look-ahead leak; the components here are computed directly under the fully event-causal rule
+  with the tie rule above, unifying all detectors.
+  Hopper itself detects lateral movement in enterprise networks from authentication logs, by reconstructing
+  login paths between machines and flagging paths with no benign explanation; it does not process email. We
+  transfer its causal-path idea (a precursor that explains the hop, and a rare target) to the email
+  communication graph.
+  \item \textbf{Static GNN.} Node features $X=\log(1+[\,|\mathcal{N}(u)|,\ \text{in-degree}(u),\ \text{out-degree}(u)\,])$
+  (three dimensions, the stream degrees computed from the \emph{training} split only), projected to $\mathrm{DIM}{=}24$ and propagated through two
+  layers with the normalized adjacency (Eq.~(1) of the main text). The head $g$ is an MLP with $48$ hidden
+  units and dropout $0.2$ over $[Z_s, Z_v, Z_s\!\odot\!Z_v, x_{sv}]$, where $x_{sv}$ is the 1-hop feature vector
+  of the event.
+  \item \textbf{Temporal GNN (TGN-lite).} Same node features and $x_{sv}$; a memory of dimension $24$ per node,
+  updated \emph{per mini-batch of events in total time order}: the stream is split, within each bucket,
+  into consecutive chunks of up to $64$~events in the fixed (shuffled) stream order; each chunk is
+  \emph{simultaneous}---its events are scored from the memory state before it and cannot see one
+  another---and then the memory of the chunk's recipients is updated with a GRU cell from the mean of the
+  messages $\sigma(W_m m_u)$ of the chunk's senders (Eq.~(3)). An anti-leak unit test asserts that the
+  logits of every chunk are unchanged after deleting all later chunks (\texttt{tests/test\_causality.py}).
+  TGAT-lite replaces the mean pooling by attention
+  with an $8$-dimensional time encoding, in the spirit of TGAT (Xu et al., 2020). Training: Adam ($\mathrm{lr}{=}0.01$, weight decay $5\cdot10^{-4}$),
+  $100$--$120$~epochs, binary cross-entropy.
+\end{itemize}
+
+\section*{S9. Fusion of the three detectors: per-regime results}
+\label{supp:fusion}
+Pre-registered procedure (repository file \texttt{R15\_PREREG.md}, committed before
+the first run): out-of-fold scores of the three base detectors on the training part of the attack
+week (5-fold \texttt{GroupKFold} by victim), percentile ranks, logistic regression
+(\texttt{C}$=1.0$, \texttt{class\_weight="balanced"}); at test time applied to ranks of the base scores
+on the evaluated set. Rank fusion = mean of the three ranks, no learning. AUC per regime
+(mean over seeds; $n$ = number of seeds); $\Delta$ = AUC of the best single detector minus AUC of the
+fusion, bootstrap $95\%$ CI over seeds; ``yes'' = the fusion is the best or within the CI of the
+best. Base rows in this table come from the same fusion runs (own base rows); on the case-study
+regimes they reproduce the main-text tables to $\pm0.01$ except two cells: the temporal GNN in
+the default cascade ($0.82$ vs.\ $0.81$) and the hand-crafted context at $K{=}2$ ($0.70$ vs.$0.71$), both within retraining variance of the fusion harness's own attack draws.
+
+\begin{table}[h]\centering
+\footnotesize
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lrlcccc}
+\toprule
+Regime & $n$ & best single & OOF fusion & rank fusion & $\Delta$OOF (CI) [ok] & $\Delta$rank (CI) [ok] \\
+\midrule
+\csname @@input\endcsname tables/tab_fusion
+\bottomrule
+\end{tabular}}
+\caption{Fusion of the three detectors, all regimes. Synthetic rows: $20$ seeds;
+SNAP and Enron rows: $10$ and $8$ seeds respectively, attack and benign draws identical to the
+harnesses of Sec.\ S4. $\Delta<0$ means the fusion beats the best single detector.}
+\label{supp:tab:fusion}
+\end{table}
+
+\end{document}
