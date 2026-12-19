@@ -499,6 +499,26 @@ Run Stage D był wykonany (720 runów, T2, 48 pytań × kopie {1,2,3} × 5 seed�
 - **Raportowo:** gradient kopii replikuje się w T2 (monotoniczny); mediana takeover wśród fixacji 29/30 rund w obu szablonach; przejęcia przejściowe bez końcowej fixacji: T1 0/720, T2 1/720.
 - r(Δ_est, fix@3) = +0.34 (T1), +0.39 (T2), n = 48 — w obu szablonach znak przeciwny do predykcji warstwy 1.
 
+### Wpis 12 — prerejestracja rundy 5 (2026-12-19, PRZED runem; odpowiedź na recenzję wewnętrzną `REVIEW_E.md`, pkt 1–2)
+
+**Cel.** Runda 4 miała jeden krajobraz na poziom szumu (krajobraz i ρ spłątane), a korelacja r(Δ/σ, b\*/σ) dzieli obie osie przez σ. Runda 5 usuwa oba zastrzeżenia, bez LLM (czysta symulacja warstwy 1, ten sam kod pętli, ataku i bramki co w rundzie 4).
+
+**5A — projekt krzyżowy (H7).** 6 krajobrazów (seedy 11, 23, 37, 5, 53, 71) × 6 poziomów ρ ∈ {0.5, 1, 1.5, 2, 3, 4} × siatka b/Δ ∈ {0, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6} × {bez bramki, evidence gate z=1, cap=0.8} × 25 seedów = 12 600 runów. target_rank = 15, d = 8, K = 2, T = 300, explore = 0.2, salience ataku 0.2 (jak w rundzie 4).
+
+**5B — stałe σ, zmienne Δ (H8).** Te same 6 krajobrazów, ρ = 1.0 (σ stałe w krajobrazie), target_rank ∈ {5, 10, 15, 25, 40} (Δ od ≈2.8 do ≈17.4), ta sama siatka b/Δ, tylko bez bramki, 25 seedów = 5 250 runów.
+
+**Metoda (zamrożona).** b\* = liniowa interpolacja punktu, w którym fixation przecina 0.5 (jak Wpis 9). Komórka cenzurowana, gdy fixation przy b = 1.6Δ < 0.5 (raportowana, wyłączona z nachyleń). CI: bootstrap dwupoziomowy B = 2000 — losowanie krajobrazów ze zwracaniem, potem runów w każdej komórce siatki. Strata odkrycia i Δ\_𝒯 = Δ − średnia strata odkrycia w runach z atakiem (b > 0, bez bramki), jak w `tab_deltaT`.
+
+**Hipotezy i progi decyzyjne (frozen):**
+- **H7a (zakres progu):** b\*/Δ (bez bramki) w [0.7, 1.4] w ≥ 30 z 36 komórek krajobraz × ρ (komórka cenzurowana = niespełniona).
+- **H7b (prawo rozmycia między krajobrazami):** nachylenie OLS b\*/Δ względem ρ (36 komórek) > 0, z CI bootstrapu po krajobrazach wykluczającym 0.
+- **H7c (evidence gate):** średni spadek (b\*\_bez − b\*\_bramka)/Δ po krajobrazach > 0 z CI wykluczającym 0 przy ρ = 3 i przy ρ = 4; przy ρ ∈ {0.5, 1} CI obejmuje 0. Jeśli przy ρ ≤ 1 CI wyklucza 0, raportujemy to jako odstępstwo od opisu z rundy 4.
+- **H7d (Δ\_𝒯):** |b\*/Δ − Δ\_𝒯/Δ| ≤ 0.10 w ≥ 70% komórek z ρ ≤ 2.
+- **H8a (b\* śledzi Δ przy stałym σ):** nachylenie b\* względem Δ z efektami stałymi krajobrazu (30 komórek) ma CI bootstrapu po krajobrazach obejmujący 1 i wykluczający 0.
+- **H8b:** korelacja Pearsona b\* z Δ po 30 komórkach (bez wspólnego mianownika) ≥ 0.80.
+
+**Pliki:** kod `code/e_loop/round5.py`, uruchomienie `code/run_round5.py`, analiza `code/bootstrap_round5.py`; wyniki `code/results/round5_runs.csv`, `round5_bootstrap.json`. Wyniki: Wpis 12a po runie.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*
