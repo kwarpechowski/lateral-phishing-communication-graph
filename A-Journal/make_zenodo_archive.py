@@ -32,7 +32,7 @@ import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent
-VERSION = "2"
+VERSION = "3"
 OUT = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE
 STAGE = OUT / "zenodo_package"
 ZIP = OUT / f"A_reproducibility_package_v{VERSION}_{dt.date.today():%Y-%m-%d}.zip"
@@ -75,12 +75,15 @@ Python 3.10+; exact versions used in the paper are pinned in `code/requirements.
 
 Every number in the paper traces to a file in `code/results/`.
 Integrity: `MANIFEST.sha256` (SHA-256 of every file in the package).
-See `CHANGES-ZENODO.md` for what changed against version 1.
+See `CHANGES-ZENODO.md` for what this version contains beyond versions 1 and 2.
 
 Licence: as stated on the Zenodo record.
 """
 
 CHANGES = """# Changes in version {version}
+
+Version 1 (10.5281/zenodo.24708875) and version 2 (10.5281/zenodo.24785740) predate the
+changes below. This version is built from the same commit as the ESWA manuscript.
 
 - Added the detector fusion of Sec. 5.6 and Supplementary Sec. S9: pre-registered
   supervised fusion (logistic regression on out-of-fold percentile ranks) and the

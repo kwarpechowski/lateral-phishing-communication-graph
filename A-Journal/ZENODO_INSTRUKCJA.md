@@ -1,9 +1,11 @@
-# Archiwum Zenodo pracy A: wersja 2 (fuzja detektorów)
+# Archiwum Zenodo pracy A: wersja 3 (fuzja detektorów, przeliczone H5)
 
-Obecny rekord: DOI `10.5281/zenodo.24708875`, `version = {1}` (wpis `warpechowski2026zenodo`
-w `bibliography.bib`, `title_page.tex`). Wersja 1 powstała przed eksperymentami R15 i nie
-zawiera fuzji detektorów (Sec. 5.6, Supplementary S9), a manuskrypt i strona tytułowa już
-deklarują, że archiwum ją zawiera. Dlatego przed zgłoszeniem do ESWA trzeba opublikować wersję 2.
+Rekord na Zenodo ma już dwie wersje: v1 `10.5281/zenodo.24708875` (1.12.2026) i v2
+`10.5281/zenodo.24785740` (3.12.2026, plik `A_JNCA_reproducibility_package_2026-12-03.zip`);
+concept DOI wszystkich wersji: `10.5281/zenodo.24708874`. Repozytorium cytuje v1
+(`warpechowski2026zenodo` w `bibliography.bib`, `title_page.tex`). Nowy pakiet zawiera
+przeliczony `r15_verdicts.csv` (H5 9/11) i jest zbudowany z tego samego commita co manuskrypt
+ESWA, więc publikujemy go jako wersję 3.
 
 ## 1. Zbuduj archiwum (lokalnie)
 
@@ -12,7 +14,7 @@ git switch <gałąź z aktualnym A>   # code/ i scripts/ bez niezacommitowanych 
 python3 A-Journal/make_zenodo_archive.py
 ```
 
-Wynik: `A-Journal/A_reproducibility_package_v2_<data>.zip` (około 94 MB) oraz rozpakowana
+Wynik: `A-Journal/A_reproducibility_package_v3_<data>.zip` (około 94 MB) oraz rozpakowana
 kopia w `A-Journal/zenodo_package/` (oba w `.gitignore`). W archiwum są `README-ZENODO.md`
 (z numerem commita), `CHANGES-ZENODO.md` i `MANIFEST.sha256`. Kontrola integralności po
 rozpakowaniu: `shasum -a 256 -c MANIFEST.sha256 --quiet`.
@@ -28,10 +30,10 @@ Część dotycząca fuzji:
 
 1. Zaloguj się na zenodo.org na to samo konto (ORCID), z którego powstała wersja 1.
 2. Otwórz rekord `10.5281/zenodo.24708875` i kliknij **New version**. Nie twórz nowego
-   rekordu: nowa wersja zachowuje wspólny „concept DOI” i powiązanie z wersją 1.
-3. **Files:** usuń plik z wersji 1 i wgraj nowy zip.
+   rekordu: nowa wersja zachowuje wspólny „concept DOI” i powiązanie z wersjami 1 i 2.
+3. **Files:** usuń plik z wersji 2 i wgraj nowy zip.
 4. **Metadane:**
-   - *Version:* `2`;
+   - *Version:* `3`;
    - *Publication date:* dzisiejsza;
    - *Title:* zostaw obecny albo zmień na
      „Reproducibility package for: Detecting Lateral Phishing on Organizational
@@ -39,7 +41,7 @@ Część dotycząca fuzji:
      Jeśli zmienisz tytuł, zmienię też `title` we wpisie bibliografii (krok b);
    - *Description:* krótko, na przykład pierwszy akapit `README-ZENODO.md` i lista zmian
      z `CHANGES-ZENODO.md`;
-   - *Licence, autorzy, afiliacje, słowa kluczowe:* jak w wersji 1, chyba że chcesz je zmienić;
+   - *Licence, autorzy, afiliacje, słowa kluczowe:* jak w wersji 2, chyba że chcesz je zmienić;
    - *Related works:* nie dodawaj jeszcze odnośnika do artykułu w ESWA (praca nie jest przyjęta).
 5. Opcjonalnie: **Reserve DOI** przed publikacją, jeśli chcesz najpierw wpisać DOI do plików.
 6. **Publish.** Publikacji wersji nie da się cofnąć; pliki można później zmienić tylko
