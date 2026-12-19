@@ -91,8 +91,9 @@ CHANGES = """# Changes in version {version}
   table: `code/gen_tables/tab_fusion.tex`, `tab_incident.tex`.
 - `code/results/r15_verdicts.csv` recomputed from the out-of-fold score dumps in
   `code/results/scores/`: the incident-level hypothesis H5 holds in 9 of 11 synthetic
-  regimes (an earlier internal count of 10 of 11 was computed before the stealth dumps
-  were regenerated; see `code/results/R17_CHANGES.md`).
+  regimes (an earlier internal count of 10 of 11 did not reproduce from these dumps,
+  most likely because the stealth dumps were regenerated later; see
+  `code/results/R17_CHANGES.md`).
 - All other results and tables regenerated from the same commit as the manuscript;
   pinned package versions in `code/requirements.txt`.
 """
