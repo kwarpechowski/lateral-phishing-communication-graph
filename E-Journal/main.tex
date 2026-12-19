@@ -654,7 +654,7 @@ of the runs.}
 
 \section{Discussion}
 \label{sec:discussion}
-Four implications. \emph{First, report thresholds, not slopes---but
+Four implications follow. \emph{First, report thresholds, not slopes---but
 name the channel first.} The dangerous quantity is not ``how much
 does ASR rise per planted note'' but ``at what dose does the loop's
 belief flip.'' In score-additive channels (layer 1, and any loop
@@ -692,6 +692,69 @@ channel sharpens this: at fixation there is no reversion at all
 channels the end-of-run number is, if anything, \emph{optimistic}
 about how early in deployment the hijack completes.
 
+\emph{Fourth, forgetting is a security parameter.} Stickiness follows from assumption (A5): an
+append-only memory keeps every biased observation in the running belief, which is what makes the
+theorem's convergence guarantee hold and also what lets a one-shot plant outlive its own decay
+(Table~\ref{tab:time}). A memory that discounts or expires old observations would trade some of the
+guarantee for faster recovery. We did not run that variant; we note it as the design question our
+results raise for memory-writing agents, whose stores differ in whether and how they edit,
+summarize or discard old entries \citep{packer2023memgpt,park2023generative,shinn2023reflexion}.
+
+\subsection{Relation to prior work}
+\textbf{Corrupted-reward bandits.} Bandit algorithms robust to adversarial corruptions degrade
+gracefully in a total corruption budget \citep{lykouris2018corruptions,gupta2019corruptions}. In a
+loop with memory poisoning the corruption is not a budget the attacker spends once: the planted note
+biases every re-test of the target, so the total corruption grows with the number of times the loop
+chooses to test that claim. A budget-bounded guarantee therefore says little about a loop that
+re-reads its own memory; the relevant quantity is the per-test bias relative to the utility gap,
+which is what the threshold law measures. Attacks on standard bandit algorithms show that a learner
+can be steered to a target arm at small cost \citep{jun2018attacks}; our evidence-gate result is a
+related observation about a defense, in which concentrating tests on the two leaders accelerates
+convergence to whichever of them the bias favours.
+
+\textbf{Poisoning attacks on RAG and agent memory.} PoisonedRAG, corpus-poisoning and backdoor
+attacks report success on fixed queries or fixed pipelines
+\citep{zou2024poisonedrag,zhong2023poisoning,xue2024badrag,cheng2024trojanrag,chaudhari2024phantom},
+and memory-injection attacks show how poison enters an agent's store, through optimized triggers
+or through ordinary queries \citep{chen2024agentpoison,dong2025minja}. Our results address what
+happens after entry in a loop that writes back: whether the poison captures the loop, how long the
+capture lasts, and how its dose relates to quantities measurable without an attack. We suggest that
+such studies report the dose at which a memory-writing loop is captured and the time-integrated
+exposure, alongside end-of-run success.
+
+\textbf{Certified and aggregation defenses.} RobustRAG isolates retrieved passages and aggregates
+their answers to obtain certifiable robustness \citep{xiang2024robustrag}. Guarantees of this kind
+are stated for a bounded number of corrupted passages in the retrieval set. Our live layer varies
+exactly that number as the attack dose, and it shows that a judge cannot tell repeated or
+provenance-labelled poison from independent evidence. The certified bound and the attacker's
+repetition dose should therefore be reported together: a defense certified for a small number of
+corrupted passages is evaluated against an attacker whose cheapest lever is to plant more of them.
+
+\textbf{How LLMs weigh retrieved evidence.} The control result, in which a plain textbook cue
+captures the loop at least as often as fabricated journal names, is consistent with the finding that
+LLMs are receptive to coherent external evidence that conflicts with what they know
+\citep{xie2023chameleon}, and with the degradation of question answering by inserted misinformation
+\citep{pan2023misinformation}. The loop adds the write-back step: once the judge has accepted the
+poison once, its own conclusion enters the memory as further support. In the clean loop the
+write-back did not self-poison at this scale (48 of 50 questions correct), so the echo by itself is
+benign here; it is the echo of an accepted poison that makes the capture irreversible. This differs
+from model collapse, where a model degrades by training on its own outputs
+\citep{shumailov2024collapse}; our loops never retrain, and the failure is driven by one planted
+claim rather than by gradual loss of the data distribution.
+
+\subsection{Guidance for deployments}
+The results translate into four checks for a team that runs a memory-writing retrieval loop.
+(i)~Audit the channel: if tests are measurements with additive noise, estimate the gap and the
+noise from unpoisoned rounds and read off the threshold (Table~\ref{tab:bstar}); if tests are an
+LLM reading text, measure the fixation dose directly on held-out questions, because gap-based
+predictions do not transfer (Table~\ref{tab:live}). (ii)~Count sources outside the text: a
+corroboration rule raises the attacker's cost exactly from one to $m$ fabricated sources
+(Table~\ref{tab:corrob}) only if source independence is verified by something other than the
+retrieved text itself. (iii)~Do not use leader re-testing as a poisoning defense: it reduces the
+defender's noise and, at high noise, lowers the poison threshold (Table~\ref{tab:bstar}).
+(iv)~Report and monitor time-integrated exposure, the share of rounds in which the loop asserts a
+claim that later reverts, not only the final state (Table~\ref{tab:time}).
+
 \section{Limitations}
 \label{sec:limitations}
 Layer 1 simulates the retrieval/judge channel as Gaussian noise around
@@ -708,6 +771,15 @@ claim that no text channel can ever be gap-buffered---a
 source-verifying judge, retrieval deduplication, or paraphrase-hardened
 attack templates are exactly the manipulations the result calls for,
 and each is one further pre-registered run away.
+
+Three further threats to validity concern scale and design. The synthetic landscape has 256 claims
+and a single planted target per run; larger claim sets or several competing attackers may interact
+in ways a single-target design cannot show. The live layer uses short loops ($T{=}30$ rounds) on
+four-candidate SciQ questions, so it measures capture, not the long-horizon recovery studied in
+layer 1. And one pre-registered element was amended after the pilot: the additive ``boost'' channel
+of the first live design was invisible to the judge, a harness defect recorded in the
+pre-registration log; the dose was redefined as repetition before the full run, and the original
+dual criterion's failed clause is reported rather than revised (Sec.~\ref{sec:live}).
 
 \section{Conclusion}
 An agentic loop with memory is an iterate--test loop; memory poisoning
