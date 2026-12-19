@@ -101,3 +101,25 @@ Błędy merytoryczne i obliczeniowe:
 - **C, długość:** po dopisaniu kontroli warstwowanej tekst wychodził na 11 stron (dwie pozycje
   bibliografii, styl `ieeetr`); zdanie o kontroli i zdanie o RobustRAG skrócone — znów 10 stron.
 - **README:** dopisany wiersz `exp_fab_stratified.py` → `exp_fab_stratified.csv`.
+
+## Runda 3 (gałąź `recenzja-runda-10`) — audyt mechaniczny
+
+- **Tabele z plików wyników:** `gen_tables.py` i `gen_supp_tables.py` uruchomione na bieżących CSV;
+  wszystkie tabele w `A-Journal/tables` i `B-Journal/tables` odtwarzają się bez różnic. Jedyna
+  „różnica” to kolizja nazw w generatorze: `baselines()` (A) i `baselines_b()` (B) piszą do tego samego
+  `code/gen_tables/tab_baselines.tex`, wygrywa ostatni — kopie w artykułach są poprawne.
+- **Makra rozprawy:** `tools/make_numbers.py` odtwarza `liczby.tex` bez zmian; `judge_kappa.py`
+  potwierdza κ 1,00 / 0,68.
+- **C — tabele wobec plików:** Tab. I (`exp_fab_edge_detection.csv`), II (`exp_rag_poison.csv`,
+  92,5% = 116,6/126), III (`gate_results_f100.csv`), V (`exp_kg_poisoning.csv`) zgodne co do
+  trzeciego miejsca.
+- **C — `check_numbers_r9.py`:** wzorzec dla zakresu ataku jednopasażowego odwoływał się do zdania
+  usuniętego w rundzie 1; zdanie podaje teraz pełny zakres w m (NQ 0,14–0,15, HotpotQA 0,13–0,15),
+  a wzorzec je czyta. Kontrola: 0 rozbieżności.
+- **C — RQ3:** „existence features stay at 0.52” (podpis Tab. V i tekst) było prawdą tylko dla dwóch
+  fabrykatorów zachowujących rozkłady brzegowe; przy fabrykatorze zachowującym ścieżki stopień
+  daje 0,71. Doprecyzowane; abstrakt podaje też spadek do 0,56 przy fabrykatorze ścieżkowym
+  (~249 słów, 10 stron).
+- **DOI:** 104 cytowane DOI w A, B, C i rozprawie (własny parser z nawiasami) — wszystkie
+  rozwiązują się, tytuły zgodne, żadnych wycofań ani korekt; 15 DOI spoza Crossref (arXiv, Zenodo)
+  bez sprawdzenia wycofań.

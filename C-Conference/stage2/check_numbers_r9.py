@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""R9-8.2: verify that the manuscript's key numbers match the generated
+r"""R9-8.2: verify that the manuscript's key numbers match the generated
 analysis files (tolerance: rounding, 0.011 absolute / 1 on percentages).
 
 Reads C-Conference/main.tex and the generated JSON/CSV in
@@ -141,7 +141,8 @@ def main():
     ]
     if mm:
         m = re.search(
-            r"meaningful attack drops to net \$\\approx\$0\.(\d{2})--0\.(\d{2})",
+            # recenzja A-C (19.12): zdanie przepisane (atak plaski pod sedzia)
+            r"meaningful\) attack holds net 0\.(\d{2})--0\.(\d{2})\s+on\s+NQ",
             tex,
             re.S,
         )
