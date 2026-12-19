@@ -1,82 +1,43 @@
 % ============================================================
-% Conclusions — Paper A (JNCA)
+% Conclusions — Paper A
 % ============================================================
 \section{Conclusions}
 \label{sec:conclusion}
 
-Modern phishing detection works in aggregate, yet a residual fraction, spear phishing and BEC, remains the
-most costly and largely evades content filters, and lateral phishing from a compromised account is its hardest
-case, because every static relation the sender exhibits is genuine. The gap is temporal. By modeling the
-organization's communication graph with its rhythm, the violation becomes measurable in the dynamics.
+Lateral phishing from a compromised account passes every check of identity, reputation, and relationship,
+because all of them are genuine; what it cannot hide is how it moves through the organization's
+communication graph. Modeling that graph with each account's rhythm makes the attack measurable, and the
+leak-aware evaluation shows where each trace of it can be read.
 
-We answer the two research questions in turn.
 \begin{description}[noitemsep,topsep=2pt]
-  \item[RQ1 (signal, T1):] A compromised account consistent with every static relation is detected from the
-  receiving-side wave of its cascade. Unlike volume-based detection, the temporal detector
-  stays above the volumetric one at every stealth level on the synthetic harness under the
-  deterministic schedule ($+0.07$--$0.12$ AUC, $\delta\ge0.76$; tied only at the deepest level under
-  background-drawn attack schedules, ahead from moderate reach on;
-  Section~\ref{sec:res-rigor}). The full-density real-graph replication bounds this claim
-  (Section~\ref{sec:res-realgraphs}): on the entire Enron stream and on both true-timestamp SNAP
-  graphs, against a causally targeted attacker, the volumetric detector dominates every
-  plain-attacker regime (AUC $0.87$--$0.99$, sensitivity up to $0.85$), and the stealthy-regime
-  inversion, volume sensitivity $0.000$, appears only under the sparsified matched-core
-  background. Which detector wins is a
-  property of the background density the attacker must hide in. The \emph{adaptive} insider,
-  pacing inside their own rhythm and writing only to their own past contacts, is the strict
-  limit: the attacker cuts volume to $0.86$ AUC and nearly four-fold in operating point ($0.81\!\to\!0.22$), a margin no detector
-  in the panel recovers. Under the visible default
-  cascade the volumetric features keep the better raw sensitivity ($0.24$ vs $0.10$), and on the
-  inductive organization split the hand-crafted context leads at every scale ($0.84$--$0.87$) while the
-  learned model falls behind it throughout ($0.79$--$0.83$), with volume ahead in raw
-  sensitivity throughout ($0.22$--$0.29$).
-  \item[RQ2 (limits, T2):] The signal needs fan-out: a single-recipient attack is invisible to every
-  detector (Section~\ref{sec:res-baselines}). The advantage degrades gracefully with scale and shrinks under
-  label noise, and at a realistic base rate the detectors act as triage instruments, with effectiveness defined
-  operationally through low-FPR sensitivity under ablation controls and explicit prevalence arithmetic
+  \item[RQ1 (signal).] A compromised account that is consistent with every static relation is detected from
+  the receiving-side cascade. On the synthetic harness under the deterministic schedule, the cascade
+  detector stays above volume at every stealth level ($+0.07$--$0.12$ AUC, $\delta\ge0.76$); under
+  background-drawn schedules it is tied at the deepest level and ahead from moderate reach on
+  (Section~\ref{sec:res-rigor}). Under the visible default cascade, volume keeps the better raw
+  sensitivity ($0.24$ vs $0.10$) even where the cascade context ranks better. The full-density replication
+  on Enron and two SNAP graphs bounds the claim (Section~\ref{sec:res-realgraphs}): against a causally
+  targeted attacker, volume dominates every plain-attacker regime (AUC $0.87$--$0.99$, sensitivity up to
+  $0.85$), and the stealthy-regime inversion appears only under the sparsified matched-core background.
+  The adaptive insider, pacing inside their own rhythm and writing only to past contacts, cuts volume to
+  $0.86$ AUC and its sensitivity at FPR $1\%$ from $0.81$ to $0.22$, a margin no detector in the panel
+  recovers.
+  \item[RQ2 (limits).] The signal needs fan-out: a single-recipient attack is invisible to every detector
+  (Section~\ref{sec:res-baselines}). The advantage degrades gracefully with scale and shrinks under label
+  noise, and at a realistic base rate the detectors are triage instruments, with effectiveness defined
+  through low-FPR sensitivity, ablation controls, and explicit prevalence arithmetic
   (Section~\ref{sec:res-rigor}).
 \end{description}
 
-As its contributions, the paper offers a formalization of lateral phishing as a temporal violation of the
-organizational communication graph, with a cascade threat model that includes the stealthy attacker; the
-receiving-side cascade signal as a detection invariant, with a hierarchy of detectors, a time-shuffle control reported with confidence intervals, and
-validation on three real communication graphs; and a leak-aware evaluation methodology with an operational
-definition of detection effectiveness for the targeted tail.
+Because the winning signal depends on the background, the practical recommendation is to combine the
+detectors rather than to choose one: the pre-registered rank fusion is the best or statistically tied with
+the best detector in $23$ of $26$ regimes and loses only where a single detector dominates (the
+single-medium attack and the Enron stealthy regime). The stricter pre-registered criterion, best or tied in
+\emph{every} regime, is therefore not met, as Section~\ref{sec:r-fusion} reports.
 
-As a further contribution, the pre-registered fusion of the three detectors combines the
-receiving-side signal with propagation volume: it is the best or statistically tied with the best
-in $23$ of $26$ regimes --- its label-free rank variant keeps the panel's strongest incident
-operating point on the default cascade --- but it dilutes a dominant single detector, which the
-single-medium attack and the Enron stealthy regime measure directly. Including it despite the
-not-confirmed strict hypothesis of the pre-registration is a conscious, post-hoc decision of the
-authors, stated as such in Sec.~\ref{sec:r-fusion}.
-
-Among the limitations, the maliciousness is synthetic, so we validate the mechanism rather than the detection
-of real intrusions; the cascade parameters are ours; the fusion adds the supervised label requirement and the GNN training cost; and both scale and the operational threshold remain open.
-Section~\ref{sec:discussion} gives the details.
-
-% zwykla kaskada 0.88, atak rozlozony w czasie 0.57-0.76, detektor wolumetryczny 0.50-0.63
-% (blisko losowosci w reżimie skrytym; w blast widzi juz burst, ale to przypadek, ktorego
-% atakujacy moze trywialnie uniknac).
-% + A3 (volume na realnych grafach). Enron: jak na SNAP, blast wygrywa volume (0.87),
-% stealth wygrywa sygnal odbiorczy (0.84-0.89 vs 0.67); po usunieciu sygnatury iniekcji
-% margines trzyma tylko nauczony model (temporal 0.70-0.76 vs volume 0.57-0.67).
-The results turn lateral phishing into a quantity that can be tracked rather than merely flagged. Under the
-default cascade, scored on the attack week, the receiving-side signal reaches AUC $0.85$ through the
-hand-crafted context (the volumetric features keep the better raw sensitivity there, $0.24$ vs
-$0.10$, and the learned temporal GNN adds nothing over the context, $0.81$); under a
-stealthy attacker the context degrades to
-$0.61$--$0.79$ but stays far above volume at every level, while volume stays near chance
-($0.49$--$0.59$) without ever leading and
-only recovers its blast strength under the naive burst;
-and the real-graph replication bounds all of it: under the matched-core sampled background the
-learned temporal model keeps a receiving-side margin over volume ($0.69$--$0.77$ vs $0.59$--$0.67$,
-reading the wave's co-occurrence structure rather than its ordering), but under the full-density
-stream, against the causally targeted attacker, the volumetric detector dominates every
-plain-attacker regime (AUC $0.87$--$0.99$, sensitivity up to $0.85$); which detector wins is a
-property of the background density the attacker must hide in, and any evaluation that fixes the
-background must say so; the adaptive insider cuts volume from $0.99$ to $0.86$ and its operating
-point nearly four-fold without becoming invisible. The defense this points toward
-asks not whether a message looks malicious, but whether the organization's communication graph is behaving
-the way it usually does. Turning that question into an operational filter in the SOC pipeline, at the
-precision real deployment demands, remains an open problem.
+The maliciousness is synthetic, so we validate the mechanism rather than the detection of real intrusions;
+the cascade parameters are ours; the fusion adds a supervised label requirement and the GNN training cost;
+and both scale and the operational threshold remain open (Section~\ref{sec:discussion}). The defense this
+points toward asks not whether a message looks malicious, but whether the organization's communication graph
+is behaving the way it usually does. Turning that question into an operational filter in the SOC pipeline,
+at the precision real deployment demands, remains an open problem.

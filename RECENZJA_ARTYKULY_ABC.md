@@ -123,3 +123,28 @@ Błędy merytoryczne i obliczeniowe:
 - **DOI:** 104 cytowane DOI w A, B, C i rozprawie (własny parser z nawiasami) — wszystkie
   rozwiązują się, tytuły zgodne, żadnych wycofań ani korekt; 15 DOI spoza Crossref (arXiv, Zenodo)
   bez sprawdzenia wycofań.
+
+## Seria 4 (gałąź `recenzja-runda-11-A`) — A po odrzuceniu bez recenzji (JNCA)
+
+JNCA odsiewa zgłoszenia przed recenzją pod kątem dopasowania, oryginalności, znaczenia, jakości
+technicznej i jasności. Wymogi formalne A były spełnione (abstrakt < 250 słów, highlights ≤ 85 znaków),
+więc najpewniej zadziałało pierwsze wrażenie z pierwszej strony:
+- abstrakt i 3 z 5 highlights brzmiały jak wynik negatywny („the claim is bounded”, „not
+  operationally solved”, „triage instruments, not autonomous defenses”), bez jasnej metody;
+- wstęp w stylu rozdziału rozprawy („Our thesis”, „sub-thesis T1/T2”), zdanie „the learning models are
+  standard tools; the contribution is the framing” i akapit uzasadniający dopasowanie do czasopisma;
+- pierwsza strona pełna wielonazwiskowych cytowań (styl `longnamesfirst`), gęsty żargon („carriers”,
+  „message-path harness”, „matched-core”).
+
+Zmiany (wyniki bez zmian):
+- tytuł: „Detecting Lateral Phishing on Organizational Communication Graphs: Cascade Signals, Rank
+  Fusion, and Leak-Aware Evaluation”; skrócony tytuł roboczy;
+- abstrakt przepisany wokół pozytywnej, uczciwej tezy: „żaden detektor nie wygrywa wszędzie; fuzja
+  rangowa jest najlepsza lub remisuje w 23 z 26 reżimów, więc obrońca nie musi znać reżimu” (228 słów);
+- highlights: kaskada, przewaga nad wolumenem przy rzadkim tle, gęste strumienie i adaptacyjny insider,
+  fuzja 23/26, pułapka rytmu;
+- wstęp: „We argue”, hipotezy T1/T2 zamiast „sub-thesis”, akapit „In brief” z mapą reżimów i fuzją,
+  cztery wkłady (model kaskady, mapa reżimów, fuzja rangowa, protokół leak-aware);
+- wnioski skrócone i uporządkowane (RQ1, RQ2, rekomendacja fuzji, ograniczenia);
+- `natbib` bez `longnamesfirst` („Ho et al. (2019)” zamiast ośmiu nazwisk); 28 stron;
+- „~98% accuracy”: ostrożniejsze sformułowanie (Tan i in. 2020 dotyczy stron WWW).

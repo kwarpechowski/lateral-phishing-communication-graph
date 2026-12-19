@@ -1,5 +1,5 @@
 % ============================================================
-% Introduction — Paper A (JNCA): lateral phishing as a violation of the
+% Introduction — Paper A: lateral phishing as a violation of the
 % organizational communication graph; cascade dynamics + leak-aware evaluation
 % ============================================================
 \section{Introduction}
@@ -7,82 +7,78 @@
 
 A mailbox is compromised on a Monday morning. Before noon, its owner's contacts in two departments and in a partner firm receive a short, plausible message with a link, each from a colleague they correspond with every week; some of them click, and an hour later their own contacts receive the same message. Nothing in any single message betrays the deception \citep{butavicius2022why,sturman2025security}. This is \emph{lateral} phishing: a campaign sent from a genuinely compromised internal account, which \citet{ho2019detecting} characterized at scale as attacks that reach many recipients inside and around the organization. FBI IC3 reports show that Business Email Compromise (BEC), of which lateral phishing is the inside-out variant, caused adjusted losses of approximately \$3.05 billion in 2025 across 24,768 complaints \citep{fbi2026ic3}. The sender is a known contact, the address is real, and the content is typically clean; the deception lies in \emph{who} sends \emph{when}, and in what happens next.
 
-Phishing detection is often framed as an almost solved problem. Modern email filters, built on content and
-reputation, classify mass campaigns at $\sim$98\% accuracy on typical benchmarks
+Phishing detection is often framed as an almost solved problem. Content- and reputation-based phishing
+detectors report $\sim$98\% accuracy on mass campaigns in typical benchmarks
 \citep{birthriya2025detection,tan2020graph}. However, this figure is misleading. Benchmark accuracy is
 dominated by the mass tail, while the targeted residual---spear phishing and BEC---is rare, drives a large share of financial losses
 \citep{cidon2019high,ho2019detecting} while largely evading content-based methods. This residual is
 the core of the problem, and lateral phishing is its hardest case: a compromised account passes every check
 that looks at identity, reputation, or relationship, because all of them are genuine.
 
-Our thesis is that lateral phishing is a violation of the organization's \emph{communication graph in time}.
+We argue that lateral phishing is best seen as a violation of the organization's \emph{communication graph in time}.
 We model the organization as a graph of who corresponds with whom, with a temporal rhythm for every account.
 A compromised account breaks this structure in two ways that no content filter can see. First, it writes
 outside its own rhythm. Second, and decisively, it propagates: the attack spreads as a cascade, and a cascade
 leaves a \emph{receiving-side} signature---within a short window many accounts in one neighborhood are hit,
-each by a sender that was itself hit just before---which no single message reveals. This signature is what
-we detect, and pacing the sends weakens it far less than it weakens the sending-side burst. We are explicit
-about what this excludes: a single, surgical message from a compromised account to one recipient---the
-classic ``CEO to CFO'' transfer request---does not propagate and leaves no wave. It is the blind spot of every
-detector studied here; we measure it as such (Sec.~\ref{sec:res-baselines}), and it remains the domain of
-out-of-band process controls.
+each by a sender that was itself hit just before---which no single message reveals. Pacing the sends weakens
+this signature far less than it weakens the sending-side burst. We are explicit about what this excludes: a
+single, surgical message from a compromised account to one recipient---the classic ``CEO to CFO'' transfer
+request---does not propagate and leaves no wave. It is the blind spot of every detector studied here; we
+measure it as such (Sec.~\ref{sec:res-baselines}), and it remains the domain of out-of-band process controls.
 
-From a network-applications standpoint, corporate email is a networked service, and the organization's
-communication graph is an operational monitoring object of the same kind as the flow, alert, and provenance
-graphs used for intrusion and anomaly detection \citep{nayeri2026alert,weng2024rtapt}. The detectors studied
-here are accordingly designed as components of a SOC triage pipeline that scores events on that graph, not as
-a standalone mail filter.
+Corporate email is a networked service, and the organization's communication graph is an operational
+monitoring object of the same kind as the flow, alert, and provenance graphs used for intrusion and anomaly
+detection \citep{nayeri2026alert,weng2024rtapt}. The detectors studied here are accordingly designed as
+components of a security operations center (SOC) triage pipeline that scores events on that graph, not as a
+standalone mail filter.
 
-We make the thesis testable through two research questions, each paired with a measurable sub-thesis.
+We test this view through two research questions, each with a measurable hypothesis.
 \begin{description}[leftmargin=1.4em,noitemsep,topsep=2pt]
-  \item[RQ1 (signal).] Can a compromised account, consistent with every static relation, be detected from
-  cascade dynamics, and does the signal survive a stealthy attacker who spreads the sends over time?
-  Sub-thesis~T1: a temporal detector reading the receiving-side wave beats volume-based detection on
-  ranking (AUC) and, under a stealthy attacker, stays above it at every stealth level; claims of
-  temporal-order dependence are made only where a time-shuffle control with confidence intervals
-  confirms them (real topologies; Supplementary Tab.~S7), and on real topologies the signal is
-  bounded by background density.
-  \item[RQ2 (limits).] What are the operational limits of the signal? Sub-thesis~T2: the signal needs
+  \item[RQ1 (signal).] Can a compromised account that is consistent with every static relation be detected
+  from cascade dynamics, and does the signal survive a stealthy attacker who spreads the sends over time?
+  Hypothesis~T1: a detector reading the receiving-side cascade ranks attacks above volume-based detection,
+  also under a stealthy attacker; temporal-order dependence is claimed only where a time-shuffle control
+  with confidence intervals confirms it.
+  \item[RQ2 (limits).] What are the operational limits of the signal? Hypothesis~T2: the signal needs
   fan-out (a single-recipient attack is invisible), degrades gracefully under label noise and scale, and at
-  a realistic base rate the detectors serve as a triage instrument rather than an autonomous defense.
+  a realistic base rate serves triage rather than autonomous defense.
 \end{description}
-\noindent The learning models used here---a temporal graph network with node memory and gradient
-boosting---are standard tools; the contribution is the framing of lateral phishing as a measurable violation of
-the communication graph and the evidence that the receiving-side signal, with its temporal-order
-dependence established by permutation controls with confidence intervals where it holds (and reported as
-absent where it does not, as in the simulation itself), is bounded on real graphs by background density
-(it holds under the sparsified matched-core background, while the full-density streams favor the
-volumetric detector), and never falls below volume detection under stealth. Graph-based detectors are easy to inflate: real-world anchors leak rhythm, degree, or community
-alignment with labels, and synthetic generators can favor a model class. Following \citet{arp2022dos} and the
-TESSERACT protocol \citep{pendlebury2019tesseract}, every result below is produced under a leak-aware protocol
-with causal controls and explicit base-rate accounting, which also yields an operational definition of what it
-means for a detector of this class to work.
+
+\noindent In brief, which signal wins depends on the background the attacker must hide in, and the
+practical message follows from that. On a sparse background the receiving-side cascade is the signal that
+survives a stealthy attacker; on full-density real streams, plain attackers are caught by volume, and only
+an adaptive insider who writes inside their own rhythm and to past contacts erodes it. Because a defender
+rarely knows in advance which regime applies, the detectors are best combined: a pre-registered rank fusion is
+the best or statistically tied with the best detector in $23$ of $26$ regimes. The learning models themselves
+(a temporal graph network with node memory, a graph convolutional network, gradient boosting) are standard
+tools; what is new is the cascade view of lateral phishing, the map of regimes in which each signal holds,
+and an evaluation protocol that keeps the comparison honest. Graph-based detectors are easy to inflate:
+real-world anchors leak rhythm, degree, or community alignment with labels, and synthetic generators can
+favor a model class. Following \citet{arp2022dos} and the TESSERACT protocol \citep{pendlebury2019tesseract},
+every result below is produced under a leak-aware protocol with causal controls and explicit base-rate
+accounting.
 
 Our contributions are as follows.
 \begin{enumerate}[noitemsep,topsep=2pt]
-  \item A formalization of lateral phishing as a temporal violation of the organizational communication
-  graph, with a cascade threat model that covers both the naive blast and the stealthy, time-spread attacker
-  (Section~\ref{sec:model}).
-  \item The receiving-side cascade signal as a detection invariant: a hierarchy of detectors of increasing
-  temporal awareness, a causal time-shuffle control, and the headline result that under a stealthy
-  attacker the volume detector never leads at any spread level while the receiving-side signal matches
-  it at the deepest stealth and stays above it from moderate reach on, with the rhythm estimated
-  label-blind from prior weeks (RQ1; T1).
-  \item Replication of the mechanism on three real communication graphs under a full-density
-  protocol with \emph{causally targeted} attacks (the entire trimmed Enron stream;
-  \texttt{email-Eu-core} and \texttt{CollegeMsg} with
-  their true event timestamps): the real stream bounds the synthetic hierarchy --- the volumetric
-  detector dominates every plain-attacker regime at full density, the stealthy-regime inversion
-  appears only under the sparsified matched-core background (background density as a first-order
-  design choice), and the \emph{adaptive} insider --- own rhythm, own past contacts --- cuts
-  volume's AUC by ${\approx}0.13$ and its operating point nearly four-fold, defining the measured
-  boundary of every detector in the panel (RQ1; T1).
-  \item A leak-aware evaluation methodology and an operational definition of detection effectiveness for the
-  targeted tail, with the limits stated explicitly: blind spot, label noise, scale, and base rate (RQ2; T2).
-  \item A pre-registered, out-of-fold fusion of the three detectors: best or statistically tied
-  with the best in $23$ of $26$ attack regimes (with named exceptions where a single detector
-  dominates), reported together with the verdicts of its pre-registered hypotheses
-  (Sec.~\ref{sec:r-fusion}).
+  \item \emph{A cascade model of lateral phishing}: a formalization of the attack as a temporal violation of
+  the organizational communication graph, with a threat model that covers both the naive blast and the
+  stealthy, time-spread attacker (Section~\ref{sec:model}).
+  \item \emph{A regime map of sending-side and receiving-side detectors}: a hierarchy of detectors of
+  increasing temporal awareness, compared on a synthetic organization and on three real communication
+  graphs at full density with causally targeted attacks (the trimmed Enron stream; \texttt{email-Eu-core}
+  and \texttt{CollegeMsg} with their true timestamps). The receiving-side cascade holds under stealth on a
+  sparse background, volume dominates plain attackers on dense streams, and the adaptive insider---own
+  rhythm, own past contacts---cuts volume's AUC by ${\approx}0.13$ and its operating point nearly
+  four-fold, the measured boundary of every detector in the panel (Section~\ref{sec:results}; T1).
+  \item \emph{A rank fusion for unknown regimes}: a pre-registered, out-of-fold fusion of the three detectors,
+  best or statistically tied with the best in $23$ of $26$ attack regimes, with named exceptions where a
+  single detector dominates (Section~\ref{sec:r-fusion}).
+  \item \emph{A leak-aware evaluation protocol}: attack-week-only scoring, label-blind rhythm estimates,
+  time-shuffle controls with confidence intervals, and base-rate arithmetic, with an operational
+  definition of detection effectiveness for the targeted tail and its limits stated explicitly (blind spot,
+  label noise, scale, base rate; T2). The protocol exposes a trap that inflates rhythm features: the
+  sender's true rhythm flags stealthy attacks, its label-blind estimate does not
+  (Sections~\ref{sec:method} and~\ref{sec:res-stealth}).
 \end{enumerate}
 
 The rest of the paper is organized as follows. Related work (Sec.~\ref{sec:related}) precedes the model
