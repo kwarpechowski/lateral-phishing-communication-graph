@@ -98,3 +98,6 @@ Błędy merytoryczne i obliczeniowe:
 - **C, abstrakt:** skrócony do ok. 243 słów (po rundzie 1 przekraczał 250).
 - **Rozprawa:** poprawki z B i C przeniesione do rozdz. 5, 6 i 8 (szczegóły:
   `doktorat/RAPORT_POPRAWEK.md`, „Runda 8”).
+- **C, długość:** po dopisaniu kontroli warstwowanej tekst wychodził na 11 stron (dwie pozycje
+  bibliografii, styl `ieeetr`); zdanie o kontroli i zdanie o RobustRAG skrócone — znów 10 stron.
+- **README:** dopisany wiersz `exp_fab_stratified.py` → `exp_fab_stratified.csv`.

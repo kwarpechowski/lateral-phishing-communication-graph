@@ -242,6 +242,7 @@ fabrykacji) i publiczny (FB15k-237). Wyniki:
 | Tabela w C | Skrypt (`code/experiments/`) | CSV (`code/results/`) |
 |---|---|---|
 | C: fabrykacja OSINT (Tab. I) + kontrasty | `exp_fab_detection.py` | `exp_fab_edge_detection.csv`, `exp_fab_contrasts.csv` |
+| C: kontrola warstwowana artefaktu etykiety (RQ1) | `exp_fab_stratified.py` | `exp_fab_stratified.csv` |
 | C: trucie GraphRAG-lite (Tab. II) | `exp_rag_poison.py` | `exp_rag_poison.csv` |
 | C: FB15k-237 (Tab. III) + kontrasty | `exp_kg_poison_fb15k.py` | `exp_kg_poisoning.csv`, `exp_kg_contrasts.csv` |
 
