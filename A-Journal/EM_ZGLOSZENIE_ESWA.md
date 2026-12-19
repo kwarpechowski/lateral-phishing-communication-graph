@@ -1,5 +1,11 @@
 # Zgłoszenie artykułu A do Expert Systems with Applications: przewodnik po Editorial Manager
 
+**Stan 19.12.2026: ZGŁOSZONE.** Numer w EM: ESWA-S-26-77954 (Full length article, sekcja 3.3 Data Security).
+Konto autora: kwarpechowski@kozminski.edu.pl. Wgrane: main.pdf (anonimowy), title_page.pdf, cover_letter_eswa.docx,
+highlights.docx, supplementary.pdf, declarationStatement.docx (Declarations Tool: brak interesów), orcid_information.docx
+(ESWA wymaga pozycji „ORCID Information”). Słowa kluczowe w EM: 6 (limit EM; pominięte „cascade dynamics”).
+Abstrakt w EM wpisany ręcznie (EM wstawiał highlights). Współautorzy dostają od EM link do zatwierdzenia.
+
 Stan na 19.12.2026, gałąź `eswa-A-build-check`. Pliki są w `A-Journal/submission-eswa/`
 (PDF-y nie są w gicie; po świeżym klonie zbuduj je według `submission-eswa/README.md`).
 Nazwy pozycji w EM mogą się trochę różnić od podanych niżej; liczy się typ pliku.

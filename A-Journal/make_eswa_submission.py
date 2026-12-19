@@ -148,7 +148,7 @@ def main() -> None:
     # separate items (not anonymized; not sent to reviewers)
     sep = OUT / "separate-items"
     sep.mkdir()
-    for f in ("title_page.tex", "cover_letter_eswa.md", "highlights.txt", "abstract_plain.txt"):
+    for f in ("title_page.tex", "cover_letter_eswa.md", "highlights.txt", "abstract_plain.txt", "orcid_information.md"):
         shutil.copy2(HERE / f, sep / f)
 
     print(f"package written to {OUT}")
