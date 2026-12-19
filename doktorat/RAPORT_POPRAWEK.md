@@ -534,3 +534,56 @@ rozdz. 1 — pytanie RQ1 i obalona hipoteza).
 Build rc=0, 115 stron, 0 „??", czerwone znak w znak, magenta (6.8) na miejscu,
 wykaz terminów i oba dodatki w spisie treści, grepy wzorców zakazanych czyste,
 check_numbers < 117 pozycji.
+
+## Runda 6 (weryfikacja rundy 5 i poprawki wprowadzone bezpośrednio)
+
+Weryfikacja commitów 9fdefc5 i a9104a8: punkty B1–B9 i C1–C7 wykonane;
+czerwone i magenta bez zmian. Poprawki tej rundy:
+
+- **Tab. A.1 (fuzja) i opis kryterium H3/H4.** Kolumna H3 w dodatku była
+  błędna (realne grafy oznaczone „---” mimo H3 spełnionej; K=2 i blast
+  oznaczone jako odrzucone; brak H4), a dwa wiersze miały zamienione etykiety
+  (`legal,stealth` = skryty bez fal legalnych; `legal,baseline` = moduł fal
+  bez fal). Tabela wygenerowana od nowa z `r15_summary_auc.csv`,
+  `r15_real_summary_auc.csv`, `r15_verdicts.csv`, `r15_real_verdicts.csv`
+  (H3: 23/26, H4: 15/26 — zgodne z tekstem 4.11). Kryterium w 4.11 i w podpisie
+  opisane tak, jak liczy `r15_analysis.py` (dolna granica CI ≤ 0).
+  W 4.11 dodano jawną notę: wzór w `R15_PREREG.md` („górna granica ≥ 0”)
+  przeczy słownemu brzmieniu hipotezy; werdykty liczono według brzmienia
+  słownego.
+- **Rys. 5.4.** Wykres pokazywał pełny multipleks, a podpis mówił o warstwie
+  czasowej (0,03). `tools/plot_fig_enron_audit_pl.py` rysuje teraz oba modele
+  (warstwa czasowa: linie ciągłe, multipleks: przerywane); podpis opisuje linie,
+  a „przewaga multipleksu rośnie” zawężono do AUC (0,07 → 0,12 przy podziale
+  czasowym).
+- **IC3.** Najnowszy raport roczny to 2025 IC3 Annual Report (kwiecień 2026):
+  BEC 24 768 zgłoszeń, 3 046 598 558 USD (sprawdzone w PDF na ic3.gov).
+  Klucz `fbi2025ic3` → `fbi2026ic3`; rozdz. 1 i 2 zaktualizowane.
+- **Walidacja sędziego (6.6).** Opisano dobór próby 51 przykładów na podstawie
+  `regen_manual_sample_nq.py` i `judge_validation_*.json` (próba systematyczna:
+  3 pytania z kolejnych 17 wierszy siatki, ziarno 0; 6/24/21 wg stanu).
+  TODO(author) zostaje tylko dla osoby adnotującej.
+- **Spacje po makrach.** `\Makro@1\%` dawało „0,73 @1%” (xspace) — dodano `{}`
+  w 4 miejscach (rozdz. 1, 7, 8).
+- **Odesłania.** „rozdz.~\ref{sec:…}” → „sekcja~\ref{sec:…}” (14 miejsc, w tym
+  wykaz terminów).
+- **Historia wersji.** Resztki opisu poprzedniego generatora w 4.10 zastąpione
+  odesłaniem do dodatku A.2.
+- **Język (korekta pisowni słownikiem pl_PL):** wymowie→wymogu, W wcześniejszych→We
+  wcześniejszych, odbiorski→odbiorczy, kaskadowa się→rozchodzi się kaskadowo,
+  ceszę→cechę, akapcie→akapicie, kubelkiem→kubełkiem, trucić→zatruwać,
+  eksploitować→wykorzystywać, pasaża→pasażu, multiplex-→multipleks-,
+  konfounder→czynnik zakłócający, seedów/seedach→ziaren/ziarnach,
+  beliefów→przekonań, mimikujących→naśladujących, proguje→stosuje progi,
+  swepy→przeglądy parametrów, stealthie→ataku skrytym, bezuczeniowi
+  sąsiedzi→najbliżsi sąsiedzi (bez uczenia), twierdzonymi→sformalizowanymi
+  jako twierdzenia, akcjonalne→użyteczne operacyjnie (actionable),
+  rankuje/markuje→jest w rankingu/wskazuje, „nie wbija”, „na twardo”;
+  dodatek: „każdej ziarny”, „naucznym”; wykaz terminów: nagłówek i definicja
+  blast.
+- **4.13:** usunięto „Formalnie, sygnał pochodzi ze sprzężenia czasu ze
+  strukturą grafu” (nie wynika z lematu ani z tab. 4.1).
+
+PDF zbudowany lokalnie XeLaTeX-em (TeX Live, latexmk), bo pakiet tectonic nie
+pobiera bundla w tym środowisku: 113 stron, zero „??”, brak niezdefiniowanych
+odwołań. Przed złożeniem warto przebudować `tectonic main.tex`.
