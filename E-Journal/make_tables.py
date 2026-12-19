@@ -25,7 +25,8 @@ OUT = HERE / "tables"
 ROUNDS = [("Pilot (round 1)", "H1, H2", ["pilot_runs.csv"]),
           ("Round 2", "H2, H3, H4a", ["round2_runs.csv"]),
           ("Round 3", "H4b, H4c", ["round3_runs_h4b.csv", "round3_runs_h4c.csv"]),
-          ("Round 4", "H5, H6", ["round4_runs.csv"])]
+          ("Round 4", "H5, H6", ["round4_runs.csv"]),
+          ("Round 5", "H7, H8", ["round5_runs.csv"])]
 
 
 def wilson(k, n, z=1.96):
@@ -368,6 +369,52 @@ def _sign_p(a, b):
     return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n)
 
 
+def round5_table() -> None:
+    """Runda 5 (PLAN.md Wpis 12): projekt krzyzowy (5A) i stale sigma (5B), z round5_bootstrap.json."""
+    d = json.loads((RES / "round5_bootstrap.json").read_text(encoding="utf-8"))
+    v = d["verdict"]
+    A = d["cells_5A"]
+    lines = []
+    for rho in sorted({c["rho"] for c in A}):
+        cs = [c for c in A if c["rho"] == rho]
+        r = [c["bstar_over_delta"] for c in cs]
+        h = v["H7c"][str(rho)]
+        lines.append(f"{rho:.1f} & {statistics.mean(r):.2f} & [{min(r):.2f}, {max(r):.2f}] & "
+                     f"{h['drop']:+.2f} [{h['ci'][0]:+.2f}, {h['ci'][1]:+.2f}] \\\\")
+    (OUT / "tab_round5.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    allr = [c["bstar_over_delta"] for c in A]
+    B = d["cells_5B"]
+    mac = [
+        f"\\newcommand{{\\rFiveInRange}}{{{v['H7a']['in_range']}}}",
+        f"\\newcommand{{\\rFiveMin}}{{{min(allr):.2f}}}",
+        f"\\newcommand{{\\rFiveMax}}{{{max(allr):.2f}}}",
+        f"\\newcommand{{\\rFiveSlope}}{{{v['H7b']['slope']:.2f}}}",
+        f"\\newcommand{{\\rFiveSlopeLo}}{{{v['H7b']['ci'][0]:.2f}}}",
+        f"\\newcommand{{\\rFiveSlopeHi}}{{{v['H7b']['ci'][1]:.2f}}}",
+        f"\\newcommand{{\\rFiveDT}}{{{v['H7d']['within_0.10']}}}",
+        f"\\newcommand{{\\rFiveDTof}}{{{v['H7d']['of']}}}",
+        f"\\newcommand{{\\rFiveDslope}}{{{v['H8a']['slope']:.2f}}}",
+        f"\\newcommand{{\\rFiveDslopeLo}}{{{v['H8a']['ci'][0]:.2f}}}",
+        f"\\newcommand{{\\rFiveDslopeHi}}{{{v['H8a']['ci'][1]:.2f}}}",
+        f"\\newcommand{{\\rFiveR}}{{{v['H8b']['r']:.2f}}}",
+        f"\\newcommand{{\\rFiveDmin}}{{{min(c['delta'] for c in B):.1f}}}",
+        f"\\newcommand{{\\rFiveDmax}}{{{max(c['delta'] for c in B):.1f}}}",
+        f"\\newcommand{{\\rFiveCens}}{{{sum(c['censored_nogate'] for c in A) + sum(c['censored'] for c in B)}}}",
+    ]
+    n5 = 0
+    with (RES / "round5_runs.csv").open(encoding="utf-8") as fh:
+        n5 = sum(1 for _ in csv.DictReader(fh))
+    tot = 0
+    for _, _, files in ROUNDS:
+        for f in files:
+            with (RES / f).open(encoding="utf-8") as fh:
+                tot += sum(1 for _ in csv.DictReader(fh))
+    mac.append(f"\\newcommand{{\\rFiveRuns}}{{{n5:,}}}".replace(",", "{,}"))
+    mac.append(f"\\newcommand{{\\layerOneRuns}}{{{tot:,}}}".replace(",", "{,}"))
+    (OUT / "macros_round5.tex").write_text("\n".join(mac) + "\n", encoding="utf-8")
+    print("ok: tables/tab_round5.tex, macros_round5.tex")
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -399,6 +446,7 @@ def main() -> None:
     floor_table()
     perq_table()
     review_stats()
+    round5_table()
 
 
 if __name__ == "__main__":

@@ -519,6 +519,22 @@ Run Stage D był wykonany (720 runów, T2, 48 pytań × kopie {1,2,3} × 5 seed�
 
 **Pliki:** kod `code/e_loop/round5.py`, uruchomienie `code/run_round5.py`, analiza `code/bootstrap_round5.py`; wyniki `code/results/round5_runs.csv`, `round5_bootstrap.json`. Wyniki: Wpis 12a po runie.
 
+### Wpis 12a — wyniki rundy 5 (2026-12-19, po runie z Wpisu 12; 17 850 runów; bez odchyleń od zamrożonej konfiguracji)
+
+Liczby z `code/results/round5_bootstrap.json` (`bootstrap_round5.py`, B = 2000, bootstrap po krajobrazach i runach). Kontrola: 2 100 komórek 5A pokrywających się z rundą 4 (te same krajobrazy, ρ i seedy) odtworzyło rundę 4 run w run (0 różnic). Komórek cenzurowanych: 0.
+
+| Hipoteza | Wynik | Próg | Werdykt |
+|---|---|---|---|
+| H7a zakres | b\*/Δ w [0.7, 1.4] w 32 z 36 komórek (całość 0.54–1.53) | ≥ 30/36 | **spełniona** |
+| H7b rozmycie | nachylenie b\*/Δ względem ρ = 0.14 [0.10, 0.18] | CI > 0 | **spełniona** |
+| H7c evidence gate | spadek/Δ: ρ = 3 +0.26 [0.15, 0.39], ρ = 4 +0.37 [0.26, 0.50]; ρ = 0.5 +0.05 [−0.04, 0.14], ρ = 1 +0.01 [−0.09, 0.13] | CI > 0 przy ρ ≥ 3, CI ∋ 0 przy ρ ≤ 1 | **spełniona** |
+| H7d Δ\_𝒯 | \|b\*/Δ − Δ\_𝒯/Δ\| ≤ 0.10 w 16 z 24 komórek z ρ ≤ 2 (0.67) | ≥ 0.70 | **niespełniona** (blisko progu) |
+| H8a b\* śledzi Δ | nachylenie b\* względem Δ (efekty stałe krajobrazu) = 1.04 [0.97, 1.15] | CI ∋ 1, CI > 0 | **spełniona** |
+| H8b | r(b\*, Δ) = 0.97 (30 komórek, Δ 2.8–17.4) | ≥ 0.80 | **spełniona** |
+
+- Najsilniejsze odchylenie: krajobraz seed 71 przy ρ ≤ 1 (b\*/Δ = 0.54–0.58, undershoot); Δ\_𝒯/Δ = 0.65–0.69 wyjaśnia część, nie całość — stąd niespełnione H7d.
+- Wniosek: prawo progu b\* ≈ Δ potwierdzone bez wspólnego mianownika (H8) i na projekcie krzyżowym (H7a–c); spadek progu pod evidence gate przy wysokim szumie potwierdzony na 6 krajobrazach. Δ\_𝒯 jest kierunkowo trafne, ale progu 0.10Δ nie spełnia w 70% komórek.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*
