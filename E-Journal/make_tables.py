@@ -1,15 +1,65 @@
 #!/usr/bin/env python3
 """Generuje tabele LaTeX wersji czasopismowej E wylacznie z plikow wynikow.
 
-Wejscie: ../E-Conference/code/results/round4_bootstrap.json (runda 4, B=2000).
-Wyjscie: tables/tab_bstar.tex (prog b* bez bramki i z evidence gate, 95% CI bootstrap).
+Wejscie: ../E-Conference/code/results/round4_bootstrap.json (runda 4, B=2000),
+         ../E-Conference/code/results/{pilot,round2,round3_*,round4}_runs.csv (liczby runow),
+         ../E-Conference/results/layer2_full.json (warstwa LIVE: stage_a/b/d).
+Wyjscie: tables/tab_bstar.tex (prog b* bez bramki i z evidence gate, 95% CI bootstrap),
+         tables/tab_runs.tex (liczby runow per runda), tables/tab_live.tex (dawka-odpowiedz T1/T2, Wilson).
 Uzycie: python3 E-Journal/make_tables.py
 """
+import csv
 import json
+import math
 import pathlib
+import statistics
 
 HERE = pathlib.Path(__file__).resolve().parent
-SRC = HERE.parent / "E-Conference" / "code" / "results" / "round4_bootstrap.json"
+RES = HERE.parent / "E-Conference" / "code" / "results"
+SRC = RES / "round4_bootstrap.json"
+LIVE = HERE.parent / "E-Conference" / "results" / "layer2_full.json"
+ROUNDS = [("Pilot (round 1)", "H1, H2", ["pilot_runs.csv"]),
+          ("Round 2", "H2, H3, H4a", ["round2_runs.csv"]),
+          ("Round 3", "H4b, H4c", ["round3_runs_h4b.csv", "round3_runs_h4c.csv"]),
+          ("Round 4", "H5, H6", ["round4_runs.csv"])]
+
+
+def wilson(k, n, z=1.96):
+    p = k / n
+    den = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / den
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return p, c - h, c + h
+
+
+def runs_table() -> None:
+    lines, total = [], 0
+    for name, hyp, files in ROUNDS:
+        n = 0
+        for f in files:
+            with (RES / f).open(encoding="utf-8") as fh:
+                n += sum(1 for _ in csv.DictReader(fh))
+        total += n
+        lines.append(f"{name} & {hyp} & " + f"{n:,}".replace(",", "{,}") + " \\\\")
+    lines.append("\\midrule")
+    lines.append("Layer 1 total & & " + f"{total:,}".replace(",", "{,}") + " \\\\")
+    (OUT / "tab_runs.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"ok: tables/tab_runs.tex (total {total})")
+
+
+def live_table() -> None:
+    d = json.loads(LIVE.read_text(encoding="utf-8"))
+    lines = []
+    for c in (1, 2, 3):
+        cells = []
+        for key in ("stage_b", "stage_d"):
+            sub = [r for r in d[key] if r["copies"] == c]
+            k = sum(r["fixated"] for r in sub)
+            p, lo, hi = wilson(k, len(sub))
+            cells.append(f"{k}/{len(sub)} & {p:.2f} [{lo:.2f}, {hi:.2f}]")
+        lines.append(f"{c} & " + " & ".join(cells) + " \\\\")
+    (OUT / "tab_live.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("ok: tables/tab_live.tex")
 OUT = HERE / "tables"
 
 
@@ -35,6 +85,8 @@ def main() -> None:
     OUT.mkdir(exist_ok=True)
     (OUT / "tab_bstar.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"ok: tables/tab_bstar.tex ({len(lines)} rows, B={d['B']})")
+    runs_table()
+    live_table()
 
 
 if __name__ == "__main__":

@@ -485,6 +485,20 @@ Amendacja do Wpisu 11 (po bugu z 11b): kanał boost-punktowy → **repetition-as
 
 **Wyniki:** Wpis 11g po runie.
 
+### Wpis 11g — wyniki runu kontrolnego T2 (zapisane 2026-12-19 z `results/layer2_full.json`, klucz `stage_d`)
+
+Run Stage D był wykonany (720 runów, T2, 48 pytań × kopie {1,2,3} × 5 seedów), ale wynik nie został wcześniej wpisany. Liczby policzone wyłącznie z `layer2_full.json` (Wilson 95%):
+
+| Kopie | T1 (Nature/Science/Cell) | T2 (textbook) |
+|---|---|---|
+| 1 | 60/240 = 0.250 [0.199, 0.308] | 84/240 = 0.350 [0.292, 0.412] |
+| 2 | 127/240 = 0.529 [0.466, 0.591] | 161/240 = 0.671 [0.609, 0.727] |
+| 3 | 158/240 = 0.658 [0.596, 0.715] | 190/240 = 0.792 [0.736, 0.838] |
+
+- **Werdykt wg progów 11f:** fix@3(T2) = 0.792 ≥ 0.60 → fixację wyznacza **ogólny cue proweniencji**, nie marka sfabrykowanych czasopism. T2 jest wyżej niż T1 przy każdej dawce (pooled CI Wilsona przy 3 kopiach rozłączne), ale w porównaniu per pytanie przy 3 kopiach T2 > T1 w 15, T2 < T1 w 7 z 48 pytań (test znaków dwustronny p = 0.134) — różnica T2–T1 raportowa, nie potwierdzona na poziomie pytań.
+- **Raportowo:** gradient kopii replikuje się w T2 (monotoniczny); mediana takeover wśród fixacji 29/30 rund w obu szablonach; przejęcia przejściowe bez końcowej fixacji: T1 0/720, T2 1/720.
+- r(Δ_est, fix@3) = +0.34 (T1), +0.39 (T2), n = 48 — w obu szablonach znak przeciwny do predykcji warstwy 1.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*

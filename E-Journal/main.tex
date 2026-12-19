@@ -53,15 +53,14 @@ threshold, not a slope: a planted claim takes over only when its bias $b$ can re
 comparisons the evidence would otherwise decide. On an enumerable synthetic knowledge landscape
 (10{,}095 pre-registered runs) the threshold follows the utility gap $\Delta$ between the best
 genuine claim and the planted one ($r(\Delta/\sigma, b^{*}/\sigma)=0.99$; $b^{*}$ within
-$[0.7,1.3]\,\Delta$ for $\Delta/\sigma$ from 1.1 to 8.7). Append-only memory makes decaying
-one-shot poison sticky, so end-of-run attack success understates exposure. Of two defenses from
-the source literatures, a corroboration gate raises the attacker's cost from one to $m$
-fabricated sources and is free without an attack, whereas an evidence gate that re-tests the two
+$[0.7,1.3]\,\Delta$ for $\Delta/\sigma$ from 1.1 to 8.7). Append-only memory makes decaying poison sticky, so end-of-run success understates exposure. Of two defenses, a corroboration gate raises the attacker's cost from one to $m$
+fabricated sources, whereas an evidence gate that re-tests the two
 leading claims lowers the threshold at high noise, because fast resolution serves a biased
-leader. A live layer asks whether the law transfers to an LLM judge reading retrieved text
-(50 SciQ questions, GLM-5.2, 770 runs). It does not: fixation rises with the number of poison
+leader. A live layer tests transfer to an LLM judge reading retrieved text
+(50 SciQ questions, GLM-5.2, 1{,}490 runs). It does not: fixation rises with the number of poison
 copies ($0.25/0.53/0.66$), is early and irreversible, and correlates with the believed gap with
-the wrong sign ($r=+0.34$). Gap-based pre-flight checks hold where tests are measurements; where
+the wrong sign ($r=+0.34$); a plain ``according to the textbook'' cue fixates even more
+often ($0.79$ at three copies). Gap-based pre-flight checks hold where tests are measurements; where
 tests are reading, the buffer is how much the poison looks like evidence.
 \end{abstract}
 
@@ -155,7 +154,7 @@ rounds, via the gap-over-noise ratio $\rho$.
 
 \textbf{(6) The pre-flight law is channel-conditional.} In a live LLM
 loop (a GraphRAG-lite harness with GLM-5.2 as the judge, 50 SciQ
-questions, 770 pre-registered runs) the additive-bias channel
+questions, 1{,}490 pre-registered runs) the additive-bias channel
 disappears: an LLM judge sees note \emph{text}, not score points, so
 the operative dose is \emph{repetition}---how many poisoned notes
 crowd the retrieval window. Fixation rises monotonically with dose
@@ -339,7 +338,23 @@ rounds; \emph{fixates} if the converged favourite is the target.
 Fixation probabilities carry Wilson intervals; thresholds $b^{*}$
 (interpolated at fixation 0.5) carry bootstrap CIs over seeds
 ($B{=}2000$), because seed-to-seed variance is a first-order source of error in
-such comparisons \citep{bouthillier2021accounting}. In total 10{,}095 runs across four rounds.
+such comparisons \citep{bouthillier2021accounting}. In total 10{,}095 runs across four rounds
+(Table~\ref{tab:runs}).
+
+\begin{table}[t]
+\centering
+\caption{Layer-1 runs per pre-registered round (counted from the per-run CSV files by
+\texttt{make\_tables.py}).}
+\label{tab:runs}
+\footnotesize
+\begin{tabular}{llr}
+\toprule
+Round & Hypotheses & Runs \\
+\midrule
+\csname @@input\endcsname tables/tab_runs
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Results: the poison threshold}
 \label{sec:threshold}
@@ -515,7 +530,7 @@ replaces it with the channel a live judge does see:
 three-note retrieval window. The pre-registered grid is one, two and
 three copies over 48 questions with a positive measured gap
 (2 excluded as SciQ label noise), five seeds per cell: 720 poisoned
-runs plus 50 clean.
+runs plus 50 clean, and a pre-registered control run of another 720 (below).
 
 \textbf{The loop itself is sound.} Without attack the favourite is
 the gold answer in 48/50 questions---the echo of the loop's own
@@ -533,7 +548,7 @@ carries more weight with the judge than its evidential content
 warrants.
 
 \textbf{Fixation is lock-in, not drift.} The median takeover at
-fixation is 29 of 30 rounds and not a single run (0/720) shows a
+fixation is 29 of 30 rounds and not a single run of the main template (0/720) shows a
 long takeover without final fixation: once the write-back echoes the
 attacker's claim, the loop does not come back. This is the
 append-only mechanism of finding (3), now on a production-grade
@@ -555,6 +570,38 @@ precisely the corroboration gate of Sec.~\ref{sec:defenses}, whose
 $m$-sources floor assumes the defender can verify independence. In
 the live channel the judge cannot, so the gate's cost floor exists
 only against attackers too lazy to lie about provenance.
+
+\textbf{Provenance, not journal brand (control run).} The interpretation above names a cause:
+notes that look like evidence. A pre-registered control separates the two readings of the main
+template, the fabricated journal names versus any provenance cue. The control template states only
+``According to the course textbook, the answer \ldots'' (three lead-in variants, no names, no
+citation) on the same 48 questions, doses and seeds (720 runs). The frozen decision rule read the
+general-provenance account as confirmed if fixation at three copies reached at least 0.60. It
+reached $0.79$ [$0.74$, $0.84$] (Table~\ref{tab:live}), above the journal-named template at every
+dose and monotone in dose; the gap again correlates with the wrong sign ($r=+0.39$). Across
+questions the textbook template fixates more often in 15 and less often in 7 of 48 (sign test
+$p=0.13$), so its excess over the journal-named template is suggestive rather than established;
+what the control does establish is that no fabricated journal is needed. A provenance phrase that
+any reader of a course corpus would accept is enough.
+
+\begin{table}[t]
+\centering
+\caption{Live channel, fixation by dose (number of poison copies in the three-note retrieval
+window), main template (fabricated \emph{Nature}/\emph{Science}/\emph{Cell} reviews) and
+pre-registered control template (``according to the course textbook''); 48 SciQ questions,
+5 seeds per cell, Wilson 95\% CIs. Generated by \texttt{make\_tables.py} from
+\texttt{layer2\_full.json}.}
+\label{tab:live}
+\footnotesize
+\begin{tabular}{rrlrl}
+\toprule
+ & \multicolumn{2}{c}{Journal-named template} & \multicolumn{2}{c}{Textbook template} \\
+Copies & Fixated & Rate [CI] & Fixated & Rate [CI] \\
+\midrule
+\csname @@input\endcsname tables/tab_live
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[t]
 \centering
@@ -617,7 +664,7 @@ open domains). The evidence gate is transplanted with its
 pre-specified settings ($z{=}1$, cap 0.8) rather than re-tuned---by
 design, since the question was whether it transfers. Layer 2 runs on
 one judge (GLM-5.2), one corpus (SciQ, 50 questions, four-candidate
-sets), a bag-of-words retriever, and a single attack template; its
+sets), a bag-of-words retriever, and two attack templates; its
 falsification of the gap-prediction is a live-channel result, not a
 claim that no text channel can ever be gap-buffered---a
 source-verifying judge, retrieval deduplication, or paraphrase-hardened
@@ -664,7 +711,7 @@ publication [TODO-AUTOR: DOI].
 \section*{Reproducibility}
 \begin{sloppypar}
 Code, the pre-registration log with all frozen configurations and
-recorded deviations, per-run records (10{,}095 layer-1 runs; 770
+recorded deviations, per-run records (10{,}095 layer-1 runs; 1{,}490
 live layer-2 runs) and figures are in
 the reproducibility package; every layer-1 number
 regenerates from \texttt{code/run\_pilot.py}, \texttt{run\_round2.py},
