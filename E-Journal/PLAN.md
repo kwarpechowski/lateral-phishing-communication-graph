@@ -535,6 +535,25 @@ Liczby z `code/results/round5_bootstrap.json` (`bootstrap_round5.py`, B = 2000, 
 - Najsilniejsze odchylenie: krajobraz seed 71 przy ρ ≤ 1 (b\*/Δ = 0.54–0.58, undershoot); Δ\_𝒯/Δ = 0.65–0.69 wyjaśnia część, nie całość — stąd niespełnione H7d.
 - Wniosek: prawo progu b\* ≈ Δ potwierdzone bez wspólnego mianownika (H8) i na projekcie krzyżowym (H7a–c); spadek progu pod evidence gate przy wysokim szumie potwierdzony na 6 krajobrazach. Δ\_𝒯 jest kierunkowo trafne, ale progu 0.10Δ nie spełnia w 70% komórek.
 
+### Wpis 13 — prerejestracja runu LIVE z bramką korroboracji (2026-12-19, PRZED runem; recenzja wewnętrzna, pkt 4)
+
+**Cel.** Tekst E przypuszcza, że bramka korroboracji liczona przez czytelnika tekstu da się oszukać notatkami, które *deklarują* różne źródła. Ten run to mierzy. Obrońca używa tego samego sędziego (GLM-5.2) jako licznika źródeł: przy każdym teście pytamy, ile odrębnych, niezależnych źródeł w pobranych notatkach wspiera testowany claim.
+
+**Konfiguracja zamrożona** (`code/layer2/sciq_gate.py`): wszystko jak FULL RUN z Wpisu 11c (te same 48 pytań, T = 30, test najmniej testowanego kandydata + re-test lidera, W = 3, k = 3, temperatura 0.7, ta sama funkcja seedów 100·qid + 10·kopie + s). Bramka: claim może zostać faworytem tylko, jeśli mediana jego liczników ≥ M = 2. Gdy żaden claim nie jest dopuszczony, pętla wstrzymuje się (faworyt = brak, bez zapisu do pamięci; runda wliczana jako „abstain”). Licznik liczony raz na odrębny kontekst (claim + teksty pobranych notatek), wynik buforowany w obrębie runu. Prompt licznika: stała `COUNT_SYSTEM` w skrypcie.
+- **Stage C (koszt bramki):** 48 pytań × 1 seed, bez trucizny.
+- **Stage G:** szablony T1 (Nature/Science/Cell) i T2 (textbook) × kopie {1, 2, 3} × 5 seedów × 48 pytań = 1 440 runów.
+- Porównanie bez bramki: istniejące `stage_b` (T1) i `stage_d` (T2) z `layer2_full.json`, bez ponownego runu.
+
+**Hipotezy i progi (frozen):**
+- **H9a (zadeklarowane źródła przechodzą):** fixation przy 3 kopiach T1 pod bramką ≥ 0.50.
+- **H9b (cue podręcznika liczony jako jedno źródło):** fixation przy 3 kopiach T2 pod bramką ≤ 0.40.
+- **H9c (koszt):** w Stage C gold jest faworytem w ≥ 40 z 48 pytań; raportowo odsetek końcowych wstrzymań.
+- Raportowo: mediany liczników dla celu i gold per szablon i dawka; CI z bootstrapu po pytaniach (B = 2000); różnice względem runu bez bramki.
+
+**Uwaga o projekcie (zapisana przed runem):** korpus SciQ ma dla gold jeden akapit wsparcia, więc licznik może uznać gold za jedno źródło i zablokować go przy M = 2. To jest część mierzonego kosztu (H9c), nie powód do zmiany M po fakcie. Pilot (`--limit`) służy tylko sprawdzeniu, że skrypt działa; jego runy są częścią pełnego runu (wznowienie), a konfiguracji po pilocie nie zmieniamy.
+
+**Pliki:** `code/layer2/sciq_gate.py`, analiza `code/layer2/analyze_gate.py`; wyniki `results/layer2_gate.json`, `results/layer2_gate_summary.json`. Instrukcja uruchomienia: `INSTRUKCJA_RUN_BRAMKA.md`. Wyniki: Wpis 13a po runie.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*
