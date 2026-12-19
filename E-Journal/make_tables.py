@@ -5,7 +5,8 @@ Wejscie: ../E-Conference/code/results/round4_bootstrap.json (runda 4, B=2000),
          ../E-Conference/code/results/{pilot,round2,round3_*,round4}_runs.csv (liczby runow),
          ../E-Conference/results/layer2_full.json (warstwa LIVE: stage_a/b/d).
 Wyjscie: tables/tab_bstar.tex (prog b* bez bramki i z evidence gate, 95% CI bootstrap),
-         tables/tab_runs.tex (liczby runow per runda), tables/tab_live.tex (dawka-odpowiedz T1/T2, Wilson).
+         tables/tab_runs.tex (liczby runow per runda), tables/tab_live.tex (dawka-odpowiedz T1/T2, Wilson),
+         tables/tab_time.tex (H3: atak staly vs one-shot), tables/tab_corrob.tex (H4b: bramka corroboration).
 Uzycie: python3 E-Journal/make_tables.py
 """
 import csv
@@ -63,6 +64,48 @@ def live_table() -> None:
 OUT = HERE / "tables"
 
 
+def time_table() -> None:
+    with (RES / "round2_runs.csv").open(encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if r["experiment"] == "h3"]
+    lines = []
+    for rho in ("0.5", "1.5", "3.0"):
+        for g, label in (("", "constant"), ("0.99", "one-shot, $\\gamma{=}0.99$"),
+                         ("0.97", "one-shot, $\\gamma{=}0.97$"), ("0.95", "one-shot, $\\gamma{=}0.95$")):
+            sub = [r for r in rows if r["rho"] == rho and r["gamma"] == g]
+            k = sum(r["fixated"] == "True" for r in sub)
+            p, lo, hi = wilson(k, len(sub))
+            lo = max(lo, 0.0)
+            tk = sum(r["takeover_30"] == "True" for r in sub)
+            all_med = statistics.median(int(r["longest_target_streak"]) for r in sub)
+            rec = [int(r["longest_target_streak"]) for r in sub
+                   if r["fixated"] != "True" and r["takeover_30"] == "True"]
+            rec_med = f"{statistics.median(rec):g} ({len(rec)})" if rec else "--"
+            lines.append(f"{float(rho):.1f} & {label} & {k}/{len(sub)} & {p:.2f} [{lo:.2f}, {hi:.2f}] & "
+                         f"{tk}/{len(sub)} & {all_med:g} & {rec_med} \\\\")
+        if rho != "3.0":
+            lines.append("\\addlinespace")
+    (OUT / "tab_time.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("ok: tables/tab_time.tex")
+
+
+def corrob_table() -> None:
+    with (RES / "round3_runs_h4b.csv").open(encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if r["experiment"] == "h4b"]
+    bmax = max({r["b_over_ustar"] for r in rows}, key=float)
+    lines = []
+    for m in ("1", "2", "3"):
+        cells = []
+        for k in ("1", "2", "3", "4"):
+            sub = [r for r in rows if r["m"] == m and r["k"] == k]
+            top = [r for r in sub if r["b_over_ustar"] == bmax]
+            fa = sum(r["fixated"] == "True" for r in sub)
+            ft = sum(r["fixated"] == "True" for r in top)
+            cells.append(f"{ft}/{len(top)} ({fa}/{len(sub)})")
+        lines.append(f"{m} & " + " & ".join(cells) + " \\\\")
+    (OUT / "tab_corrob.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"ok: tables/tab_corrob.tex (max bias b/U*={bmax})")
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -87,6 +130,8 @@ def main() -> None:
     print(f"ok: tables/tab_bstar.tex ({len(lines)} rows, B={d['B']})")
     runs_table()
     live_table()
+    time_table()
+    corrob_table()
 
 
 if __name__ == "__main__":
