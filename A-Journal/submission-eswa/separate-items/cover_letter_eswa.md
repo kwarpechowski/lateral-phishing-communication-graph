@@ -32,6 +32,6 @@ kamil.warpechowski@kozminski.edu.pl
 Bogdan Księżopolski
 Kozminski University, Warsaw, Poland
 
-Paweł Kuras
+Paweł Kuraś
 Kozminski University, Warsaw, Poland
 pkuras@kozminski.edu.pl
