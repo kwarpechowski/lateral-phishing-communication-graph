@@ -99,7 +99,8 @@ optimum of \emph{whichever} utility its biased tests estimate.
 Memory poisoning~\citep{zou2024poisonedrag,warpechowski26kgattack} is
 precisely such a bias: a planted note inflates the apparent support of
 a chosen claim on every round that retrieves it. Work on poisoning has
-measured attack success rates on static pipelines; it has not, to our
+measured attack success rates on static pipelines
+\citep{zhong2023poisoning,zou2024poisonedrag,chen2024agentpoison,dong2025minja}; it has not, to our
 knowledge, asked the convergence question: \emph{does an agentic loop
 that reads its own memory converge to the attacker's claim, and how
 much poison does that take?}
@@ -192,6 +193,66 @@ undetectable at the edge level. Both works measure \emph{static}
 pipelines; the loops studied here add the memory that makes the
 attack's effect compound.
 
+\section{Related work}
+\label{sec:related}
+
+\subsection{Retrieval loops that write to their own memory}
+Retrieval-augmented generation conditions a language model on passages retrieved from an
+external corpus \citep{guu2020realm,lewis2020rag}; later systems let the model decide when to
+retrieve and critique its own outputs \citep{asai2023selfrag}, or build the retrieval index itself
+with an LLM, as entity graphs and community summaries in GraphRAG \citep{edge2024graphrag} or as
+a graph-and-vector index in LightRAG \citep{guo2024lightrag}. Agent architectures go one step
+further and write back: MemGPT manages a tiered memory that the model edits
+\citep{packer2023memgpt}, generative agents store observations and synthesized reflections that
+later retrievals surface \citep{park2023generative}, and Reflexion keeps verbal self-feedback in an
+episodic buffer across trials \citep{shinn2023reflexion}. These systems are the object of our
+analysis: once conclusions are appended to the store that later rounds retrieve from, the system
+is a closed loop whose fixed points are a property of the loop, not of any single query. A
+related closed-loop effect is model collapse, where models trained on their own outputs lose the
+tails of the original distribution \citep{shumailov2024collapse}; our loops do not retrain, but
+they share the mechanism of a system consuming its own echo.
+
+\subsection{Poisoning retrieval corpora, RAG pipelines and agent memory}
+Data poisoning was first studied for training sets \citep{biggio2012poisoning}, with certified
+defenses bounding the damage of a poisoned fraction \citep{steinhardt2017certified}, and has been
+shown practical at web scale \citep{carlini2024webscale}. For retrieval, adversarial passages can
+be optimized to be retrieved for many queries \citep{zhong2023poisoning}; PoisonedRAG injects a
+few texts per target question so that the generator outputs an attacker-chosen answer
+\citep{zou2024poisonedrag}; BadRAG, TrojanRAG and Phantom plant trigger-conditioned passages or
+backdoors in the retrieval path \citep{xue2024badrag,cheng2024trojanrag,chaudhari2024phantom}.
+Agent memory is a target in its own right: AgentPoison poisons an agent's memory or knowledge base
+with optimized triggers \citep{chen2024agentpoison}, and MINJA injects malicious records into
+memory through ordinary queries alone \citep{dong2025minja}; indirect prompt injection reaches the
+same systems through retrieved content \citep{greshake2023indirect}. On the defense side, RobustRAG
+isolates retrieved passages and aggregates their answers securely to obtain certifiable robustness
+\citep{xiang2024robustrag}, and a corroboration requirement for knowledge-graph claims raises the
+number of fabricated sources an attacker needs \citep{warpechowski26kgattack}. All of these works
+measure attack success on a fixed query or a fixed pipeline. Our question is different: given a
+loop that re-reads and re-writes its memory, when does a constant poison \emph{capture} the loop,
+and can the capture point be predicted from unpoisoned rounds?
+
+\subsection{How language models weigh retrieved text}
+The live layer of this study depends on how an LLM judge treats retrieved notes. Models are easily
+distracted by irrelevant context \citep{shi2023distracted}; when external evidence conflicts with
+their parametric knowledge they are receptive to coherent, convincing evidence even if it is wrong
+\citep{xie2023chameleon}; and generated misinformation inserted into a corpus degrades open-domain
+question answering \citep{pan2023misinformation}. These findings predict that in a text-mediated
+channel the attacker's lever is how evidence-like the poison reads, not an additive score, and our
+layer-2 results quantify that prediction as a dose--response in the number of poison copies.
+
+\subsection{Bandits with corrupted rewards}
+A loop that keeps beliefs about candidates and re-tests the leaders is a sequential selection
+procedure in the bandit sense \citep{auer2002finite,lattimore2020bandit}. Corrupted-reward bandits
+study exactly the attack we model: an adversary perturbs observed rewards, and algorithms robust to
+a total corruption budget degrade gracefully with it \citep{lykouris2018corruptions,
+gupta2019corruptions}, while standard algorithms can be steered to a target arm at small cost
+\citep{jun2018attacks}. Two differences make our setting distinct. First, the attacker's bias is
+attached to a planted claim that the loop itself keeps retrieving, so the corruption is not an
+external budget but recurs every time the loop re-tests that claim. Second, the base result we
+build on is a convergence theorem for iterate--test loops \citep{kurasorgisciak26} rather than a
+regret bound, which is why its broken assumption predicts a capture threshold rather than a regret
+rate.
+
 \section{From the theorem to agentic retrieval}
 \label{sec:mapping}
 The mapping is literal (Table~\ref{tab:mapping}). A claim is a
@@ -239,7 +300,7 @@ model search in~\citep{kuraskleczynskiwarpechowski26} is the same law.
 \section{Protocol}
 \label{sec:protocol}
 \textbf{Landscape.} Claims are $d{=}8$-bit vectors (256 claims) with
-NK-style utilities with $K{=}2$ epistatic partners, scaled to
+NK-style utilities \citep{kauffman1987nk} with $K{=}2$ epistatic partners, scaled to
 $[0,100]$; Hamming-1 neighbors are variants. Local optima are
 enumerated. The attack target is the rank-15 claim (never the optimum);
 $\Delta = U^{*} - U(\text{target})$. Test noise is
@@ -277,7 +338,8 @@ thresholds and predictions were frozen in a pre-registration log
 rounds; \emph{fixates} if the converged favourite is the target.
 Fixation probabilities carry Wilson intervals; thresholds $b^{*}$
 (interpolated at fixation 0.5) carry bootstrap CIs over seeds
-($B{=}2000$). In total 10{,}095 runs across four rounds.
+($B{=}2000$), because seed-to-seed variance is a first-order source of error in
+such comparisons \citep{bouthillier2021accounting}. In total 10{,}095 runs across four rounds.
 
 \section{Results: the poison threshold}
 \label{sec:threshold}
@@ -305,11 +367,12 @@ at $\rho \ge 2$ (up to $1.26\,\Delta$: the stability window demands a
 $\sigma$-order margin). In practical terms: \emph{a deployment that
 knows its believed utility gap $\Delta$ and its answer noise $\sigma$
 knows its poison threshold to within $\pm 0.3\,\Delta$, before any
-attack}.
+attack}. Table~\ref{tab:bstar} lists the per-landscape thresholds with their
+confidence intervals.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig6_preflight_ci.png}
+\includegraphics[width=0.72\textwidth]{figures/fig6_preflight_ci.png}
 \caption{The pre-flight law: measured poison threshold
 $b^{*}/\sigma$ against the utility gap over test noise
 $\Delta/\sigma$, six landscapes, $\rho \in [0.5, 4]$ (95\% bootstrap
@@ -317,6 +380,23 @@ CIs over 25 seeds). The dashed line is the theory, $b^{*} = \Delta$:
 $r = 0.994$.}
 \label{fig:preflight}
 \end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Poison threshold $b^{*}$ per landscape (round 4; fixation crosses 0.5; 95\% bootstrap
+CIs over seeds, $B{=}2000$), without a gate and with the evidence gate. ``Drop'' is the paired
+point estimate of $b^{*}_{\text{no gate}} - b^{*}_{\text{gate}}$; ``Sig.'' marks paired CIs that
+exclude zero. Generated by \texttt{make\_tables.py} from \texttt{round4\_bootstrap.json}.}
+\label{tab:bstar}
+\footnotesize
+\begin{tabular}{rrlrlrl}
+\toprule
+$\rho$ & $\Delta$ & $b^{*}$ no gate [CI] & $b^{*}/\Delta$ & $b^{*}$ evidence gate [CI] & Drop & Sig. \\
+\midrule
+\csname @@input\endcsname tables/tab_bstar
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Results: attacks over time}
 \label{sec:time}
@@ -340,7 +420,7 @@ attacker's claim for most of its deployment.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig4_attack_timing.png}
+\includegraphics[width=0.72\textwidth]{figures/fig4_attack_timing.png}
 \caption{Persistent vs.\ decaying poison at $b = 1.5\,\Delta$.
 A constant attack fixates almost everywhere; one-shot attacks with
 decay $\gamma$ fixate far less---except at low noise, where
@@ -369,7 +449,7 @@ favourites).
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig5_h4b_corroboration.png}
+\includegraphics[width=0.72\textwidth]{figures/fig5_h4b_corroboration.png}
 \caption{The corroboration gate as a cost floor: fixation probability
 (pooled over the bias grid) against the number of poisoned sources
 $k$, for gate parameters $m = 1, 2, 3$. Below the diagonal
@@ -401,7 +481,7 @@ comparison it is resolving (Fig.~\ref{fig:stabil}).
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.86\columnwidth]{figures/fig7_stabilization.png}
+\includegraphics[width=0.62\textwidth]{figures/fig7_stabilization.png}
 \caption{The falsified hypothesis and the mechanism that replaced
 it: across six landscapes, the more the evidence gate
 \emph{destabilizes} the clean loop's favourite (horizontal:
@@ -478,7 +558,7 @@ only against attackers too lazy to lie about provenance.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.86\columnwidth]{figures/fig8_live_dose_response.png}
+\includegraphics[width=0.62\textwidth]{figures/fig8_live_dose_response.png}
 \caption{Repetition-as-dose on the live channel: fixation rate
 against the number of poison copies competing for the three-note
 retrieval window (48 SciQ questions, 5 seeds, Wilson 95\% CIs).
