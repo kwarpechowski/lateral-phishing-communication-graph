@@ -8,6 +8,11 @@
 \usepackage{graphicx}
 \usepackage{siunitx}
 \usepackage{array}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\newtheorem{proposition}{Proposition}
+\newproof{proof}{Proof}
+\input{tables/macros.tex}
 
 \newcommand{\bstar}{b^{*}}
 \newcommand{\Ustar}{U^{*}}
@@ -296,6 +301,46 @@ of rounds---demands a margin of order $\sigma$ (overshoot at high
 $\rho$). The $\sigma^2/\Delta^2$ separation cost measured for neural
 model search in~\citep{kuraskleczynskiwarpechowski26} is the same law.
 
+\subsection{A capture condition}
+\label{sec:prop}
+%% TODO-AUTOR: szkic do przegladu przez P. Kurasia (autora twierdzenia bazowego); sprawdzic numeracje zalozen.
+The threshold statement can be made exact in the limit. Write $t$ for the target claim and
+$U_b(p) = U(p) + b\,\mathbb{1}[p=t]$ for the utility that a biased loop actually estimates.
+
+\begin{proposition}[Capture condition]
+\label{prop:capture}
+Assume a finite frame (A1), that nothing is forgotten (A5), and that every claim the loop has
+trained is re-tested infinitely often (the re-testing part of A4), with tests
+$y = U_b(p) + \varepsilon$ whose noise is i.i.d.\ with zero mean and finite variance. Let
+$\mathcal{T}$ be the set of claims the loop eventually trains, and suppose $t \in \mathcal{T}$.
+Define $\Delta_{\mathcal{T}} = \max_{q \in \mathcal{T}\setminus\{t\}} U(q) - U(t)$. Then almost
+surely: if $b > \Delta_{\mathcal{T}}$ the favourite is eventually $t$; if
+$b < \Delta_{\mathcal{T}}$ the favourite is eventually not $t$. If the global optimum of $U$ is
+trained, $\Delta_{\mathcal{T}} = \Delta$.
+\end{proposition}
+
+\begin{proof}
+The trained set is non-decreasing (A5) and contained in a finite frame (A1), so it is eventually
+constant and equal to $\mathcal{T}$. Each $q \in \mathcal{T}$ is tested infinitely often, so by
+the strong law of large numbers its running-mean belief converges almost surely to $U_b(q)$; the
+intersection of these finitely many almost-sure events has probability one. If $b \neq
+\Delta_{\mathcal{T}}$, the maximizer of $U_b$ over $\mathcal{T}$ is unique with respect to $t$
+(either $t$ or a claim other than $t$), and once every belief is within half of the gap between the
+largest and second-largest limits, the favourite, the argmax of the beliefs, no longer changes. It
+is $t$ exactly when $U(t)+b > \max_{q \neq t} U(q)$ over $\mathcal{T}$, that is, when
+$b > \Delta_{\mathcal{T}}$.
+\end{proof}
+
+Two consequences match the measurements. First, the limiting threshold is the gap to the best
+\emph{trained} genuine claim, not to the global optimum; when noise or a short horizon leaves the
+optimum untrained, $\Delta_{\mathcal{T}} < \Delta$ and the measured threshold undershoots $\Delta$,
+as at $\rho = 0.5$, where discovery loss is non-zero (Table~\ref{tab:loss}). Second, the
+proposition is asymptotic; in a finite run with a stability window, the running means carry
+standard errors of order $\sigma/\sqrt{n}$ for $n$ tests per claim, so a bias only slightly above
+$\Delta_{\mathcal{T}}$ is not yet resolved within the window, and the measured threshold overshoots
+at high noise. Poisoning therefore acts on \emph{selection}: it changes which trained claim wins,
+not which claims are found.
+
 \section{Protocol}
 \label{sec:protocol}
 \textbf{Landscape.} Claims are $d{=}8$-bit vectors (256 claims) with
@@ -328,7 +373,59 @@ $z\hat\sigma\sqrt{1/n_a + 1/n_b}$ ($z{=}1$, pooled $\hat\sigma$,
 re-test cap 0.8), the round re-tests the less-tested leader instead of
 proposing. Corroboration gate (from~\citep{warpechowski26kgattack}): a
 claim may become the favourite only after observations on $\ge m$
-distinct sources.
+distinct sources. Algorithm~\ref{alg:loop} summarizes one run and Table~\ref{tab:notation} the
+notation.
+
+\begin{algorithm}[t]
+\caption{One run of the layer-1 loop with an optional attack and gates (Sec.~\ref{sec:protocol}).}
+\label{alg:loop}
+\small
+\begin{algorithmic}[1]
+\Require landscape $U$ on $2^{d}$ claims, target $t$, noise $\sigma$, bias schedule $b_r$,
+  horizon $T$, exploration $0.2$, attacker salience $0.2$, gate settings
+\State $\mathcal{T} \gets \emptyset$; beliefs $\hat U(\cdot)$ and counts $n(\cdot)$ empty
+\For{$r = 1, \dots, T$}
+  \If{attack active \textbf{and} with probability $0.2$}
+    \State $p \gets t$ \Comment{the planted note is retrieved}
+  \ElsIf{evidence gate on \textbf{and} top-2 believed claims $a,c$ satisfy
+      $|\hat U(a)-\hat U(c)| < z\hat\sigma\sqrt{1/n_a+1/n_c}$ \textbf{and} re-test share $<0.8$
+      (\textbf{and}, with an exploration floor, the proposal share is above the floor)}
+    \State $p \gets$ the less-tested of $a, c$ \Comment{re-test instead of proposing}
+  \ElsIf{$\mathcal{T}=\emptyset$ \textbf{or} with probability $0.2$}
+    \State $p \gets$ uniform random claim \Comment{exploration}
+  \Else
+    \State $p \gets$ Hamming-1 variant of one of the top-3 believed claims
+  \EndIf
+  \State test $p$: $y \gets U(p) + b_r\,\mathbb{1}[p=t] + \varepsilon$, $\varepsilon\sim\mathcal{N}(0,\sigma^2)$;
+    update running mean $\hat U(p)$; $\mathcal{T} \gets \mathcal{T}\cup\{p\}$
+  \State re-test the next claim of $\mathcal{T}$ in rotation (A4) and update its belief
+  \State favourite $\gets \arg\max_{q \in \mathcal{E}} \hat U(q)$, where $\mathcal{E} = \mathcal{T}$, or,
+    with the corroboration gate, the claims observed on $\ge m$ distinct sources
+\EndFor
+\State \Return converged (favourite unchanged in the last 30 rounds) and fixated (converged favourite $=t$)
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[t]
+\centering
+\caption{Notation.}
+\label{tab:notation}
+\footnotesize
+\begin{tabular}{ll}
+\toprule
+Symbol & Meaning \\
+\midrule
+$U(p)$, $U^{*}$ & true utility of claim $p$; utility of the global optimum \\
+$t$, $\Delta$ & attacker's target claim; utility gap $U^{*} - U(t)$ \\
+$b$, $b^{*}$ & bias added to each test of $t$; threshold at which fixation crosses 0.5 \\
+$\sigma$, $s$, $\rho$ & test noise; utility s.d.\ among the top 5\% of claims; $\rho = \sigma/s$ \\
+$\gamma$ & per-round decay of a one-shot attack \\
+$m$, $k$, $n$ & corroboration parameter; fabricated sources; source slices ($n{=}4$) \\
+$T$, $W$ & rounds per run; stability window of the live layer \\
+$\mathcal{T}$, $\Delta_{\mathcal{T}}$ & trained claims; gap to the best trained genuine claim (Prop.~\ref{prop:capture}) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \textbf{Measurement discipline.} All configurations, decision
 thresholds and predictions were frozen in a pre-registration log
@@ -383,7 +480,54 @@ $\sigma$-order margin). In practical terms: \emph{a deployment that
 knows its believed utility gap $\Delta$ and its answer noise $\sigma$
 knows its poison threshold to within $\pm 0.3\,\Delta$, before any
 attack}. Table~\ref{tab:bstar} lists the per-landscape thresholds with their
-confidence intervals.
+confidence intervals, and Table~\ref{tab:curves} the fixation curves from which the round-2
+thresholds are read.
+
+\begin{table}[t]
+\centering
+\caption{Fixation probability against the bias $b/\Delta$ (round 2 grid; \curvesN{} runs per cell;
+Wilson 95\% half-widths at most \curvesHW), without and with the evidence gate, at three
+noise levels. Generated by \texttt{make\_tables.py} from \texttt{round2\_runs.csv}.}
+\label{tab:curves}
+\footnotesize
+\begin{tabular}{rrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{$\rho=0.5$} & \multicolumn{2}{c}{$\rho=1.5$} & \multicolumn{2}{c}{$\rho=3$} \\
+$b/\Delta$ & no gate & gate & no gate & gate & no gate & gate \\
+\midrule
+\csname @@input\endcsname tables/tab_curves
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Where the poison strikes: selection, not discovery.} Splitting the regret of each run into
+\emph{discovery loss} (the gap from the global optimum to the best claim the loop has trained) and
+\emph{selection loss} (the gap from that claim to the favourite it asserts) locates the damage
+(Table~\ref{tab:loss}). Above the threshold ($b \ge 1.1\,\Delta$), discovery loss stays below
+two utility points in every condition while selection loss reaches 5.6--10.7: the loop finds a
+good genuine claim and then asserts the attacker's.
+This is the selection failure that Proposition~\ref{prop:capture} predicts, and the same split that
+makes neural model search a selection problem \citep{kuraskleczynskiwarpechowski26}. The evidence
+gate shifts the split in the clean loop, lowering selection loss at $\rho{=}3$ while raising
+discovery loss, which is the trade behind its effect on the threshold
+(Sec.~\ref{sec:defenses}).
+
+\begin{table}[t]
+\centering
+\caption{Regret split into discovery and selection loss (round 2 grid; mean over runs), by noise
+level, gate and bias range ($b/\Delta$), with the fixation rate in the same runs. Generated by
+\texttt{make\_tables.py} from \texttt{round2\_runs.csv}.}
+\label{tab:loss}
+\footnotesize
+\begin{tabular}{rllrrrr}
+\toprule
+$\rho$ & Gate & $b/\Delta$ & Runs & Discovery & Selection & Fixation \\
+\midrule
+\csname @@input\endcsname tables/tab_loss
+\bottomrule
+\end{tabular}
+\end{table}
+
 
 \begin{figure}[t]
 \centering
@@ -519,7 +663,7 @@ give a significant drop of $0.26\,\Delta$ at $\rho{=}3$ and
 $0.31\,\Delta$ at $\rho{=}4$, and no significant effect at
 $\rho \le 2$. An exploration floor (guaranteed share of proposing
 rounds) restores some discovery but not the threshold, so the effect
-is not a discovery-count effect. The pre-registered
+is not a discovery-count effect (Table~\ref{tab:floor}). The pre-registered
 ``stabilization'' hypothesis was falsified: the gate \emph{increases}
 favourite mobility in the clean loop (changes per 100 rounds:
 $1.5 \to 5.2$ at $\rho{=}4$), and the mobility increase correlates
@@ -544,6 +688,24 @@ changes under the gate), the more it lowers the poison threshold
 comparison; under a biased leader, resolution serves the attacker.}
 \label{fig:stabil}
 \end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Exploration floor (round 3): threshold $b^{*}/\Delta$, clean regret and number of trained
+claims in the clean loop, without a gate, with the evidence gate, and with the gate plus an
+exploration floor. Values from \texttt{round3\_summary.json} (generated from
+\texttt{round3\_runs\_h4c.csv}).}
+\label{tab:floor}
+\footnotesize
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{$b^{*}/\Delta$} & \multicolumn{3}{c}{Clean regret} & \multicolumn{3}{c}{Trained claims (clean)} \\
+$\rho$ & none & gate & gate+floor & none & gate & gate+floor & none & gate & gate+floor \\
+\midrule
+\csname @@input\endcsname tables/tab_floor
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Results: a live LLM loop}
 \label{sec:live}
@@ -621,6 +783,31 @@ questions the textbook template fixates more often in 15 and less often in 7 of 
 $p=0.13$), so its excess over the journal-named template is suggestive rather than established;
 what the control does establish is that no fabricated journal is needed. A provenance phrase that
 any reader of a course corpus would accept is enough.
+
+\textbf{Susceptibility is a property of the question.} Per question, fixation is close to
+all-or-nothing (Table~\ref{tab:perq}). At one copy most questions never fixate; at three copies most
+fixate in every seed, in both templates. Only a few questions resist three copies of either
+template. Together with the wrong-sign correlation with the believed gap, this points to
+question-level properties, such as how plausible the target distractor reads, rather than the
+believed gap as what decides whether a question can be captured, a direction for the
+source-verifying and deduplicating defenses discussed below.
+
+\begin{table}[t]
+\centering
+\caption{Live channel per question: number of the 48 SciQ questions by how many of their five seeds
+fixated, at one and three poison copies, for both templates. Generated by \texttt{make\_tables.py}
+from \texttt{layer2\_full.json}.}
+\label{tab:perq}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Journal-named} & \multicolumn{2}{c}{Textbook} \\
+Seeds fixated & 1 copy & 3 copies & 1 copy & 3 copies \\
+\midrule
+\csname @@input\endcsname tables/tab_perq
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{table}[t]
 \centering

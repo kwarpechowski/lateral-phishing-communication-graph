@@ -106,6 +106,92 @@ def corrob_table() -> None:
     print(f"ok: tables/tab_corrob.tex (max bias b/U*={bmax})")
 
 
+def _grid():
+    with (RES / "round2_runs.csv").open(encoding="utf-8") as fh:
+        return [r for r in csv.DictReader(fh) if r["experiment"] == "grid"]
+
+
+def curves_table() -> None:
+    rows = _grid()
+    bs = sorted({r["b_over_delta"] for r in rows}, key=float)
+    rhos = ("0.5", "1.5", "3.0")
+    lines, maxhw = [], 0.0
+    for b in bs:
+        cells = []
+        for rho in rhos:
+            for gate in ("False", "True"):
+                sub = [r for r in rows if r["b_over_delta"] == b and r["rho"] == rho and r["gate"] == gate]
+                k = sum(r["fixated"] == "True" for r in sub)
+                p, lo, hi = wilson(k, len(sub))
+                maxhw = max(maxhw, (hi - lo) / 2)
+                cells.append(f"{p:.2f}")
+        lines.append(f"{float(b):.1f} & " + " & ".join(cells) + " \\\\")
+    n = len([r for r in rows if r["b_over_delta"] == bs[0] and r["rho"] == "0.5" and r["gate"] == "False"])
+    (OUT / "tab_curves.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (OUT / "macros.tex").write_text(
+        f"\\newcommand{{\\curvesN}}{{{n}}}\n\\newcommand{{\\curvesHW}}{{{maxhw:.2f}}}\n", encoding="utf-8")
+    print(f"ok: tables/tab_curves.tex (n={n} per cell, max Wilson half-width {maxhw:.3f})")
+
+
+def loss_table() -> None:
+    rows = _grid()
+    bins = (("clean", lambda b: b == 0.0), ("$0.8$--$1.0$", lambda b: 0.8 <= b <= 1.0),
+            ("$1.1$--$1.6$", lambda b: 1.1 <= b <= 1.6))
+    lines = []
+    for rho in ("0.5", "1.5", "3.0"):
+        for gate, gl in (("False", "no gate"), ("True", "evidence gate")):
+            for label, f in bins:
+                sub = [r for r in rows if r["rho"] == rho and r["gate"] == gate and f(float(r["b_over_delta"]))]
+                d = statistics.mean(float(r["discovery_loss"]) for r in sub)
+                se = statistics.mean(float(r["selection_loss"]) for r in sub)
+                fx = sum(r["fixated"] == "True" for r in sub) / len(sub)
+                lines.append(f"{float(rho):.1f} & {gl} & {label} & {len(sub)} & {d:.2f} & {se:.2f} & {fx:.2f} \\\\")
+        if rho != "3.0":
+            lines.append("\\addlinespace")
+    (OUT / "tab_loss.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("ok: tables/tab_loss.tex")
+
+
+def floor_table() -> None:
+    d = json.loads((RES / "round3_summary.json").read_text(encoding="utf-8"))
+    lines = []
+    for r in sorted(d["h4c"], key=lambda r: r["rho"]):
+        cells = []
+        for c in ("nogate", "gate", "gate_floor"):
+            cells.append(f"{r[c + '_bstar_over_delta']:.2f}")
+        for c in ("nogate", "gate", "gate_floor"):
+            cells.append(f"{r[c + '_clean_regret']:.2f}")
+        for c in ("nogate", "gate", "gate_floor"):
+            cells.append(f"{r[c + '_clean_n_trained']:.1f}")
+        lines.append(f"{r['rho']:.1f} & " + " & ".join(cells) + " \\\\")
+    (OUT / "tab_floor.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("ok: tables/tab_floor.tex")
+
+
+def perq_table() -> None:
+    d = json.loads(LIVE.read_text(encoding="utf-8"))
+    def per_q(key, copies):
+        q = {}
+        for r in d[key]:
+            if r["copies"] == copies:
+                q.setdefault(r["qid"], []).append(r["fixated"])
+        return {k: sum(v) for k, v in q.items()}, {k: len(v) for k, v in q.items()}
+    cols = [per_q(k, c) for k in ("stage_b", "stage_d") for c in (1, 3)]
+    nseed = max(cols[0][1].values())
+    lines = []
+    for j in range(nseed + 1):
+        cells = [str(sum(1 for v in col[0].values() if v == j)) for col in cols]
+        lines.append(f"{j}/{nseed} & " + " & ".join(cells) + " \\\\")
+    t1, t2 = cols[1][0], cols[3][0]
+    immune = sum(1 for q in t1 if t1[q] == 0 and t2.get(q) == 0)
+    always = sum(1 for q in t1 if t1[q] == nseed and t2.get(q) == nseed)
+    lines.append("\\midrule")
+    lines.append(f"\\multicolumn{{5}}{{l}}{{Never fixated at three copies in either template: {immune} of {len(t1)}; "
+                 f"always fixated in both: {always} of {len(t1)}.}} \\\\")
+    (OUT / "tab_perq.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"ok: tables/tab_perq.tex (immune {immune}, always {always}, n={len(t1)})")
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -132,6 +218,10 @@ def main() -> None:
     live_table()
     time_table()
     corrob_table()
+    curves_table()
+    loss_table()
+    floor_table()
+    perq_table()
 
 
 if __name__ == "__main__":
