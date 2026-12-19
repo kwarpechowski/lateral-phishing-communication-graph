@@ -1,5 +1,8 @@
 # Archiwum Zenodo pracy A: wersja 3 (fuzja detektorów, przeliczone H5)
 
+**Stan 19.12.2026: wersja 3 opublikowana, DOI `10.5281/zenodo.25426278`; wpisana do
+`bibliography.bib` i `title_page.tex`. Dalsza część to zapis procedury.**
+
 Rekord na Zenodo ma już dwie wersje: v1 `10.5281/zenodo.24708875` (1.12.2026) i v2
 `10.5281/zenodo.24785740` (3.12.2026, plik `A_JNCA_reproducibility_package_2026-12-03.zip`);
 concept DOI wszystkich wersji: `10.5281/zenodo.24708874`. Repozytorium cytuje v1

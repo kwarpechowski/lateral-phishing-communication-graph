@@ -25,6 +25,6 @@ Nie edytuj go ręcznie: zmiany wprowadzaj w `A-Journal/` i wygeneruj pakiet pono
 
 ## Przed wysłaniem
 
-1. Opublikować nową wersję rekordu Zenodo z fuzją detektorów (Sec. 5.6 i Supplementary S9); ESWA wymaga zdeponowania danych i podania linku przy zgłoszeniu. Potem zaktualizować DOI i `version` w `bibliography.bib` (wpis `warpechowski2026zenodo`) i w `title_page.tex`.
+1. ~~Opublikować nową wersję rekordu Zenodo~~ ZROBIONE 19.12.2026: wersja 3, DOI `10.5281/zenodo.25426278`, wpisane do `bibliography.bib` i `title_page.tex`.
 2. Wypełnić Declarations Tool i dołączyć wygenerowany plik .docx.
 3. W EM wpisać słowa kluczowe (7) i link do danych.
