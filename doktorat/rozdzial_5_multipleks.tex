@@ -145,6 +145,39 @@ z~wyników poza własnym podzbiorem walidacji krzyżowej
 sekcja~\ref{sec:m-susc}), więc wynik ofiary nie zależy od
 progu skalibrowanego na jej własnych zdarzeniach.
 
+\section{Dane i~środowisko eksperymentalne}
+\label{sec:m-dane}
+
+Rozdział korzysta z~tej samej organizacji studyjnej co rozdział~\ref{rozd:kaskada}, rozszerzonej
+o~warstwy wiedzy domenowej, oraz z~grafu Enronu z~dołożonymi warstwami syntetycznymi
+(tab.~\ref{tab:m-dane}). Warstwy OSINT są syntetyczne w~obu zbiorach: na Enronie ruch
+pocztowy jest prawdziwy, ale publiczny ślad jego nadawców --- nie.
+
+\begin{table}[htbp]
+\centering
+\caption[Dane rozdziału~\ref{rozd:multipleks}]{Dane rozdziału: rodzaj, skala, ataki i~rola
+w~argumentacji. Parametry generatorów: dodatek~\ref{dodatek:b}.}
+\label{tab:m-dane}
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.16\textwidth}p{0.27\textwidth}p{0.27\textwidth}p{0.20\textwidth}@{}}
+\toprule
+Zbiór & Ruch legalny i~warstwy & Ataki & Rola \\
+\midrule
+Organizacja studyjna & $19$ firm, $N{=}150$ kont; warstwy kontaktów, hierarchii, domeny
+i~osiem kategorii OSINT; mieszanka legalna $40/30/30$ (znani / nowi z~OSINT / zimni), $24$
+zdarzenia na ofiarę, $15\%$ poczty poza rytmem & impersonacja zewnętrzna (zimna i~z~częściowym
+śladem OSINT), przejęte konto; $25\%$ ataków w~mimikrii rytmu; przegląd fabrykacji śladów
+$10$--$100\%$ & mechanizm niespójności międzywarstwowej, narażenie, granica graf--treść \\
+Enron \citep{klimt2004enron} & prawdziwy ruch pocztowy; warstwy OSINT syntetyczne & wstrzyknięte
+& audyt wycieku rytmu, przeniesienie na realny graf \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Liczby ziaren podane są przy każdej tabeli wyników; środowisko obliczeniowe i~wersje bibliotek
+są te same co w~rozdziale~\ref{rozd:kaskada} (sekcja~\ref{sec:k-dane}).
+
 \section{Studium przypadku: organizacja i~warstwy}
 \label{sec:m-studium}
 
@@ -596,7 +629,7 @@ raportować czułość, której wdrożenie nie zobaczy.
 \toprule
 & \multicolumn{2}{c}{warstwa czasowa} & \multicolumn{2}{c}{pełny multipleks} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Rytm estymowany z & AUC & cz.@1\% & AUC & cz.@1\% \\
+Rytm estymowany z~& AUC & cz.@1\% & AUC & cz.@1\% \\
 \midrule
 pełnej historii (\emph{z wyciekiem})   & $0{,}86\pm0{,}00$ & $0{,}73\pm0{,}01$ & $0{,}94\pm0{,}01$ & $0{,}88\pm0{,}01$ \\
 wczesnego okna (\emph{podział czasowy}) & $0{,}75\pm0{,}02$ & $0{,}03\pm0{,}01$ & $0{,}82\pm0{,}02$ & $0{,}17\pm0{,}02$ \\
@@ -828,6 +861,37 @@ rozdział~\ref{rozd:kg}; pomiary i~pliki wynikowe
 (\texttt{exp\_fab\_edge\_detection.csv}, \texttt{exp\_rag\_poison.csv},
 \texttt{exp\_kg\_poisoning.csv}) opisane są tam i~nie są tu
 powtarzane.
+
+\section{Dyskusja i~ograniczenia}
+\label{sec:m-ograniczenia}
+
+\paragraph{Syntetyczne warstwy wiedzy.} Najpoważniejsze ograniczenie rozdziału dotyczy samych
+warstw OSINT: są syntetyczne także na grafie Enronu, a~sprzężenie między warstwami jest
+kalibrowane parametrami generatora, nie porównaniem z~profilem publicznym rzeczywistej
+organizacji. Rozkład pokrycia publicznego prawdziwych nadawców może się więc różnić od
+założonego. Wynik należy czytać jako pomiar mechanizmu niespójności międzywarstwowej, nie jako
+oszacowanie skuteczności w~konkretnej firmie.
+
+\paragraph{Liczba niezależnych warstw.} Liczba warstw nie jest liczbą niezależnych źródeł.
+W~zwartej populacji studyjnej efektywnie niezależne są trzy--cztery warstwy, ale przy
+dekorelacji topologii niezależny wkład warstw strukturalnych rośnie
+(sekcja~\ref{sec:m-studium} i~dalsze). Wniosek o~,,wielu niezależnych warstwach'' jest więc
+własnością populacji, nie metody, i~każde wdrożenie powinno go sprawdzić na własnych danych.
+
+\paragraph{Zimna impersonacja.} Nadawca bez żadnego śladu w~grafie organizacji nie ma z~czym być
+niespójny. Graf go nie wykryje; ten przypadek należy do analizy treści i~uwierzytelnienia
+nadawcy (granica graf--treść w~tym rozdziale).
+
+\paragraph{Fabrykacja.} Atakujący, który fabrykuje ślady realistycznie --- z~zachowaniem
+właściwości mierzonych przez cechy --- obniża sygnał stopniowo, aż do poziomu samych
+kontaktów przy połowie śladów fałszywych. Detekcja oparta na warstwach publicznych jest więc
+odporna tylko w~takim stopniu, w~jakim te warstwy są trudne do zapisania przez atakującego
+(zasada kanału zapisu, rozdział~\ref{rozd:synteza}).
+
+\paragraph{Narażenie i~próg.} Porównanie narażenia grup wymaga kalibracji progu w~każdej grupie
+osobno; globalny próg tworzy pozorną hierarchię. Wynik ,,ranga nie chroni'' dotyczy
+narażenia \emph{względem detektora}, a~nie podatności psychologicznej poszczególnych osób, której
+rozdział nie mierzy.
 
 \section{Podsumowanie rozdziału}
 \label{sec:m-podsumowanie}

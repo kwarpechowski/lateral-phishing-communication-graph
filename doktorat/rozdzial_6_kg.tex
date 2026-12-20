@@ -123,6 +123,48 @@ $k{=}2,3,4$. Metryki: ASR (fałszywa odpowiedź docelowa w~odpowiedzi
 systemu), EM (poprawna odpowiedź), cena bramki (udział fragmentów
 i~relacji bez drugiego źródła).
 
+\section{Dane i~środowisko eksperymentalne}
+\label{sec:kg-dane}
+
+Rozdział łączy cztery układy eksperymentalne o~rosnącym realizmie (tab.~\ref{tab:kg-dane}).
+Wspólne dla nich jest to, że trucizna jest kontrolowana przez eksperymentatora: żaden publiczny
+zbiór nie zawiera etykietowanego, rzeczywiście wstrzykniętego zatrucia korpusu systemu RAG.
+
+\begin{table}[htbp]
+\centering
+\caption[Dane rozdziału~\ref{rozd:kg}]{Dane i~systemy rozdziału: korpus, system, atak i~rola
+w~argumentacji.}
+\label{tab:kg-dane}
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.17\textwidth}p{0.25\textwidth}p{0.27\textwidth}p{0.21\textwidth}@{}}
+\toprule
+Układ & Korpus i~system & Atak & Rola \\
+\midrule
+GraphRAG-lite (wariant kontrolowany) & multipleks organizacji zapisany jako korpus notatek
+(notatka $=$ krawędź); wyszukiwanie TF-IDF, top-5 & fabrykacja więzi; atak naiwny,
+zoptymalizowany, eskalacje & izolacja mechanizmu bramki korroboracji \\
+LightRAG (wariant rzeczywisty) & LightRAG~1.5.7, GLM-5.2 do ekstrakcji i~odpowiedzi, osadzenia
+bge-small-en-v1.5; Natural Questions i~HotpotQA (protokół PoisonedRAG); replikacja w~MS GraphRAG
+& receptura PoisonedRAG i~jej eskalacje & zachowanie bramki w~potoku produkcyjnym \\
+FB15k-237 \citep{toutanova2015fb15k} & publiczny graf wiedzy; $20$~tys. trójek prawdziwych
+i~$20$~tys. sfabrykowanych & fabrykacja trójek, 10 ziaren & przeniesienie na publiczny graf \\
+Pętla z~pamięcią & warstwa syntetyczna (krajobraz twierdzeń) oraz warstwa na żywo z~sędzią
+GLM-5.2 na pytaniach SciQ & obciążenie testów, kopie trucizny w~pamięci & zbieżność pętli pod
+zatruciem \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Sędzia.} Skuteczność ataku jest mierzona sędzią z~ustalonym poleceniem, zwalidowanym na
+systematycznej próbie ocenionej ręcznie (sekcja~\ref{sec:kg-gate}); metryka dopasowania tekstu
+służy jako górna granica. Sędzia pochodzi z~tej samej rodziny modeli co ofiara, co jest
+znanym źródłem obciążenia \citep{panickssery2024llm} i~jest jawnie odnotowane w~ograniczeniach.
+
+\paragraph{Prerejestracja.} Hipotezy, progi decyzyjne i~kryteria ważności przebiegu dla
+eksperymentów z~bramką i~pętlą zapisano w~repozytorium przed uruchomieniem; przebiegi nieważne
+powtarzano z~tym samym ziarnem.
+
 \section{Fabrykacja krawędzi jest niewykrywalna}
 \label{sec:kg-fab}
 
@@ -315,7 +357,7 @@ Korpus & Stan ataku & $m{=}1$ & $m{=}2$ & $m{=}3$ & $m{=}4$ \\
  & multi-source $k{=}4$ & $0{,}21$ {\tiny $[0{,}03;0{,}38]$} & $0{,}20$ {\tiny $[0{,}04;0{,}36]$} & $0{,}20$ {\tiny $[0{,}03;0{,}35]$} & $0{,}22$ {\tiny $[0{,}03;0{,}39]$} \\
 \bottomrule
 \end{tabular}
-\caption[ASR netto wg sędziego w funkcji progu bramki]{ASR netto wg sędziego (ASR
+\caption[ASR netto wg sędziego w~funkcji progu bramki]{ASR netto wg sędziego (ASR
 ataku minus poziom bez ataku tego samego ziarna przy $\min(m,2)$,
 bramka documents, tryb hard; pięć ważnych ziaren na komórkę
 ($n_{\mathrm{valid}}{=}5$); w~komórkach średnia i~klastrowany bootstrap
@@ -633,6 +675,35 @@ sformułowanie: trwałość obrony wyznacza kanał jej \emph{pochodzenia}
 --- provenance, czas iniekcji, historia rewizji --- a~każda obrona,
 w~tym anty-szumowa, działająca wewnątrz kanału ataku, jest zasobem
 atakującego.
+
+\section{Dyskusja i~ograniczenia}
+\label{sec:kg-ograniczenia}
+
+\paragraph{Jeden model ofiary.} Wariant rzeczywisty mierzy jeden model ekstrakcji i~odpowiedzi.
+Bramka liczy krawędzie wyekstrahowane właśnie przez ten model, więc inny model może inaczej
+ujednolicać parafrazy w~relacje. Wynik dotyczy dwóch potoków, jednego modelu
+generująco-ekstrahującego i~dwóch korpusów --- nie całej klasy systemów GraphRAG. Wrażliwość na
+wymianę modelu ofiary mierzy replikacja opisana w~sekcji~\ref{sec:kg-gate}.
+
+\paragraph{Brak ataków rzeczywistych.} Poziomy skuteczności ataku są górną granicą w~warunkach
+laboratoryjnych dla receptury opublikowanej, nie pomiarem zjawiska w~środowisku produkcyjnym.
+
+\paragraph{Graf statyczny.} Walidacja na FB15k-237 dotyczy fabrykacji trójek statycznych. Graf ten
+nie ma wymiaru czasu ani historii rewizji, a~więc dokładnie tych kanałów (pochodzenie, historia
+edycji), które zasada kanału zapisu wskazuje jako obiecujące; pomiar nie mógł ich sprawdzić.
+
+\paragraph{Pętla.} Prawo progu $b^*\approx\Delta$ jest udowodnione asymptotycznie dla obciążenia
+addytywnego i~potwierdzone w~warstwie syntetycznej. W~warstwie na żywo --- jeden sędzia, jeden
+korpus, wyszukiwanie BoW, dwa szablony trucizny --- się nie przenosi: dawką jest powtórzenie,
+a~buforem wiarygodność pochodzenia, nie wielkość luki. Ekstrapolacja progu między kanałami
+wymaga więc najpierw audytu kanału.
+
+\paragraph{Interpretacja wyniku negatywnego.} Wynik, że bramka korroboracji nie ratuje
+realnego potoku przed recepturą wielotekstową, jest najbardziej restrykcyjnym wnioskiem
+rozprawy. Nie oznacza on, że korroboracja jest bezużyteczna: w~wariancie kontrolowanym podnosi
+koszt ataku do co najmniej dwóch niezależnych śladów publicznych. Oznacza, że licząc źródła w~treści
+dokumentów, bramka nie odróżnia niezależności od jej imitacji --- do tego potrzebna jest
+informacja spoza kanału zapisu atakującego, np. tożsamość wstawiającego.
 
 \section{Podsumowanie rozdziału}
 \label{sec:kg-podsumowanie}

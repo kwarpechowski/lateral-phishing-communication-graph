@@ -1,0 +1,297 @@
+% =====================================================================
+% DODATEK C — Rozdział kaskadowy: szczegóły i wyniki uzupełniające
+% Źródło: suplement artykułu A (A-Journal/supplementary.tex, sekcje S1--S8),
+% tabele z generatora artykułu A (tables_a/), rysunki A-Journal/figures.
+% =====================================================================
+\chapter{Lateral phishing na grafie komunikacji: szczegóły i~wyniki uzupełniające}
+\label{dod:kaskada}
+
+Dodatek zbiera materiał uzupełniający do rozdziału~\ref{rozd:kaskada}: hiperparametry
+detektorów, specyfikację cech, przegląd parametrów modelu kaskady, walidację indukcyjną przy
+rosnącej skali, protokół rzadkiego tła na grafach realnych, audyt szumu etykiet, krzywą
+czułości wobec FPR, kontrole permutacji porządku z~przedziałami ufności oraz liczbę ziaren
+każdego eksperymentu. Wszystkie tabele i~rysunki pochodzą z~generatorów paczki reprodukcyjnej
+artykułu~A.
+
+\section{Hiperparametry detektorów}
+\label{sec:d-hiperparametry}
+
+\begin{table}[htbp]\centering\small
+\caption[Hiperparametry detektorów]{Hiperparametry detektorów, ustalone jednolicie dla wszystkich
+modeli danej rodziny (wartości domyślne bibliotek albo dobrane wstępnie), bez przeszukiwania
+siatki. Kontrola architektury ($5$~ziaren, AUC / czułość przy FPR~$1\%$,
+\texttt{exp\_cascade\_arch.csv}): TGN-lite $0{,}945/0{,}311$, TGAT-lite $0{,}953/0{,}313$,
+kontekst ręczny $0{,}912/0{,}158$ --- wariant temporalny z~uwagą dorównuje mu albo go przewyższa
+przy każdym ziarnie.}
+\label{tab:d-hiperparametry}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Model / komponent & Hiperparametry (stałe, bez strojenia) \\
+\midrule
+GNN (statyczny / TGN-lite / TGAT-lite) & $\mathrm{DIM}{=}24$; TGAT: $t_{\dim}{=}8$; $100$~epok; \\
+                                       & Adam $\mathrm{lr}{=}0{,}01$, $\mathrm{wd}{=}5\!\cdot\!10^{-4}$; dropout $0{,}2$ \\
+Głowica klasyfikatora GNN              & MLP, $48$ jednostek ukrytych \\
+Detektory tabelaryczne (LightGBM)      & $\mathrm{n\_estimators}{=}200$--$250$, $\mathrm{seed}{=}42$, \\
+                                       & $\mathrm{num\_leaves}{=}31$, $\mathrm{lr}{=}0{,}1$ \\
+Wolumetryczny / ścieżkowy (LightGBM)   & $\mathrm{n\_estimators}{=}200$, $\mathrm{seed}{=}42$; okno kontekstu $W{=}2$~kubełki \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Specyfikacja cech detektorów}
+\label{sec:d-cechy}
+
+Wszystkie detektory tabelaryczne używają tego samego modelu uczącego (LightGBM, $200$--$250$
+drzew, ziarno~$42$) i~różnią się wyłącznie cechami. Czas jest podzielony na kubełki $b$; okno
+kontekstu ma $W{=}2$ kubełki. $\mathcal{N}(v)$ oznacza zbiór kontaktów $v$ w~grafie
+komunikacji, $\mathrm{recv}(b)$ i~$\mathrm{sent}(b)$ --- zbiory kont, które w~kubełku $b$
+odpowiednio odebrały i~wysłały pocztę, a~$\mathrm{rhythm}(s,b)$ --- bit spójności czasowej $tc$.
+Dwa zestawy eksperymentów paczki (\texttt{experiments/} dla tabel kaskady, skrytości, skali
+i~grafów realnych; \texttt{cascadebench/} dla tabel detektorów odniesienia, szumu etykiet
+i~kontrastów głównych) implementują identyczne definicje cech.
+
+\begin{itemize}
+\item \textbf{1-hop (tabelaryczny).} Dla zdarzenia $s\!\to\!v$ w~kubełku $b$:
+$\mathbf{1}[s\in\mathcal{N}(v)]$, $\mathrm{rhythm}(s,b)$, $|\mathcal{N}(v)|$, $|\mathcal{N}(s)|$.
+\item \textbf{Ręczny kontekst kaskady.} Cechy 1-hop oraz trzy statystyki po stronie odbiorczej,
+liczone \emph{zdarzeniowo-przyczynowo}: zdarzenie $e$ w~chwili $t(e)$ widzi wyłącznie zdarzenia
+o~ściśle mniejszym $t(\cdot)$ --- pełne kubełki $[b-W, b-1]$ okna \emph{oraz} wcześniejsze
+zdarzenia własnego kubełka (remisy rozstrzyga ustalony porządek strumienia):
+\emph{burst} $=|(\mathcal{N}(v)\setminus\{s\})\cap\mathrm{recv}(<t(e))|/|\mathcal{N}(v)|$ (ilu
+innych kontaktów ofiary dostało pocztę wcześniej w~oknie); \emph{świeżość}
+$=\mathbf{1}[s\in\mathrm{recv}(<t(e))]$ (nadawca sam chwilę wcześniej dostał pocztę);
+\emph{propagacja} $=|(\mathcal{N}(v)\setminus\{s\})\cap\mathrm{sent}(<t(e))|/|\mathcal{N}(v)|$
+(ilu innych kontaktów ofiary samo wysyła). Test jednostkowy przeciw wyciekom sprawdza, że każda
+cecha $e$ pozostaje niezmieniona po usunięciu wszystkich zdarzeń z~$t\ge t(e)$
+(\texttt{tests/test\_causality.py}).
+\item \textbf{Detektor wolumetryczny (inspirowany COMPA).} Trzy odchylenia nadawcy od własnego
+profilu, liczone zdarzeniowo-przyczynowo: nowość odbiorcy $1/(1+\#\{s\!\to\!v \text{
+wcześniej}\})$, nowość czasowa $1/(1+\#\{\text{zdarzeń } s \text{ wcześniej}\})$ i~aktywność
+nadawcy $\#\{\text{zdarzeń } s \text{ wcześniej}\}$, gdzie ,,wcześniej'' obejmuje wszystkie
+wcześniejsze kubełki \emph{oraz} wcześniejsze zdarzenia bieżącego kubełka; dzięki temu burst
+narastający wewnątrz kubełka jest widoczny. Naiwna implementacja licząca te statystyki na
+całym strumieniu przenosiłaby informację z~przyszłości do każdej cechy. Z~pracy
+\citet{egele2013compa} przeniesiono wyłącznie ideę odchylenia od profilu nadawcy, ograniczoną
+do wolumenu i~czasu.
+\item \textbf{Detektor ścieżkowy (inspirowany Hopperem).} Wszystkie składowe liczone
+zdarzeniowo-przyczynowo w~oknie $[b-W,b]$: \emph{prekursor} $=\mathbf{1}[s\in\mathrm{recv}(<t(e))]$
+(nadawca został chwilę wcześniej osiągnięty, czyli jest częścią łańcucha); \emph{pęd} --- liczba
+różnych adresatów $s$ wśród wcześniejszych zdarzeń okna; \emph{rzadki cel}
+$=1/(1+\#\{s'\!\to\!v \text{ z } t<t(e)\})$; \emph{niewyjaśniony} $=1-\mathrm{rhythm}(s,b)$
+oraz iloczyn prekursora i~niewyjaśnienia. Zdefiniowanie pędu na przyszłych kubełkach $[b,b+W]$
+albo liczenie na całym strumieniu byłoby wyciekiem look-ahead. Hopper
+\citep{ho2021hopper} wykrywa ruch boczny w~logach uwierzytelnień i~nie przetwarza poczty;
+przeniesiono z~niego ideę ścieżki przyczynowej (prekursor wyjaśniający krok i~rzadki cel).
+\item \textbf{GNN statyczny.} Cechy węzłów
+\[
+X=\log\bigl(1+[\,|\mathcal{N}(u)|,\ \deg^{\mathrm{in}}(u),\ \deg^{\mathrm{out}}(u)\,]\bigr)
+\]
+(stopnie liczone wyłącznie na części uczącej),
+rzutowane do $\mathrm{DIM}{=}24$ i~propagowane przez dwie warstwy ze znormalizowaną macierzą
+sąsiedztwa (równ.~\eqref{eq:k-static}). Głowica $g$ to MLP z~$48$ jednostkami ukrytymi
+i~dropoutem $0{,}2$ na $[Z_s, Z_v, Z_s\!\odot\!Z_v, x_{sv}]$, gdzie $x_{sv}$ to wektor cech 1-hop
+zdarzenia.
+\item \textbf{GNN temporalny (TGN-lite).} Te same cechy węzłów i~$x_{sv}$; pamięć wymiaru $24$
+dla każdego węzła, aktualizowana \emph{w~mini-partiach zdarzeń w~porządku totalnym}: strumień
+dzieli się wewnątrz każdego kubełka na kolejne porcje do $64$ zdarzeń; każda porcja jest
+\emph{jednoczesna} --- jej zdarzenia są oceniane ze stanu pamięci sprzed porcji i~nie widzą się
+nawzajem --- a~następnie pamięć odbiorców porcji jest aktualizowana komórką GRU ze średniej
+wiadomości nadawców porcji (równ.~\eqref{eq:k-tempmem}). Test jednostkowy sprawdza, że logity
+każdej porcji są niezmienione po usunięciu wszystkich porcji późniejszych. Wariant TGAT-lite
+zastępuje uśrednianie uwagą z~$8$-wymiarowym kodowaniem czasu, w~duchu TGAT
+\citep{xu2020inductive}. Trening: Adam ($\mathrm{lr}{=}0{,}01$, $\mathrm{wd}{=}5\cdot10^{-4}$),
+$100$--$120$ epok, binarna entropia krzyżowa.
+\end{itemize}
+
+\section{Hierarchia detektorów i~przegląd parametrów kaskady}
+\label{sec:d-sweep}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig_cascade_detectors.pdf}
+\caption[Hierarchia detektorów kaskady]{Hierarchia detektorów: AUC (z~lewej) i~czułość przy FPR
+$1\%$ (z~prawej); wartości jak w~tab.~\ref{tab:k-detektory}. GNN temporalny dominuje; tasowanie
+czasu (czerwony) zrównuje go z~GNN statycznym.}
+\label{fig:d-detektory}
+\end{figure}
+
+\begin{table}[htbp]\centering\small
+\caption[Przegląd prawdopodobieństwa zakażenia kaskady]{Przegląd modelu kaskady (AUC
+z~95\% przedziałem, głębokość~$4$, $8$~ziaren; kolumny: 1-hop / kontekst ręczny / wolumetryczny /
+temporalny). Hierarchia utrzymuje się w~całym zakresie prawdopodobieństwa zakażenia
+$p_{\mathrm{inf}}$, detektor wolumetryczny (z~licznikami zdarzeniowo-przyczynowymi) jest solidnym
+detektorem środka stawki dla kaskady \emph{naiwnej}, a~sygnał odbiorczy nie znika przy
+realistycznie niskim $p_{\mathrm{inf}}$.}
+\label{tab:d-sweep}
+\begin{tabular}{lcccc}
+\toprule
+$p_{\mathrm{inf}}$ & 1-hop & kontekst ręczny & wolumetryczny & temporalny \\
+\midrule
+\csname @@input\endcsname tables_a/tab_sweep
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Walidacja indukcyjna przy rosnącej skali}
+\label{sec:d-skala}
+
+\begin{table}[htbp]\centering
+\caption[Walidacja indukcyjna przy rosnącej skali]{Walidacja indukcyjna na organizacjach
+niewidzianych w~treningu ($19$ organizacji: $5$~ziaren; $30$ i~$200$ organizacji: $3$~ziarna),
+z~detektorem wolumetrycznym w~tym samym przebiegu. Kontekst ręczny jest najlepszym detektorem
+\emph{przenoszenia} według AUC ($0{,}90$--$0{,}92$), detektor wolumetryczny ma najlepszą surową
+czułość ($0{,}33$--$0{,}40$ przy FPR~$1\%$), a~uczony GNN temporalny traci przewagę wraz ze skalą
+($0{,}89\!\to\!0{,}81$--$0{,}83$) --- to granica indukcyjna wyuczonego sygnału.}
+\label{tab:d-skala}
+\begin{tabular}{lccccc}
+\toprule
+& \multicolumn{3}{c}{AUC} & \multicolumn{2}{c}{czułość@FPR$1\%$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Organizacje & temp. & ręczny & wolum. & temp. & ręczny \\
+\midrule
+$19$  & $0{,}89$ & $0{,}90$ & $0{,}89$ & $0{,}254$ & $0{,}120$ \\
+$30$  & $0{,}81$ & $\mathbf{0{,}90}$ & $0{,}89$ & $0{,}165$ & $0{,}196$ \\
+$200$ & $0{,}83$ & $\mathbf{0{,}92}$ & $0{,}91$ & $0{,}124$ & $0{,}273$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.62\linewidth]{fig_cascade_scale.pdf}
+\caption[Czułość na nowych organizacjach wobec skali]{Walidacja indukcyjna: czułość przy FPR
+$1\%$ na nowych organizacjach w~funkcji liczby firm (wartości jak w~tab.~\ref{tab:d-skala}).
+Punkt pracy detektora temporalnego spada ze skalą ($0{,}254\!\to\!0{,}124$), a~kontekstu
+ręcznego rośnie ($0{,}120\!\to\!0{,}273$); detektor wolumetryczny (niepokazany) utrzymuje
+najlepszą surową czułość przy każdej skali ($0{,}33$--$0{,}40$).}
+\label{fig:d-skala}
+\end{figure}
+
+\section{Grafy realne przy rzadkim tle}
+\label{sec:d-rzadkie-tlo}
+
+Rozdział~\ref{rozd:kaskada} raportuje wyniki na grafach realnych przy pełnej gęstości tła
+(tab.~\ref{tab:k-snap}). Poniżej zachowano protokół \emph{rzadkiego tła} (matched-core, około
+$3$ wiadomości tła na kubełek; Enron z~obciętego rdzenia, SNAP z~czasem syntetycznym) jako
+kontrast gęstości. Ten kontrast jest źródłem obserwacji, że o~kolejności detektorów decyduje
+gęstość tła, a~nie konstrukcja detektora.
+
+\begin{table}[htbp]\centering\small
+\caption[Grafy realne przy rzadkim tle]{Protokół rzadkiego tła (matched-core) jako kontrast do
+pełnej gęstości z~tab.~\ref{tab:k-snap} (\texttt{exp\_cascade\_realtime\_enron.csv},
+\texttt{exp\_cascade\_realgraphs.csv}). Przy rozrzedzonym tle detektor wolumetryczny traci cały
+punkt pracy w~reżimie skrytym (czułość $0{,}000$), a~strona odbiorcza wydaje się jedynym
+detektorem, który przetrwał --- przy pełnej gęstości ta hierarchia się odwraca.}
+\label{tab:d-rzadkie-tlo}
+\begin{tabular}{llcc}
+\toprule
+Graf (reżim) & Detektor & AUC & czułość@FPR$1\%$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{(a) Enron, rzadkie tło matched-core (${\approx}3$~wiad./kubełek), $8$~ziaren}} \\
+\csname @@input\endcsname tables_a/tab_realgraphs_sampled
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig_cascade_realgraphs.pdf}
+\caption[Dwa grafy SNAP przy rzadkim tle]{Dwa grafy realne (\texttt{email-Eu-core},
+\texttt{CollegeMsg}) w~protokole rzadkiego tła. Detektor wolumetryczny wygrywa przy naiwnym
+blaście (jego liczniki zdarzeniowo-przyczynowe widzą burst) i~załamuje się wobec atakującego
+skrytego z~odstępami losowanymi z~tła, gdzie GNN temporalny (niebieski) pozostaje na
+prowadzeniu. Wartości jak w~tab.~\ref{tab:d-rzadkie-tlo}.}
+\label{fig:d-snap}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig_cascade_enron.pdf}
+\caption[Niezmiennik kaskady na Enronie przy rzadkim tle]{Niezmiennik kaskady na Enronie w~obu
+reżimach, z~detektorem wolumetrycznym (wartości jak w~bloku~(a) tab.~\ref{tab:d-rzadkie-tlo}).
+Przy naiwnym blaście kontekst ręczny jest na suficie ($0{,}99$), a~detektor wolumetryczny za
+nim ($0{,}87$); wobec atakującego skrytego wygrywa sygnał odbiorczy ($0{,}79$ GNN temporalny),
+wolumen zostaje na $0{,}69$, a~kontekst ręczny spada do poziomu wolumetrycznego ($0{,}73$). Przy
+pełnej gęstości tła (tab.~\ref{tab:k-snap}) ta kolejność się odwraca.}
+\label{fig:d-enron}
+\end{figure}
+
+\section{Szum etykiet i~krzywa czułości wobec FPR}
+\label{sec:d-szum}
+
+\begin{table}[htbp]\centering\small
+\caption[Szum etykiet treningowych: pełny audyt]{Audyt zaszumionych etykiet treningowych (AUC
+z~95\% przedziałem; atak skryty przy $K{=}3$ w~drugim zestawie eksperymentów
+\texttt{cascadebench}, organizacja $600$ kont; $20$~ziaren). Wyuczony model temporalny traci
+najszybciej, więc jego przewaga maleje przy realistycznym szumie etykiet. Wartości różnią się od
+tab.~\ref{tab:k-noise} o~co najwyżej $0{,}02$ AUC z~powodu niedeterminizmu treningu modelu
+temporalnego (kolejność wątków w~kroku GNN); jakościowa kolejność detektorów jest ta sama.}
+\label{tab:d-szum}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Szum etykiet & wolum. & ścieżkowy & ścieżkowy (bez prekursora) & ręczny & temp. \\
+\midrule
+\csname @@input\endcsname tables_a/tab_labelnoise
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{fig_cascade_fpr.pdf}
+\caption[Krzywa czułości wobec FPR]{Krzywa czułości wobec FPR ($10$~ziaren). Przy niskim FPR
+wszystkie metody są słabe; detektor wolumetryczny prowadzi przy naiwnym blaście (jego liczniki
+widzą narastający burst), a~detektor temporalny pozostaje przed nim wobec atakującego
+skrytego.}
+\label{fig:d-fpr}
+\end{figure}
+
+\section{Kontrole permutacji porządku z~przedziałami ufności}
+\label{sec:d-permutacje}
+
+\begin{table}[htbp]\centering\small
+\caption[Kontrole permutacji porządku]{Różnica AUC między każdym detektorem wrażliwym na porządek
+a~jego kontrolą z~permutacją czasu całego strumienia (model $-$ permutacja), sparowana po
+ziarnach, z~95\% przedziałem bootstrapowym po ziarnach ($5000$ losowań). Sygnał zależy od
+porządku tylko tam, gdzie dolna granica przedziału jest dodatnia; rozdział
+\ref{rozd:kaskada} formułuje twierdzenia o~zależności od porządku wyłącznie dla tych kombinacji
+protokołu i~reżimu. Wiersz Enron \texttt{adaptive\_bounded} ma jedno ziarno i~został pominięty.}
+\label{tab:d-permutacje}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllcc}
+\toprule
+Protokół & Graf & Reżim (odstępy) & Detektor & $\Delta$AUC & 95\% CI \\
+\midrule
+\csname @@input\endcsname tables_a/tab_permci
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Liczba ziaren w~eksperymentach}
+\label{sec:d-ziarna}
+
+\begin{table}[htbp]\centering\small
+\caption[Liczba ziaren w~eksperymentach rozdziału kaskadowego]{Liczba ziaren za każdym
+raportowanym agregatem. Hierarchia detektorów oraz eksperymenty skrytości, detektorów odniesienia, szumu
+etykiet i~kontrastów używają $20$ ziaren; kontrola architektury --- $5$;
+replikacje na grafach realnych --- $8$ (Enron) i~$10$ (SNAP), raportowane jako potwierdzenia
+kierunkowe.}
+\label{tab:d-ziarna}
+\begin{tabular}{llc}
+\toprule
+Eksperyment & Tabela / rysunek & Ziarna \\
+\midrule
+Hierarchia detektorów (studium) & tab.~\ref{tab:k-detektory}, rys.~\ref{fig:d-detektory} & $20$ \\
+Biblioteczny TGN (wiersz dodatkowy) & tab.~\ref{tab:k-detektory} & $3$ \\
+Odporność architektury (TGN-lite / TGAT-lite) & tab.~\ref{tab:d-hiperparametry} & $5$ \\
+Przegląd atakującego skrytego & tab.~\ref{tab:k-stealth}, rys.~\ref{fig:k-stealth} & $20$ \\
+Detektory odniesienia: skrytość / atak chirurgiczny & tab.~\ref{tab:k-baselines} & $20$ \\
+Legalne fale rozsyłkowe & sekcja~\ref{sec:k-stealth} & $20$ \\
+Kontrasty główne (Wilcoxon, $\delta$ Cliffa) & sekcja~\ref{sec:k-rygor} & $20$ \\
+Kontrola sygnatury iniekcji & sekcja~\ref{sec:k-rygor} & $8$ / $10$ \\
+Audyt szumu etykiet & tab.~\ref{tab:d-szum} & $20$ \\
+Przegląd modelu kaskady & tab.~\ref{tab:d-sweep} & $8$ \\
+Walidacja indukcyjna ($19$ / $30$ / $200$ org.) & tab.~\ref{tab:d-skala}, rys.~\ref{fig:d-skala} & $5$ / $3$ / $3$ \\
+Krzywa czułości wobec FPR & rys.~\ref{fig:d-fpr} & $10$ \\
+Kaskada na Enronie & tab.~\ref{tab:k-enron}, rys.~\ref{fig:d-enron} & $8$ \\
+Grafy SNAP & tab.~\ref{tab:k-snap} & $10$ \\
+\bottomrule
+\end{tabular}
+\end{table}

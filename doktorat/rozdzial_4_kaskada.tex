@@ -192,6 +192,58 @@ Kontrole artefaktów (sam numer kubełka, sam bit rytmu, tasowanie) służą
 temu, przed czym przestrzegają Sommer i~Paxson~\citep{sommer2010outside}: wykazaniu, że
 detektor nie ma racji z~niewłaściwego powodu.
 
+\section{Dane i~środowisko eksperymentalne}
+\label{sec:k-dane}
+
+Rozdział korzysta z~czterech źródeł danych o~różnych rolach (tab.~\ref{tab:k-dane}). Organizacja
+studyjna jest w~pełni syntetyczna i~służy pomiarowi \emph{mechanizmu}: znamy w~niej każdą
+krawędź, rytm każdego konta i~każde zdarzenie ataku. Trzy grafy realne służą \emph{walidacji}:
+ruch legalny i~jego rytmy są w~nich prawdziwe, a~ataki --- wstrzyknięte pod projektem
+dopasowanym. Żaden publiczny korpus nie zawiera etykietowanych przejęć kont wraz z~ich
+propagacją, dlatego złośliwość jest syntetyczna we wszystkich zbiorach; konsekwencje tego
+ograniczenia omawia sekcja~\ref{sec:k-ograniczenia}.
+
+\begin{table}[htbp]
+\centering
+\caption[Dane rozdziału~\ref{rozd:kaskada}]{Dane rozdziału: rodzaj, skala, ataki, liczba ziaren
+i~rola w~argumentacji. Szczegóły generatorów: dodatek~\ref{dodatek:b}.}
+\label{tab:k-dane}
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.16\textwidth}p{0.22\textwidth}p{0.24\textwidth}p{0.08\textwidth}p{0.20\textwidth}@{}}
+\toprule
+Zbiór & Ruch legalny i~skala & Ataki & Ziarna & Rola \\
+\midrule
+Organizacja studyjna & syntetyczny, \emph{graph-first}; $19$ firm, $N{=}150$ kont, $556$
+krawędzi kontaktów; tydzień $=28$ kubełków sześciogodzinnych & kaskada z~przejętego konta
+($p_{\mathrm{inf}}{=}0{,}6$, $H{=}4$), reżimy naiwny, skryty, chirurgiczny & 20 & pomiar
+mechanizmu, hierarchia detektorów, granice modelu zagrożeń \\
+Enron \citep{klimt2004enron} & prawdziwy; obcięte okno 1998--2002, $1{,}67$~mln wiadomości,
+${\approx}1975$ kont, ${\approx}228$ wiadomości tła na kubełek & wstrzyknięte, projekt
+dopasowany, adresaci przyczynowi; reżimy naiwny, skryty, adaptacyjny & 8 & walidacja przy
+pełnej gęstości tła \\
+\texttt{email-Eu-core} \citep{paranjape2017motifs} & prawdziwy, własne znaczniki czasu &
+jak wyżej & 10 & walidacja kierunkowa \\
+\texttt{CollegeMsg} \citep{panzarasa2009patterns} & prawdziwy, własne znaczniki czasu &
+jak wyżej & 10 & walidacja kierunkowa \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Ziarno i~podział.} Ziarno losuje symulację strumienia (konta początkowe kaskad,
+propagację, ruch legalny i~rytm) oraz podział po ofiarach. Inicjalizacja modeli nie jest
+losowana niezależnie, więc rozrzut w~tabelach mierzy zmienność danych i~podziału
+(sekcja~\ref{sec:k-protokol}). Główne wyniki dotyczą podziału po ofiarach, a~walidacja
+indukcyjna --- podziału po organizacjach.
+
+\paragraph{Środowisko obliczeniowe.} Wszystkie eksperymenty uruchomiono w~Pythonie na CPU,
+z~wersjami bibliotek przypiętymi w~pliku \texttt{requirements.txt} paczki reprodukcyjnej:
+NumPy~2.4.2, pandas~3.0.1, SciPy~1.17.1, scikit-learn~1.8.0, LightGBM~4.7.0 i~PyTorch~2.15.0
+(wersja CPU; modele grafowe zaimplementowano bezpośrednio w~PyTorch). Hiperparametry są
+ustalone jednolicie dla każdej rodziny modeli, bez przeszukiwania siatki
+(tab.~\ref{tab:d-hiperparametry} w~dodatku~\ref{dod:kaskada}); wszystkie tabele i~rysunki
+rozdziału generują skrypty z~plików wynikowych w~\texttt{code/results}.
+
 \section{Studium przypadku: organizacja}
 \label{sec:k-studium}
 
@@ -901,6 +953,42 @@ etykiet, degradacja indukcyjna sygnału odbiorczego --- są
 wypowiedziane. Przy tym standardzie „98\% na benchmarku masowym” nie mówi nic
 o~lateral phishingu; liczy się czułość na ogon ukierunkowany,
 z~wyznaczoną podłogą i~progiem jeszcze rzędy wielkości odległą.
+
+\section{Dyskusja i~ograniczenia}
+\label{sec:k-ograniczenia}
+
+\paragraph{Co rozdział pokazuje, a~czego nie.} Wyniki rozdziału dotyczą \emph{mechanizmu}:
+rozłożona w~czasie kaskada zostawia ślad w~otoczeniu odbiorców, który separuje ją od ruchu
+legalnego, i~ten ślad przenosi się z~grafu syntetycznego na grafy realne. Rozdział nie mierzy
+skuteczności wobec rzeczywistych intruzów, bo takich danych nie ma w~domenie publicznej.
+W~terminach \citet{arp2022dos} graf studyjny niesie ryzyko próbki niereprezentatywnej,
+a~cała ocena --- ryzyko ewaluacji wyłącznie laboratoryjnej; zgodnie z~uwagą
+\citet{sommer2010outside} dane symulowane traktujemy jako narzędzie sprawdzenia mechanizmu,
+nie oceny wdrożenia.
+
+\paragraph{Skala i~gęstość.} Organizacja studyjna ma $150$ kont i~jest gęstsza niż typowa poczta
+korporacyjna; grafy realne sięgają około dwóch tysięcy kont. Replikacje na Enronie i~grafach
+SNAP przenoszą mechanizm poza ustawienie syntetyczne, ale przy 8--10 ziarnach na graf mają
+charakter kierunkowy, a~kontrola bibliotecznej implementacji TGN (3 ziarna) --- orientacyjny.
+Ranking detektorów zależy przy tym od gęstości tła: przy rzadkim tle prowadzi sygnał odbiorczy,
+przy pełnej gęstości Enronu detektor wolumetryczny jest na suficie wobec atakującego naiwnego
+i~zwykłego skrytego. Ten wspólny mechanizm omawia rozdział~\ref{rozd:synteza}.
+
+\paragraph{Granica modelu zagrożeń.} Atak na jednego odbiorcę nie tworzy fali i~pozostaje poza
+sygnałem każdego badanego detektora (sekcja~\ref{sec:k-granice}). To nie jest słabość
+konkretnej implementacji, lecz granica tego, co da się odczytać z~metadanych komunikacji;
+obrona przed nim wymaga innego kanału (kontroli procesowej, weryfikacji innym kanałem).
+
+\paragraph{Sygnatura iniekcji.} Protokół końcowy nie usuwa w~całości brzegowej sygnatury czasu
+wstrzyknięcia: kontrola samego numeru kubełka zachowuje część sygnału, a~w~reżimie
+adaptacyjnym na realnych grafach sam czas iniekcji rozdziela strumienie
+(tab.~\ref{tab:k-snap}). Część przewagi detektorów wolumetrycznych w~tym reżimie jest więc
+artefaktem iniekcji, a~wynik adaptacyjny spełnia warunek (iii) tezy T2 tylko częściowo.
+
+\paragraph{Punkt pracy.} Nawet najlepszy punkt pracy detektorów rozdziału leży rzędy wielkości od
+progu produkcyjnego wyznaczonego przez \citet{ho2019detecting} (mniej niż 4 fałszywe alarmy na
+milion wiadomości). Wynik należy więc czytać jako argument za użyciem sygnału odbiorczego
+w~porządkowaniu kolejki analityka, nie jako gotowy filtr blokujący.
 
 \section{Podsumowanie rozdziału}
 \label{sec:k-podsumowanie}
