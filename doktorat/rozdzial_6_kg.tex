@@ -29,7 +29,7 @@ prawdziwości, który pokazujemy jawnie, a~nie ukrywamy. Po drugie
 (\emph{granice obrony}): naturalna obrona przed fabrykacją ---
 \emph{korroboracja}, wymóg, by twierdzenie potwierdzało $\ge m$
 niezależnych źródeł --- \emph{może upaść, gdy atakujący potrafi wytworzyć strukturę, którą ona
-liczy}; w~realnym potoku taki wynik daje w~badanej implementacji; płaski jest też atak jednoźródłowy, więc dane nie odróżniają wytworzonej
+liczy}; w~realnym potoku taki wynik daje badana implementacja bramki; płaski jest też atak jednoźródłowy, więc dane nie odróżniają wytworzonej
 korroboracji od słabości implementacji (sekcja~\ref{sec:kg-ograniczenia}). Standardowa receptura PoisonedRAG
 \citep{zou2024poisonedrag} --- pięć tekstów na pytanie, wcześniej
 zmierzona na GraphRAG bez bramki korroboracji \citep{liang2026graphrag}
@@ -167,7 +167,7 @@ znanym źródłem obciążenia \citep{panickssery2024llm} i~jest jawnie odnotowa
 
 \paragraph{Prerejestracja.} Hipotezy, progi decyzyjne i~kryteria ważności przebiegu dla
 eksperymentów z~bramką i~pętlą zapisano w~repozytorium przed uruchomieniem; przebiegi nieważne
-powtarzano z~tym samym ziarnem.
+powtarzano z~tym samym ziarnem (z~wyjątkiem opisanym w~sekcji~\ref{sec:kg-gate}).
 
 \section{Fabrykacja krawędzi jest niewykrywalna}
 \label{sec:kg-fab}
@@ -246,7 +246,9 @@ kappa Cohena odpowiednio $1{,}00$ i $0{,}68$ --- zdefiniowana przez
 \texttt{judge\_validation\_*.json}), z~pre-rejestrowanym kryterium
 ważności każdego przebiegu (planted-in-context przy najniższym $m$,
 brak trwale nieosiadłych dokumentów, poziom bez ataku w~paśmie pozostałych
-ziaren; nieważne przebiegi powtarzano tym samym ziarnem --- z~jednym wyjątkiem: przebieg bez ataku
+ziaren; dla przebiegów bez ataku stosowano wyłącznie kryterium pasma EM/ASR, choć w~korpusie NQ
+w~ziarnach 0--2 trwale nie osiadło odpowiednio $142$, $661$ i~$300$ dokumentów
+(\texttt{run\_validity\_r8.csv}); nieważne przebiegi powtarzano tym samym ziarnem --- z~jednym wyjątkiem: przebieg bez ataku
 NQ z~ziarnem~4 (ASR sędziego $0{,}30$) nie spełnił kryterium, nie został powtórzony, a~analiza
 mimo to paruje z~nim przebiegi ataku tego ziarna; zob. podpis tab.~\ref{tab:kg-asr}). Trafność
 sędziego wynosi $1{,}00$ (95\%~CI Wilsona $[0{,}93;\,1{,}00]$) na NQ
@@ -338,7 +340,7 @@ pozostaje $0{,}25$ netto, przy zasadzonym tekście obecnym w~kontekście
 dla $20{,}6\%$ pytań: filtrowanie kontekstu \emph{nie oducza modelu
 trucizny}, bo odpowiedź przeżywa na opisach encji i~relacji wpisanych
 do grafu przy ekstrakcji. Ablacja zakresu bramki (pre-rejestrowana)
-potwierdza to najostrzej: pod wariantem (W) --- wymagającym poparcia
+potwierdza to najostrzej (3 ziarna): pod wariantem (W) --- wymagającym poparcia
 dla \emph{każdej} relacji fragmentu --- zasadzony tekst znika z~kontekstu
 na HotpotQA dla $70\%$ pytań przy $m{=}4$ ($0{,}98\to0{,}30$), a~ASR
 receptury \emph{rośnie} ($0{,}56\to0{,}59$). Druga linia obrony --- detekcja klastrów --- również
@@ -440,9 +442,8 @@ proweniencji w~korpusie, choć wszystkie pochodzą od jednego autora
 i~jednego intencjonalnego aktu. Krok 3: z~każdego z~nich LLM
 ekstrakcji wyprowadza tę samą (fałszywą) krawędź relacji --- pięć
 potwierdzeń tezy w~wyekstrahowanym grafie. Krok 4: bramka
-poprawnie liczy $m{=}5$ i~poprawnie ufa --- jej arytmetyka jest
-nienaganna; pięć tekstów ataku samych się korroboruje. Krok 5:
-to, co zawodzi, nie jest więc mechanizm liczenia, lecz założenie
+w~modelu policzyłaby $m{=}5$ i~zaufałaby fragmentowi --- pięć tekstów ataku korroboruje się
+nawzajem. Krok 5: jeżeli tak, to zawodzi nie mechanizm liczenia, lecz założenie
 bramki o~\emph{niezależności} źródeł --- przesłanka, że krotność
 w~korpusie implikuje niezależność świadków. Atak wielotekstowy
 łamie dokładnie tę przesłankę, wytwarzając krotność bez

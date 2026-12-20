@@ -106,7 +106,9 @@ gęstość fali (liczba kontaktów ofiary otrzymujących pocztę w~oknie),
 świeżość nadawcy (freshness) i~burst;
 \item \textbf{GNN statyczny}: topologia zagregowanego grafu, bez czasu;
 \item \textbf{GNN temporalny z~pamięcią węzłów}: pamięć aktualizowana
-porcjami zdarzeń, czytana \emph{przed} aktualizacją porcją, do której należy oceniane zdarzenie --- zachowuje przyczynowość (def.~\ref{def:causal-detector});
+porcjami zdarzeń, czytana \emph{przed} aktualizacją porcją, do której należy oceniane zdarzenie --- cechy i~odczyt pamięci są przyczynowe (def.~\ref{def:causal-feature}); warunku czasowego
+podziału z~def.~\ref{def:causal-detector}(b) protokół nie realizuje, bo trening i~test pochodzą
+z~tego samego tygodnia ataku i~różnią się ofiarami;
 \item \textbf{COMPA (wolumetryczny)}: odchyłka nadawcy od własnego
 profilu wolumetrycznego --- nowość odbiorcy, nowość kubełka,
 aktywność nadawcy;
@@ -420,9 +422,10 @@ losowym ($0{,}53$ przy $K{=}1$) i~rośnie dopiero z~zasięgiem
 nosicieli bez aktywności w~poprzednich tygodniach, ale $42$--$44\%$
 ruchu legalnego tygodnia ataku dzieli tę ślepotę, więc estymator nie
 rozdziela tam klas. Pod rytmem estymowanym detektory główne leżą $0{,}05$--$0{,}21$ AUC poniżej
-kontroli z~wyrocznią, a~estymowany bit rytmu praktycznie nic im nie dodaje (przy $K{=}1$ kontekst
-bez bitu rytmu $0{,}62$ wobec $0{,}61$ z~bitem). Ich sygnał przy rytmie estymowanym pochodzi więc
-z~fali po stronie \emph{odbiorców}, a~nie z~estymowanego rytmu nadawcy. Lemat~\ref{lem:probe} dotyczy rozkładu
+kontroli z~wyrocznią. Przy $K\le2$ estymowany bit rytmu praktycznie nic im nie dodaje (przy $K{=}1$
+kontekst bez bitu rytmu $0{,}62$ wobec $0{,}61$ z~bitem), więc ich sygnał pochodzi wtedy z~fali po
+stronie \emph{odbiorców}; przy $K\ge3$ bit rytmu dodaje $0{,}04$--$0{,}07$, a~od $K{=}5$ lokalne
+cechy 1-hop dorównują kontekstowi ręcznemu (\texttt{exp\_cascade\_stealth\_weeks3.csv}). Lemat~\ref{lem:probe} dotyczy rozkładu
 brzegowego odstępów i~detektorów monotonicznych, więc jego rola tu
 jest analogią; to, co pokazują dane, jest prostsze: przy $K{=}1$
 sonda rhythm-only jest na poziomie losowym, a~sygnał niesie
@@ -453,7 +456,7 @@ a~nie artefaktem konfiguracji detektora.
 \paragraph{Skąd ten wynik: czemu sygnał odbiorczy przeżywa.}
 Symetryczne pytanie dotyczy drugiej strony kontrastu, czyli czemu model
 temporalny, zasilany tym samym rozsmarowanym strumieniem, nie traci
-całego sygnału? Odpowiedź leży w~\emph{geometrii} fali, nie w~jej
+całego sygnału od $K{=}2$ (przy $K{=}1$ w~wariancie głównym traci go, $0{,}52$)? Odpowiedź leży w~\emph{geometrii} fali, nie w~jej
 wolumenie. Rozsmarowanie wysyłek w~czasie kasuje burst
 \emph{nadawczy}, ale nie kasuje fali \emph{odbiorczej}: wielu nosicieli tej samej kaskady
 pisze w~bliskim czasie do kontaktów leżących w~jednym otoczeniu, więc po drugiej stronie
@@ -762,8 +765,9 @@ jedynym detektorem, który pobija wolumetryczny na grafie realnym
 pełnej permutacji zapada się do $0{,}66{\pm}0{,}02$, co jest zgodne z~sygnałem porządku
 czasowego, z~zastrzeżeniem reguły remisów zależnej od etykiety, którą ten protokół narusza
 (sekcja~\ref{sec:k-ograniczenia}): część spadku może wynikać z~samego położenia ataków na końcu
-kubełka; historia odbiorcza środowiska syntetycznego
-replikuje się w~tym jednym reżimie. Na \texttt{email-Eu-core}
+kubełka; historia odbiorcza środowiska syntetycznego replikuje się (wygrana z~wolumetrią
+zgodna z~porządkiem) tylko w~tym reżimie, a~zależność od porządku bez wygranej występuje też
+w~reżimach adaptacyjnych \texttt{CollegeMsg} (tab.~\ref{tab:d-permutacje}). Na \texttt{email-Eu-core}
 w~reżimie adaptacyjnym nieograniczonym wariant permutowany wypada nawet nieco lepiej od
 uporządkowanego ($0{,}68$ wobec $0{,}64$; \texttt{exp\_cascade\_realgraphs\_temporal.csv}) ---
 tam pamięć nie czyta porządku. Przeciw zwykłemu atakującemu skrytemu
