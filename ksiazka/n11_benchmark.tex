@@ -1,0 +1,109 @@
+\chapter{Benchmark kosztu i jakości systemów RAG}
+\label{ch:benchmark}
+
+Rozdział~\ref{ch:rag} postawił pytanie: ile przewagi GraphRAG daje struktura grafu, a ile semantyka
+wyciągnięta przez model językowy --- i ile to kosztuje. Ten rozdział jest instrukcją budowy benchmarku,
+który na takie pytanie odpowiada uczciwie. Jest oparty na prerejestrowanym planie badań, dla którego kod
+jest gotowy, a pomiar z prawdziwym modelem jeszcze się nie odbył --- liczby w tym rozdziale są więc
+ilustracyjne.
+
+\section{Pytania i hipotezy}
+Dobry benchmark zaczyna się od pytań z progami decyzyjnymi zapisanymi przed pomiarem:
+\begin{enumerate}
+\item \textbf{Koszt indeksowania:} ile wywołań modelu, tokenów i czasu kosztuje zbudowanie indeksu? Hipoteza:
+MS GraphRAG co najmniej 50$\times$ więcej wywołań niż wyszukiwanie gęste (które nie wywołuje modelu przy
+indeksowaniu) i co najmniej 10$\times$ więcej niż LightRAG.
+\item \textbf{Koszt a jakość:} jaki jest front koszt--jakość na pytaniach jedno- i wieloetapowych? Hipoteza:
+na pytaniach jednoetapowych GraphRAG wyprzedza wyszukiwanie gęste o nie więcej niż 2 punkty, na
+wieloetapowych o co najmniej 5.
+\item \textbf{Struktura czy semantyka:} jaki odsetek przewagi GraphRAG odzyskuje graf zbudowany bez modelu
+językowego? Hipoteza: co najmniej 60\%; wynik poniżej będzie wynikiem przeciwnym.
+\item \textbf{Leniwa semantyka:} czy opisy modelu liczone tylko dla węzłów odwiedzonych przy zapytaniach
+domykają resztę przewagi taniej niż pełne indeksowanie?
+\item \textbf{Utrzymanie:} ile kosztuje dodanie stu i usunięcie pięćdziesięciu dokumentów?
+\end{enumerate}
+
+\section{Zasady uczciwości}
+\begin{itemize}
+\item \textbf{Ten sam model, prompt i budżet kontekstu przy odpowiedzi.} Systemy różnią się tylko tym, co
+trafia do kontekstu. Najprościej: każdy system produkuje kontekst (np. LightRAG w trybie ,,tylko
+kontekst'', MS GraphRAG jako kontekst wyszukiwania lokalnego), a jeden wspólny etap odpowiada na
+wszystkie, przycinając kontekst do tej samej liczby znaków.
+\item \textbf{Ten sam budżet strojenia} --- po kilka konfiguracji na zbiorze walidacyjnym, wybór zamrożony.
+\item \textbf{Domyślne ustawienia mierzonych systemów} --- bez psucia promptów ekstrakcji.
+\item \textbf{Koszty z logów}, wszystkie ponowienia wliczone --- to realny koszt utrzymania.
+\end{itemize}
+
+\section{Elementy w kodzie}
+\kod{benchmark.py}
+\begin{wynik}
+\begin{verbatim}
+'the Eiffel Tower'                   EM=1 F1=1.00 contains=1
+'It is the Eiffel Tower in Paris.'   EM=0 F1=0.50 contains=1
+'Eiffel'                             EM=0 F1=0.67 contains=0
+'Louvre'                             EM=0 F1=0.00 contains=0
+index  graphrag@nq  calls=2 tokens=8050
+index  lightrag@nq  calls=1 tokens=1800
+query  dense@nq     calls=1 tokens=940
+query  graphrag@nq  calls=1 tokens=2160
+query  judge@nq     calls=1 tokens=202
+recovery = 0.56, 95% CI [0.33, 0.80], undefined resamples = 0.0%
+\end{verbatim}
+\end{wynik}
+
+\paragraph{Metryki odpowiedzi.} Exact match po normalizacji (małe litery, bez interpunkcji i przedimków)
+jest surowy: poprawna odpowiedź w zdaniu dostaje zero. F1 na tokenach jest łagodniejsze. ,,Zawiera złotą
+odpowiedź'' toleruje długie odpowiedzi modeli, ale nie odróżni ,,to nie jest Wieża Eiffla''. Dlatego obok
+nich liczy się sędziego poprawności (rozdział~\ref{ch:sedzia}) i raportuje wszystkie cztery.
+
+\paragraph{Księgowość kosztów.} Klucz API w postaci \texttt{bench:<etap>:<system>@<korpus>:<klucz>} pozwala
+proxy przypisać każde wywołanie do etapu, systemu i korpusu bez zmiany kodu mierzonych systemów. Sędzia ma
+własną etykietę --- jego koszt nie obciąża żadnego systemu.
+
+\paragraph{Współczynnik odzysku.} $(A - B_0) / (B - B_0)$: jaką część przewagi drogiego systemu $B$ nad
+punktem odniesienia $B_0$ odzyskuje tani system $A$. Liczony sparowanym bootstrapem po pytaniach. Przykład
+pokazuje ważną rzecz: przy stu pytaniach i przewadze rzędu 15 punktów przedział odzysku ma szerokość prawie
+pół (0,33--0,80). Próg ,,co najmniej 60\%'' nie da się wtedy rozstrzygnąć --- trzeba więcej pytań albo
+większej przewagi. To jest argument za policzeniem mocy \emph{przed} benchmarkiem
+(rozdział~\ref{ch:statystyka}).
+
+\section{Koszt indeksowania}
+Kilka praktycznych uwag z przygotowania pomiaru:
+\begin{itemize}
+\item \textbf{kontrola liniowości} --- koszt mierzymy na podzbiorach (np. 1 tys. i 5 tys. dokumentów) przed
+pełnym korpusem; jeśli koszt na dokument nie jest stały, to samo w sobie jest wynikiem;
+\item \textbf{osadzenia liczone lokalnie} nie przechodzą przez proxy --- ich koszt to czas procesora,
+raportowany osobno;
+\item \textbf{ważność indeksu} --- indeks bez dokumentów oznaczonych jako nieprzetworzone; ponowienia
+wliczone.
+\end{itemize}
+
+\begin{przypadek}
+Na etapie walidacji toru pomiarowego (atrapa modelu, 20 dokumentów) LightRAG wykonywał około 1,95
+wywołania modelu na dokument przy indeksowaniu, co ekstrapolowane na pełny korpus NQ dawało około 19
+tysięcy wywołań. Graf bez modelu językowego na tym samym korpusie (około 9,9 tys. fragmentów) nie wymagał żadnego
+wywołania modelu: osadzenia liczyły się około pół godziny na CPU, a sam graf --- niecałe trzy minuty. To nie są wyniki benchmarku --- tylko
+sprawdzenie, że liczniki działają i że skala różnic jest warta pomiaru.
+\end{przypadek}
+
+\section{Utrzymanie}
+Oś, której prawie nikt nie raportuje, a która w praktyce decyduje o wyborze systemu: ile kosztuje zmiana
+korpusu. Graf bez modelu językowego aktualizuje się lokalnie (nowe fragmenty, nowe krawędzie $k$-NN).
+Systemy z ekstrakcją przez model wymagają ekstrakcji z nowych dokumentów, a MS GraphRAG dodatkowo
+przebudowy streszczeń dotkniętych społeczności. Ta sama oś mierzy koszt reakcji na zatrucie
+(rozdział~\ref{ch:pochodzenie}).
+
+\section{Co zrobić z wynikiem przeciwnym}
+Plan zapisuje z góry, co się stanie, jeśli hipoteza o strukturze padnie: tani graf odzyska mniej niż 60\%
+przewagi. Wtedy wynik brzmi ,,semantyka wyciągnięta przez model jest warta swojej ceny na pytaniach
+wieloetapowych'', a benchmark kosztów i utrzymania zostaje głównym wkładem. Prerejestracja takiego
+scenariusza chroni przed pokusą zmiany pytania po wyniku.
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Ten sam model, prompt i budżet kontekstu przy odpowiedzi; systemy różnią się tylko kontekstem.
+\item Koszty z logów proxy z etykietami etapu, systemu i korpusu; sędzia osobno.
+\item Raportuj EM, F1, ,,zawiera'' i sędziego --- każda metryka myli się inaczej.
+\item Przed benchmarkiem policz, czy liczba pytań pozwoli rozstrzygnąć próg.
+\item Utrzymanie to oś kosztu i oś bezpieczeństwa zarazem.
+\end{itemize}
