@@ -1,0 +1,80 @@
+\chapter{Ludzie, narażenie i kalibracja}
+\label{ch:ludzie}
+
+Phishing w końcu trafia do człowieka. Ten rozdział łączy dwie perspektywy: badania nad tym, dlaczego ludzie
+się nabierają, i pomiar narażenia, który mówi, kogo \emph{detektor} chroni gorzej. Ta druga jest dla
+inżyniera bardziej użyteczna --- i łatwiej ją zmierzyć źle.
+
+\section{Co wiadomo o ludzkiej podatności}
+Badania nad podatnością na spear phishing łączą ją m.in. z cechami osobowości i z poczuciem własnej
+skuteczności w rozpoznawaniu oszustw \citep{halevi2015spearphishing}. Inne prace pokazują, że presja czasu i
+wskazówki zwodnicze wyraźnie wpływają na to, czy ludzie rozpoznają wiadomość phishingową
+\citep{butavicius2022why}. Wniosek dla projektantów: atak ukierunkowany celowo buduje presję czasu (,,pilny
+przelew przed końcem dnia'') i usuwa wskazówki --- dokładnie tam, gdzie człowiek jest najsłabszy.
+
+\section{Narażenie detektorowo-relatywne}
+Zamiast pytać ,,kto jest podatny'', inżynier może zapytać: \emph{kogo detektor zostawia bez ochrony}?
+Narażenie osoby $v$ wobec detektora $D$ w kanale ataku $c$ to oczekiwany odsetek ataków tego kanału na $v$,
+których $D$ nie wykrywa przy ustalonym FPR. To miara rezydualnego ryzyka, które zostaje po detekcji --- nie
+cecha człowieka.
+
+\section{Głód progu}
+Najczęstszy błąd przy raportowaniu narażenia per grupa: jeden globalny próg dla wszystkich. Jeśli legalna
+poczta jednej grupy ma systematycznie niższe wyniki (np. spokojniejsza skrzynka zarządu), globalny próg
+,,wydaje'' w tej grupie mniej niż swój budżet fałszywych alarmów --- i proporcjonalnie mniej wykrywa.
+
+\kod{kalibracja.py}
+\begin{wynik}
+\begin{verbatim}
+global threshold (1% of all legitimate mail):
+  executive  realised FPR = 0.0013, detection = 0.229
+  others     realised FPR = 0.0109, detection = 0.369
+per-group threshold (1% in each group):
+  executive  realised FPR = 0.0100, detection = 0.376
+  others     realised FPR = 0.0100, detection = 0.361
+\end{verbatim}
+\end{wynik}
+Pod globalnym progiem raport pokazałby, że zarząd jest ,,chroniony gorzej'' (0,23 wobec 0,37). Ale ataki na
+obie grupy są w tym przykładzie tak samo trudne --- różnica bierze się tylko z tego, że w grupie zarządu
+zrealizowany FPR wynosi 0,13\% zamiast 1\%. Po kalibracji progu osobno w każdej grupie wykrywalność się
+wyrównuje.
+
+\begin{przypadek}
+Dokładnie to zaobserwowano w badaniu multipleksu: pod globalnym progiem ataki lateral na kadrę najwyższego
+szczebla wykrywano z czułością 0,026 wobec 0,056--0,068 dla innych grup (różnica istotna po korekcie
+Holma). Zrealizowany FPR w grupie zarządu wynosił 0,0047. Po kalibracji per grupa wykrywalność wyniosła
+0,060--0,075 we wszystkich grupach, a narażenie --- co najmniej 0,92 wszędzie. Hierarchia narażenia okazała
+się artefaktem progu.
+\end{przypadek}
+
+Kalibracja progu per grupa to ten sam mechanizm co progi zależne od grupy w literaturze o równości błędów
+między grupami \citep{hardt2016equality}. Tu nie chodzi o sprawiedliwość w sensie prawnym, tylko o to, żeby
+raport mierzył detektor, a nie rozkład wyników w grupie.
+
+\section{Kanał, nie ranga}
+Z pomiaru narażenia wynika twarda hierarchia priorytetów:
+\begin{enumerate}
+\item \textbf{najpierw kanał ataku} --- zimna impersonacja nie była wykrywana w ogóle (narażenie 1,00 na każdym
+stanowisku przy progu z cross-fittingu), a przejęte konta --- tylko trochę lepiej;
+\item \textbf{potem rola} --- ale dopiero po kalibracji progu, bo bez niej ranking ról mierzy próg.
+\end{enumerate}
+
+\section{Wnioski dla szkoleń i procesów}
+\begin{itemize}
+\item \textbf{Szkolenia dla wszystkich, nie tylko dla zarządu.} Jeśli w kanale lateral narażenie wszystkich grup
+jest bliskie jedności, szkolenie skupione na zarządzie zostawia resztę organizacji na tym samym ryzyku.
+\item \textbf{Proces zamiast czujności tam, gdzie detekcja milczy.} Prośba o przelew albo zmianę rachunku
+wymaga potwierdzenia innym kanałem (telefon na znany numer, drugi zatwierdzający) --- niezależnie od tego,
+od kogo przyszła i jak wiarygodnie brzmi. Presja czasu w treści to sygnał do zwolnienia, nie przyspieszenia.
+\item \textbf{Pomiar szkoleń kontrolowany jak detektor.} Odsetek kliknięć w symulowanym phishingu zależy od
+trudności szablonu tak samo jak czułość detektora od trudności ataku; porównania przed i po wymagają tych
+samych szablonów albo ich losowania z tej samej puli.
+\end{itemize}
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Ludzi zawodzi presja czasu i brak wskazówek --- dokładnie to, co buduje atak ukierunkowany.
+\item Narażenie detektorowo-relatywne mierzy, kogo detektor nie chroni, a nie kto jest ,,podatny''.
+\item Globalny próg może pokazać hierarchię narażenia, której nie ma; kalibruj per grupa.
+\item Priorytety: kanał, potem rola; tam, gdzie detekcja milczy --- proces.
+\end{itemize}

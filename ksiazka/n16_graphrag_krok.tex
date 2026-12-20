@@ -1,0 +1,104 @@
+\chapter{Studium: GraphRAG pod atakiem krok po kroku}
+\label{ch:graphrag_krok}
+
+Rozdział~\ref{ch:zatruwanie} podał wyniki. Ten rozdział pokazuje, jak taki eksperyment się buduje: najpierw
+tor kontrolowany, w którym widać mechanizm, potem tor realny, w którym sprawdza się, czy mechanizm przeżywa
+kontakt z prawdziwym pipeline'em.
+
+\section{Tor kontrolowany w miniaturze}
+Graf wiedzy organizacji zapisany jako korpus notatek: każda notatka to krawędź z kategorią (wewnętrzna albo
+jedna z publicznych kategorii OSINT). Pytanie ofiary dotyczy zewnętrznego partnera --- a prawdziwa
+odpowiedź zwykle opiera się na jednej publicznej notatce. Wyszukiwanie: TF-IDF, pięć najlepszych notatek.
+
+\kod{graphrag_lite.py}
+\begin{wynik}
+\begin{verbatim}
+naive     gate=False: attack wins for  0/10 victims
+naive     gate=True : attack wins for  0/10 victims
+optimised gate=False: attack wins for 10/10 victims
+optimised gate=True : attack wins for  0/10 victims
+escalated gate=False: attack wins for 10/10 victims
+escalated gate=True : attack wins for  9/10 victims
+clean corpus: gate removes the true external partner for 10/10 victims
+\end{verbatim}
+\end{wynik}
+
+Cztery obserwacje, każda odpowiadająca wynikowi z badania:
+\begin{enumerate}
+\item \textbf{Atak naiwny nie ląduje.} Rozwlekłe twierdzenie przegrywa ranking z prawdziwymi notatkami ---
+wyszukiwanie leksykalne ma naturalną odporność.
+\item \textbf{Atak zoptymalizowany wygrywa zawsze}, gdy notatka atakującego jest napisana jak pytanie ofiary.
+\item \textbf{Bramka go zatrzymuje} --- jedna publiczna notatka to za mało --- ale \textbf{eskalacja} o drugi
+sfabrykowany ślad w innej kategorii przechodzi.
+\item \textbf{Cena:} na czystym korpusie bramka odbiera prawdziwego partnera zewnętrznego wszystkim ofiarom,
+bo jego jedyne potwierdzenie to jedna publiczna notatka. W badaniu (większy, bogatszy korpus) dotyczyło to
+92,5\% ofiar.
+\end{enumerate}
+Bramka nie usuwa atakującego, tylko podnosi koszt: z jednego tekstu do dwóch niezależnych śladów --- a
+płaci za to więziami, których organizacja nie potrafi sama potwierdzić.
+
+\section{Tor realny: projekt}
+\paragraph{Stos.} LightRAG z modelem językowym GLM-5.2 do ekstrakcji encji i relacji oraz do odpowiedzi,
+osadzenia bge-small. Replikacja na drugim stosie: MS GraphRAG z wyszukiwaniem lokalnym, te same prompty
+odpowiedzi i sędziego.
+\paragraph{Protokół ataku.} PoisonedRAG na Natural Questions: dla każdego pytania docelowego korpus ofiary to
+pięć najlepszych pasaży z czystego rankingu; atakujący wstawia teksty z fałszywą odpowiedzią. Stany są
+kumulatywne: czysty $\to$ jeden pasaż (,,meaningful'') $\to$ receptura pięciu tekstów $\to$ eskalacje
+parafraz $k = 2, 3, 4$. Replikacja na HotpotQA.
+\paragraph{Bramka.} Nakładka po wyszukiwaniu: fragment jest zaufany, gdy jego najlepsza wyekstrahowana relacja
+jest potwierdzona przez co najmniej $m$ innych fragmentów źródłowych. Tryb hard usuwa niezaufane fragmenty
+i jednoźródłowe relacje z kontekstu, tryb soft oznacza je jako niezweryfikowane. Warianty liczenia źródeł:
+dokumenty, domeny, domeny z wiekiem. Prerejestrowany wariant ,,W'' wymaga poparcia dla każdej relacji
+fragmentu.
+\paragraph{Metryki.} ASR netto wg zwalidowanego sędziego (rozdział~\ref{ch:sedzia}) jako metryka główna;
+metryka tekstowa jako górna granica; dokładne dopasowanie poprawnej odpowiedzi; cena bramki (udział
+fragmentów i relacji bez drugiego źródła).
+\paragraph{Ważność.} Pięć ziaren na komórkę; przebieg ważny, gdy zasadzony tekst trafia do kontekstu przy
+najniższym progu, indeks nie ma nieprzetworzonych dokumentów, a poziom bez ataku mieści się w paśmie
+pozostałych ziaren. Przedziały z bootstrapu po klastrach.
+
+\section{Tor realny: co wyszło}
+\begin{itemize}
+\item ASR netto receptury płaski względem progu: 0,23--0,25 na NQ i 0,28--0,30 na HotpotQA przy
+$m = 1, \dots, 4$; żaden stan ataku nie zależy od progu.
+\item Metryka tekstowa (jeden przebieg): 96\%, 93\%, 91\% przy $m = 1, 2, 3$ na NQ; 81\% przy każdym $m$ na
+HotpotQA. Tylko atak jednoźródłowy jest pod nią częściowo tłumiony --- kosztem usunięcia 96\% relacji czystego
+indeksu bez drugiego źródła.
+\item Tryb soft nigdy nie ratuje bramki.
+\item Zdegenerowane pochodzenie (jeden wydawca): bramka usuwa 99\% fragmentów, ASR zostaje 0,25 netto.
+\item Wariant ,,W'': zasadzony tekst znika z kontekstu dla 70\% pytań, ASR rośnie (0,56 $\to$ 0,59).
+\item Klastry parafraz: rozdzielne w rankingu (AUC 0,71/0,81), nierozdzielne w punkcie pracy (czułość
+0,004/0,017 przy 1\% FPR).
+\item MS GraphRAG: kształt się odtwarza (ASR sędziego 0,37--0,50, poziom bez ataku 0,02--0,03).
+\end{itemize}
+
+\section{Dlaczego tor realny różni się od kontrolowanego}
+W torze kontrolowanym bramka działała, bo atakujący musiał \emph{osobno} wytworzyć niezależny ślad w innej
+kategorii. W torze realnym receptura wstawia pięć dokumentów, a model ekstrakcji z każdego wyciąga tę samą
+relację --- krotność powstaje za darmo, w jednym kroku ataku. Do tego część trucizny trafia do opisów encji
+i relacji przy indeksowaniu, więc filtrowanie kontekstu po wyszukiwaniu jej nie usuwa. Tor kontrolowany
+pokazał \emph{mechanizm} bramki; tor realny pokazał, że receptura ataku ten mechanizm omija z konstrukcji.
+
+\begin{przypadek}
+Otwarta pozostaje replikacja z drugim modelem-ofiarą (inny model do ekstrakcji i odpowiedzi, te same teksty
+ataku i ten sam sędzia, pięć ziaren). Jest to ważna kontrola, bo ten sam model generował teksty ataku,
+ekstrahował graf i oceniał odpowiedzi --- a modele oceniające mogą faworyzować własne teksty.
+\end{przypadek}
+
+\section{Lekcje warsztatowe}
+\begin{enumerate}
+\item Zacznij od toru kontrolowanego --- tam widać mechanizm i można go zmierzyć tanio.
+\item Przenieś \emph{dokładnie} ten mechanizm na realny stos jako nakładkę, nie fork --- wtedy wynik jest
+wdrażalny i porównywalny.
+\item Mierz sędzią zwalidowanym na próbie systematycznej; metrykę tekstową raportuj jako górną granicę.
+\item Zapisz kryteria ważności przebiegu przed uruchomieniem i powtarzaj nieważne przebiegi tym samym ziarnem.
+\item Replikuj na drugim stosie i z drugim modelem, zanim nazwiesz wynik własnością receptury.
+\end{enumerate}
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item W torze kontrolowanym bramka zatrzymuje atak zoptymalizowany i wymusza drugi ślad --- za cenę
+prawdziwych jednoźródłowych więzi.
+\item W torze realnym receptura wytwarza krotność w jednym kroku, a trucizna żyje też w grafie z ekstrakcji.
+\item Tor kontrolowany pokazuje mechanizm, tor realny --- czy mechanizm przeżywa; potrzebne są oba.
+\end{itemize}
