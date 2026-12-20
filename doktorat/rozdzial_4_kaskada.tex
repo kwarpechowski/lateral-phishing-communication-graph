@@ -340,7 +340,7 @@ paradygmat: biblioteczny TGN \citep{rossi2020temporal} plasuje się na poziomie
 modelu głównego (AUC $0{,}83$; 3 ziarna --- wynik orientacyjny,
 bez rozrzutu, nie służy do porównań). Bez bitu rytmu kontekst
 zachowuje większość sygnału ($0{,}81$), a~GNN temporalny spada do
-poziomu 1-hop ($0{,}74$); sam bit rytmu to $0{,}70$ estymowany i
+poziomu 1-hop bez rytmu ($0{,}74$); sam bit rytmu to $0{,}70$ estymowany i
 $0{,}77$ z~wyroczni.
 
 \begin{table}[htbp]\centering
@@ -763,7 +763,8 @@ uporządkowanego ($0{,}68$ wobec $0{,}64$; \texttt{exp\_cascade\_realgraphs\_tem
 tam pamięć nie czyta porządku. Przeciw zwykłemu atakującemu skrytemu
 wolumetryczny wygrywa na obu grafach ($0{,}92{\pm}0{,}02$ i
 $0{,}92{\pm}0{,}02$; blast $0{,}87$ i $0{,}92{\pm}0{,}01$), ręczny
-kontekst jest najbliższym rywalem w~blast ($0{,}85$/$0{,}86$), ale
+kontekst jest najbliższym rywalem w~blast ($0{,}85$/$0{,}86$; na \texttt{CollegeMsg} wyprzedza go
+GNN temporalny), ale
 spada do $0{,}68$--$0{,}72$ w~blokach skrytych.
 
 \paragraph{Lekcja gęstości (kontrast z~protokołem matched-core).}
@@ -791,12 +792,11 @@ zawodzi na nim w~reżimie skrytym.
 W~rozrzedzonym protokole matched-core (${\approx}3$ wiadomości na
 kubełek) ten sam licznik jest zagłodzony. Profil jest tak cienki,
 że pojedyncza wysyłka ataku nie jest w~nim odchyłką żadnej
-mierzalnej wielkości. Gęstość tła to wybór projektowy pierwszej kolejności --- detektor
-walidowany wyłącznie na rozrzedzonym tle może zostać błędnie
-odrzucony, a~walidowany wyłącznie na gęstym strumieniu błędnie
-certyfikowany do rzadkiego rdzenia kampanii celowanej. Praktyczny
-wniosek jest trójczłonowy: sygnał wolumetryczny skaluje się z~tłem,
-w~którym atakujący musi się ukrywać; atakujący adaptacyjny
+mierzalnej wielkości. Protokół ewaluacji (gęstość tła, zegar, generator adresatów, uśpienie
+nosicieli, reguła remisów) to wybór projektowy pierwszej kolejności --- detektor
+walidowany wyłącznie w~jednym protokole może zostać błędnie
+odrzucony albo błędnie certyfikowany. Praktyczny
+wniosek jest trójczłonowy: przewaga sygnału wolumetrycznego zmienia się z~protokołem; atakujący adaptacyjny
 ścina jego AUC o ${\approx}0{,}13$ i~punkt operacyjny prawie czterokrotnie,
 pozostając wykrywalnym, nie niewidzialnym; a~wyuczone cechy
 temporalne są odporne, lecz dalekie od maksimum, czytają w~dużej części sygnał niezależny od
@@ -1012,8 +1012,7 @@ porusza głównego modelu na grafie studyjnym ($0{,}81\to0{,}81$ ---
 model nie ma przewagi do zniszczenia, obs.~\ref{prop:shuffle}), a~na
 realnych grafach oddziela sygnał niezależny od czasu od autentycznego
 porządku (na \texttt{CollegeMsg} w~kaskadzie masowej permutowany model zapada
-się do $0{,}66$, więc przewaga temporalna jest tam sygnałem
-porządkowym). Na grafach realnych sygnał odbiorczy wygrywa z~wolumetrią tylko w~jednym
+się do $0{,}66$ --- wynik zgodny z~sygnałem porządku, z~zastrzeżeniem reguły remisów z~sekcji~\ref{sec:k-ograniczenia}). Na grafach realnych sygnał odbiorczy wygrywa z~wolumetrią tylko w~jednym
 reżimie (kaskada masowa na \texttt{CollegeMsg}), a~w~pozostałych, przy pełnej gęstości tła,
 przegrywa. Skuteczność metody jest mierzona w~niskim FPR
 z~jawną prewalencją, a~jej granice --- martwe pole fan-out 1, szum
@@ -1090,9 +1089,9 @@ losowego, gdy detekcja wolumetryczna traci cały sygnał
 operacyjny (czułość $0{,}000$ przy $K{=}1$); przy $K{=}1$ sam model
 temporalny jest na poziomie losowym (AUC $0{,}52$), a~ponad losowy
 wynik utrzymuje dopiero kontekst ręczny ($0{,}61$). Przewaga nad
-detekcją wolumetryczną jest \emph{warunkowana gęstością tła} --- na
-strumieniu studyjnym i~przy rzadkim tle utrzymuje się pod atakiem skrytym, a~przy
-pełnej gęstości (Enron) hierarchia się odwraca i~wygrywa wolumetria
+detekcją wolumetryczną \emph{zależy od protokołu} --- na grafie studyjnym i~w~protokole
+matched-core utrzymuje się pod atakiem skrytym, a~w~protokole pełnej gęstości (Enron) hierarchia
+się odwraca i~wygrywa wolumetria
 (wyjątek: kaskada masowa na \texttt{CollegeMsg}). Empirycznie sygnału
 nie niesie sam brzeg czasowy nadawcy: rhythm-only estymowany jest na
 poziomie losowym przy $K{=}1$ ($0{,}53$ w~reżimie emp), a~sygnał niesie
@@ -1122,8 +1121,8 @@ incydentowy na kaskadzie domyślnej.
 \paragraph{Wnioski graniczne dla RQ1--RQ2.} Zestawienie wyników
 wyznacza warunki ważności odpowiedzi, które warto wypowiedzieć
 wprost. Dla RQ1: (i) sygnał odbiorczy jest realny, ale jego
-przewaga nad detekcją wolumetryczną jest \emph{warunkowana tłem} ---
-na strumieniu pełnej gęstości (Enron) hierarchia się odwraca
+przewaga nad detekcją wolumetryczną \emph{zależy od protokołu} ---
+w~protokole pełnej gęstości (Enron) hierarchia się odwraca
 i~wolumetria dominuje wszystkie reżimy zwykłego atakującego,
 a~sygnał odbiorczy wygrywa reżim realny tylko w~blaście \texttt{CollegeMsg} (wynik zgodny
 z~sygnałem porządku, z~zastrzeżeniem reguły remisów);
@@ -1146,7 +1145,7 @@ nierównomiernie krzywdzi model nauczony, a~setki--tysiące
 fałszywych alarmów na wykrycie oznacza, że nawet najlepszy
 odczyt RQ1 jest instrumentem triażu, nie decyzji. Granica
 między „sygnał istnieje” a~„sygnał jest użyteczny” przebiega
-zatem przez trzy zmienne poza detektorem: gęstość tła,
+zatem przez trzy zmienne poza detektorem: protokół ewaluacji (w~tym gęstość tła),
 wiedzę atakującego o~własnym rytmie i~prewalencję ataku.
 
 Rozdział wykazał dla kanału wewnętrznego, że sygnał odbiorczy istnieje,
