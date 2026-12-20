@@ -119,3 +119,30 @@ oraz zaległe pozycje C i D z rundy 1.
 hr-/path-preserving, matched-core, stealthy det/emp, recipe-5 (naive), clean/naive/esc4ms, text-match,
 meaningful, planted-in-context, top-5, fold, insider, burst, triaż, temporal snooping, snowballing,
 freshness, undershoot (w nawiasie jako glosa), repetycja, proweniencja.
+
+---
+
+## Runda 3: fałszywi przyjaciele i kalki znaczeniowe
+
+| Było | Problem | Jest |
+|---|---|---|
+| marża (+0,10 AUC) | *margin*; po polsku „marża” to narzut handlowy | **przewaga** |
+| sugestywna, nie wykazana | *suggestive*; po polsku „sugestywny” = obrazowy, przekonujący | **prawdopodobna, ale niewykazana** |
+| instancja, instancjonuje | *instance*; w polszczyźnie ogólnej „instancja” to szczebel sądu lub urzędu | **realizacja, konkretyzuje**; „cztery instancje zagrożeń” → **cztery warianty** |
+| bias (w tekście ciągłym) | anglicyzm; termin statystyczny to „obciążenie” | **obciążenie** (z dopasowaniem rodzaju: „$b$ --- obciążenie, które…”) |
+| egzekucja (ataku) | *execution*; po polsku egzekucja wyroku lub długu | **wykonanie** |
+| asercja | *assertion* | **stwierdzenie** |
+| penetracja (fragmentu do opisów) | *penetration* | **przenikanie** |
+| finalny (runda, wersja) | *final* | **końcowy, ostateczny** |
+| adresuje (zarzut) | *to address* | **odpowiada na, rozwiązuje** |
+| eksponujemy, eksploatować | *expose, exploit* | **pokazujemy jawnie, wykorzystać** |
+| eroduje | *erodes* | **maleje, słabnie, spada** |
+| ląduje, wylądowała, na czubku | *lands, on top* (potoczne) | **plasuje się, trafia, na szczycie** |
+| markuje (atak) | *marks* | **oznacza** |
+| siedzi (sygnał, nadawca) | potoczne *sits* | **tkwi, znajduje się, jest niżej** |
+| wspierające (notatki), wsparcie (warstwy) | *support* w znaczeniu „potwierdzać” | **potwierdzające, potwierdzenie, oparcie** |
+
+**Sprawdzone i zostawione:** „realny” (w słownikach także w znaczeniu „istniejący w rzeczywistości”),
+„płaski” (o krzywej), „przeżywa” (o truciźnie, przenośnia), „ewentualnie” (użyte poprawnie, w znaczeniu
+„albo”), „detekcja”, „walidowany”, „scenariusz”, „naiwny” (atak naiwny jako termin), „surowy” (ASR),
+„dramatyczna” (użyte poprawnie).
