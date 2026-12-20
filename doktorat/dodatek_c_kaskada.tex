@@ -101,7 +101,8 @@ i~dropoutem $0{,}2$ na $[Z_s, Z_v, Z_s\!\odot\!Z_v, x_{sv}]$, gdzie $x_{sv}$ to 
 zdarzenia.
 \item \textbf{GNN temporalny (TGN-lite).} Te same cechy węzłów i~$x_{sv}$; pamięć wymiaru $24$
 dla każdego węzła, aktualizowana \emph{w~mini-partiach zdarzeń w~porządku totalnym}: strumień
-dzieli się wewnątrz każdego kubełka na kolejne porcje do $64$ zdarzeń; każda porcja jest
+dzieli się wewnątrz każdego kubełka na kolejne porcje do $64$ zdarzeń ($512$ w~protokole pełnej
+gęstości na grafach realnych); każda porcja jest
 \emph{jednoczesna} --- jej zdarzenia są oceniane ze stanu pamięci sprzed porcji i~nie widzą się
 nawzajem --- a~następnie pamięć odbiorców porcji jest aktualizowana komórką GRU ze średniej
 wiadomości nadawców porcji (równ.~\eqref{eq:k-tempmem}). Test jednostkowy sprawdza, że logity
@@ -128,9 +129,9 @@ Skrypt & Wyniki & Epoki \\
 \texttt{exp\_cascade\_fpr.py} & krzywa czułości wobec FPR (rys.~\ref{fig:d-fpr}) & $100$ \\
 \texttt{exp\_cascade\_arch.py} & kontrola architektury (TGN-lite, TGAT-lite) & $120$ \\
 \texttt{exp\_cascade\_tgn.py} & biblioteczny TGN & $50$ \\
-\texttt{exp\_cascade\_realtime\_enron.py}, \texttt{exp\_cascade\_realgraphs\_temporal.py} & grafy realne, pełna gęstość (tab.~\ref{tab:k-enron}, \ref{tab:k-snap}) & $80$ \\
+\texttt{exp\_cascade\_realtime\_enron\_full.py}, \texttt{exp\_cascade\_realgraphs\_temporal.py} & grafy realne, pełna gęstość (tab.~\ref{tab:k-enron}, \ref{tab:k-snap}) & $80$ \\
 \texttt{exp\_cascade\_realgraphs.py} & grafy SNAP, rzadkie tło (tab.~\ref{tab:d-rzadkie-tlo}) & $90$ \\
-\texttt{exp\_cascade\_enron.py} & Enron, rzadkie tło (rys.~\ref{fig:d-enron}) & $80$ \\
+\texttt{exp\_cascade\_realtime\_enron.py} & Enron, rzadkie tło (rys.~\ref{fig:d-enron}) & $80$ \\
 \texttt{cascadebench/detect.py} & panel detektorów odniesienia, szum etykiet (tab.~\ref{tab:k-baselines}, \ref{tab:k-noise}) & $100$ \\
 \texttt{exp\_r15.py} & fuzja detektorów (tab.~\ref{tab:a-fuzja}) & $200$ (kaskada) / $100$ \\
 \bottomrule
@@ -183,7 +184,7 @@ organizacjach niewidzianych w~treningu i~jak ten wynik zmienia się z~liczbą or
 
 \begin{table}[htbp]\centering
 \caption[Walidacja indukcyjna przy rosnącej skali]{Walidacja indukcyjna na organizacjach
-niewidzianych w~treningu ($19$ organizacji: $5$~ziaren; $30$ i~$200$ organizacji: $3$~ziarna;
+niewidzianych w~treningu (do testu trafia $1/3$ firm; $19$ organizacji: $5$~ziaren; $30$ i~$200$ organizacji: $3$~ziarna;
 pliki \texttt{exp\_cascade\_org\_weeks3.csv}, \texttt{exp\_cascade\_scale240\_org\_weeks3.csv},
 \texttt{exp\_cascade\_scale1600\_org\_weeks3.csv}). Kontekst ręczny ma najwyższe AUC przy każdej
 skali ($0{,}84$--$0{,}87$), detektor wolumetryczny najwyższą czułość ($0{,}22$--$0{,}29$ przy FPR
@@ -216,7 +217,7 @@ Detektor wolumetryczny prowadzi przy każdej skali, kontekst ręczny rośnie ze 
 \label{sec:d-rzadkie-tlo}
 
 Rozdział~\ref{rozd:kaskada} raportuje wyniki na grafach realnych przy pełnej gęstości tła
-(tab.~\ref{tab:k-snap}). Poniżej zachowano protokół \emph{rzadkiego tła} (matched-core, około
+(tab.~\ref{tab:k-enron} i~\ref{tab:k-snap}). Poniżej zachowano protokół \emph{rzadkiego tła} (matched-core, około
 $3$ wiadomości tła na kubełek; Enron z~obciętego rdzenia, SNAP z~czasem syntetycznym) jako
 kontrast gęstości. Odwrócenie kolejności detektorów między tymi protokołami współwystępuje ze
 zmianą gęstości tła, ale protokoły różnią się też innymi elementami (zegar SNAP, generator
@@ -225,7 +226,7 @@ możliwym wyjaśnieniem.
 
 \begin{table}[htbp]\centering\small
 \caption[Grafy realne przy rzadkim tle]{Protokół rzadkiego tła (matched-core) jako kontrast do
-pełnej gęstości z~tab.~\ref{tab:k-snap} (\texttt{exp\_cascade\_realtime\_enron.csv},
+pełnej gęstości z~tab.~\ref{tab:k-enron} i~\ref{tab:k-snap} (\texttt{exp\_cascade\_realtime\_enron.csv},
 \texttt{exp\_cascade\_realgraphs.csv}). Przy rozrzedzonym tle detektor wolumetryczny traci cały
 punkt pracy w~reżimie skrytym (czułość $0{,}000$), a~strona odbiorcza wydaje się jedynym
 detektorem, który przetrwał --- przy pełnej gęstości ta hierarchia się odwraca.}
@@ -261,7 +262,7 @@ maksimum ($0{,}99$), przed GNN temporalnym ($0{,}93$) i~detektorem wolumetryczny
 atakującego skrytego z~iniekcją deterministyczną nadal prowadzi kontekst ręczny ($0{,}87$); przy
 odstępach losowanych z~tła kontekst ręczny spada do $0{,}73$, prowadzi GNN temporalny ($0{,}79$),
 ale jego kontrola z~permutacją czasu daje tyle samo ($0{,}79$). Wolumen zostaje na
-$0{,}67$--$0{,}69$. Przy pełnej gęstości tła (tab.~\ref{tab:k-snap}) ta kolejność się odwraca.}
+$0{,}67$--$0{,}69$. Przy pełnej gęstości tła (tab.~\ref{tab:k-enron}) ta kolejność się odwraca.}
 \label{fig:d-enron}
 \end{figure}
 

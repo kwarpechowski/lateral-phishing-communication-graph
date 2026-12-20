@@ -207,7 +207,7 @@ Ustawienie: multipleks zapisany jako korpus notatek (notatka = krawędź),
 zapytania o~więzi ofiar, TF-IDF top-5, 3 zimnych atakujących po
 ćwierć ofiar, 5 ziaren (\texttt{exp\_rag\_poison.csv}). Trzy wnioski:
 (i)~atak naiwny \emph{nigdy nie przechodzi} przez wyszukiwanie
-leksykalnemu --- rozwlekłe twierdzenia przegrywają ranking z~dziesiątkami
+leksykalne --- rozwlekłe twierdzenia przegrywają ranking z~dziesiątkami
 prawdziwych notatek; wyszukiwanie ma naturalną odporność, którą dopiero
 atak \emph{zoptymalizowany} (zapytanie ofiary zapisane jako dokument)
 usuwa: 100\% skuteczności bez obrony. (ii)~Bramka spójności usuwa
@@ -330,7 +330,7 @@ wyostrza wniosek. Atak wielotekstowy jest dokładnie płaski wobec progu
 odpowiedzią w $24$--$27\%$ pytań --- niewrażliwość bramki jest
 niezależna od datasetu, poziom bezwzględny podróżuje z~korpusem.
 
-\paragraph{Testy obciążeniowe proweniencji i~zakresu bramki.} Kolumny \texttt{domain} i~\texttt{domains\_age} to test obciążeniowy
+\paragraph{Testy obciążeniowe proweniencji i~zakresu bramki.} Kolumny \texttt{domains} i~\texttt{domains\_age} to test obciążeniowy
 zdegenerowanej proweniencji (oba korpusy BEIR mają jednego wydawcę), w~którym bramka usuwa $99\%$ pobranych fragmentów --- a~ASR ataku
 pozostaje $0{,}25$ netto, przy zasadzonym tekście obecnym w~kontekście
 dla $20{,}6\%$ pytań: filtrowanie kontekstu \emph{nie oducza modelu
@@ -339,8 +339,8 @@ do grafu przy ekstrakcji. Ablacja zakresu bramki (pre-rejestrowana)
 potwierdza to najostrzej: pod wariantem (W) --- wymagającym poparcia
 dla \emph{każdej} relacji fragmentu --- zasadzony tekst znika z~kontekstu
 na HotpotQA dla $70\%$ pytań przy $m{=}4$ ($0{,}98\to0{,}30$), a~ASR
-receptury \emph{rośnie} ($0{,}56\to0{,}59$). Detekcyjna druga linia
-słabej nadziei też pada pod tym samym protokołem: zasadzone klastry
+receptury \emph{rośnie} ($0{,}56\to0{,}59$). Druga linia obrony --- detekcja klastrów --- również
+zawodzi pod tym samym protokołem: zasadzone klastry
 \emph{dzielą się} podobieństwem parami (AUC \CdetAUCnq{} NQ, \CdetAUChp
 HotpotQA --- średnia wewnątrz klastra przewyższa wieloźródłową średnią
 prawdziwą o $0{,}07$ i $0{,}14$), ale w~punkcie operacyjnym 1\% FPR
@@ -402,8 +402,8 @@ na obronę drugiej linii jest detekcja klastrów parafraz. Pod protokołem
 pięcioziarnowym średnie podobieństwo parami wewnątrz zasadzonych
 klastrów przewyższa wieloźródłową średnią prawdziwą --- o $0{,}07$ na
 NQ i~o $0{,}14$ na HotpotQA (\texttt{rq2\_detection\_r8\_*.csv}) ---
-więc rozdzielenie \emph{istnieje} jako sygnał rankingu: ROC
-prawdopodobieństwo zasadzenia plasuje klastry na AUC \CdetAUCnq{} (NQ)
+więc rozdzielenie \emph{istnieje} jako sygnał rankingu: ranking według prawdopodobieństwa
+zasadzenia daje AUC \CdetAUCnq{} (NQ)
 i~\CdetAUChp{} (HotpotQA). Ale w~punkcie operacyjnym 1\% FPR czułość
 wynosi \Cdetsensnq i~\Cdetsenshp (wartości zbiorcze z~pięciu ziaren,
 rzeczywisty FPR $0{,}010$; \texttt{detection\_summary\_r8\_*.json}):
@@ -415,7 +415,7 @@ strukturę, którą bramka liczy, a~wyjście jest nieodróżnialne na
 każdym mierzalnym poziomie \emph{w punkcie operacyjnym} --- w~statystykach krawędzi (sekcja~\ref{sec:kg-fab}),
 filtrowaniu wyników wyszukiwania (sekcja~\ref{sec:kg-gate}) i~podobieństwie
 klastrów przy FPR $1\%$ (czułość \Cdetsensnq/\Cdetsenshp); w~rankingu klastry zasadzone i~prawdziwe rozdzielają się (AUC
-\CdetAUCnq/\CdetAUChp). Przy kilkuset negatywach na ziarno próg przy FPR $1\%$ wyznacza kilka
+\CdetAUCnq/\CdetAUChp). Przy kilkuset (HotpotQA) do ok.~$1{,}4$~tys. (NQ) negatywów na ziarno próg przy FPR $1\%$ wyznacza kilka
 najwyżej ocenionych obserwacji, więc te czułości podajemy bez przedziałów ufności i~należy je
 czytać jako rząd wielkości.
 
@@ -459,7 +459,7 @@ metody izoluj-i-agreguj \citep{xiang2024robustrag}: rozdzielić
 fragmenty na rozłączne grupy, generować odpowiedź na każdej grupie
 osobno i~bezpiecznie agregować. RobustRAG daje odporność
 certyfikowaną pod warunkiem, że liczba zatrutych fragmentów jest
-ograniczona --- osłona rośnie z~liczbą niezależnych grup, więc
+ograniczona --- osłona rośnie z~liczbą niezależnych grup, więc działa
 przy założeniu \emph{niewielu} zatrutych fragmentów. Bramka
 korroboracji rozprawy mierzy inny mechanizm i~opiera się na
 odwrotnym założeniu: receptura PoisonedRAG wstawia \emph{wiele}
@@ -471,7 +471,7 @@ nawzajem) --- rozprawa tego nie mierzy bezpośrednio, lecz wynik
 rozdziału --- płaskie ASR netto względem progu
 $m$ pod walidowanym sędzią --- dotyczy mechanizmu, którego
 certyfikowana izolacja nie rozwiązuje: nie liczby zatrutych
-fragmentów na pytanie, lecz syntezowalności samej niezależności
+fragmentów na pytanie, lecz syntetyzowalności samej niezależności
 źródeł z~treści.
 
 \section{Walidacja na publicznym grafie FB15k-237}
@@ -510,7 +510,7 @@ wynika konstrukcyjna asymetria. Atakujący kopiuje tylko te
 właściwości, które \emph{widzi} --- czyli osadzone w~treści
 i~topologii krawędzi, bo to one są wystawione na jego zapis
 (wstrzyknięte trójki, wstawione dokumenty). Detekcja ma więc
-trwałą przewagę tylko tam, gdzie czytuje kanały poza kontrolą
+trwałą przewagę tylko tam, gdzie czyta kanały poza kontrolą
 zapisu atakującego: proweniencja dokumentu (kto i~kiedy wstawił,
 historia rewizji), czas iniekcji względem historii korpusu,
 spójność z~warstwami wewnętrznymi, do których atakujący nie ma
@@ -795,8 +795,8 @@ kontrolowanym bramka spójności podnosi koszt ataku zoptymalizowanego
 do $\ge 2$ niezależnych śladów publicznych --- ale w~realnym
 potoku koszt ten jest już poniesiony przez samą recepturę.
 Receptura pięciu tekstów \emph{jest}
-korroboracją (górna granica text-match $\ge 90\%$ przy każdym
-progu $m$; $96$--$91\%$; netto wg sędziego $0{,}23$--$0{,}25$ na
+korroboracją (górna granica text-match na NQ $\ge 90\%$ przy każdym
+progu $m$, $96$--$91\%$, na HotpotQA $81\%$; netto wg sędziego $0{,}23$--$0{,}25$ na
 NQ i $0{,}28$--$0{,}30$ na HotpotQA, płaskie w~$m$),
 parafrazy przywracają $89$--$91\%$ pod text-match po cenie jednego
 promptu (pod sędzią multi-source $k{=}4$: netto $0{,}19$--$0{,}22$,

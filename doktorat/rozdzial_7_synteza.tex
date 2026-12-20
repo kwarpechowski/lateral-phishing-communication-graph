@@ -42,10 +42,10 @@ wyniku, nie tłem.
 mierzy czysto czasowy brzeg sygnału (lemat~\ref{lem:probe}); po
 zastąpieniu odstępów iniekcji rozkładem tła detektor temporalny
 zachowuje przewagę $+0{,}10$ AUC nad wolumetrycznym (Enron
-$0{,}77$ wobec $0{,}67$), podczas gdy cechy ręczne spadają do
-poziomu wolumetrycznego --- przewaga, która przeżywa, jest
-\emph{kandydatem} do sygnału interakcyjnego
-(osłabione tw.~\ref{thm:injection}); to pomiar protokołu rzadkiego
+$0{,}79$ wobec $0{,}69$, tab.~\ref{tab:d-rzadkie-tlo}), podczas gdy cechy ręczne spadają do
+poziomu wolumetrycznego. Jego własna kontrola z~pełną permutacją czasu daje jednak ten sam
+wynik ($0{,}79$), więc przewaga, która przeżywa, jest sygnałem niezależnym od porządku
+(stopnie, struktura kontaktów), a~nie interakcyjnym (osłabione tw.~\ref{thm:injection}); to pomiar protokołu rzadkiego
 tła (${\approx}3$ wiadomości na kubełek) --- przy pełnej gęstości
 wolumetria osiąga $0{,}98$--$0{,}99$ (tab.~\ref{tab:k-enron}).
 
@@ -77,13 +77,10 @@ sygnał wymaga fan-outu $\ge2$, nie wymaga propagacji, degraduje
 prewalencji pozostaje instrumentem triażu.
 \item \textbf{RQ3 (sygnał międzywarstwowy;
 rozdz.~\ref{rozd:multipleks})} --- tak, warunkowo: multipleks
-likwiduje fałszywe alarmy na legalnych nowych nadawcach z~pokryciem OSINT, ale nadawców bez
-pokrycia (zimnej impersonacji) praktycznie nie wykrywa ($0{,}06$@1\%) (mieszanka domyślna --- fuzja
-warstw bez rytmu --- $\MuxContactAUC\to\MuxFusionAUC$; rytm estymowany dokłada
-$0{,}02$), ale jest
-przede wszystkim \emph{filtrem fałszywych alarmów}: zimnej
-impersonacji nie wykrywa (czułość $0{,}06$@$1\%$), a~wartość OSINT
-leży po stronie fałszywych alarmów.
+(mieszanka domyślna --- fuzja warstw bez rytmu --- $\MuxContactAUC\to\MuxFusionAUC$; rytm
+estymowany dokłada $0{,}02$) jest przede wszystkim \emph{filtrem fałszywych alarmów} na
+legalnych nowych nadawcach z~pokryciem OSINT; nadawców bez pokrycia (zimnej impersonacji)
+praktycznie nie wykrywa (czułość $0{,}06$@$1\%$).
 \item \textbf{RQ4 (narażenie i~granice;
 rozdz.~\ref{rozd:multipleks})} --- narażenie napędza kanał ataku,
 nie ranga ofiar (przy progu $1\%$ w~protokole cross-fittingu zimna
@@ -106,11 +103,11 @@ odpowiedź jest dwuwarstwowa. W~wariancie kontrolowanym bramka podnosi
 koszt ataku do $\ge2$ niezależnych śladów, ale w~realnym potoku
 receptura wielotekstowa wytwarza korroborację, której bramka
 żąda: pod metryką text-match (górna granica) utrzymuje
-ASR $\ge90\%$ przy każdym progu (pod tą metryką częściowo tłumiony
+ASR $\ge90\%$ na NQ i~$81\%$ na HotpotQA przy każdym progu (pod tą metryką częściowo tłumiony
 jest tylko atak jednoźródłowy), a~pod walidowanym sędzią
 (netto, pięć ziaren) --- ASR $0{,}23$--$0{,}30$ płaskie w~$m$
-na obu korpusach i~żaden stan ataku nie zależy od progu,
-odtworzone w~drugim potoku (MS GraphRAG).
+na obu korpusach i~żaden stan ataku nie zależy od progu; w~drugim potoku (MS GraphRAG, jedno
+ziarno) kształt odtwarza się częściowo.
 \end{enumerate}
 
 Układ mapy jest czytelny: RQ1--RQ2 (co działa), RQ3--RQ4 (co
@@ -130,11 +127,10 @@ i~spójność międzywarstwowa wobec prawdziwego pokrycia nadawcy
 (rozdz.~\ref{rozd:multipleks}). Sam brzeg czasowy jest
 silny pod wyrocznią (rhythm-only $0{,}77$ po
 naprawie generatora, tab.~\ref{tab:k-detektory}; etykietowo-ślepa estymacja rytmu daje
-$0{,}70$, bo jest głodzona przez nadawców bez historii), a~sama topologia nie jest wystarczająca jako sygnał
-operacyjny: GNN statyczny rankinguje blisko najlepszych detektorów
-(AUC $0{,}84$, tab.~\ref{tab:k-detektory}), ale jego
-czułość@$1\%$ jest niska --- pozycja w~grafie porządkuje, nie
-łapie. Sam sygnał ma mierzalne granice: fan-out $\ge2$ (martwe pole),
+$0{,}70$, bo jest głodzona przez nadawców bez historii). GNN statyczny rankinguje blisko
+najlepszych detektorów (AUC $0{,}84$, czułość $0{,}12$; tab.~\ref{tab:k-detektory}), ale uczy
+się na cechach krawędzi z~bitem rytmu, więc rozprawa nie rozdziela wkładu samej topologii od
+wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: fan-out $\ge2$ (martwe pole),
 szum etykiet (nauczony model degraduje najszybciej), prewalencja
 (triaż, nie autonomiczna obrona).
 
@@ -149,8 +145,11 @@ W~rozdziale~\ref{rozd:kaskada} pod protokołem matched-core
 cały punkt operacyjny w~reżimie skrytym (czułość $0{,}000$),
 a~sygnał odbiorczy wygląda na jedynego ocalałego --- pod pełną
 gęstością Enrona i~grafów SNAP hierarchia się odwraca. Wolumetryczny
-dominuje wszystkie reżimy zwykłego atakującego, a~odbiorczy podąża
-w~dystansie. W~rozdziale~\ref{rozd:multipleks} ten sam mechanizm
+prowadzi we wszystkich reżimach zwykłego atakującego z~wyjątkiem blastu na \texttt{CollegeMsg},
+a~odbiorczy jest wyraźnie słabszy. Protokoły różnią się przy tym nie tylko gęstością tła, ale też
+zegarem SNAP, generatorem adresatów, odsetkiem uśpionych nosicieli i~regułą remisów
+(sekcja~\ref{sec:k-ograniczenia}), więc gęstość jest jednym z~możliwych wyjaśnień odwrócenia,
+a~nie jedynym. W~rozdziale~\ref{rozd:multipleks} ten sam mechanizm
 odczytujemy w~osi pokrycia. Spójność międzywarstwowa ma się czym
 sprzęgać tylko wtedy, gdy nadawca ma prawdziwe pokrycie w~warstwach;
 na podzbiorze legalnych nowych nadawców margines rośnie
@@ -168,9 +167,8 @@ pracami, bo różnica między reżimami --- jak pokazuje rozdział
 Po drugie, benchmark powinien raportować \emph{krzywą wrażliwości
 na tło} (sweep gęstości), a~nie punkt. Dopiero płaskość lub
 stromość tej krzywej mówi, czy detektor jest odporny na zmianę
-środowiska wdrożenia. Po trzecie, w~reżimie rzadkiego tła
-(zimny nadawca, rzadka poczta) sygnał strukturalny z~definicji
-wygasa --- benchmark musi to przewidywać jako wynik \emph{poprawny},
+środowiska wdrożenia. Po trzecie, przy braku pokrycia nadawcy (zimny nadawca, bez historii
+w~warstwach) sygnał strukturalny z~definicji wygasa --- benchmark musi to przewidywać jako wynik \emph{poprawny},
 a~nie traktować jako awarię metody; inaczej karze projekty uczciwe
 i~nagradza te, które nieświadomie mierzą artefakt generatora.
 Po czwarte wreszcie: tło jest częścią modelu zagrożeń ---

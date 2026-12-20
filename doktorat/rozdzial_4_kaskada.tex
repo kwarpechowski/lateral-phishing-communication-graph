@@ -538,7 +538,7 @@ blast (75\%)   & $0{,}69$ & $0{,}82$ & $0{,}78$ & $0{,}75$ & $\mathbf{0{,}85}$ \
 \end{tabular}
 \caption[Panel detektorów odniesienia w~reżimie skrytym]{Panel detektorów odniesienia w~reżimie skrytym (AUC, 20 ziaren,
 deterministyczne odstępy czasowe; \texttt{cb\_hopper\_stealth.csv}; środowisko bez
-bitu rytmu --- patrz uwaga~w~sekcji~\ref{sec:k-fuzja}). Hopper i~ręczny kontekst prowadzą przy
+bitu rytmu --- patrz tab.~\ref{tab:k-dane}). Hopper i~ręczny kontekst prowadzą przy
 $K{=}1$; hopper degraduje w~środkowym zakresie skrytości
 (prekursor niesie jego sygnał: $0{,}66\to0{,}51$ po ablacji),
 przy kaskadzie masowej wraca ($0{,}82$);
@@ -649,7 +649,7 @@ Przy realistycznym szumie etykiet przewaga modelu nauczonego się
 kurczy. \emph{Podział indukcyjny po organizacjach}
 (\texttt{exp\_cascade\_org\_weeks3.csv}; skale 240/1600 kont w
 \texttt{exp\_cascade\_scale*\_org\_weeks3.csv}). Ręczny kontekst
-prowadzi na każdej skali: na 19 firmach niewidzianych w~treningu
+prowadzi na każdej skali (do testu trafia $1/3$ firm, niewidzianych w~treningu): przy skali 19 firm
 $0{,}86$ wobec $0{,}83$ temporalnego i $0{,}77$ COMPA, a~ze skalą
 przewaga nie znika ($0{,}84$ przy 30 i $0{,}87$ przy 200 firmach
 wobec $0{,}79$--$0{,}81$ nauczonego modelu); jego punkt pracy rośnie
@@ -725,7 +725,7 @@ wolumetryczny jest blisko maksimum. AUC $0{,}98{\pm}0{,}00$ (blast,
 czułość $0{,}52$), $0{,}98{\pm}0{,}02$ (skryty, tryb deterministyczny,
 czułość $0{,}85$) i $0{,}99{\pm}0{,}01$ (skryty, emp, czułość
 $0{,}81$).
-Sygnał odbiorczy podąża w~dystansie. Ręczny kontekst
+Sygnał odbiorczy jest wyraźnie słabszy. Ręczny kontekst
 $0{,}94{\pm}0{,}01$ w~blast, $0{,}79$ w~blokach skrytych, temporalny
 $0{,}79$--$0{,}84$; kontrole pełnej permutacji czasu ścinają kontekst
 z $0{,}94$ do $0{,}88$ (realny komponent porządku) i~GNN do
@@ -960,7 +960,7 @@ Fuzja nadzorowana przegrywa wyraźnie tam, gdzie jeden detektor dominuje jednost
 od prewalencji, ale precyzja spada, gdy atak jest rzadki. Wynika to z~arytmetyki Bayesa (stw. o~bazie, rozdz.~\ref{rozd:formalny}). Przy
 punkcie pracy (czułość $r{=}0{,}24$ --- najlepszy punkt pracy
 kaskady domyślnej, należący do COMPA; detektory odbiorcze pracują
-niżej, $r{=}0{,}10$--$0{,}11$, FPR $\alpha{=}1\%$) i~realnej
+niżej, $r{=}0{,}10$--$0{,}12$, FPR $\alpha{=}1\%$) i~realnej
 prewalencji $1{:}10^4$ każde wykryte zdarzenie ataku niesie
 ${\sim}4{,}2\cdot10^2$ fałszywych alarmów (liczba fałszywych alarmów na wykrycie to
 $\alpha/(r\cdot\pi)$ przy prewalencji $\pi$). W~reżimie skrytym przy $K\le2$ najlepsza czułość
@@ -1008,9 +1008,9 @@ model nie ma przewagi do zniszczenia, obs.~\ref{prop:shuffle}), a~na
 realnych grafach oddziela sygnał niezależny od czasu od autentycznego
 porządku (na \texttt{CollegeMsg} w~kaskadzie masowej permutowany model zapada
 się do $0{,}66$, więc przewaga temporalna jest tam sygnałem
-porządkowym); na grafach realnych sygnał odbiorczy wygrywa z~wolumetrią tylko w~jednym
+porządkowym). Na grafach realnych sygnał odbiorczy wygrywa z~wolumetrią tylko w~jednym
 reżimie (kaskada masowa na \texttt{CollegeMsg}), a~w~pozostałych, przy pełnej gęstości tła,
-przegrywa, jest mierzona w~niskim FPR
+przegrywa. Skuteczność metody jest mierzona w~niskim FPR
 z~jawną prewalencją, a~jej granice --- martwe pole fan-out 1, szum
 etykiet, degradacja indukcyjna sygnału odbiorczego --- są
 wypowiedziane. Przy tym standardzie „98\% na benchmarku masowym” nie mówi nic
@@ -1064,7 +1064,9 @@ cały kubełek jako przeszłość, a~zdarzenia legalne nigdy nie widzą ataku z~
 Definicja strumienia (def.~\ref{def:stream}) zamraża regułę remisów $\rho$, ale nie wymaga jej
 niezależności od etykiety, a~stw.~\ref{prop:withinbucket} pokazuje, że od tej reguły zależy, ile
 burstu widzi detektor; tu reguła zależy od etykiety. W~protokole syntetycznym
-zdarzenia są losowo permutowane, więc problem dotyczy tylko protokołu realnego. Kierunku
+zdarzenia są losowo permutowane, więc problem dotyczy protokołów realnych: pełnej gęstości
+Enronu i~grafów SNAP z~prawdziwym zegarem (\texttt{exp\_cascade\_realgraphs\_temporal.py} buduje
+strumień tak samo; tab.~\ref{tab:k-enron} i~\ref{tab:k-snap}). Kierunku
 i~wielkości obu efektów nie zmierzono; wyniki tab.~\ref{tab:k-enron} dla reżimów naiwnego
 i~skrytego należy do tego czasu traktować jako górne oszacowanie przewagi wolumetrycznej.
 
@@ -1078,9 +1080,8 @@ w~porządkowaniu kolejki analityka, nie jako gotowy filtr blokujący.
 
 \paragraph{RQ1 (sygnał).} Przejęte konto zgodne z~każdą statyczną
 relacją jest wykrywalne z~relacji i~czasu kaskady. Fala po stronie
-odbiorców, czytana przez model temporalny z~pamięcią węzłów,
-degraduje pod atakującym skrytym łagodniej niż detekcja
-wolumetryczna, która traci cały sygnał
+odbiorców, czytana przez ręczny kontekst, utrzymuje się pod atakującym skrytym powyżej poziomu
+losowego, gdy detekcja wolumetryczna traci cały sygnał
 operacyjny (czułość $0{,}000$ przy $K{=}1$); przy $K{=}1$ sam model
 temporalny jest na poziomie losowym (AUC $0{,}52$), a~ponad losowy
 wynik utrzymuje dopiero kontekst ręczny ($0{,}61$). Przewaga nad
@@ -1092,11 +1093,10 @@ nie niesie sam brzeg czasowy nadawcy: rhythm-only estymowany jest na
 poziomie losowym przy $K{=}1$ ($0{,}53$ w~reżimie emp), a~sygnał niesie
 kontekst odbiorczy (lemat~\ref{lem:probe} dotyczy detektorów
 monotonicznych w~odstępie i~pełni tu rolę analogii, nie dowodu).
-Widoczność kontekstu odbiorczego ogranicza ślepota wewnątrzkubełkowa dokładnie tak,
-jak opisuje stwierdzenie~\ref{prop:withinbucket}
-(\texttt{exp\_blast\_inversion.csv}: $0{,}21$--$0{,}25$ trafień
-wcześniejszych wobec $0{,}58$--$0{,}64$ wielokrotnych
-wewnątrzkubełkowych).
+Rozkład trafień w~blaście (\texttt{exp\_blast\_inversion.csv}: na Enronie $0{,}21$--$0{,}25$
+trafień wcześniejszych wobec $0{,}58$--$0{,}64$ wielokrotnych wewnątrzkubełkowych) pokazuje, ile
+sygnału byłoby niewidoczne dla detektora kubełkowego (stw.~\ref{prop:withinbucket}); detektory
+rozdziału są zdarzeniowe i~widzą prefiks własnego kubełka.
 
 \paragraph{RQ2 (granice).} Sygnał wymaga fan-outu $\ge2$; atak
 chirurgiczny na jednego odbiorcę jest martwym polem każdego
@@ -1146,7 +1146,7 @@ wiedzę atakującego o~własnym rytmie i~prewalencję ataku.
 
 Rozdział wykazał dla kanału wewnętrznego, że sygnał odbiorczy istnieje,
 przeżywa atak skryty na tle rzadkim, a~na realnych grafach jest
-obecny w~dystansie --- wolumetria dominuje, z~wyjątkiem kaskady
+obecny, lecz wyraźnie słabszy --- wolumetria dominuje, z~wyjątkiem kaskady
 masowej na \texttt{CollegeMsg} --- natomiast ranking detektorów
 zależy od gęstości tła
 --- na tle pełnej gęstości wygrywa detekcja wolumetryczna.
