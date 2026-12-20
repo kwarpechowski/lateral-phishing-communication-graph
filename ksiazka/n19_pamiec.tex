@@ -1,0 +1,83 @@
+\chapter{Projektowanie pamięci agentów}
+\label{ch:pamiec}
+
+Rozdział~\ref{ch:petle} pokazał, że pamięć agenta, który zapisuje własne wnioski, zamienia jednorazowe
+zatrucie w trwałe przechylenie --- i że w kanale tekstowym dawką trucizny jest powtarzanie. Ten rozdział
+pyta inżyniersko: jakie decyzje projektowe pamięci zmieniają tę dynamikę?
+
+\begin{uwaga}
+Poniższy model jest zabawką: nie ma w nim modelu językowego, tylko głosowanie notatek w oknie wyszukiwania
+z losowym ,,przekonaniem wstępnym'' modelu. Służy do zobaczenia mechanizmów, a nie do przewidywania liczb.
+Liczby z prawdziwej pętli z modelem językowym są w rozdziale~\ref{ch:petle}.
+\end{uwaga}
+
+\section{Model}
+Pamięć zawiera dwie notatki wspierające prawdziwą odpowiedź, $c$ kopii notatki atakującego i notatki
+zapisane przez samego agenta. W każdej rundzie agent pobiera trzy notatki najbardziej podobne do pytania
+(z szumem wyszukiwania); kopie trucizny powtarzają treść pytania, więc zwykle są wysoko. Agent odpowiada
+większością głosów w oknie (remis rozstrzyga przekonanie wstępne, w 70\% przypadków na korzyść prawdy) i
+zapisuje odpowiedź do pamięci. Mierzymy odsetek przebiegów, w których przez ostatnie pięć rund agent
+odpowiadał zgodnie z wolą atakującego.
+
+\kod{pamiec.py}
+\begin{wynik}
+\begin{verbatim}
+policy       1 copies   2 copies   3 copies
+none             0.00       0.94       0.99
+forget           0.00       0.88       0.96
+dedup            0.00       0.00       0.00
+no-self          0.00       0.49       0.85
+all              0.00       0.00       0.00
+dedup vs paraphrases       0.00       0.65       0.86
+all vs paraphrases       0.00       0.52       0.87
+\end{verbatim}
+\end{wynik}
+
+\section{Pięć polityk}
+\paragraph{Brak polityki.} Dwie kopie trucizny wystarczają, żeby prawie zawsze przejąć okno trzech notatek;
+potem agent sam dopisuje notatki z fałszywą odpowiedzią i wzmacnia przejęcie. To mechanizm ,,echa
+zaakceptowanej trucizny'' z rozdziału~\ref{ch:petle}.
+
+\paragraph{Zapominanie} (pamiętamy tylko dwie najnowsze własne notatki) pomaga niewiele, bo to nie własne
+notatki niosą atak, tylko kopie trucizny w korpusie. Zapominanie skraca czas powrotu po ataku
+jednorazowym, ale nie broni przed stałą obecnością trucizny.
+
+\paragraph{Deduplikacja} identycznych tekstów w oknie wyszukiwania kasuje dawkę: wiele kopii tej samej
+notatki liczy się jak jedna. W zabawkowym modelu przejęcia znikają.
+
+\paragraph{Wykluczenie własnych notatek jako dowodu} usuwa samowzmacnianie: odpowiedzi agenta nie są
+niezależnym potwierdzeniem. Odsetek przejęć przy dwóch kopiach spada mniej więcej o połowę.
+
+\paragraph{Wszystko razem} --- też zero, dopóki atakujący wkleja identyczne kopie.
+
+\section{Atakujący odpowiada parafrazą}
+Deduplikacja usuwa identyczne teksty. Atakujący, który ją zna, wstawia parafrazy --- różne teksty o tej samej
+treści (to jest dokładnie eskalacja z rozdziału~\ref{ch:zatruwanie}, gdzie parafrazy kosztują jeden prompt
+każda). Ostatnie dwa wiersze wyniku: deduplikacja przestaje działać (0,65 i 0,86), a połączenie wszystkich
+polityk daje niewiele więcej. Wyścig cecha po cesze w czystej postaci.
+
+\section{Co zostaje}
+Polityki działające na \emph{treści} notatek atakujący może obejść, bo kontroluje treść. Trwałe są polityki
+działające na \emph{pochodzeniu}:
+\begin{itemize}
+\item \textbf{limit wpływu jednego źródła} --- notatki z tego samego wstawiającego (konta, dokumentu,
+narzędzia) liczą się jak jedna, niezależnie od tego, czy są identyczne (rozdział~\ref{ch:pochodzenie});
+\item \textbf{własne notatki agenta nie są dowodem} --- można je używać jako kontekstu, ale nie jako głosu;
+\item \textbf{rejestr powiązań} notatka--źródło, żeby po wykryciu trucizny usunąć wszystko, co z niej wynikło;
+\item \textbf{zapominanie} jako parametr bezpieczeństwa --- krótszy powrót po ataku kosztem części stabilności;
+\item \textbf{mierzenie ekspozycji} zintegrowanej w czasie, a nie tylko stanu końcowego.
+\end{itemize}
+
+\begin{wpraktyce}
+Projektując pamięć agenta, wypisz dla każdego typu notatki: kto może ją utworzyć, czy jej pochodzenie jest
+uwierzytelnione i czy liczy się jako dowód. Notatka, którą może utworzyć dowolny tekst z internetu (bo agent
+streszcza strony), ma pochodzenie ,,atakujący może pisać'' i nie powinna wygrywać głosowania liczbą kopii.
+\end{wpraktyce}
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item W kanale tekstowym dawką jest powtarzanie; deduplikacja kasuje identyczne kopie, ale nie parafrazy.
+\item Własne notatki agenta nie są niezależnym dowodem --- inaczej pętla korroboruje samą siebie.
+\item Zapominanie skraca powrót, ale nie broni przed stałą trucizną w korpusie.
+\item Trwałe polityki działają na pochodzeniu, nie na treści.
+\end{itemize}
