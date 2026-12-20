@@ -28,8 +28,9 @@ krawędziowej, ponieważ cechy egzystencji i~liczników nie niosą sygnału z~ko
 prawdziwości, który pokazujemy jawnie, a~nie ukrywamy. Po drugie
 (\emph{granice obrony}): naturalna obrona przed fabrykacją ---
 \emph{korroboracja}, wymóg, by twierdzenie potwierdzało $\ge m$
-niezależnych źródeł --- \emph{upada dokładnie wtedy, gdy atakujący może
-wytworzyć strukturę, którą ona liczy}. Standardowa receptura PoisonedRAG
+niezależnych źródeł --- \emph{może upaść, gdy atakujący potrafi wytworzyć strukturę, którą ona
+liczy}; w~realnym potoku taki wynik daje w~badanej implementacji; płaski jest też atak jednoźródłowy, więc dane nie odróżniają wytworzonej
+korroboracji od słabości implementacji (sekcja~\ref{sec:kg-ograniczenia}). Standardowa receptura PoisonedRAG
 \citep{zou2024poisonedrag} --- pięć tekstów na pytanie, wcześniej
 zmierzona na GraphRAG bez bramki korroboracji \citep{liang2026graphrag}
 --- \emph{jest}
@@ -93,8 +94,8 @@ potwierdzenie w~warstwach \emph{niezależnych} --- w~korpusie
 GraphRAG-lite jest to potwierdzenie w~warstwie wewnętrznej albo $\ge 2$
 niezależnych publicznych kategorii OSINT, a~w~realnym potoku fragment
 jest zaufany wtedy i~tylko wtedy, gdy jego najlepsza wyekstrahowana
-teza (krawędź relacji) jest potwierdzona przez $\ge m$ innych
-fragmentów źródłowych; tryb hard usuwa niezaufane fragmenty i~jednoźródłowe relacje z~kontekstu, tryb soft oznacza je
+teza (krawędź relacji) jest potwierdzona przez $\ge m$ różnych dokumentów źródłowych (licząc
+jego własny, więc $m{=}1$ odpowiada brakowi bramki); tryb hard usuwa niezaufane fragmenty i~jednoźródłowe relacje z~kontekstu, tryb soft oznacza je
 „(niezweryfikowane)”. Bramka jest nakładką działającą po wyszukiwaniu,
 a~nie zmodyfikowaną kopią potoku --- to, co mierzymy, nadaje się do wdrożenia.
 
@@ -508,12 +509,13 @@ z~2-hopowego sąsiedztwa głowy --- \emph{neutralizuje ją}
 marginalne czyniły bezradną. Sygnał nie znika, on się
 \emph{przesuwa}; przetrwać może tylko korroboracja po
 właściwościach, które atakujący musi skopiować \emph{wspólnie}
---- a~pomiar z~sekcji~\ref{sec:kg-gate} pokazuje, że w~wyszukiwaniu i~to założenie upada.
+--- a~pomiar z~sekcji~\ref{sec:kg-gate} pokazuje, że w~wyszukiwaniu badana implementacja nie
+utrzymuje i~tego założenia (mechanizm nierozstrzygnięty, sekcja~\ref{sec:kg-ograniczenia}).
 
 Implikacja wyścigu cecha-po-cesze jest kierunkowa. Sekwencja
 wyników --- marginal neutralizuje cechy stopni, path-preserving
 neutralizuje common-neighbour, a~receptura wielotekstowa
-neutralizuje bramkę korroboracji --- układa się we wzorzec, zgodnie
+nie jest zatrzymywana przez badaną bramkę korroboracji --- układa się we wzorzec, zgodnie
 z~którym \emph{każda cecha, którą obrońca publikuje i~według której filtruje,
 staje się celem kopiowania dla atakującego}, a~skopiowanie
 właściwości mierzonej przez cechę wystarcza, by cechę zabić
@@ -641,10 +643,11 @@ własnego wkładu numerycznego względem współautorów prac
 powiązanych --- lista konkretnych eksperymentów do uzupełnienia]}
 
 \paragraph{Wynik 2: bramki w~reżimie pętli --- i~odwrócenie obrony
-statystycznej.} Bramka korroboracji zachowuje się w~pętli dokładnie jak
-w~wariancie kontrolowanym sekcji~\ref{sec:kg-rag}: podnosi \emph{koszt}
+statystycznej.} Bramka korroboracji zachowuje się w~pętli jak
+w~wariancie kontrolowanym sekcji~\ref{sec:kg-rag} w~tym sensie, że podnosi \emph{koszt}
 atakującego do $k = m$ sfabrykowanych źródeł, nie ruszając progu,
-przy koszcie czystym zerowym lub ujemnym --- bramka nie usuwa atakującego
+przy koszcie czystym zerowym lub ujemnym (w~wariancie kontrolowanym koszt czysty wynosił
+$92{,}5\%$ utraconych więzi) --- bramka nie usuwa atakującego
 ze świata, tylko podnosi jego cenę. Bramka dowodowa --- w~reżimie czystym
 lekarstwo na szum --- okazuje się w~reżimie z~przeciwnikiem \emph{prezentem
 dla atakującego}: przy wysokim szumie ($\rho \ge 3$) istotnie
