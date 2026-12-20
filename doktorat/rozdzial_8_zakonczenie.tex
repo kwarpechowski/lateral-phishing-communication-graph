@@ -273,6 +273,50 @@ zmienia (dawka = repetycja, bufor = wiarygodność proweniencji),
 więc ekstrapolacja progu między kanałami wymaga najpierw audytu
 kanału, nie samego pomiaru $\Delta/\sigma$.
 
+\section{Rekomendacje wdrożeniowe}
+\label{sec:z-rekomendacje}
+
+Wyniki rozprawy przekładają się na kilka zaleceń dla zespołów, które projektują lub kupują
+detekcję zagrożeń wewnątrz organizacji. Każde z~nich wynika z~konkretnego pomiaru; przy
+zaleceniu podano miejsce, w~którym je uzasadniono.
+
+\begin{enumerate}
+\item \textbf{Metadane wystarczą do sygnału kaskady.} Falę odbiorczą da się liczyć z~samych
+nagłówków, bez otwierania treści wiadomości; detektor tego rodzaju pasuje do potoku triażu,
+który z~powodów prywatności nie czyta treści (rozdział~\ref{rozd:kaskada}).
+\item \textbf{Cechy licz zdarzeniowo-przyczynowo i~testuj to automatycznie.} Każda cecha
+zdarzenia musi pozostać niezmieniona po usunięciu zdarzeń późniejszych; test tego rodzaju
+powinien być częścią ciągłej integracji, a~rytm i~profil nadawcy należy estymować wyłącznie
+z~okna poprzedzającego ocenę (rozdziały~\ref{rozd:formalny} i~\ref{rozd:multipleks},
+dodatek~\ref{dod:kaskada}).
+\item \textbf{Traktuj detektor jako narzędzie porządkowania kolejki.} Przy realnej prewalencji
+każde wykrycie niesie setki fałszywych alarmów; wartość detektora mierzy się czułością przy
+budżecie alarmów analityka, nie samym AUC, i~żadnemu pojedynczemu alarmowi nie należy
+przypisywać automatycznej blokady (sekcje~\ref{sec:pd-metryki} i~\ref{sec:s-soc}).
+\item \textbf{Fuzja nadzorowana jako ubezpieczenie.} Fuzja ucząca się na wynikach
+\emph{out-of-fold} była najlepsza albo statystycznie równa najlepszemu detektorowi w~większości
+reżimów, ale nie przewyższa detektora dominującego; warto ją wdrożyć tam, gdzie typ ataku jest
+nieznany, i~monitorować reżimy, w~których jeden sygnał dominuje (sekcja~\ref{sec:k-fuzja}).
+\item \textbf{Przelewy weryfikuj innym kanałem.} Atak na jednego odbiorcę nie zostawia fali
+i~jest martwym polem każdego badanego detektora; prośby o~zmianę rachunku i~przelew wymagają
+kontroli procesowej poza pocztą (sekcja~\ref{sec:k-granice}).
+\item \textbf{Sprawdzaj spójność warstw dla nowych nadawców.} Graf wiedzy domenowej odróżnia
+legalnego nowego kontrahenta, potwierdzonego w~kilku warstwach, od podszywającego się, który ma
+ślad w~jednej; zimna impersonacja spoza wszystkich warstw należy jednak do analizy treści
+i~uwierzytelnienia nadawcy (rozdział~\ref{rozd:multipleks}).
+\item \textbf{Raportuj narażenie według kanału, z~progiem kalibrowanym w~grupie.} Globalny próg
+tworzy pozorną hierarchię narażenia; najpierw kanał ataku, potem rola
+(sekcja~\ref{sec:m-susc}).
+\item \textbf{W~systemach RAG nie licz źródeł w~treści.} Bramka korroboracji licząca źródła
+w~treści dokumentów nie odróżnia niezależności od jej imitacji; zaufanie należy opierać na
+informacji spoza kanału zapisu atakującego --- proweniencji: kto i~którą ścieżką wprowadził
+dokument (rozdział~\ref{rozd:kg}, sekcja~\ref{sec:s-kanal}).
+\item \textbf{W~pamięci agentów mierz ekspozycję w~czasie i~ograniczaj powtórzenia.} Metryka stanu
+końcowego zaniża szkodę ataku jednorazowego w~pamięci tylko do dopisywania, a~w~kanale
+tekstowym dawką jest powtórzenie; limit powtórzeń i~polityka zapominania są parametrami
+bezpieczeństwa (sekcja~\ref{sec:kg-loop}).
+\end{enumerate}
+
 \section{Kierunki przyszłej pracy}
 \label{sec:z-przyszla}
 

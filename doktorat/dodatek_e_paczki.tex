@@ -1,0 +1,87 @@
+% =====================================================================
+% DODATEK — Paczki reprodukcyjne i środowisko obliczeniowe
+% =====================================================================
+\chapter{Paczki reprodukcyjne i~środowisko obliczeniowe}
+\label{dod:paczki}
+
+Każda liczba w~rozprawie pochodzi z~pliku wynikowego albo z~generatora tabel, a~nie z~ręcznego
+przepisania. Ten dodatek opisuje, gdzie znajdują się kod, dane i~wyniki poszczególnych
+rozdziałów, jak odtworzyć tabele i~rysunki oraz jak sprawdzić integralność opublikowanych
+archiwów.
+
+\section{Archiwa i~katalogi}
+
+\begin{table}[htbp]\centering\small
+\caption[Paczki reprodukcyjne rozprawy]{Paczki reprodukcyjne rozprawy. Archiwa z~identyfikatorem
+DOI są opublikowane w~Zenodo; pozostałe materiały znajdują się w~repozytorium rozprawy.}
+\label{tab:e-paczki}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.2\textwidth}p{0.16\textwidth}p{0.56\textwidth}@{}}
+\toprule
+Paczka & Rozdział & Zawartość i~dostęp \\
+\midrule
+Artykuł~A (kaskada) & \ref{rozd:kaskada}, dod.~\ref{dod:kaskada} & generator populacji
+i~populacja $150$ person, dane grafów realnych, wszystkie eksperymenty (w~tym fuzja
+detektorów z~prerejestracją), generatory tabel i~rysunków, wyniki per ziarno, testy
+wycieków; wersja~3, \citet{warpechowski2026zenodoA} \\
+Artykuł~B (graf wiedzy domenowej) & \ref{rozd:multipleks} & warstwy wiedzy domenowej,
+eksperymenty niespójności międzywarstwowej, narażenia i~audytu wycieku rytmu, wyniki
+z~nowymi kolumnami po rewizji; \citet{warpechowski2026zenodoB} \\
+Artykuł~C (graf wiedzy pod atakiem) & \ref{rozd:kg} & eksperymenty fabrykacji, bramki
+korroboracji w~GraphRAG-lite i~LightRAG, kontrola liczb manuskryptu
+(\texttt{check\_numbers\_r9.py}); katalog \texttt{C-Conference/stage2} \\
+Praca~E (pętla z~pamięcią) & \ref{rozd:kg}, sekcja~\ref{sec:kg-loop} & pięć prerejestrowanych
+rund warstwy syntetycznej, warstwa na żywo, bootstrap progu i~generatory rysunków; katalog
+\texttt{E-Journal/code} \\
+Praca~F (koszt grafu w~RAG) & \ref{rozd:synteza} & potok pomiaru kosztów (proxy liczące
+wywołania i~tokeny); katalog \texttt{F-Conference/code} \\
+Rysunki dodane w~rozprawie & \ref{rozd:kaskada}, \ref{rozd:multipleks} & skrypt
+\texttt{doktorat/figures/gen\_figures\_rozprawa.py} (wejście: \texttt{code/results/*.csv}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Struktura paczki artykułu~A}
+
+Paczka artykułu~A jest wzorcem pozostałych i~ma następującą strukturę:
+\begin{itemize}
+\item \texttt{code/graph}, \texttt{code/data} --- generator populacji syntetycznej i~wygenerowana
+populacja $150$ person; dane wejściowe grafów realnych;
+\item \texttt{code/experiments} --- wszystkie eksperymenty, w~tym fuzja detektorów z~plikiem
+prerejestracji zacommitowanym przed pierwszym przebiegiem;
+\item \texttt{code/analysis} --- analiza oraz generowanie tabel i~rysunków;
+\item \texttt{code/results} --- każdy wynik, z~którego powstaje tabela lub rysunek: pliki CSV
+(per ziarno i~zbiorcze), przedziały bootstrapowe, wyniki detektorów \emph{out-of-fold};
+\item \texttt{code/gen\_tables} --- tabele \LaTeX{} wygenerowane z~\texttt{code/results};
+\item \texttt{code/tests} --- testy jednostkowe i~testy wycieków: przyczynowość cech
+(\texttt{test\_causality.py}), podział ewaluacji (\texttt{test\_eval\_split.py}), rytm
+generatora (\texttt{test\_generator\_rhythm.py}) i~protokół wielotygodniowy
+(\texttt{test\_weeks\_protocol.py});
+\item \texttt{MANIFEST.sha256} --- sumy kontrolne SHA-256 wszystkich plików paczki.
+\end{itemize}
+
+\section{Odtworzenie wyników}
+
+Środowisko wymaga Pythona~3.10 lub nowszego; dokładne wersje bibliotek użytych w~rozprawie są
+przypięte w~\texttt{code/requirements.txt} (NumPy~2.4.2, pandas~3.0.1, SciPy~1.17.1,
+scikit-learn~1.8.0, LightGBM~4.7.0, PyTorch~2.15.0 w~wersji CPU, matplotlib~3.10.9). Odtworzenie
+tabel i~rysunków rozdziału kaskadowego z~zapisanych wyników przebiega następująco:
+\begin{verbatim}
+pip install -r code/requirements.txt
+python code/analysis/r15_analysis.py        # werdykty fuzji, symulacja
+python code/analysis/r15_analysis_real.py   # werdykty fuzji, grafy realne
+python code/analysis/gen_tables.py          # tabele -> code/gen_tables/
+python code/analysis/plot_cascade.py        # rysunki
+python -m pytest code/tests                 # testy wycieków i jednostkowe
+\end{verbatim}
+Pełne powtórzenie eksperymentów (a~nie tylko analiz) uruchamia skrypty z~\texttt{code/experiments};
+ziarna są ustalone w~konfiguracji, a~liczba ziaren każdego eksperymentu jest podana przy
+tabelach i~zebrana w~tab.~\ref{tab:d-ziarna}.
+
+\section{Integralność i~wersje}
+
+Archiwa Zenodo mają identyfikator wersji i~identyfikator koncepcji; rozprawa cytuje
+identyfikatory konkretnych wersji, z~których pochodzą liczby. Integralność pobranej paczki
+sprawdza się, porównując sumy SHA-256 plików z~manifestem \texttt{MANIFEST.sha256}. Kontrola
+liczb w~tekście artykułu~C (\texttt{check\_numbers\_r9.py}) porównuje każdą liczbę manuskryptu
+z~plikami wyników i~zgłasza rozbieżności; warunkiem gotowości tekstu jest zero rozbieżności.

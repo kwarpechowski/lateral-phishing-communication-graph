@@ -66,3 +66,21 @@ bezpieczeństwo, testowanie i ocena algorytmów → rozdziały tematyczne → po
 
 Zasady bez zmian: liczby wyłącznie z plików wyników i generatorów; czerwone bloki w rozdz. 6 i 8
 oraz znacznik w 6.8 nietknięte; praca na osobnej gałęzi.
+
+## Stan po realizacji planu (20.12.2026)
+
+| | Przed | Po | Porównanie |
+|---|---|---|---|
+| Strony | 118 | 158 | Ho 146, Biczyk 137, Filus 209 |
+| Słowa | ~43 tys. | ~54 tys. | Ho ~60 tys., Biczyk ~33 tys. |
+| Rysunki | 6 |       20 | Ho ~23, Biczyk ~17 |
+| Tabele | 19 |       31 | Ho ~16, Biczyk ~23 |
+| Cytowane pozycje | 106 |      127 | Ho ~135, Biczyk ~87 |
+
+Zrealizowane: (1) rozdział 2 „Podstawy” i podział na trzy części; (2) tabela porównawcza
+najbliższych prac w przeglądzie literatury; (3) sekcje „Dane i środowisko eksperymentalne” oraz
+„Dyskusja i ograniczenia” w rozdziałach empirycznych; (4) 14 nowych rysunków (5 z suplementu
+artykułu A, 6 z pracy E, 3 nowe z `code/results` przez `figures/gen_figures_rozprawa.py`);
+(5) dodatek C (szczegóły rozdziału kaskadowego) i dodatek o paczkach reprodukcyjnych;
+(6) sekcja „Rekomendacje wdrożeniowe” w zakończeniu. Dodatkowo: globalne łamanie nazw plików
+w `\texttt` i szerokie tabele dopasowane do strony (przepełnienia wierszy: 29 → 12).
