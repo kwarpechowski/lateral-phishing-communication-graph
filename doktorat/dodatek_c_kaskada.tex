@@ -29,7 +29,7 @@ przy każdym ziarnie.}
 \toprule
 Model / komponent & Hiperparametry (stałe, bez strojenia) \\
 \midrule
-GNN (statyczny / TGN-lite / TGAT-lite) & $\mathrm{DIM}{=}24$; TGAT: $t_{\dim}{=}8$; $100$~epok; \\
+GNN (statyczny / TGN-lite / TGAT-lite) & $\mathrm{DIM}{=}24$; TGAT: $t_{\dim}{=}8$; liczba epok wg tab.~\ref{tab:d-epoki}; \\
                                        & Adam $\mathrm{lr}{=}0{,}01$, $\mathrm{wd}{=}5\!\cdot\!10^{-4}$; dropout $0{,}2$ \\
 Głowica klasyfikatora GNN              & MLP, $48$ jednostek ukrytych \\
 Detektory tabelaryczne (LightGBM)      & $\mathrm{n\_estimators}{=}200$--$250$, $\mathrm{seed}{=}42$, \\
@@ -101,8 +101,32 @@ wiadomości nadawców porcji (równ.~\eqref{eq:k-tempmem}). Test jednostkowy spr
 każdej porcji są niezmienione po usunięciu wszystkich porcji późniejszych. Wariant TGAT-lite
 zastępuje uśrednianie uwagą z~$8$-wymiarowym kodowaniem czasu, w~duchu TGAT
 \citep{xu2020inductive}. Trening: Adam ($\mathrm{lr}{=}0{,}01$, $\mathrm{wd}{=}5\cdot10^{-4}$),
-$100$--$120$ epok, binarna entropia krzyżowa.
+liczba epok zależna od eksperymentu (tab.~\ref{tab:d-epoki}), binarna entropia krzyżowa.
 \end{itemize}
+
+\begin{table}[htbp]\centering\small
+\caption[Liczba epok treningu GNN w~eksperymentach]{Liczba epok treningu modeli grafowych
+w~poszczególnych eksperymentach (stała \texttt{EPOCHS} w~kodzie paczki reprodukcyjnej). Pozostałe
+hiperparametry są wspólne (tab.~\ref{tab:d-hiperparametry}).}
+\label{tab:d-epoki}
+\begin{tabular}{@{}p{0.36\textwidth}p{0.36\textwidth}c@{}}
+\toprule
+Skrypt & Wyniki & Epoki \\
+\midrule
+\texttt{exp\_cascade.py} & hierarchia detektorów, podział po organizacjach, skala (tab.~\ref{tab:k-detektory}, \ref{tab:d-skala}) & $200$ \\
+\texttt{exp\_cascade\_stealth.py} & atakujący skryty (tab.~\ref{tab:k-stealth}) & $100$ \\
+\texttt{exp\_cascade\_sweep.py} & przegląd modelu kaskady (tab.~\ref{tab:d-sweep}) & $100$ \\
+\texttt{exp\_cascade\_fpr.py} & krzywa czułości wobec FPR (rys.~\ref{fig:d-fpr}) & $100$ \\
+\texttt{exp\_cascade\_arch.py} & kontrola architektury (TGN-lite, TGAT-lite) & $120$ \\
+\texttt{exp\_cascade\_tgn.py} & biblioteczny TGN & $50$ \\
+\texttt{exp\_cascade\_realtime\_enron.py}, \texttt{exp\_cascade\_realgraphs\_temporal.py} & grafy realne, pełna gęstość (tab.~\ref{tab:k-enron}, \ref{tab:k-snap}) & $80$ \\
+\texttt{exp\_cascade\_realgraphs.py} & grafy SNAP, rzadkie tło (tab.~\ref{tab:d-rzadkie-tlo}) & $90$ \\
+\texttt{exp\_cascade\_enron.py} & Enron, rzadkie tło (rys.~\ref{fig:d-enron}) & $80$ \\
+\texttt{cascadebench/detect.py} & panel detektorów odniesienia, szum etykiet (tab.~\ref{tab:k-baselines}, \ref{tab:k-noise}) & $100$ \\
+\texttt{exp\_r15.py} & fuzja detektorów (tab.~\ref{tab:a-fuzja}) & $200$ (kaskada) / $100$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Hierarchia detektorów i~przegląd parametrów kaskady}
 \label{sec:d-sweep}

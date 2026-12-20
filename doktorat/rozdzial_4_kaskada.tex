@@ -34,8 +34,8 @@ Granica modelu zagrożeń jest ustalona jawnie. Pojedyncza, chirurgiczna
 wiadomość od przejętego konta do jednego odbiorcy --- klasyczna prośba
 „CEO do CFO” o~przelew --- nie propaguje i~nie zostawia fali; jest to
 martwe pole \emph{wszystkich} badanych detektorów (sekcja
-\ref{sec:k-granice}) i~pozostaje domeną kontroli procesowych poza
-pasmem kanału komunikacji.
+\ref{sec:k-granice}) i~pozostaje domeną kontroli procesowych prowadzonych
+innym kanałem niż poczta.
 
 \section{Model: graf komunikacji i~kaskada}
 \label{sec:k-model}
@@ -57,7 +57,7 @@ konsekwencja napraw wycieków opisanych w~rozdziale~\ref{rozd:wstep}
 z~pamięcią modelu temporalnego).
 
 \paragraph{Model zagrożeń.} Atak to kaskada. Przejęte konto
-$s_0$ (patient zero) wysyła złośliwą pocztę do swoich kontaktów;
+$s_0$ (pierwsze przejęte konto) wysyła złośliwą pocztę do swoich kontaktów;
 każdy odbiorca staje się nosicielem z~prawdopodobieństwem
 $p_{\mathrm{inf}}$ i~propaguje dalej do głębokości $H$. Pojedyncze
 zdarzenie $u\!\to\!v$ jest \emph{lokalnie} nieodróżnialne od legalnej
@@ -105,8 +105,7 @@ gęstość fali (liczba kontaktów ofiary otrzymujących pocztę w~oknie),
 świeżość nadawcy (freshness) i~burst;
 \item \textbf{GNN statyczny}: topologia zagregowanego grafu, bez czasu;
 \item \textbf{GNN temporalny z~pamięcią węzłów}: pamięć aktualizowana
-kubełek po kubełku, czytana kubełek \emph{przed} zdarzeniem, które
-ocenia --- zachowuje przyczynowość (def.~\ref{def:causal-detector});
+porcjami zdarzeń, czytana \emph{przed} aktualizacją porcją, do której należy oceniane zdarzenie --- zachowuje przyczynowość (def.~\ref{def:causal-detector});
 \item \textbf{COMPA (wolumetryczny)}: odchyłka nadawcy od własnego
 profilu wolumetrycznego --- nowość odbiorcy, nowość kubełka,
 aktywność nadawcy;
@@ -138,7 +137,11 @@ m_v^{(b)} &= \mathrm{GRU}\!\Big(\tfrac{1}{d_v^{(b)}}
 \sigma\!\big(W_m\,m_u^{(b-1)}\big),\; m_v^{(b-1)}\Big),
 \label{eq:k-tempmem}
 \end{align}
-gdzie $d_v^{(b)}$ to in-stopień $v$ w~kubełku $b$. To właśnie
+gdzie $d_v^{(b)}$ to in-stopień $v$ w~kubełku $b$. Równania zapisano dla przypadku, w~którym
+cały kubełek jest jedną porcją. W~implementacji kubełek dzieli się na kolejne porcje do $64$
+zdarzeń w~ustalonym porządku strumienia; zdarzenia jednej porcji są oceniane ze stanu pamięci
+sprzed tej porcji i~nie widzą się nawzajem, a~pamięć odbiorców jest aktualizowana po każdej porcji
+(dodatek~\ref{dod:kaskada}, sekcja~\ref{sec:d-cechy}). To właśnie
 odczytywanie pamięci sprzed aktualizacji pozwala fali odbiorczej
 stać się sygnałem --- natomiast w~protokole końcowym, przy ocenie
 wyłącznie na tygodniu ataku, tasowanie czasu nie porusza modelu
@@ -147,10 +150,11 @@ przewagi do zniszczenia). Jako kontrolę poprawności architektury porównujemy
 też biblioteczną implementację TGN \citep{rossi2020temporal}
 (wartości w~sekcji~\ref{sec:k-hierarchia}); modele trenujemy
 z~ustalonymi jednolicie hiperparametrami --- budżet strojenia był
-zerowy: wymiar osadzeń ($24$), liczba epok ($200$) i~pozostałe
-hiperparametry są stałymi w~kodzie eksperymentu
-(\texttt{exp\_cascade.py}), wspólne dla wszystkich detektorów i~reżimów, tak by żaden detektor nie zyskał przewagi z~doboru
-hiperparametrów.
+zerowy: wymiar osadzeń ($24$) i~pozostałe hiperparametry są stałymi w~kodzie eksperymentów,
+wspólnymi dla wszystkich detektorów w~danym eksperymencie, tak by żaden detektor nie zyskał
+przewagi z~doboru hiperparametrów. Liczba epok treningu GNN zależy od eksperymentu (od $50$ do
+$200$; tab.~\ref{tab:d-epoki} w~dodatku~\ref{dod:kaskada}); w~eksperymencie głównym
+(tab.~\ref{tab:k-detektory}) wynosi $200$.
 
 \section{Protokół ewaluacji: pięć zabezpieczeń}
 \label{sec:k-protokol}
@@ -214,7 +218,7 @@ i~rola w~argumentacji. Szczegóły generatorów: dodatek~\ref{dodatek:b}.}
 \toprule
 Zbiór & Ruch legalny i~skala & Ataki & Ziarna & Rola \\
 \midrule
-Organizacja studyjna & syntetyczny, \emph{graph-first}; $19$ firm, $N{=}150$ kont, $556$
+Organizacja studyjna & syntetyczny, generowany od grafu; $19$ firm, $N{=}150$ kont, $556$
 krawędzi kontaktów; tydzień $=28$ kubełków sześciogodzinnych & kaskada z~przejętego konta
 ($p_{\mathrm{inf}}{=}0{,}6$, $H{=}4$), reżimy naiwny, skryty, chirurgiczny & 20 & pomiar
 mechanizmu, hierarchia detektorów, granice modelu zagrożeń \\
@@ -257,7 +261,7 @@ koresponduje z~każdym w~swojej firmie, a~firmy są spięte w~pierścień
 partnerstw biznesowych (dyrektor z~dyrektorem plus po jednym
 kontrahencie specjalistycznym), co daje $N{=}150$ kont i $556$
 krawędzi kontaktów ($518$ wewnątrz firm, $38$ między partnerami).
-Populacja jest syntetyczna, ale wygenerowana \emph{graph-first}.
+Populacja jest syntetyczna, ale wygenerowana \emph{od grafu}.
 Schemat organizacji ustalony deterministycznie, każda persona wpisana
 w~swój węzeł, tak że przełożony, współpracownicy i~kontakty zewnętrzne
 persony to \emph{realne inne persony}, a~graf domyka się wewnętrznie.
@@ -444,7 +448,7 @@ zostawia po drugiej stronie krawędzi skoncentrowane trafienia ---
 w~krótkim oknie wielu sąsiadów jednego konta otrzymuje pocztę,
 każde od nadawcy, który sam otrzymał ją chwilę wcześniej. Pamięć węzłów
 $m_v^{(b)}$ (równ.~\eqref{eq:k-tempmem}) jest aktualizowana
-kubełek po kubełku i~odczytywana \emph{sprzed} aktualizacji
+porcja po porcji i~odczytywana \emph{sprzed} aktualizacji
 (równ.~\eqref{eq:k-tempscore}), więc świeżość trafień sąsiadów
 i~nadawców jest w~niej zakodowana niezależnie od tego, jak
 rzadko nadawcy piszą. Fala odbiorcza jest więc strukturą

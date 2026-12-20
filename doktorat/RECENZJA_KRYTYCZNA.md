@@ -216,3 +216,19 @@ pozytywne recenzje. Uwagi 3.1, 3.2 i 3.7 będą jednak najpewniej podnoszone na 
 3.8 (konfirmacyjne a eksploracyjne), tytuł (3.7).
 
 **Redakcyjne:** F5–F9, F11, uwagi z sekcji 5.
+
+---
+
+## 9. Stan poprawek (20.12.2026)
+
+| Pozycja | Stan |
+|---|---|
+| F1 | poprawione: sekcje 7.9 i 8.5.1 podają wynik rundy 5 (−0,26Δ / −0,37Δ, projekt skrzyżowany) |
+| F2 | poprawione: rozdz. 5 opisuje epoki zależne od eksperymentu; nowa tab. C.2 z liczbą epok dla każdego skryptu (z kodu, stała `EPOCHS`) |
+| F3 | poprawione: rozdz. 5 opisuje aktualizację pamięci porcjami do 64 zdarzeń wewnątrz kubełka, zgodnie z kodem i dodatkiem C |
+| F4 | poprawione: „Chapter 8” w streszczeniu angielskim |
+| F5, F6 | poprawione: „rz. FPR”, „Multipleks (tasowany)” |
+| F7, F8 | poprawione: krotność, proweniencja, ekspozycja, „innym kanałem”, triaż, test obciążeniowy, nakładka, „od grafu”, „ślad w treści”, bramka dowodowa (30 miejsc) |
+| F9 | poprawione: styl `unsrtnat-pl.bst` (kopia `unsrtnat.bst`) daje „i in.” oraz „i” w odwołaniach i bibliografii |
+| F11 | poprawione: jeden „Wykaz skrótów i terminów” za spisem treści, bez dublujących się haseł |
+| F10, F12, uwagi 3.1–3.9 | do decyzji autora |
