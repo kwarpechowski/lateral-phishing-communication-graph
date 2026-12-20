@@ -23,6 +23,29 @@ pub fn top_k_scores(scores: &[f64], k: usize, exclude: &[usize]) -> Vec<usize> {
     ranked.into_iter().map(|(i, _)| i).collect()
 }
 
+/// One-hop expansion from dense seeds (ablation A2: same graph, no random walk). A node's score is
+/// its own seed weight plus the sum over seed neighbours of seed weight x layer-weighted edge
+/// weight, normalised by the seed's weighted degree.
+pub fn khop_scores(
+    graph: &crate::graph::CsrGraph,
+    seeds: &[(usize, f64)],
+    layer_weights: &[f64],
+) -> Vec<f64> {
+    let lw = |l: u8| layer_weights.get(l as usize).copied().unwrap_or(1.0);
+    let mut s = vec![0.0f64; graph.num_nodes];
+    for &(u, w) in seeds {
+        s[u] += w;
+        let norm: f64 = graph.neighbors(u).map(|(_, ew, l)| ew * lw(l)).sum();
+        if norm <= 0.0 {
+            continue;
+        }
+        for (v, ew, l) in graph.neighbors(u) {
+            s[v] += w * ew * lw(l) / norm;
+        }
+    }
+    s
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -34,6 +57,15 @@ mod tests {
         let top = top_by_cosine(&q, &embs, 2);
         assert_eq!(top[0].0, 0);
         assert_eq!(top[1].0, 1);
+    }
+
+    #[test]
+    fn khop_reaches_neighbours_of_seeds_only() {
+        let g = crate::graph::CsrGraph::from_edges(4, &[(0, 1, 1.0, 0), (1, 2, 1.0, 0)]);
+        let s = khop_scores(&g, &[(0, 1.0)], &[1.0]);
+        assert!(s[0] > 0.0 && s[1] > 0.0);
+        assert_eq!(s[2], 0.0);
+        assert_eq!(s[3], 0.0);
     }
 
     #[test]

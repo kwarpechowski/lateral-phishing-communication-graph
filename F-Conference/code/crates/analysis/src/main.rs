@@ -1,0 +1,214 @@
+//! `summarize`: answers.csv (+ proxy usage.csv) -> summary.csv and LaTeX macros.
+//! Quality per (corpus, pipeline): per-question mean over seeds, then mean over questions with a
+//! percentile bootstrap CI over questions (B = 2000). Contrasts vs a baseline pipeline: paired
+//! difference with bootstrap CI and Wilcoxon signed-rank p. Recovery (H2c/H3):
+//! (m(A) - m(base)) / (m(B) - m(base)) on common questions, with bootstrap CI.
+//! Cost from the proxy log; pipeline labels are "<pipeline>@<corpus>" (bench key convention).
+use analysis::{bootstrap_stat, wilcoxon_signed_rank};
+use anyhow::{Context, Result};
+use clap::Parser;
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
+use std::path::PathBuf;
+
+#[derive(Parser)]
+struct Cli {
+    /// One or more answers.csv files written by `harness answer`.
+    #[arg(long, num_args = 1.., required = true)]
+    answers: Vec<PathBuf>,
+    /// Proxy usage CSV files (ts_ms,stage,pipeline,model,prompt_tokens,completion_tokens).
+    #[arg(long, num_args = 0..)]
+    usage: Vec<PathBuf>,
+    /// Quality metric for contrasts and recovery: judge | em | f1 | contains.
+    #[arg(long, default_value = "judge")]
+    metric: String,
+    #[arg(long, default_value = "dense")]
+    baseline: String,
+    /// A:B:base, e.g. frugal:graphrag:dense -> recovery of B's advantage over base by A.
+    #[arg(long, num_args = 0..)]
+    recovery: Vec<String>,
+    #[arg(long, default_value = "summary.csv")]
+    out_csv: PathBuf,
+    #[arg(long, default_value = "macros_f.tex")]
+    out_tex: PathBuf,
+}
+
+type PerQ = BTreeMap<String, [f64; 4]>; // qid -> mean over seeds of [em, f1, contains, judge]
+
+fn metric_idx(m: &str) -> Result<usize> {
+    Ok(match m {
+        "em" => 0,
+        "f1" => 1,
+        "contains" => 2,
+        "judge" => 3,
+        _ => anyhow::bail!("unknown metric {m}"),
+    })
+}
+
+fn macro_name(parts: &[&str]) -> String {
+    const DIG: [&str; 10] = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+    let mut out = String::new();
+    for p in parts {
+        let mut up = true;
+        for c in p.chars() {
+            if c.is_ascii_alphabetic() {
+                out.push(if up { c.to_ascii_uppercase() } else { c });
+                up = false;
+            } else if let Some(d) = c.to_digit(10) {
+                out.push_str(DIG[d as usize]);
+                up = true;
+            } else {
+                up = true;
+            }
+        }
+    }
+    out
+}
+
+fn load_answers(files: &[PathBuf]) -> Result<BTreeMap<(String, String), PerQ>> {
+    let mut acc: BTreeMap<(String, String), BTreeMap<String, ([f64; 4], f64)>> = BTreeMap::new();
+    for f in files {
+        let mut r = csv::Reader::from_path(f).with_context(|| format!("read {f:?}"))?;
+        for rec in r.records() {
+            let rec = rec?;
+            let key = (rec[0].to_string(), rec[1].to_string());
+            let v = [4usize, 5, 6, 7].map(|i| rec[i].parse::<f64>().unwrap_or(0.0));
+            let e = acc.entry(key).or_default().entry(rec[2].to_string()).or_insert(([0.0; 4], 0.0));
+            for k in 0..4 {
+                e.0[k] += v[k];
+            }
+            e.1 += 1.0;
+        }
+    }
+    Ok(acc
+        .into_iter()
+        .map(|(k, qs)| (k, qs.into_iter().map(|(q, (s, n))| (q, s.map(|x| x / n))).collect()))
+        .collect())
+}
+
+#[derive(Default, Clone, Copy)]
+struct Cost {
+    calls: f64,
+    prompt: f64,
+    completion: f64,
+}
+
+fn load_usage(files: &[PathBuf]) -> Result<BTreeMap<(String, String, String), Cost>> {
+    let mut m: BTreeMap<(String, String, String), Cost> = BTreeMap::new();
+    for f in files {
+        let mut r = csv::Reader::from_path(f).with_context(|| format!("read {f:?}"))?;
+        for rec in r.records() {
+            let rec = rec?;
+            if &rec[1] == "stage" {
+                continue; // a stray header row
+            }
+            let (pipe, corpus) = match rec[2].split_once('@') {
+                Some((p, c)) => (p.to_string(), c.to_string()),
+                None => (rec[2].to_string(), "all".to_string()),
+            };
+            let c = m.entry((corpus, pipe, rec[1].to_string())).or_default();
+            c.calls += 1.0;
+            c.prompt += rec[4].parse::<f64>().unwrap_or(0.0);
+            c.completion += rec[5].parse::<f64>().unwrap_or(0.0);
+        }
+    }
+    Ok(m)
+}
+
+fn main() -> Result<()> {
+    let cli = Cli::parse();
+    let mi = metric_idx(&cli.metric)?;
+    let data = load_answers(&cli.answers)?;
+    let usage = load_usage(&cli.usage)?;
+    let mut csv_out = csv::Writer::from_path(&cli.out_csv)?;
+    csv_out.write_record([
+        "corpus", "pipeline", "n_q", "em", "f1", "contains", "judge", "metric_lo", "metric_hi",
+        "diff_vs_base", "diff_lo", "diff_hi", "wilcoxon_p", "index_calls", "index_tokens",
+        "query_calls", "query_tokens",
+    ])?;
+    let mut tex = std::fs::File::create(&cli.out_tex)?;
+    writeln!(tex, "% generated by `summarize` from {:?}; do not edit", cli.answers)?;
+    let corpora: BTreeSet<String> = data.keys().map(|(c, _)| c.clone()).collect();
+    for corpus in &corpora {
+        let base = data.get(&(corpus.clone(), cli.baseline.clone()));
+        for ((c, pipe), pq) in data.iter().filter(|((c, _), _)| c == corpus) {
+            let qs: Vec<&[f64; 4]> = pq.values().collect();
+            let n = qs.len();
+            let mean = |k: usize| qs.iter().map(|v| v[k]).sum::<f64>() / n as f64;
+            let (lo, hi) = bootstrap_stat(n, 2000, 11, |idx| {
+                idx.iter().map(|&i| qs[i][mi]).sum::<f64>() / idx.len() as f64
+            });
+            let (mut d, mut dlo, mut dhi, mut p) = (f64::NAN, f64::NAN, f64::NAN, f64::NAN);
+            if let Some(b) = base.filter(|_| pipe != &cli.baseline) {
+                let diffs: Vec<f64> = pq
+                    .iter()
+                    .filter_map(|(q, v)| b.get(q).map(|bv| v[mi] - bv[mi]))
+                    .collect();
+                if !diffs.is_empty() {
+                    d = diffs.iter().sum::<f64>() / diffs.len() as f64;
+                    (dlo, dhi) = bootstrap_stat(diffs.len(), 2000, 13, |idx| {
+                        idx.iter().map(|&i| diffs[i]).sum::<f64>() / idx.len() as f64
+                    });
+                    p = wilcoxon_signed_rank(&diffs).2;
+                }
+            }
+            let cost = |stage: &str| usage.get(&(c.clone(), pipe.clone(), stage.to_string())).copied().unwrap_or_default();
+            let (ix, qy) = (cost("index"), cost("query"));
+            csv_out.write_record([
+                c.clone(), pipe.clone(), n.to_string(),
+                format!("{:.4}", mean(0)), format!("{:.4}", mean(1)), format!("{:.4}", mean(2)), format!("{:.4}", mean(3)),
+                format!("{lo:.4}"), format!("{hi:.4}"), format!("{d:.4}"), format!("{dlo:.4}"), format!("{dhi:.4}"),
+                format!("{p:.4}"), format!("{}", ix.calls), format!("{}", ix.prompt + ix.completion),
+                format!("{}", qy.calls), format!("{}", qy.prompt + qy.completion),
+            ])?;
+            for (name, val) in [
+                ("Em", mean(0)), ("Fone", mean(1)), ("Judge", mean(3)), ("Lo", lo), ("Hi", hi),
+                ("Diff", d), ("DiffLo", dlo), ("DiffHi", dhi), ("P", p),
+            ] {
+                if val.is_finite() {
+                    writeln!(tex, "\\newcommand{{\\{}}}{{{:.2}}}", macro_name(&[pipe, c, name]), val)?;
+                }
+            }
+            writeln!(tex, "\\newcommand{{\\{}}}{{{}}}", macro_name(&[pipe, c, "IndexCalls"]), ix.calls)?;
+        }
+        for spec in &cli.recovery {
+            let parts: Vec<&str> = spec.split(':').collect();
+            anyhow::ensure!(parts.len() == 3, "--recovery A:B:base, got {spec}");
+            let get = |p: &str| data.get(&(corpus.clone(), p.to_string()));
+            let (Some(a), Some(b), Some(z)) = (get(parts[0]), get(parts[1]), get(parts[2])) else { continue };
+            let qs: Vec<(f64, f64, f64)> = a
+                .iter()
+                .filter_map(|(q, av)| Some((av[mi], b.get(q)?[mi], z.get(q)?[mi])))
+                .collect();
+            let ratio = |idx: &[usize]| {
+                let (sa, sb, sz) = idx.iter().fold((0.0, 0.0, 0.0), |acc, &i| {
+                    (acc.0 + qs[i].0, acc.1 + qs[i].1, acc.2 + qs[i].2)
+                });
+                (sa - sz) / (sb - sz)
+            };
+            let all: Vec<usize> = (0..qs.len()).collect();
+            let r = ratio(&all);
+            let (lo, hi) = bootstrap_stat(qs.len(), 2000, 17, ratio);
+            println!("recovery {spec} on {corpus}: {r:.3} [{lo:.3}, {hi:.3}] over {} questions", qs.len());
+            for (name, val) in [("Recovery", r), ("RecoveryLo", lo), ("RecoveryHi", hi)] {
+                if val.is_finite() {
+                    writeln!(tex, "\\newcommand{{\\{}}}{{{:.2}}}", macro_name(&[parts[0], parts[1], corpus, name]), val)?;
+                }
+            }
+        }
+    }
+    csv_out.flush()?;
+    println!("summarize: {} (corpus, pipeline) cells -> {:?}, {:?}", data.len(), cli.out_csv, cli.out_tex);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::macro_name;
+
+    #[test]
+    fn macro_names_are_letters_only() {
+        assert_eq!(macro_name(&["frugal_A+B", "nq", "Em"]), "FrugalABNqEm");
+        assert_eq!(macro_name(&["k8", "2wiki"]), "KEightTwoWiki");
+    }
+}

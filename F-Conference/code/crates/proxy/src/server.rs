@@ -74,7 +74,12 @@ fn epoch_ms() -> u128 {
         .unwrap_or(0)
 }
 
+/// Serialises CSV appends: concurrent requests would otherwise race on the header check and on
+/// interleaved writes (found by the F end-to-end test: two header rows under load).
+static CSV_LOCK: Mutex<()> = Mutex::new(());
+
 fn append_csv(path: &PathBuf, rec: &UsageRecord) -> anyhow::Result<()> {
+    let _guard = CSV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let need_header = !path.exists();
     let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
     let mut w = csv::WriterBuilder::new()

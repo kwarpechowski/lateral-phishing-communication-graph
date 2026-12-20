@@ -408,3 +408,22 @@ pomiarem (może być nieliniowe przy cachekach).
 `PROXY_CSV=code/data/usage_pilot.csv`, kolejność: LightRAG (globalny env) → HippoRAG 2
 (hippo_venv) → GraphRAG (instalacja + ew. drugi venv), sub-runy 1k/5k dla kontroli liniowości
 przed fullem wg Wpisu 1.
+
+### Wpis 1b — kod warstwy 1 domknięty (2026-12-20, bez runów LLM; walidacja na mocku)
+
+**Dodane (Rust, `code/crates`):**
+- `frugal::bm25` (baseline leksykalny BM25, k1 = 1.2, b = 0.75) i `frugal::provenance` (warstwa 2 multipleksu: krawędzie między kolejnymi chunkami dokumentu, waga 1.0, i między dokumentami o tym samym tytule, waga 0.5, z limitem `prov_group` = 8 sąsiadów na chunk). Korpusy NQ/HotpotQA/2wiki nie mają domen ani dat — provenance = źródło (artykuł), nie domena/czas z rejestru C (odchylenie od §3, zapisane).
+- `frugal::retrieve::khop_scores` — ablacja A2 (ekspansja 1-hop z seedów dense na tym samym grafie, bez błądzenia losowego).
+- `harness retrieve` — BM25 / dense / FrugalGraph (wybór warstw `--layers`, wagi, `--walk ppr|khop`) → `contexts.jsonl` w tym samym formacie co pipeline'y Python.
+- `harness answer` — odpowiedź + sędzia przez proxy dla każdej trójki (pipeline, pytanie, seed): prompt odpowiedzi C (`exp_gate_r8.answer`) bez zmian, temperatura 0.1, `max_tokens` 200; budżet kontekstu równy dla wszystkich pipeline'ów (`--ctx-chars`, domyślnie 6000 znaków); EM i F1 (normalizacja SQuAD, maks. po złotych odpowiedziach), „contains” (złota odpowiedź w odpowiedzi) i sędzia LLM; wznawianie po przerwaniu. Klucze proxy: `bench:query:<pipeline>@<korpus>` (odpowiedź) i `bench:query:judge@<korpus>` (sędzia, koszt osobno).
+- `summarize` (crate `analysis`) — per (korpus, pipeline): średnie po seedach, potem po pytaniach, bootstrap 95% CI po pytaniach (B = 2000), różnica sparowana względem baseline'u z CI i testem Wilcoxona (aproksymacja normalna, poprawka na remisy), odzysk przewagi A:B:base (H2c/H3) z CI; koszty z logu proxy; wynik `summary.csv` i makra LaTeX.
+- Naprawa w `proxy`: zapisy do CSV serializowane (test end-to-end wykrył podwójny nagłówek przy współbieżności).
+
+**Dodane (Python, `code/scripts`):** `prepare_queries.py` (100 pytań NQ i 100 HotpotQA ze złotymi odpowiedziami z C stage1), `prepare_2wiki.py` (korpus z kontekstów 1000 pytań dev, 100 testowych + 20 walidacyjnych, seed 2026, sha256 wejścia), `query_lightrag.py` (kontekst LightRAG `only_need_context`, koszt ekstrakcji słów kluczowych jako etap query), `hipporag_run.py` (indeks i retrieval HippoRAG 2 przez proxy), `graphrag_run.py` + `embeddings_server.py` + `graphrag_settings/` (indeks MS GraphRAG i kontekst local search jak w C; ustawienia i prompty skopiowane z C), `index_lightrag.py` z etykietą korpusu (`lightrag@<korpus>`).
+
+**Zamrożenie w drafcie (do potwierdzenia w Wpisie 2, przed pełnym runem jakości):** prompt sędziego poprawności (`harness/src/answer.rs::judge_prompt`, nowy — C miał sędziego ASR, nie poprawności); metryka główna H2/H3 = sędzia LLM, EM i F1 raportowo; walidacja ręczna sędziego ≥ 50 odpowiedzi (jak R8-C3).
+
+**Walidacja:** `cargo test --workspace` (docker `rust:1`) — wszystkie testy zielone (z tokenizerem bge). Test end-to-end na mocku LLM (300 dok. NQ, 100 pytań, losowe embeddingi): prepare → retrieve (bm25, dense, frugal, frugal_khop) → proxy → answer (480 zadań, 0 błędów; ponowne uruchomienie = 0 zadań, wznawianie działa) → summarize. **Nie uruchomione** (brak bibliotek na tej maszynie): `query_lightrag.py`, `hipporag_run.py`, `graphrag_run.py` — napisane wg API z C i dokumentacji; pierwszy krok pilota to ich smoke z `--limit`.
+
+**Instrukcja uruchomienia:** `INSTRUKCJA_PILOT.md`.
+

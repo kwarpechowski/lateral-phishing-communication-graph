@@ -1,3 +1,7 @@
+mod answer;
+mod metrics;
+mod retrieval;
+
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use frugal::corpus::{chunk_docs, load_jsonl, Chunk};
@@ -76,6 +80,75 @@ enum Cmd {
         contriever: Option<PathBuf>,
         #[arg(long)]
         qid: Option<String>,
+    },
+    /// Our pipelines (bm25 | dense | frugal) -> contexts.jsonl (same format as the Python pipelines).
+    Retrieve {
+        #[arg(long)]
+        pipeline: String,
+        /// Label written to contexts.jsonl (e.g. frugal_A+B); default = pipeline.
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        chunks: PathBuf,
+        #[arg(long)]
+        embeddings: Option<PathBuf>,
+        #[arg(long)]
+        queries: PathBuf,
+        #[arg(long)]
+        qembeddings: Option<PathBuf>,
+        #[arg(long, default_value_t = 384)]
+        dim: usize,
+        #[arg(long, default_value_t = 5)]
+        top: usize,
+        #[arg(long, default_value_t = 8)]
+        k: usize,
+        #[arg(long, default_value_t = 0.35)]
+        min_cos: f64,
+        #[arg(long, default_value_t = 5)]
+        lex_k: usize,
+        /// Multiplex layers to build: 0 = kNN-embedding, 1 = lexical, 2 = provenance.
+        #[arg(long, default_value = "0,1,2")]
+        layers: String,
+        #[arg(long, default_value = "1,1,1")]
+        layer_weights: String,
+        /// ppr | khop (ablation A2)
+        #[arg(long, default_value = "ppr")]
+        walk: String,
+        #[arg(long, default_value_t = 3)]
+        seeds: usize,
+        #[arg(long, default_value_t = 8)]
+        prov_group: usize,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Answer + judge through the cost proxy for every (pipeline, question, seed) in contexts.jsonl.
+    Answer {
+        #[arg(long)]
+        contexts: PathBuf,
+        /// queries.jsonl with gold answers: {"_id", "text", "answers": [...]}
+        #[arg(long)]
+        queries: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        corpus: String,
+        #[arg(long, env = "PROXY_BASE_URL", default_value = "http://127.0.0.1:8090/v1")]
+        base_url: String,
+        #[arg(long, env = "LLM_API_KEY")]
+        key: String,
+        #[arg(long, env = "LLM_MODEL", default_value = "glm-5-2")]
+        model: String,
+        #[arg(long)]
+        judge_model: Option<String>,
+        #[arg(long, default_value_t = 5)]
+        seeds: usize,
+        #[arg(long, default_value_t = 8)]
+        concurrency: usize,
+        /// Context budget in characters, equal for every pipeline (parity).
+        #[arg(long, default_value_t = 6000)]
+        ctx_chars: usize,
+        #[arg(long)]
+        limit: Option<usize>,
     },
 }
 
@@ -405,6 +478,20 @@ fn main() -> Result<()> {
             smoke_queries,
             seeds,
             top,
+        }),
+        Cmd::Retrieve {
+            pipeline, name, chunks, embeddings, queries, qembeddings, dim, top, k, min_cos,
+            lex_k, layers, layer_weights, walk, seeds, prov_group, out,
+        } => retrieval::cmd_retrieve(retrieval::RetrieveArgs {
+            pipeline, name, chunks, embeddings, queries, qembeddings, dim, top, k, min_cos,
+            lex_k, layers, layer_weights, walk, seeds, prov_group, out,
+        }),
+        Cmd::Answer {
+            contexts, queries, out, corpus, base_url, key, model, judge_model, seeds,
+            concurrency, ctx_chars, limit,
+        } => answer::cmd_answer(answer::AnswerArgs {
+            contexts, queries, out, corpus, base_url, key, model, judge_model, seeds,
+            concurrency, ctx_chars, limit,
         }),
         Cmd::Query {
             chunks,

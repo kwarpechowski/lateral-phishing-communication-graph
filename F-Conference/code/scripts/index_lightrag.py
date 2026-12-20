@@ -15,7 +15,8 @@ def strip_v1(base_url: str) -> str:
 
 
 async def run(
-    corpus: Path, workdir: Path, limit: int, base_url: str, real_key: str, model: str
+    corpus: Path, workdir: Path, limit: int, base_url: str, real_key: str, model: str,
+    corpus_name: str,
 ) -> None:
     from lightrag import LightRAG
     from lightrag.llm.openai import openai_complete
@@ -45,7 +46,7 @@ async def run(
         llm_model_name=model,
         llm_model_kwargs={
             "base_url": base_url,
-            "api_key": bench_key("index", "lightrag", real_key),
+            "api_key": bench_key("index", f"lightrag@{corpus_name}", real_key),
             "temperature": 0.1,
         },
         embedding_func=EmbeddingFunc(embedding_dim=384, max_token_size=512, func=embed),
@@ -95,9 +96,10 @@ def main() -> None:
     p.add_argument("--corpus", type=Path, required=True)
     p.add_argument("--workdir", type=Path, required=True)
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--corpus-name", required=True, help="nq | hotpotqa | 2wiki (cost label)")
     p.add_argument(
         "--base-url",
-        default=os.environ.get("PROXY_BASE_URL", "http://127.0.0.1:8080/v1"),
+        default=os.environ.get("PROXY_BASE_URL", "http://127.0.0.1:8090/v1"),
     )
     p.add_argument("--key", default=os.environ.get("LLM_API_KEY", ""))
     p.add_argument("--model", default=os.environ.get("LLM_MODEL", "glm-5.2"))
@@ -112,6 +114,7 @@ def main() -> None:
             args.base_url.rstrip("/"),
             args.key,
             args.model,
+            args.corpus_name,
         )
     )
 
