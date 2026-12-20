@@ -411,13 +411,13 @@ uzyskane w~wersji generatora o~niezgodnym rytmie, zostało wycofane
 estymacja (wyłącznie z~poprzednich tygodni nadawcy) pozostaje daleko
 pod wyrocznią: w~najgłębszym ukryciu sonda rhythm-only jest na poziomie
 losowym ($0{,}53$ przy $K{=}1$) i~rośnie dopiero z~zasięgiem
-($0{,}69$ w~blast) --- przy $K{=}1$ $44\%$ wysyłek ataku pochodzi od
+($0{,}69$ w~blast) --- przy $K{=}1$ $45\%$ wysyłek ataku pochodzi od
 nosicieli bez aktywności w~poprzednich tygodniach, ale $42$--$44\%$
 ruchu legalnego tygodnia ataku dzieli tę ślepotę, więc estymator nie
-rozdziela tam klas. Główne detektory są od tego niezależne: ich AUC
-pod rytmem estymowanym podąża za kontrolą z~wyrocznią na każdym
-poziomie. Sygnałem pozostaje fala po stronie \emph{odbiorców}, nie
-estymowany rytm nadawcy. Lemat~\ref{lem:probe} dotyczy rozkładu
+rozdziela tam klas. Pod rytmem estymowanym detektory główne leżą $0{,}05$--$0{,}21$ AUC poniżej
+kontroli z~wyrocznią, a~estymowany bit rytmu praktycznie nic im nie dodaje (przy $K{=}1$ kontekst
+bez bitu rytmu $0{,}62$ wobec $0{,}61$ z~bitem). Ich sygnał przy rytmie estymowanym pochodzi więc
+z~fali po stronie \emph{odbiorców}, a~nie z~estymowanego rytmu nadawcy. Lemat~\ref{lem:probe} dotyczy rozkładu
 brzegowego odstępów i~detektorów monotonicznych, więc jego rola tu
 jest analogią; to, co pokazują dane, jest prostsze: przy $K{=}1$
 sonda rhythm-only jest na poziomie losowym, a~sygnał niesie
@@ -657,7 +657,8 @@ ze skalą (r@1\% $0{,}12\to0{,}17$), gdy punkt pracy modelu nauczonego spada
 ($0{,}11$, $0{,}05$ i~$0{,}07$ przy 19, 30 i~200 firmach).
 COMPA trzyma najlepszą czułość na każdej skali ($0{,}22$--$0{,}29$).
 Uczciwy wniosek indukcyjny: nauczona część sygnału jest
-najmniej przenośna --- w~rankingu tak samo jak w~punkcie pracy;
+najmniej przenośna w~punkcie pracy i~traci do kontekstu ręcznego także w~rankingu (choć
+w~AUC pozostaje nad COMPA);
 benchmarkiem transferu pozostaje czułość
 wolumetryczna.
 
@@ -784,7 +785,9 @@ na tle, które nie zawiera żadnego porównywalnego burstu legalnego. To wyjaśn
 jedynym: większość wysyłek ataku w~tym protokole pochodzi od kont uśpionych w~poprzednim
 tygodniu, a~sam czas wstrzyknięcia rozdziela klasy (sekcja~\ref{sec:k-ograniczenia}), więc
 cechy COMPA mogą czytać także sygnaturę generatora. Rozstrzygnie to dopiero kontrola bez
-uśpionych nosicieli.
+uśpionych nosicieli. Wyjaśnienie gęstościowe osłabia też graf studyjny: w~przeliczeniu na konto
+nie jest on rzadszy od Enronu (ok.~$0{,}4$ wobec $0{,}12$ wiadomości tła na konto i~kubełek), a~COMPA
+zawodzi na nim w~reżimie skrytym.
 W~rozrzedzonym protokole matched-core (${\approx}3$ wiadomości na
 kubełek) ten sam licznik jest zagłodzony. Profil jest tak cienki,
 że pojedyncza wysyłka ataku nie jest w~nim odchyłką żadnej
@@ -868,7 +871,7 @@ blastu \texttt{CollegeMsg} ($0{,}66$) jest zapisana wyłącznie we wcześniejsze
 \texttt{CollegeMsg}, gdzie temporalny GNN prowadzi
 ($0{,}90$, kontrola permutacji $0{,}66$ --- wynik zgodny z~sygnałem porządku, z~zastrzeżeniem
 reguły remisów z~sekcji~\ref{sec:k-ograniczenia});
-reżim adaptacyjny ścina przewagę wolumetrycznego na obu grafach, a~wariant ograniczony (najbliższe aktywne kubełki, $H\le7$ dni) jeszcze
+reżim adaptacyjny ścina przewagę wolumetrycznego na obu grafach, a~wariant ograniczony (najbliższe aktywne kubełki, $\text{okno}\le7$ dni) jeszcze
 głębiej ($0{,}78$/$0{,}75$). Audyt sondy czasu: mediana opóźnienia iniekcji
 to zaledwie $1{,}2$--$1{,}4$ dnia (wobec $14$--$51$ dni w~wariancie
 nieograniczonym), a~sam czas iniekcji rozdziela strumienie na poziomie
@@ -1037,7 +1040,7 @@ nie oceny wdrożenia.
 korporacyjna; grafy realne sięgają około dwóch tysięcy kont. Replikacje na Enronie i~grafach
 SNAP przenoszą mechanizm poza ustawienie syntetyczne, ale przy 8--10 ziarnach na graf mają
 charakter kierunkowy, a~kontrola bibliotecznej implementacji TGN (3 ziarna) --- orientacyjny.
-Ranking detektorów zależy przy tym od gęstości tła: przy rzadkim tle prowadzi sygnał odbiorczy,
+Ranking detektorów zależy przy tym od protokołu: na grafie studyjnym i~przy rzadkim tle prowadzi sygnał odbiorczy,
 przy pełnej gęstości Enronu detektor wolumetryczny jest blisko maksimum wobec atakującego naiwnego
 i~zwykłego skrytego. Ten wspólny mechanizm omawia rozdział~\ref{rozd:synteza}.
 
@@ -1088,7 +1091,7 @@ operacyjny (czułość $0{,}000$ przy $K{=}1$); przy $K{=}1$ sam model
 temporalny jest na poziomie losowym (AUC $0{,}52$), a~ponad losowy
 wynik utrzymuje dopiero kontekst ręczny ($0{,}61$). Przewaga nad
 detekcją wolumetryczną jest \emph{warunkowana gęstością tła} --- na
-strumieniu o~rzadkim tle utrzymuje się pod atakiem skrytym, a~przy
+strumieniu studyjnym i~przy rzadkim tle utrzymuje się pod atakiem skrytym, a~przy
 pełnej gęstości (Enron) hierarchia się odwraca i~wygrywa wolumetria
 (wyjątek: kaskada masowa na \texttt{CollegeMsg}). Empirycznie sygnału
 nie niesie sam brzeg czasowy nadawcy: rhythm-only estymowany jest na
@@ -1147,11 +1150,10 @@ zatem przez trzy zmienne poza detektorem: gęstość tła,
 wiedzę atakującego o~własnym rytmie i~prewalencję ataku.
 
 Rozdział wykazał dla kanału wewnętrznego, że sygnał odbiorczy istnieje,
-przeżywa atak skryty na tle rzadkim, a~na realnych grafach jest
+przeżywa atak skryty na grafie studyjnym i~przy rzadkim tle (matched-core), a~na realnych grafach jest
 obecny, lecz wyraźnie słabszy --- wolumetria dominuje, z~wyjątkiem kaskady
 masowej na \texttt{CollegeMsg} --- natomiast ranking detektorów
-zależy od gęstości tła
---- na tle pełnej gęstości wygrywa detekcja wolumetryczna.
+zależy od protokołu --- na realnych grafach przy pełnej gęstości wygrywa detekcja wolumetryczna.
 Komplementarny kanał ---
 impersonacja zewnętrzna roli/autorytetu, wymagająca wiedzy
 wykraczającej poza graf komunikacji --- jest przedmiotem
