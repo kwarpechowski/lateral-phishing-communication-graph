@@ -902,6 +902,7 @@ FUNCTION {manual}
   address output
   format.edition output
   format.date output
+  format.doi output
   format.url output
   new.block
   note output
@@ -919,6 +920,7 @@ FUNCTION {mastersthesis}
   school "school" output.check
   address output
   format.date "year" output.check
+  format.doi output
   format.url output
   new.block
   note output
@@ -935,6 +937,7 @@ FUNCTION {misc}
   howpublished output
   format.date output
   format.issn output
+  format.doi output
   format.url output
   new.block
   note output
@@ -953,6 +956,7 @@ FUNCTION {phdthesis}
   school "school" output.check
   address output
   format.date "year" output.check
+  format.doi output
   format.url output
   new.block
   note output
@@ -991,6 +995,7 @@ FUNCTION {techreport}
   institution "institution" output.check
   address output
   format.date "year" output.check
+  format.doi output
   format.url output
   new.block
   note output
@@ -1006,6 +1011,7 @@ FUNCTION {unpublished}
   new.block
   note "note" output.check
   format.date output
+  format.doi output
   format.url output
   fin.entry
 }

@@ -535,7 +535,8 @@ pozostaje blisko podłogi ($0{,}51$--$0{,}53$) --- część (ii).}
 
 Z~nagłówków korpusu Enron \citep{klimt2004enron} budujemy
 \emph{realny} multipleks strukturalno-czasowy na $818$ nadawcach
-i $\sim\!170$k zdarzeń: kontakty, współodbiorcy (konta adresowane
+i $\sim\!170$k zdarzeń (podzbiór korpusu: pierwsze $60$ skrzynek, najwyżej $400$ wiadomości na
+skrzynkę; stałe \texttt{MAX\_USERS} i~\texttt{MAX\_MSGS} w~\texttt{exp\_enron\_temporal\_split.py}): kontakty, współodbiorcy (konta adresowane
 razem), ta sama domena pocztowa oraz rytm nadawcy --- wszystko
 z~samych nagłówków, \emph{bez} warstw OSINT (świadomy podział,
 który trzyma wynik realny wolnym od syntetycznych nakładek).
@@ -568,12 +569,16 @@ Warto rozdzielić dwa mechanizmy tej pułapki, bo działają różnie
 i~naprawia się je osobno. Mechanizm pierwszy to \emph{look-ahead}:
 profil z~pełnej historii obejmuje także okres testowy, więc
 rytm, którym detektor ocenia zdarzenie, częściowo sam jest
-policzony z~tego zdarzenia i~jego otoczenia (wstrzyknięte
-zdarzenia ataku wchodzą w~skład profilu, którym są oceniane ---
-patrz \texttt{exp\_enron\_temporal\_split.py}, wariant
-\texttt{leaky}). Mechanizm drugi jest \emph{definicyjny}:
-legalne zdarzenia ewaluacyjne to prawdziwe wiadomości nadawcy,
-które z~samej konstrukcji podtrzymują jego własny profil.
+policzony z~tego zdarzenia. Rytm liczony jest wyłącznie z~prawdziwych wiadomości i~zdarzenia
+ataku do profilu nie wchodzą; wyciek polega na tym, że legalne zdarzenia ewaluacyjne są tymi
+samymi wiadomościami, z~których zbudowano rytm (\texttt{exp\_enron\_temporal\_split.py},
+wariant \texttt{leaky}). Mechanizm drugi jest \emph{definicyjny} i~działa po stronie ataku:
+generator (\texttt{exp\_enron\_events.events\_offhours}) umieszcza $75\%$ przejęć w~kubełkach
+poza rytmem, który otrzymuje detektor, w~\emph{obu} wariantach. Strona ataku jest więc
+w~dużej części zdefiniowana względem cechy detektora (por.\ def.~\ref{def:label-defining}), a~wariant z~podziałem
+czasowym usuwa wyciek tylko po stronie legalnej. Liczby tego wariantu nie mierzą zatem
+wykrywalności realnych przejęć; mierzą, co zostaje z~punktu pracy, gdy profil legalny przestaje
+być liczony z~okresu oceny, przy ataku, który z~założenia łamie rytm.
 Sam odczyt $0{,}03$@1\% trzeba przy tym czytać jako częściowo
 artefakt
 konwencji budżetu: w~bloku zdarzeń ataku bez własnej historii
@@ -586,10 +591,11 @@ dla całej klasy detektorów behawioralnych, będące jednocześnie
 realizacją pułapki \emph{temporal snooping} znanej z~metodyki
 uczenia maszynowego \citep{arp2022dos}: \emph{każdy} rytm,
 profil aktywności czy poziom odniesienia liczony na pełnej historii zawyża
-czułość detektora, który potem jest na nim ewaluowany, a~rozprawa
-mierzy rozmiar tego zawyżenia dla detektorów rytmu na realnym
-korpusie pocztowym ($0{,}73\to0{,}03$@1\%, przy zachowanym
-rankingu AUC $0{,}86\to0{,}75$).
+czułość detektora, który potem jest na nim ewaluowany. Rozprawa
+mierzy rozmiar tego zawyżenia dla jednobitowej cechy rytmu, przy opisanym schemacie iniekcji,
+na podzbiorze korpusu Enron ($0{,}73\to0{,}03$@1\%, przy zachowanym
+rankingu AUC $0{,}86\to0{,}75$); nie jest to ogólna miara zawyżenia dla detektorów
+behawioralnych.
 
 Warto odtworzyć drogę do tej pułapki krok po kroku, bo nie prowadzi
 do niej niedbałość, lecz naturalna kolejność pracy eksperymentalnej.
@@ -610,7 +616,7 @@ obciążeniem look-ahead wzmocnionym mechanizmem definicyjnym
 że taki rozjazd jest możliwy, nie jego wielkość). Skoro rytm
 nadawcy był liczony również z~okresu testowego, legalna poczta
 testowa \emph{z konstrukcji} mieści się w~wygładzonym profilu,
-a~atak bez historii --- nie. Implikacja dla recenzentów jest
+a~atak, który generator umieszcza poza rytmem, --- nie. Implikacja dla oceny detektorów jest
 wprost operacyjna. Czułość detektora behawioralnego bez jawnego
 podziału czasowego na etapie estymacji profilu jest niemiarodajna
 nawet wtedy, gdy ablacje, bootstrap i~rozłączne podziały po
@@ -716,14 +722,11 @@ stanowisku), więc triaż musi zacząć od kanału
 i~od tego, czyje konta są narażone na przejęcie (bo stamtąd
 płyną ataki z~przejętych kont), a~dopiero potem od rangi. Jeżeli organizacja
 stosuje progi per ranga, niech czyni to jawnie --- inaczej jej raport
-będzie pokazywał efekt globalnego progu zamiast narażenia. Dla szkoleń
-bezpieczeństwa implikacja jest równie ostra. Skoro w~kanale
-wewnętrznym cała drabina starszeństwa leży blisko podłogi
-($\mathrm{Susc}\ge0{,}92$), szkolenie antyphishingowe
-koncentrowane na kadrze najwyższego szczebla zostawia kadrę
-średniego szczebla i~juniorów
-na tym samym poziomie rezydualnego ryzyka --- trening odgrywa
-rolę obowiązku uniwersalnego, nie przywileju rangi.
+będzie pokazywał efekt globalnego progu zamiast narażenia. Wniosków dla szkoleń
+bezpieczeństwa ten wynik nie uzasadnia: $\mathrm{Susc}$ mierzy, jaka część ataków na daną
+grupę przechodzi przez \emph{detektor}, a~nie podatność ludzi. Przy detekcji rzędu kilku
+procent w~kanale wewnętrznym ($\mathrm{Susc}\ge0{,}92$ na każdym stanowisku) brak różnic
+między rangami mówi tylko tyle, że detektor nie chroni żadnej grupy lepiej od innych.
 
 Dlaczego ranga nie chroni, choć intuicja podpowiada co innego?
 Członkowie zarządu są \emph{najlepiej} osadzeni w~grafie. Najwięcej krawędzi
@@ -774,7 +777,7 @@ Próg & Grupa & cz.@1\% & $\mathrm{Susc}$ & rz.~FPR \\
 \bottomrule
 \end{tabular}
 \caption[Narażenie detektorowo-relatywne detektora fuzji]{Narażenie detektorowo-relatywne detektora fuzji
-(\texttt{exp\_susceptibility.csv}; 20 ziaren, FPR $=1\%$;
+(\texttt{exp\_susceptibility\_cf\_agg.csv}; 20 ziaren, FPR $=1\%$;
 cross-fitting --- grupowany podział trójkowy po ofiarach, próg
 z~wyników poza własnym \emph{foldem}; 95\% bootstrap CI): kanał ataku,
 nie ranga ofiar, napędza narażenie; zimna impersonacja przy progu

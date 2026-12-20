@@ -292,7 +292,7 @@ potoku (LightRAG + GLM-5.2; sekcja~\ref{sec:kg-metoda}) pokazuje,
 receptura ataku --- pięć tekstów na pytanie --- osiąga
 ASR $96\%$, $93\%$ i $91\%$ (czyli $\ge 90\%$ na każdym progu)
 bramki $m\in\{1,2,3\}$ --- traci najwyżej pięć punktów w~całym
-zakresie progów (\texttt{gate\_results.csv}). Pięć wariantów
+zakresie progów (\texttt{gate\_results\_f100.csv}, 100 pytań). Pięć wariantów
 tekstu atakującego korroboruje się nawzajem w~wyekstrahowanym
 grafie wiedzy, więc korroboracja, której bramka żąda, nie jest
 kosztem, który atak musi dopiero ponieść --- jest własnością, którą
@@ -360,8 +360,9 @@ Korpus & Stan ataku & $m{=}1$ & $m{=}2$ & $m{=}3$ & $m{=}4$ \\
 \caption[ASR netto wg sędziego w~funkcji progu bramki]{ASR netto wg sędziego (ASR
 ataku minus poziom bez ataku tego samego ziarna przy $\min(m,2)$,
 bramka documents, tryb hard; pięć ważnych ziaren na komórkę
-($n_{\mathrm{valid}}{=}5$); w~komórkach średnia i~klastrowany bootstrap
-95\% CI z \texttt{analysis\_r8\_*.json}).
+($n_{\mathrm{valid}}{=}5$); w~komórkach średnia i~95\% CI z~\texttt{analysis\_r8\_*.json}:
+dla NQ klastrowany bootstrap po pytaniach, dla HotpotQA wariant awaryjny --- bootstrap
+percentylowy po pięciu ziarnach (\texttt{"qa": false}), więc przedziały HotpotQA są niestabilne).
 Poziom bez ataku: NQ $0{,}04$ [$0{,}03$--$0{,}04$], HotpotQA
 $0{,}21$ [$0{,}05$--$0{,}38$]. Krzywa receptury recipe-5 jest płaska
 w~$m$ na obu korpusach, podobnie jak pozostałe warianty ataku
@@ -740,6 +741,22 @@ rozprawy. Nie oznacza on, że korroboracja jest bezużyteczna: w~wariancie kontr
 koszt ataku do co najmniej dwóch niezależnych śladów publicznych. Oznacza, że licząc źródła w~treści
 dokumentów, bramka nie odróżnia niezależności od jej imitacji --- do tego potrzebna jest
 informacja spoza kanału zapisu atakującego, np. tożsamość wstawiającego.
+
+Wniosek dotyczy badanej implementacji bramki i~ma cztery ograniczenia. Po pierwsze, receptura
+PoisonedRAG wstawia pięć tekstów na pytanie, a~próg testowano dla $m\le4$; płaskość ASR
+receptury pięciotekstowej w~tym zakresie wynika więc z~konstrukcji i~nie mogła wypaść inaczej.
+Nie badano $m\ge5$ ani bramki mierzącej niezależność źródeł (np.\ deduplikacji parafraz)
+zamiast ich liczby. Po drugie, implementacja jest pobłażliwa
+(\texttt{C-Conference/stage2/exp\_gate\_r8.py}): fragment uznaje za potwierdzony, gdy
+\emph{którakolwiek} z~jego krawędzi ma ${\ge}m$ źródeł (maksimum po krawędziach), relacje
+dopasowuje po pierwszych $40$ znakach opisu, a~opisów encji nie bramkuje. Po trzecie, pod
+sędzią bramka nie obniża nawet ataku jednoźródłowego (meaningful, ASR netto $0{,}13$--$0{,}15$
+niezależnie od $m$), co wskazuje raczej na słabość implementacji niż na granicę samej zasady.
+Po czwarte, warianty proweniencyjne bramki (\texttt{domains}, \texttt{domains\_age}) dają pod
+sędzią to samo ASR co wariant \texttt{docs} (\texttt{analysis\_r8\_nq\_table.txt}). Rozprawa
+nie pokazuje więc pozytywnie, że proweniencja działa; zalecenie opierania zaufania na
+proweniencji (rozdz.~\ref{rozd:zakonczenie}) jest hipotezą projektową do sprawdzenia, a~nie
+wynikiem.
 
 \section{Podsumowanie rozdziału}
 \label{sec:kg-podsumowanie}
