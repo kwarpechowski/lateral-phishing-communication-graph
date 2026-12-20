@@ -73,7 +73,8 @@ ogranicza twierdzenie --- dominuje detekcja wolumetryczna,
 a~uczciwą granicą panelu jest atakujący adaptacyjny.
 \item \textbf{RQ2 (granice sygnału; rozdz.~\ref{rozd:kaskada})} ---
 sygnał wymaga fan-outu $\ge2$, nie wymaga propagacji, nie degraduje ze skalą w~kontekście ręcznym
-(spada tylko punkt pracy modelu nauczonego), kurczy się pod szumem etykiet i~przy realnej
+(spada tylko punkt pracy modelu nauczonego), pod szumem etykiet najszybciej traci model nauczony,
+a~przy realnej
 prewalencji pozostaje instrumentem triażu.
 \item \textbf{RQ3 (sygnał międzywarstwowy;
 rozdz.~\ref{rozd:multipleks})} --- tak, warunkowo: multipleks
@@ -127,7 +128,8 @@ przekłada się na wygraną z~wolumetrią; w~protokołach realnych z~regułą re
 wszystkie te różnice obciąża zastrzeżenie z~sekcji~\ref{sec:k-ograniczenia}. Sam brzeg czasowy jest
 silny pod wyrocznią (rhythm-only $0{,}77$ po
 naprawie generatora, tab.~\ref{tab:k-detektory}; etykietowo-ślepa estymacja rytmu daje
-$0{,}70$: przy $K{=}1$ głodzą ją nadawcy bez historii, a~przy większym zasięgu ogranicza ją szum
+$0{,}70$ w~kaskadzie domyślnej i~$0{,}53$ przy $K{=}1$ (tab.~\ref{tab:k-stealth}), gdzie głodzą ją
+nadawcy bez historii, a~przy większym zasięgu ogranicza ją szum
 estymacji). GNN statyczny rankinguje blisko
 najlepszych detektorów (AUC $0{,}84$, czułość $0{,}12$; tab.~\ref{tab:k-detektory}), ale uczy
 się na cechach krawędzi z~bitem rytmu, więc rozprawa nie rozdziela wkładu samej topologii od
@@ -194,7 +196,8 @@ w~czasie \emph{nie uruchamia} struktury, którą detektor liczy
 pełnej gęstości liczniki wygrywają, sekcja~\ref{sec:s-kanal}), (b)~zimny start
 \emph{nie ma z~czym być niespójny} (zimna impersonacja zostawia
 narażenie $1{,}00$), (c)~trucie wielotekstowe \emph{wytwarza}
-strukturę, którą obrona liczy (pięć tekstów na pytanie to już
+strukturę, którą obrona liczy (w~badanej implementacji; mechanizm nierozstrzygnięty,
+sekcja~\ref{sec:kg-ograniczenia}) (pięć tekstów na pytanie to już
 korroboracja; text-match $96\%$, $93\%$, $91\%$ ($m{=}1,2,3$) na NQ
 --- dokładnie płaskie $81\%$ na HotpotQA; netto wg sędziego
 $0{,}23$--$0{,}25$ (NQ) i $0{,}28$--$0{,}30$ (HotpotQA) płaskie
@@ -378,8 +381,9 @@ w~stylu benchmarków tabelarycznych (na tych samych przebiegach) zaniża
 spotyka najwyraźniej przy wycieku rytmu w~B (cecha liczona z~okresu oceny); naprawą jest reguła
 prawdy odłożonej i~wielu niezależnych powtórzeń, którą rozprawa stosuje w~ocenie leak-aware
 (sekcja~\ref{sec:s-mapa}). Pokrewne, choć inne usterki --- zależność wyniku od protokołu w~A~i~artefakt
-definicji prawdziwości krawędzi w~C --- wymagały osobnych napraw (pełnej gęstości tła i~zmiany
-definicji etykiety).
+definicji prawdziwości krawędzi w~C --- wymagały osobnych kontroli: raportowania wyników w~obu
+protokołach (matched-core i~pełna gęstość, z~zastrzeżeniami z~sekcji~\ref{sec:k-ograniczenia})
+oraz kontroli warstwowanej po liczbie wspólnych społeczności.
 
 \paragraph{E: graf jako pamięć w~pętli.} Rozdział~\ref{rozd:kg} mierzy
 graf wiedzy jako cel jednorazowego ataku. E pyta, co się dzieje, gdy
@@ -430,7 +434,7 @@ i~proces, co potwierdza fuzja (blisko lepszego w~każdym reżimie).
 \paragraph{Jak czytać liczby.} Przy realnej prewalencji $1{:}10^4$
 i~punkcie pracy (czułość \TabKCompaSens; FPR $1\%$) każde wykrycie niesie
 ${\sim}4{,}2\cdot10^2$ fałszywych alarmów, w~reżimie skrytym
-${\sim}1{,}7$--$2{,}0\cdot10^3$;
+${\sim}1{,}7$--$2{,}5\cdot10^3$;
 punkt pracy jest trzy rzędy wielkości od progu produkcyjnego
 ($4\cdot10^{-6}$; \citet{ho2019detecting}). Detektory tej klasy
 są narzędziem rankingu dla analityków. Ich wartość operacyjna

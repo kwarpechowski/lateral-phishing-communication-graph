@@ -903,8 +903,8 @@ $\mathrm{AUC}(\text{najlepszy pojedynczy})-\mathrm{AUC}(\text{fuzja})$,
 więc wartość dodatnia znaczy, że fuzja jest gorsza. Przy jednej wysyłce na
 nosiciela ($K{=}1$) jest istotnie
 gorsza od kontekstu ręcznego ($\Delta$AUC $=+0{,}06$), a~na Enronie
-w~reżimie skrytym --- od detektora wolumetrycznego ($+0{,}01$), który tam
-osiąga $0{,}99$ i~nie zostawia pola pozostałym sygnałom. Poza tymi wyjątkami
+w~reżimie skrytym --- od detektora wolumetrycznego ($+0{,}01$--$0{,}02$), który tam
+osiąga $0{,}98$--$0{,}99$ i~nie zostawia pola pozostałym sygnałom. Poza tymi wyjątkami
 fuzja jest najlepsza albo nieistotnie gorsza od najlepszego w $23$ z~$26$
 reżimów: w~kaskadzie domyślnej czyta $0{,}89$ AUC --- na poziomie
 ręcznego kontekstu z~rytmem wyroczni ($0{,}89$) --- a~w~reżimach
@@ -969,8 +969,9 @@ niżej, $r{=}0{,}10$--$0{,}12$, FPR $\alpha{=}1\%$) i~realnej
 prewalencji $1{:}10^4$ każde wykryte zdarzenie ataku niesie
 ${\sim}4{,}2\cdot10^2$ fałszywych alarmów (liczba fałszywych alarmów na wykrycie to
 $\alpha/(r\cdot\pi)$ przy prewalencji $\pi$). W~reżimie skrytym przy $K\le2$ najlepsza czułość
-wynosi $0{,}05$--$0{,}06$ (tab.~\ref{tab:k-stealth}), więc na każde wykrycie przypada
-${\sim}1{,}7$--$2{,}0\cdot10^3$ fałszywych alarmów. Nasz punkt pracy ($\alpha=10^{-2}$) jest przy tym
+wynosi $0{,}04$--$0{,}06$ (tab.~\ref{tab:k-stealth}; wartość $0{,}05$ modelu temporalnego przy
+$K{=}1$ pochodzi z~detektora na poziomie losowym), więc na każde wykrycie przypada
+${\sim}1{,}7$--$2{,}5\cdot10^3$ fałszywych alarmów. Nasz punkt pracy ($\alpha=10^{-2}$) jest przy tym
 \emph{liberalny} wobec progu operacyjnego realnej poczty
 ($<\!4$ FP na milion \citep{ho2019detecting}; różnica trzech
 rzędów wielkości). Konsekwencją jest, że przy realnej prewalencji detektory
@@ -981,7 +982,7 @@ nie w~produkcie.
 
 Co ta arytmetyka znaczy operacyjnie dla analityka SOC, warto
 rozwinięcia. Przy setkach fałszywych alarmów na jedno
-wykrycie (i ${\sim}1{,}7$--$2{,}0\cdot10^3$ w~reżimie skrytym) żaden pojedynczy
+wykrycie (i ${\sim}1{,}7$--$2{,}5\cdot10^3$ w~reżimie skrytym) żaden pojedynczy
 alarm nie jest sam w~sobie podstawą do działania --- i~żadnemu
 nie wolno przypisać automatycznej akcji (blokady konta,
 odcięcia sesji), bo jej koszt prawdziwy ponosiłby codziennie
@@ -1012,9 +1013,9 @@ porusza głównego modelu na grafie studyjnym ($0{,}81\to0{,}81$ ---
 model nie ma przewagi do zniszczenia, obs.~\ref{prop:shuffle}), a~na
 realnych grafach oddziela sygnał niezależny od czasu od autentycznego
 porządku (na \texttt{CollegeMsg} w~kaskadzie masowej permutowany model zapada
-się do $0{,}66$ --- wynik zgodny z~sygnałem porządku, z~zastrzeżeniem reguły remisów z~sekcji~\ref{sec:k-ograniczenia}). Na grafach realnych sygnał odbiorczy wygrywa z~wolumetrią tylko w~jednym
-reżimie (kaskada masowa na \texttt{CollegeMsg}), a~w~pozostałych, przy pełnej gęstości tła,
-przegrywa. Skuteczność metody jest mierzona w~niskim FPR
+się do $0{,}66$ --- wynik zgodny z~sygnałem porządku, z~zastrzeżeniem reguły remisów z~sekcji~\ref{sec:k-ograniczenia}). Na grafach realnych przy pełnej gęstości tła sygnał odbiorczy wygrywa z~wolumetrią tylko w~jednym
+reżimie (kaskada masowa na \texttt{CollegeMsg}), a~w~pozostałych przegrywa; w~protokole matched-core
+(tab.~\ref{tab:d-rzadkie-tlo}) wygrywa w~reżimie skrytym. Skuteczność metody jest mierzona w~niskim FPR
 z~jawną prewalencją, a~jej granice --- martwe pole fan-out 1, szum
 etykiet, degradacja indukcyjna sygnału odbiorczego --- są
 wypowiedziane. Przy tym standardzie „98\% na benchmarku masowym” nie mówi nic
@@ -1026,8 +1027,9 @@ z~wyznaczoną podłogą i~progiem jeszcze rzędy wielkości odległym.
 
 \paragraph{Co rozdział pokazuje, a~czego nie.} Wyniki rozdziału dotyczą \emph{mechanizmu}:
 rozłożona w~czasie kaskada zostawia ślad w~otoczeniu odbiorców, który separuje ją od ruchu
-legalnego. Na grafach realnych ten ślad jest obecny, ale z~detektorem wolumetrycznym wygrywa
-tylko w~jednym reżimie, a~wyniki Enronu przy pełnej gęstości obciąża sygnatura iniekcji
+legalnego. Na grafach realnych w~protokole pełnej gęstości ten ślad jest obecny, ale
+z~detektorem wolumetrycznym wygrywa tylko w~jednym reżimie (w~protokole matched-core wygrywa
+w~reżimie skrytym, tab.~\ref{tab:d-rzadkie-tlo}), a~wyniki Enronu przy pełnej gęstości obciąża sygnatura iniekcji
 (akapit o~uśpionych nosicielach niżej). Rozdział nie mierzy
 skuteczności wobec rzeczywistych intruzów, bo takich danych nie ma w~domenie publicznej.
 W~terminach \citet{arp2022dos} graf studyjny niesie ryzyko próbki niereprezentatywnej,
@@ -1105,9 +1107,9 @@ rozdziału są zdarzeniowe i~widzą prefiks własnego kubełka.
 \paragraph{RQ2 (granice).} Sygnał wymaga fan-outu $\ge2$; atak
 chirurgiczny na jednego odbiorcę jest martwym polem każdego
 detektora. Przewaga kontekstu ręcznego nie degraduje ze skalą (spada punkt pracy modelu
-nauczonego) i~kurczy się pod
-szumem etykiet (model nauczony degraduje najszybciej:
-$0{,}70\to0{,}58$ przy $20\%$; \texttt{cb\_labelnoise.csv}); między organizacjami kontekst ręczny
+nauczonego). Pod szumem etykiet przewaga modelu nauczonego znika najszybciej ($0{,}70\to0{,}58$
+przy $20\%$; \texttt{cb\_labelnoise.csv}), a~kontekst ręczny spada do poziomu COMPA ($0{,}56$
+wobec $0{,}57$); między organizacjami kontekst ręczny
 prowadzi w~AUC na każdej skali, a~COMPA ma najlepszą czułość. Przy
 realnej prewalencji detektory są instrumentem triażu (rzędu
 $10^2$--$10^3$ fałszywych alarmów na wykrycie).
