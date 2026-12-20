@@ -1,30 +1,28 @@
 \chapter{Dziennik pomyłek}
 \label{ch:dziennik}
 
-Rozdziały o wyciekach i rygorze brzmią jak lista zasad. Ten rozdział pokazuje, skąd te zasady się wzięły:
-z konkretnych błędów i poprawek w badaniach, z których pochodzą studia przypadków tej książki. Żaden z
-nich nie był wynikiem złej woli ani niedbałości. Większość przeszła przez kod, testy i kilka czytań, zanim
+Rozdziały o~wyciekach i~rygorze brzmią jak lista zasad. Ten rozdział pokazuje, skąd te zasady się wzięły:
+z~konkretnych błędów i~poprawek w~badaniach, z~których pochodzą studia przypadków tej książki. Żaden z~nich nie był wynikiem złej woli ani niedbałości. Większość przeszła przez kod, testy i~kilka czytań, zanim
 została znaleziona. Każdy wpis ma ten sam układ: co wyglądało na wynik, co było naprawdę, jak to wykryto.
 
 \section{Przewaga, która znikała po tasowaniu}
-\textbf{Wyglądało na wynik:} nauczony model temporalny bił cechy ręczne, a po potasowaniu czasu jego
+\textbf{Wyglądało na wynik:} nauczony model temporalny bił cechy ręczne, a~po potasowaniu czasu jego
 przewaga znikała --- podręcznikowy dowód, że model czyta dynamikę.
 
 \textbf{Było naprawdę:} model oceniano na wszystkich tygodniach strumienia, także na tygodniach historii,
-w których nie było ataków. Po ograniczeniu oceny do tygodnia ataku model nie dodawał nic ponad cechy
-ręczne, a tasowanie go nie ruszało (0,81 $\to$ 0,81).
+w~których nie było ataków. Po ograniczeniu oceny do tygodnia ataku model nie dodawał nic ponad cechy
+ręczne, a~tasowanie go nie ruszało (0,81 $\to$ 0,81).
 
-\textbf{Jak wykryto:} pytaniem ,,na jakim zbiorze zdarzeń liczymy AUC i dlaczego właśnie na tym?''.
+\textbf{Jak wykryto:} pytaniem ,,na jakim zbiorze zdarzeń liczymy AUC i~dlaczego właśnie na tym?''.
 \textbf{Lekcja:} piękny wynik kontroli ablacyjnej też trzeba sprawdzić --- kontrola może mierzyć artefakt
 protokołu.
 
 \section{Pory, które ,,nie rozdzielały'' klas}
-\textbf{Wyglądało na wynik:} sam rytm (czy wiadomość jest w zwykłych godzinach nadawcy) był na poziomie
+\textbf{Wyglądało na wynik:} sam rytm (czy wiadomość jest w~zwykłych godzinach nadawcy) był na poziomie
 losowym (0,50) --- więc sygnał musiał leżeć gdzie indziej.
 
-\textbf{Było naprawdę:} generator przypisywał rytm nadawcom niezgodnie z tym, co potem czytał detektor.
-Po naprawie generatora sam bit rytmu z wyrocznią miał AUC 0,77--0,79. Twierdzenie o
-nierozróżnialności pór wycofano.
+\textbf{Było naprawdę:} generator przypisywał rytm nadawcom niezgodnie z~tym, co potem czytał detektor.
+Po naprawie generatora sam bit rytmu z~wyrocznią miał AUC 0,77--0,79. Twierdzenie o~nierozróżnialności pór wycofano.
 
 \textbf{Lekcja:} wynik ,,zero sygnału'' też jest wynikiem, który może być artefaktem. Testuj generator
 danych tak samo jak detektor.
@@ -32,102 +30,98 @@ danych tak samo jak detektor.
 \section{Trzy wycieki znalezione testem}
 \textbf{Wyglądało na wynik:} cała pierwsza wersja tabel.
 
-\textbf{Było naprawdę:} momentum liczone z przyszłych kubełków, liczniki wolumetryczne liczone na całym
-strumieniu (z przyszłością) i cechy stopni sieci grafowej liczone ze zbioru testowego. Wszystkie trzy
+\textbf{Było naprawdę:} momentum liczone z~przyszłych kubełków, liczniki wolumetryczne liczone na całym
+strumieniu (z~przyszłością) i~cechy stopni sieci grafowej liczone ze zbioru testowego. Wszystkie trzy
 przechodziły przegląd kodu.
 
 \textbf{Jak wykryto:} testem ,,usuń przyszłość, przelicz cechę'' dla każdej cechy
-(rozdział~\ref{ch:graf}). \textbf{Lekcja:} przyczynowość cech to test w CI, nie punkt na liście kontrolnej.
+(rozdział~\ref{ch:graf}). \textbf{Lekcja:} przyczynowość cech to test w~CI, nie punkt na liście kontrolnej.
 
 \section{Kontrola, która przeciekała}
 \textbf{Wyglądało na wynik:} pod rosnącą fabrykacją śladów multipleks nadal ,,coś wykrywał''.
 
-\textbf{Było naprawdę:} stary fabrykator traktował sfałszowaną warstwę jak prawdziwą w każdym zdarzeniu osobno; przez to nawet
-kontrola z potasowanymi ofiarami rosła z tempem fabrykacji (0,51 $\to$ 0,86). Kontrola mierzyła fabrykator,
-nie detektor. Realistyczny fabrykator (losowanie z rozkładu prawdziwych śladów) dał kontrolę przy
-podłodze i stopniową erozję przewagi.
+\textbf{Było naprawdę:} stary fabrykator traktował sfałszowaną warstwę jak prawdziwą w~każdym zdarzeniu osobno; przez to nawet
+kontrola z~potasowanymi ofiarami rosła z~tempem fabrykacji (0,51 $\to$ 0,86). Kontrola mierzyła fabrykator,
+nie detektor. Realistyczny fabrykator (losowanie z~rozkładu prawdziwych śladów) dał kontrolę przy
+podłodze i~stopniową erozję przewagi.
 
-\textbf{Lekcja:} jeśli kontrola zmienia się razem z parametrem ataku, popsuta jest kontrola.
+\textbf{Lekcja:} jeśli kontrola zmienia się razem z~parametrem ataku, popsuta jest kontrola.
 
 \section{Sygnał, który był definicją}
 \textbf{Wyglądało na wynik:} ,,spójność strukturalna'' wykrywała sfabrykowane krawędzie (0,56 $\to$ 0,64).
 
 \textbf{Było naprawdę:} krawędź uznawano za prawdziwą, gdy dwie osoby miały wspólną społeczność --- więc
-pary z wieloma wspólnymi społecznościami były nadreprezentowane wśród prawdziwych. Porównanie w obrębie
+pary z~wieloma wspólnymi społecznościami były nadreprezentowane wśród prawdziwych. Porównanie w~obrębie
 tej samej liczby wspólnych społeczności sprowadziło sygnał do 0,50--0,51.
 
-\textbf{Lekcja:} gdy teoria mówi ,,brak sygnału'', a pomiar go pokazuje, najpierw przeczytaj definicję
+\textbf{Lekcja:} gdy teoria mówi ,,brak sygnału'', a~pomiar go pokazuje, najpierw przeczytaj definicję
 etykiety.
 
-\section{Wzór w prerejestracji niezgodny ze słowami}
-\textbf{Wyglądało na wynik:} hipotezy o fuzji detektorów ,,spełnione''.
+\section{Wzór w~prerejestracji niezgodny ze słowami}
+\textbf{Wyglądało na wynik:} hipotezy o~fuzji detektorów ,,spełnione''.
 
-\textbf{Było naprawdę:} zapisany wzór (,,górna granica przedziału $\ge 0$'') spełniałby każdy reżim, w
-którym fuzja nie jest istotnie \emph{lepsza} --- czyli prawie zawsze. Słowne brzmienie (,,najlepsza albo
-nieistotnie gorsza'') wymagało dolnej granicy $\le 0$. Policzone według słów, hipotezy nie przeszły w
-brzmieniu ścisłym (23 z 26 reżimów zamiast wszystkich).
+\textbf{Było naprawdę:} zapisany wzór (,,górna granica przedziału $\ge 0$'') spełniałby każdy reżim, w~którym fuzja nie jest istotnie \emph{lepsza} --- czyli prawie zawsze. Słowne brzmienie (,,najlepsza albo
+nieistotnie gorsza'') wymagało dolnej granicy $\le 0$. Policzone według słów, hipotezy nie przeszły w~brzmieniu ścisłym (23 z~26 reżimów zamiast wszystkich).
 
-\textbf{Lekcja:} prerejestrując, zapisz kryterium i słowami, i kodem --- i sprawdź, że mówią to samo.
+\textbf{Lekcja:} prerejestrując, zapisz kryterium i~słowami, i~kodem --- i~sprawdź, że mówią to samo.
 
 \section{Werdykt, którego nie dało się odtworzyć}
-\textbf{Wyglądało na wynik:} hipoteza o fuzji ,,potwierdzona w 10 z 11 reżimów''.
+\textbf{Wyglądało na wynik:} hipoteza o~fuzji ,,potwierdzona w~10 z~11 reżimów''.
 
-\textbf{Było naprawdę:} przeliczenie werdyktów z zapisanych wyników per ziarno dawało 9 z 11, a tekst
-wskazywał zły reżim jako wyjątek. Liczbę i opis poprawiono, a w repozytorium zapisano notatkę o korekcie.
+\textbf{Było naprawdę:} przeliczenie werdyktów z~zapisanych wyników per ziarno dawało 9 z~11, a~tekst
+wskazywał zły reżim jako wyjątek. Liczbę i~opis poprawiono, a~w~repozytorium zapisano notatkę o~korekcie.
 
-\textbf{Lekcja:} każdy werdykt powinien dać się odtworzyć skryptem z plików wyników --- nie tylko liczby w
-tabelach.
+\textbf{Lekcja:} każdy werdykt powinien dać się odtworzyć skryptem z~plików wyników --- nie tylko liczby w~tabelach.
 
 \section{Korelacja ze wspólnym dzielnikiem}
-\textbf{Wyglądało na wynik:} $r = 0{,}994$ między progiem przejęcia a luką użyteczności, oba podzielone
+\textbf{Wyglądało na wynik:} $r = 0{,}994$ między progiem przejęcia a~luką użyteczności, oba podzielone
 przez szum.
 
-\textbf{Było naprawdę:} szum zmieniał się ośmiokrotnie, luka tylko między 8,1 a 10,8 --- korelację robił
+\textbf{Było naprawdę:} szum zmieniał się ośmiokrotnie, luka tylko między 8,1 a~10,8 --- korelację robił
 dzielnik. Dodatkowo każdy poziom szumu miał inny krajobraz. Wewnętrzna recenzja to wskazała; kolejna,
 prerejestrowana runda ze stałym szumem dała nachylenie 1,04 [0,97; 1,15] bez artefaktu.
 
 \textbf{Lekcja:} recenzuj własne wykresy tak, jakby były cudze.
 
-\section{Opis, który nie zgadzał się z kodem}
-\textbf{Wyglądało na wynik:} w opisie pętli z modelem językowym ,,co rundę ponownie testujemy dwóch
+\section{Opis, który nie zgadzał się z~kodem}
+\textbf{Wyglądało na wynik:} w~opisie pętli z~modelem językowym ,,co rundę ponownie testujemy dwóch
 liderów''.
 
-\textbf{Było naprawdę:} w kodzie ponownie testowano jednego lidera. Opis poprawiono --- ma to znaczenie, bo
+\textbf{Było naprawdę:} w~kodzie ponownie testowano jednego lidera. Opis poprawiono --- ma to znaczenie, bo
 zmienia, które założenia twierdzenia są spełnione.
 
-\textbf{Lekcja:} opis metody czytaj z otwartym kodem obok.
+\textbf{Lekcja:} opis metody czytaj z~otwartym kodem obok.
 
 \section{Mediany policzone na innym zbiorze}
-\textbf{Wyglądało na wynik:} ,,mediana przejęcia 100--252 rund w przebiegach, które wróciły do prawdy''.
+\textbf{Wyglądało na wynik:} ,,mediana przejęcia 100--252 rund w~przebiegach, które wróciły do prawdy''.
 
-\textbf{Było naprawdę:} 252, 100,5 i 58 to mediany po \emph{wszystkich} przebiegach; wśród przebiegów, które wróciły,
-mediany wynosiły 149, 103 i 58. Wniosek o lepkości pamięci się utrzymał, ale liczba w zdaniu dotyczyła
+\textbf{Było naprawdę:} 252, 100,5 i~58 to mediany po \emph{wszystkich} przebiegach; wśród przebiegów, które wróciły,
+mediany wynosiły 149, 103 i~58. Wniosek o~lepkości pamięci się utrzymał, ale liczba w~zdaniu dotyczyła
 innego zbioru niż zdanie.
 
 \textbf{Lekcja:} przy każdej statystyce zapisuj, na jakim podzbiorze jest liczona.
 
 \section{Nagłówek zapisany dwa razy}
-\textbf{Wyglądało na wynik:} log kosztów z proxy przed modelem językowym działał w testach.
+\textbf{Wyglądało na wynik:} log kosztów z~proxy przed modelem językowym działał w~testach.
 
-\textbf{Było naprawdę:} przy wielu równoległych żądaniach dwa wątki jednocześnie uznawały plik za pusty i
-oba zapisywały nagłówek CSV. Wykrył to dopiero test end-to-end z kilkuset równoległymi zadaniami;
+\textbf{Było naprawdę:} przy wielu równoległych żądaniach dwa wątki jednocześnie uznawały plik za pusty i~oba zapisywały nagłówek CSV. Wykrył to dopiero test end-to-end z~kilkuset równoległymi zadaniami;
 zapisy zostały zserializowane.
 
-\textbf{Lekcja:} infrastrukturę pomiaru testuj w warunkach zbliżonych do prawdziwego obciążenia --- inaczej
+\textbf{Lekcja:} infrastrukturę pomiaru testuj w~warunkach zbliżonych do prawdziwego obciążenia --- inaczej
 pomiar kosztów sam staje się źródłem błędu.
 
 \section*{Do zapamiętania}
 \begin{itemize}
-\item Najgroźniejsze błędy dają ładne wyniki i przechodzą przegląd kodu.
-\item Testuj generator danych i kontrole tak samo jak detektor.
-\item Każda liczba i każdy werdykt powinny dać się odtworzyć skryptem z plików wyników.
-\item Prerejestracja i recenzja wewnętrzna są tanie w porównaniu z wycofaniem wyniku po publikacji.
+\item Najgroźniejsze błędy dają ładne wyniki i~przechodzą przegląd kodu.
+\item Testuj generator danych i~kontrole tak samo jak detektor.
+\item Każda liczba i~każdy werdykt powinny dać się odtworzyć skryptem z~plików wyników.
+\item Prerejestracja i~recenzja wewnętrzna są tanie w~porównaniu z~wycofaniem wyniku po publikacji.
 \end{itemize}
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
-\item Który wpis z dziennika najbardziej przypomina błąd, który popełniłeś albo widziałeś?
-\item Jak zbudować proces recenzji wewnętrznej, który wyłapuje błędy z dziennika przed publikacją?
-\item Które z tych błędów da się wykryć automatycznie testami, a które wymagają człowieka?
+\item Który wpis z~dziennika najbardziej przypomina błąd, który popełniłeś albo widziałeś?
+\item Jak zbudować proces recenzji wewnętrznej, który wyłapuje błędy z~dziennika przed publikacją?
+\item Które z~tych błędów da się wykryć automatycznie testami, a~które wymagają człowieka?
 \item Jak raportować wycofany wynik, żeby czytelnik nie stracił zaufania do reszty pracy?
 \end{enumerate}

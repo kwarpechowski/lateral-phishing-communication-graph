@@ -1,81 +1,79 @@
-\chapter{Przeciwnik a uczenie na grafach}
+\chapter{Przeciwnik a~uczenie na grafach}
 \label{ch:adwersarz}
 
-Fabrykacja śladów (rozdział~\ref{ch:multipleks}) i trucie korpusów (rozdział~\ref{ch:zatruwanie}) to
+Fabrykacja śladów (rozdział~\ref{ch:multipleks}) i~trucie korpusów (rozdział~\ref{ch:zatruwanie}) to
 szczególne przypadki ogólniejszego problemu: atakujący zmienia graf albo dane, na których działa model. Ten
-rozdział umieszcza te wyniki w literaturze o atakach na uczenie maszynowe na grafach i wyciąga z niej to, co
+rozdział umieszcza te wyniki w~literaturze o~atakach na uczenie maszynowe na grafach i~wyciąga z~niej to, co
 przydaje się praktykowi.
 
 \section{Dwa momenty ataku}
 \begin{itemize}
-\item \textbf{Unikanie (evasion)} --- model jest już wytrenowany, a atakujący zmienia dane wejściowe w czasie
+\item \textbf{Unikanie (evasion)} --- model jest już wytrenowany, a~atakujący zmienia dane wejściowe w~czasie
 użycia, żeby uzyskać zły wynik \citep{biggio2013evasion}. Atakujący skryty, który rozkłada wysyłki, unika
 detektora wolumetrycznego; fabrykator, który dopisuje sobie ślady, unika detektora pokrycia.
-\item \textbf{Zatrucie (poisoning)} --- atakujący zmienia dane treningowe albo bazę wiedzy, z której model
-korzysta. Receptura PoisonedRAG i notatka w pamięci agenta to zatrucie bazy wiedzy.
+\item \textbf{Zatrucie (poisoning)} --- atakujący zmienia dane treningowe albo bazę wiedzy, z~której model
+korzysta. Receptura PoisonedRAG i~notatka w~pamięci agenta to zatrucie bazy wiedzy.
 \end{itemize}
 
 \section{Ataki na strukturę grafu}
-Zügner i in. pokazali, że kilka starannie dobranych krawędzi (albo zmian atrybutów) potrafi zmienić
-klasyfikację węzła przez sieć grafową \citep{zugner2018adversarial}, a zatrucie grafu treningowego może
+Zügner i~in. pokazali, że kilka starannie dobranych krawędzi (albo zmian atrybutów) potrafi zmienić
+klasyfikację węzła przez sieć grafową \citep{zugner2018adversarial}, a~zatrucie grafu treningowego może
 obniżyć jakość całego modelu \citep{zugner2019adversarial}. Kluczowe jest ograniczenie budżetu atakującego
-(ile krawędzi może zmienić) i ,,niezauważalności'' zmian (np. zachowanie rozkładu stopni).
+(ile krawędzi może zmienić) i~,,niezauważalności'' zmian (np. zachowanie rozkładu stopni).
 
 \section{Obrony}
 \begin{itemize}
 \item \textbf{Oczyszczanie grafu} --- usuwanie krawędzi łączących niepodobne węzły (GNNGuard
-\citep{zhang2020gnnguard}) albo uczenie struktury grafu razem z modelem \citep{jin2020graph};
-\item \textbf{odporność na szum i rzadkie etykiety} \citep{dai2022towards};
+\citep{zhang2020gnnguard}) albo uczenie struktury grafu razem z~modelem \citep{jin2020graph};
+\item \textbf{odporność na szum i~rzadkie etykiety} \citep{dai2022towards};
 \item \textbf{certyfikaty} --- gwarancja, że wynik nie zmieni się przy co najwyżej $k$ zmianach struktury
 \citep{wang2021certified}.
 \end{itemize}
 
-\section{Co z tego wynika dla grafów organizacji}
-\paragraph{Budżet atakującego ma inną walutę.} W literaturze budżet to liczba zmienionych krawędzi. W
-grafach organizacji krawędzie mają różną cenę: krawędź w warstwie OSINT (profil, konferencja) jest tania,
-krawędź w kontaktach wymaga przejęcia konta, krawędź w hierarchii --- dostępu do systemu kadrowego. Sensowny
+\section{Co z~tego wynika dla grafów organizacji}
+\paragraph{Budżet atakującego ma inną walutę.} W~literaturze budżet to liczba zmienionych krawędzi. W~grafach organizacji krawędzie mają różną cenę: krawędź w~warstwie OSINT (profil, konferencja) jest tania,
+krawędź w~kontaktach wymaga przejęcia konta, krawędź w~hierarchii --- dostępu do systemu kadrowego. Sensowny
 model zagrożeń liczy budżet \emph{w kanałach zapisu} (rozdział~\ref{ch:zagrozenia}).
 
-\paragraph{,,Niezauważalność'' to realistyczna fabrykacja.} Warunek zachowania rozkładu stopni z literatury
-odpowiada fabrykatorowi, który losuje ślady z rozkładu prawdziwych. Pomiar w tej książce pokazał, że przy
-takim fabrykatorze cechy istnienia tracą moc całkowicie, a przewaga multipleksu spada do poziomu samych
+\paragraph{,,Niezauważalność'' to realistyczna fabrykacja.} Warunek zachowania rozkładu stopni z~literatury
+odpowiada fabrykatorowi, który losuje ślady z~rozkładu prawdziwych. Pomiar w~tej książce pokazał, że przy
+takim fabrykatorze cechy istnienia tracą moc całkowicie, a~przewaga multipleksu spada do poziomu samych
 kontaktów przy połowie śladów fałszywych.
 
-\paragraph{Certyfikat a receptura wielotekstowa.} Certyfikaty odporności i obrony typu ,,izoluj i agreguj''
+\paragraph{Certyfikat a~receptura wielotekstowa.} Certyfikaty odporności i~obrony typu ,,izoluj i~agreguj''
 \citep{xiang2024robustrag} zakładają, że zmian jest niewiele. Receptura trucia wstawia wiele spójnych
-tekstów na pytanie, więc założenie małego budżetu może nie być spełnione z konstrukcji. Certyfikat jest
+tekstów na pytanie, więc założenie małego budżetu może nie być spełnione z~konstrukcji. Certyfikat jest
 prawdziwy, ale może dotyczyć innego przeciwnika niż ten, który faktycznie atakuje.
 
-\paragraph{Ataki w przestrzeni problemu.} Zmiana w danych musi pozostać realną, działającą wiadomością,
+\paragraph{Ataki w~przestrzeni problemu.} Zmiana w~danych musi pozostać realną, działającą wiadomością,
 dokumentem albo kontem \citep{pierazzi2020intriguing}. To ogranicza atakującego (nie każdą krawędź da się
 dodać), ale też obrońcę: ocena odporności na abstrakcyjnych perturbacjach może nie przenosić się na
 realnego przeciwnika.
 
 \section{Wyścig cecha po cesze}
-Pomiary z rozdziału~\ref{ch:zatruwanie} układają się w regułę: fabrykator brzegowy zabija cechy stopni,
-fabrykator ścieżkowy zabija wspólnych sąsiadów, receptura wielotekstowa zabija korroborację. Literatura o
-atakach adaptacyjnych mówi to samo ogólnie: obronę trzeba oceniać przeciw atakującemu, który ją zna. Wniosek
-praktyczny jest konstrukcyjny, a nie defetystyczny --- przenieść detekcję tam, gdzie atakujący nie może
+Pomiary z~rozdziału~\ref{ch:zatruwanie} układają się w~regułę: fabrykator brzegowy zabija cechy stopni,
+fabrykator ścieżkowy zabija wspólnych sąsiadów, receptura wielotekstowa zabija korroborację. Literatura o~atakach adaptacyjnych mówi to samo ogólnie: obronę trzeba oceniać przeciw atakującemu, który ją zna. Wniosek
+praktyczny jest konstrukcyjny, a~nie defetystyczny --- przenieść detekcję tam, gdzie atakujący nie może
 kopiować, bo nie ma zapisu (rozdział~\ref{ch:kanal}).
 
 \begin{wpraktyce}
 Oceniając odporność detektora grafowego, opisz dla każdej klasy krawędzi, ile kosztuje atakującego jej
-dodanie albo usunięcie, i przetestuj przeciwnika, który wydaje budżet na najtańsze krawędzie dające
+dodanie albo usunięcie, i~przetestuj przeciwnika, który wydaje budżet na najtańsze krawędzie dające
 największy efekt. Odporność na losowe perturbacje nie jest odpornością na przeciwnika.
 \end{wpraktyce}
 
 \section*{Do zapamiętania}
 \begin{itemize}
-\item Unikanie działa w czasie użycia, zatrucie --- na danych treningowych lub bazie wiedzy.
-\item W grafach organizacji budżet atakującego liczy się dla kanałów zapisu, nie dla pojedynczych krawędzi.
-\item Certyfikaty dotyczą przeciwnika z małym budżetem; receptury wielotekstowe mogą go z konstrukcji
+\item Unikanie działa w~czasie użycia, zatrucie --- na danych treningowych lub bazie wiedzy.
+\item W~grafach organizacji budżet atakującego liczy się dla kanałów zapisu, nie dla pojedynczych krawędzi.
+\item Certyfikaty dotyczą przeciwnika z~małym budżetem; receptury wielotekstowe mogą go z~konstrukcji
 przekraczać.
 \item Obronę oceniaj przeciw atakującemu, który ją zna.
 \end{itemize}
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
-\item Ile kosztuje atakującego krawędź w każdej warstwie twojego grafu?
+\item Ile kosztuje atakującego krawędź w~każdej warstwie twojego grafu?
 \item Kiedy certyfikat odporności dotyczy innego przeciwnika niż realny?
 \item Jak ocenić detektor przeciw atakującemu, który go zna?
 \item Jakie ograniczenia przestrzeni problemu chronią twój system?

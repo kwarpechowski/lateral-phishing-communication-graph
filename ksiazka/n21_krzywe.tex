@@ -1,13 +1,12 @@
-\chapter{Krzywe ROC i PR, kalibracja wyników}
+\chapter{Krzywe ROC i~PR, kalibracja wyników}
 \label{ch:krzywe}
 
-Rozdział~\ref{ch:metryki} wprowadził AUC i czułość przy ustalonym FPR. Ten rozdział dokłada dwie rzeczy,
-które przy rzadkich atakach decydują o odbiorze wyników: krzywą precyzja--czułość i kalibrację wyniku.
+Rozdział~\ref{ch:metryki} wprowadził AUC i~czułość przy ustalonym FPR. Ten rozdział dokłada dwie rzeczy,
+które przy rzadkich atakach decydują o~odbiorze wyników: krzywą precyzja--czułość i~kalibrację wyniku.
 
 \section{ROC nie widzi prewalencji, PR widzi}
-Krzywa ROC zestawia czułość z odsetkiem fałszywych alarmów. Oba liczone są osobno w klasie ataków i w klasie
-legalnej, więc krzywa nie zależy od tego, ile jest ataków. Krzywa precyzja--czułość (PR) zestawia czułość z
-precyzją --- a precyzja zależy od prewalencji bardzo mocno.
+Krzywa ROC zestawia czułość z~odsetkiem fałszywych alarmów. Oba liczone są osobno w~klasie ataków i~w~klasie
+legalnej, więc krzywa nie zależy od tego, ile jest ataków. Krzywa precyzja--czułość (PR) zestawia czułość z~precyzją --- a~precyzja zależy od prewalencji bardzo mocno.
 
 \kod{krzywe.py}
 \begin{wynik}
@@ -20,61 +19,61 @@ score in (0.841, 0.962]: mean score = 0.895, observed attack rate = 0.0222
 score in (0.962, 0.998]: mean score = 0.977, observed attack rate = 0.1100
 \end{verbatim}
 \end{wynik}
-Ten sam detektor (te same rozkłady wyników) przy prewalencji 10\% i 0,1\% ma prawie to samo AUC i tę samą
-czułość przy 1\% FPR, ale precyzja w punkcie pracy spada z 0,81 do 0,03, a średnia precyzja --- z 0,67 do
-0,05. Raport z AUC 0,93 zmierzonego na zbalansowanym zbiorze testowym nie mówi analitykowi, że przy
+Ten sam detektor (te same rozkłady wyników) przy prewalencji 10\% i~0,1\% ma prawie to samo AUC i~tę samą
+czułość przy 1\% FPR, ale precyzja w~punkcie pracy spada z~0,81 do 0,03, a~średnia precyzja --- z~0,67 do
+0,05. Raport z~AUC 0,93 zmierzonego na zbalansowanym zbiorze testowym nie mówi analitykowi, że przy
 realnej prewalencji 97 na 100 alarmów będzie fałszywych.
 
 \begin{wpraktyce}
-Raportuj ROC (do porównań detektorów) i PR \emph{przy realnej prewalencji} (do rozmowy o pracy SOC). Jeśli
-zbiór testowy ma sztuczną proporcję klas, przelicz precyzję wzorem z rozdziału~\ref{ch:metryki} dla
+Raportuj ROC (do porównań detektorów) i~PR \emph{przy realnej prewalencji} (do rozmowy o~pracy SOC). Jeśli
+zbiór testowy ma sztuczną proporcję klas, przelicz precyzję wzorem z~rozdziału~\ref{ch:metryki} dla
 prewalencji produkcyjnej.
 \end{wpraktyce}
 
 \section{Wynik to nie prawdopodobieństwo}
-Wiele detektorów zwraca liczbę między 0 a 1, którą kusi czytać jako ,,prawdopodobieństwo ataku''. Druga część
-przykładu pokazuje, dlaczego to zły pomysł bez sprawdzenia: wynik ,,0,977'' odpowiada w danych zaledwie
-11\% ataków, a wynik ,,0,568'' --- mniej niż 0,5\%. Model nauczony przy innej proporcji klas albo po prostu
+Wiele detektorów zwraca liczbę między 0 a~1, którą kusi czytać jako ,,prawdopodobieństwo ataku''. Druga część
+przykładu pokazuje, dlaczego to zły pomysł bez sprawdzenia: wynik ,,0,977'' odpowiada w~danych zaledwie
+11\% ataków, a~wynik ,,0,568'' --- mniej niż 0,5\%. Model nauczony przy innej proporcji klas albo po prostu
 źle skalibrowany zwraca liczby, które porządkują, ale nie mierzą prawdopodobieństwa.
 
 \paragraph{Jak sprawdzić.} Diagram niezawodności: podziel wyniki na przedziały (najlepiej kwantylowe --- przy
-rzadkich atakach przedziały równej szerokości są prawie puste) i porównaj średni wynik z obserwowanym
-odsetkiem ataków w przedziale.
+rzadkich atakach przedziały równej szerokości są prawie puste) i~porównaj średni wynik z~obserwowanym
+odsetkiem ataków w~przedziale.
 
 \paragraph{Jak naprawić.} Kalibracja na osobnym zbiorze (np. regresja logistyczna na wyniku albo regresja
-izotoniczna), wykonana przy prewalencji zbliżonej do produkcyjnej i powtórzona po przetrenowaniu modelu.
+izotoniczna), wykonana przy prewalencji zbliżonej do produkcyjnej i~powtórzona po przetrenowaniu modelu.
 
 \begin{uwaga}
 Kalibracja nie zmienia rankingu, więc nie zmienia AUC ani czułości przy FPR. Zmienia natomiast decyzje oparte
-na progu wyrażonym jako prawdopodobieństwo (,,eskaluj, gdy $p > 0{,}5$'') i wszystko, co łączy wyniki różnych
+na progu wyrażonym jako prawdopodobieństwo (,,eskaluj, gdy $p > 0{,}5$'') i~wszystko, co łączy wyniki różnych
 detektorów bez zamiany na rangi.
 \end{uwaga}
 
-\section{Kalibracja a grupy}
-Jeśli wynik jest źle skalibrowany różnie w różnych grupach (np. inny rozkład legalnej poczty w grupie
-zarządu), jeden próg da różne rzeczywiste FPR w grupach --- efekt globalnego progu z rozdziału~\ref{ch:ludzie}.
-Kalibracja albo osobny próg dla każdej grupy to ta sama naprawa widziana z dwóch stron.
+\section{Kalibracja a~grupy}
+Jeśli wynik jest źle skalibrowany różnie w~różnych grupach (np. inny rozkład legalnej poczty w~grupie
+zarządu), jeden próg da różne rzeczywiste FPR w~grupach --- efekt globalnego progu z~rozdziału~\ref{ch:ludzie}.
+Kalibracja albo osobny próg dla każdej grupy to ta sama naprawa widziana z~dwóch stron.
 
 \section{Co pokazywać na wykresach}
 \begin{itemize}
-\item ROC w skali logarytmicznej na osi FPR --- interesujący jest obszar 0,1--5\%, a nie cała krzywa;
+\item ROC w~skali logarytmicznej na osi FPR --- interesujący jest obszar 0,1--5\%, a~nie cała krzywa;
 \item punkty pracy zaznaczone na krzywej (0,5\%, 1\%, 5\%);
-\item PR przy prewalencji produkcyjnej z poziomem losowym (równym prewalencji) jako linią odniesienia;
-\item diagram niezawodności z przedziałami kwantylowymi i liczebnościami.
+\item PR przy prewalencji produkcyjnej z~poziomem losowym (równym prewalencji) jako linią odniesienia;
+\item diagram niezawodności z~przedziałami kwantylowymi i~liczebnościami.
 \end{itemize}
 
 \section*{Do zapamiętania}
 \begin{itemize}
-\item ROC jest niezależna od prewalencji; precyzja i PR --- nie.
-\item AUC 0,93 na zbalansowanym teście może oznaczać 97\% fałszywych alarmów w produkcji.
+\item ROC jest niezależna od prewalencji; precyzja i~PR --- nie.
+\item AUC 0,93 na zbalansowanym teście może oznaczać 97\% fałszywych alarmów w~produkcji.
 \item Wynik porządkuje, ale nie jest prawdopodobieństwem, dopóki nie sprawdzisz kalibracji.
-\item Kalibruj przy prewalencji produkcyjnej i po każdym przetrenowaniu.
+\item Kalibruj przy prewalencji produkcyjnej i~po każdym przetrenowaniu.
 \end{itemize}
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
 \item Jaką prewalencję przyjmiesz do przeliczenia precyzji, jeśli nie znasz jej dokładnie?
-\item Kiedy decyzje w twoim SOC opierają się na progu prawdopodobieństwa, a kiedy na rankingu?
-\item Jak często kalibracja twojego detektora może się psuć w produkcji?
-\item Jak pokazać zarządowi różnicę między AUC a precyzją w punkcie pracy?
+\item Kiedy decyzje w~twoim SOC opierają się na progu prawdopodobieństwa, a~kiedy na rankingu?
+\item Jak często kalibracja twojego detektora może się psuć w~produkcji?
+\item Jak pokazać zarządowi różnicę między AUC a~precyzją w~punkcie pracy?
 \end{enumerate}

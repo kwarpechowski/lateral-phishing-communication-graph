@@ -1,49 +1,46 @@
-\chapter{RAG i GraphRAG od środka}
+\chapter{RAG i~GraphRAG od środka}
 \label{ch:rag}
 
-Do tej pory graf był narzędziem obrońcy. W tej części staje się czymś, co odpowiada na pytania ---
-i co można zatruć. Zanim przejdziemy do ataków, ten rozdział wyjaśnia, jak działają systemy
-generowania wspomaganego wyszukiwaniem i ile kosztuje zbudowanie grafu.
+Do tej pory graf był narzędziem obrońcy. W~tej części staje się czymś, co odpowiada na pytania ---
+i~co można zatruć. Zanim przejdziemy do ataków, ten rozdział wyjaśnia, jak działają systemy
+generowania wspomaganego wyszukiwaniem i~ile kosztuje zbudowanie grafu.
 
-\section{RAG w jednym akapicie}
-System RAG (\emph{retrieval-augmented generation}) odpowiada na pytanie w dwóch krokach. Najpierw
+\section{RAG w~jednym akapicie}
+System RAG (\emph{retrieval-augmented generation}) odpowiada na pytanie w~dwóch krokach. Najpierw
 \emph{wyszukuje} fragmenty dokumentów pasujące do pytania (leksykalnie, jak BM25, albo gęsto, po
-podobieństwie osadzeń wektorowych). Potem podaje je modelowi językowemu jako kontekst i prosi o
-odpowiedź. Jakość odpowiedzi jest ograniczona jakością kontekstu --- a kontekst pochodzi z korpusu,
+podobieństwie osadzeń wektorowych). Potem podaje je modelowi językowemu jako kontekst i~prosi o~odpowiedź. Jakość odpowiedzi jest ograniczona jakością kontekstu --- a~kontekst pochodzi z~korpusu,
 który ktoś może modyfikować.
 
 \section{GraphRAG: najpierw graf, potem wyszukiwanie}
-Rodzina GraphRAG \citep{han2025graphrag} dodaje krok pośredni: z korpusu buduje graf wiedzy i wyszukuje
+Rodzina GraphRAG \citep{han2025graphrag} dodaje krok pośredni: z~korpusu buduje graf wiedzy i~wyszukuje
 po nim.
 \begin{itemize}
-\item \textbf{MS GraphRAG} \citep{edge2024graphrag} --- model językowy wyciąga z każdego fragmentu encje i
-relacje, graf jest dzielony na społeczności, a dla społeczności model pisze streszczenia. Wyszukiwanie
-lokalne łączy tabele encji, relacji, streszczeń i fragmentów tekstu.
-\item \textbf{LightRAG} \citep{gu2024lightrag} --- prostszy indeks grafu encji i relacji z dwupoziomowym
-wyszukiwaniem; model językowy wyciąga też słowa kluczowe z pytania.
+\item \textbf{MS GraphRAG} \citep{edge2024graphrag} --- model językowy wyciąga z~każdego fragmentu encje i~relacje, graf jest dzielony na społeczności, a~dla społeczności model pisze streszczenia. Wyszukiwanie
+lokalne łączy tabele encji, relacji, streszczeń i~fragmentów tekstu.
+\item \textbf{LightRAG} \citep{gu2024lightrag} --- prostszy indeks grafu encji i~relacji z~dwupoziomowym
+wyszukiwaniem; model językowy wyciąga też słowa kluczowe z~pytania.
 \item \textbf{HippoRAG~2} \citep{gutierrez2025hipporag2} --- graf jako nieparametryczna pamięć,
 przeszukiwana algorytmem Personalized PageRank.
 \end{itemize}
 Wspólna cecha: \textbf{graf buduje model językowy}, wywoływany dla każdego fragmentu korpusu. Dzięki temu
-graf ma bogatą semantykę. Przez to indeksowanie jest drogie, a każda zmiana korpusu może wymagać
+graf ma bogatą semantykę. Przez to indeksowanie jest drogie, a~każda zmiana korpusu może wymagać
 ponownej ekstrakcji.
 
 \begin{przypadek}
-W badaniu ataków na GraphRAG (rozdział~\ref{ch:zatruwanie}) indeks MS GraphRAG na pełnym korpusie
+W~badaniu ataków na GraphRAG (rozdział~\ref{ch:zatruwanie}) indeks MS GraphRAG na pełnym korpusie
 Natural Questions (kilka tysięcy dokumentów) okazał się zbyt drogi przy dostępnym
 API modelu. Korpus trzeba było przyciąć do kilku najlepszych dokumentów na pytanie. Ta praktyczna
 przeszkoda stała się pytaniem badawczym następnego projektu.
 \end{przypadek}
 
 \section{Personalized PageRank}
-PageRank liczy, gdzie z dużym prawdopodobieństwem znajdzie się ktoś, kto błądzi losowo po grafie.
-Wersja \emph{personalizowana} co jakiś czas (z prawdopodobieństwem $1 - d$) teleportuje się nie w losowe
+PageRank liczy, gdzie z~dużym prawdopodobieństwem znajdzie się ktoś, kto błądzi losowo po grafie.
+Wersja \emph{personalizowana} co jakiś czas (z~prawdopodobieństwem $1 - d$) teleportuje się nie w~losowe
 miejsce, tylko do wybranych węzłów startowych --- np. do fragmentów najbardziej podobnych do pytania.
-Węzły blisko startu, połączone z nim wieloma silnymi ścieżkami, dostają wysoki wynik.
+Węzły blisko startu, połączone z~nim wieloma silnymi ścieżkami, dostają wysoki wynik.
 
-W multipleksie krawędzie mają warstwy, więc każdej warstwie można nadać wagę. Poniżej sześć fragmentów
-połączonych trzema rodzajami krawędzi: podobieństwem osadzeń (warstwa 0), wspólnymi terminami (1) i
-wspólnym dokumentem (2).
+W~multipleksie krawędzie mają warstwy, więc każdej warstwie można nadać wagę. Poniżej sześć fragmentów
+połączonych trzema rodzajami krawędzi: podobieństwem osadzeń (warstwa 0), wspólnymi terminami (1) i~wspólnym dokumentem (2).
 
 \kod{ppr.py}
 \begin{wynik}
@@ -56,73 +53,73 @@ layer weights [1, 1, 3]: ranking [0, 1, 4, 5, 2, 3]
     scores [0.273 0.239 0.114 0.071 0.153 0.149]
 \end{verbatim}
 \end{wynik}
-Z samą warstwą osadzeń fragmenty 3--5 są nieosiągalne (wynik zero) --- nie mają ścieżki podobieństwa do
-startu. Warstwa wspólnych terminów i warstwa dokumentu dają do nich dostęp, a wzmocnienie warstwy
-dokumentu przesuwa ranking w stronę fragmentów z tego samego źródła. To jest cała mechanika
-,,chodzenia po grafie'' w wyszukiwaniu.
+Z~samą warstwą osadzeń fragmenty 3--5 są nieosiągalne (wynik zero) --- nie mają ścieżki podobieństwa do
+startu. Warstwa wspólnych terminów i~warstwa dokumentu dają do nich dostęp, a~wzmocnienie warstwy
+dokumentu przesuwa ranking w~stronę fragmentów z~tego samego źródła. To jest cała mechanika
+,,chodzenia po grafie'' w~wyszukiwaniu.
 
 \section{Graf bez modelu językowego}
-Skoro wyszukiwanie po grafie to w dużej mierze PageRank po strukturze, nasuwa się pytanie: \emph{ile
-przewagi GraphRAG na pytaniach wieloetapowych daje sama struktura, a ile semantyka wyciągnięta przez
+Skoro wyszukiwanie po grafie to w~dużej mierze PageRank po strukturze, nasuwa się pytanie: \emph{ile
+przewagi GraphRAG na pytaniach wieloetapowych daje sama struktura, a~ile semantyka wyciągnięta przez
 model językowy?} Jeśli większość daje struktura, graf można zbudować tanio:
 \begin{itemize}
 \item warstwa podobieństwa osadzeń (każdy fragment łączymy z $k$ najbliższymi),
-\item warstwa współwystępowania charakterystycznych terminów (z tokenizera, bez modelu językowego),
-\item warstwa pochodzenia (kolejne fragmenty tego samego dokumentu, dokumenty o tym samym tytule),
+\item warstwa współwystępowania charakterystycznych terminów (z~tokenizera, bez modelu językowego),
+\item warstwa pochodzenia (kolejne fragmenty tego samego dokumentu, dokumenty o~tym samym tytule),
 \end{itemize}
-a wyszukiwać Personalized PageRankiem z ziaren wybranych wyszukiwaniem gęstym. Model językowy pojawia
+a~wyszukiwać Personalized PageRankiem z~ziaren wybranych wyszukiwaniem gęstym. Model językowy pojawia
 się dopiero przy odpowiedzi. Ten pomysł --- roboczo FrugalGraph --- jest bezpośrednią adaptacją
-multipleksu z rozdziału~\ref{ch:multipleks} do korpusu dokumentów \citep{warpechowski2026frugal}.
+multipleksu z~rozdziału~\ref{ch:multipleks} do korpusu dokumentów \citep{warpechowski2026frugal}.
 
-\section{Uczciwy benchmark kosztu i jakości}
+\section{Uczciwy benchmark kosztu i~jakości}
 Porównanie systemów RAG łatwo wypaczyć. Prerejestrowany plan porównania (stan: kod gotowy, wyników
 jeszcze nie ma) przyjmuje cztery zasady:
 \begin{enumerate}
-\item \textbf{Ten sam model, prompt i budżet kontekstu} przy odpowiedzi dla wszystkich systemów --- różnić
+\item \textbf{Ten sam model, prompt i~budżet kontekstu} przy odpowiedzi dla wszystkich systemów --- różnić
 się może tylko to, co trafia do kontekstu.
 \item \textbf{Ten sam budżet strojenia} --- tyle samo konfiguracji na walidacji, wybór zamrożony, test raz.
 \item \textbf{Domyślne ustawienia mierzonych systemów} --- bez sabotowania promptów ekstrakcji.
-\item \textbf{Koszty z logów, nie z deklaracji} --- każde wywołanie modelu przechodzi przez licznik.
+\item \textbf{Koszty z~logów, nie z~deklaracji} --- każde wywołanie modelu przechodzi przez licznik.
 \end{enumerate}
 
 \begin{wpraktyce}
 Licznik kosztów najprościej zrobić jako odwrotne proxy przed punktem końcowym API modelu. Każdy system
-dostaje klucz API w postaci \texttt{bench:<etap>:<system>@<korpus>:<prawdziwy-klucz>}; proxy rozbiera
-etykietę, przekazuje prawdziwy klucz dalej i zapisuje do CSV liczbę tokenów wejścia i wyjścia w podziale na etapy
-(indeks, zapytanie, aktualizacja) i systemy. Testowane systemy pozostają czarnymi skrzynkami --- nie
-trzeba zmieniać ich kodu. Jedna pułapka z praktyki: zapisy do CSV z wielu równoległych żądań trzeba
+dostaje klucz API w~postaci \texttt{bench:<etap>:<system>@<korpus>:<prawdziwy-klucz>}; proxy rozbiera
+etykietę, przekazuje prawdziwy klucz dalej i~zapisuje do CSV liczbę tokenów wejścia i~wyjścia w~podziale na etapy
+(indeks, zapytanie, aktualizacja) i~systemy. Testowane systemy pozostają czarnymi skrzynkami --- nie
+trzeba zmieniać ich kodu. Jedna pułapka z~praktyki: zapisy do CSV z~wielu równoległych żądań trzeba
 serializować, inaczej nagłówek pliku potrafi zapisać się dwa razy.
 \end{wpraktyce}
 
 \section{Trzy osie: koszt, jakość, utrzymanie}
-Prace o GraphRAG raportują głównie jakość odpowiedzi. Plan dodaje dwie osie:
+Prace o~GraphRAG raportują głównie jakość odpowiedzi. Plan dodaje dwie osie:
 \begin{itemize}
 \item \textbf{koszt indeksowania} --- wywołania modelu, tokeny, czas;
 \item \textbf{koszt utrzymania} --- ile kosztuje dodanie stu dokumentów albo usunięcie pięćdziesięciu.
 \end{itemize}
 Prerejestrowane hipotezy mówią m.in., że MS GraphRAG potrzebuje co najmniej 50$\times$ więcej wywołań
 modelu przy indeksowaniu niż wyszukiwanie gęste, oraz że graf bez modelu językowego odzyska co najmniej
-60\% przewagi GraphRAG na pytaniach wieloetapowych. Plan zapisuje z góry: wynik poniżej 60\% będzie
-wynikiem \emph{przeciw} tej tezie --- i zostanie opublikowany.
+60\% przewagi GraphRAG na pytaniach wieloetapowych. Plan zapisuje z~góry: wynik poniżej 60\% będzie
+wynikiem \emph{przeciw} tej tezie --- i~zostanie opublikowany.
 
 \section{Most do bezpieczeństwa}
-Oś utrzymania nie jest tylko ekonomią. Usunięcie zatrutego dokumentu z korpusu to operacja utrzymaniowa.
+Oś utrzymania nie jest tylko ekonomią. Usunięcie zatrutego dokumentu z~korpusu to operacja utrzymaniowa.
 Jeśli system musi wtedy przebudować drogą ekstrakcję dla całej społeczności grafu, koszt reakcji na
 wykryty atak może przekroczyć to, na co organizację stać. Rozdział~\ref{ch:zatruwanie} pokaże, że
-samo filtrowanie kontekstu nie wystarcza, bo trucizna przeżywa w opisach encji wpisanych do grafu.
+samo filtrowanie kontekstu nie wystarcza, bo trucizna przeżywa w~opisach encji wpisanych do grafu.
 
 \section*{Do zapamiętania}
 \begin{itemize}
-\item GraphRAG buduje graf modelem językowym --- bogata semantyka, drogi indeks i kosztowne zmiany.
-\item Wyszukiwanie po grafie to w dużej mierze Personalized PageRank po strukturze.
-\item Pytanie badawcze: ile przewagi daje struktura, a ile semantyka --- graf bez modelu jako punkt odniesienia.
-\item Uczciwe porównanie: ten sam model i kontekst przy odpowiedzi, ten sam budżet strojenia, koszty z logów.
+\item GraphRAG buduje graf modelem językowym --- bogata semantyka, drogi indeks i~kosztowne zmiany.
+\item Wyszukiwanie po grafie to w~dużej mierze Personalized PageRank po strukturze.
+\item Pytanie badawcze: ile przewagi daje struktura, a~ile semantyka --- graf bez modelu jako punkt odniesienia.
+\item Uczciwe porównanie: ten sam model i~kontekst przy odpowiedzi, ten sam budżet strojenia, koszty z~logów.
 \end{itemize}
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
 \item Ile kosztowałoby zbudowanie indeksu GraphRAG na korpusie twojej organizacji?
-\item Jakie pytania w twojej domenie są wieloetapowe i czy uzasadniają koszt grafu?
+\item Jakie pytania w~twojej domenie są wieloetapowe i~czy uzasadniają koszt grafu?
 \item Jak zbudować licznik kosztów bez zmiany kodu mierzonych systemów?
 \item Jakie są koszty utrzymania twojego systemu RAG przy zmianie korpusu?
 \end{enumerate}

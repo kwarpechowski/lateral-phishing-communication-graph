@@ -1,29 +1,26 @@
 \chapter[Paczka reprodukcyjna]{Paczka reprodukcyjna: liczby, które da się sprawdzić}
 \label{ch:paczka}
 
-Każda liczba w tej książce pochodzi z pliku wyników albo z wydruku skryptu, który można uruchomić.
-To nie jest pedanteria, tylko jedyna obrona przed najczęstszym błędem w pracy badawczej i
-inżynierskiej: liczbą, która kiedyś była prawdziwa. Ten rozdział opisuje, jak zbudować paczkę
-reprodukcyjną --- zestaw kodu, danych wynikowych i generatorów, z którego obcy człowiek odtworzy każdą
-tabelę --- i jakie proste narzędzia pilnują, żeby tekst nie rozjechał się z wynikami.
+Każda liczba w~tej książce pochodzi z~pliku wyników albo z~wydruku skryptu, który można uruchomić.
+To nie jest pedanteria, tylko jedyna obrona przed najczęstszym błędem w~pracy badawczej i~inżynierskiej: liczbą, która kiedyś była prawdziwa. Ten rozdział opisuje, jak zbudować paczkę
+reprodukcyjną --- zestaw kodu, danych wynikowych i~generatorów, z~którego obcy człowiek odtworzy każdą
+tabelę --- i~jakie proste narzędzia pilnują, żeby tekst nie rozjechał się z~wynikami.
 
 \section{Skąd biorą się nieaktualne liczby}
 Scenariusz jest zawsze podobny. Eksperyment daje wynik, ktoś przepisuje go do tekstu. Potem ktoś
-znajduje wyciek (rozdział~\ref{ch:wycieki}), poprawia kod i przelicza. Tabela główna zostaje
-zaktualizowana, bo jest generowana. Ale ta sama liczba występuje jeszcze w abstrakcie, we wstępie, w
-dyskusji i w liście przewodnim --- wpisana ręcznie. Trzy z czterech miejsc zostają poprawione.
+znajduje wyciek (rozdział~\ref{ch:wycieki}), poprawia kod i~przelicza. Tabela główna zostaje
+zaktualizowana, bo jest generowana. Ale ta sama liczba występuje jeszcze w~abstrakcie, we wstępie, w~dyskusji i~w~liście przewodnim --- wpisana ręcznie. Trzy z~czterech miejsc zostają poprawione.
 
 \begin{przypadek}
-W pracy o lateral phishingu jedna hipoteza miała werdykt ,,potwierdzona w 9 z 11 reżimów''. Po
-przeliczeniu werdyktów ze świeżych plików wyników okazało się, że w części miejsc tekst podawał inną
-liczbę. Poprawka wymagała przeszukania artykułu, suplementu, rozprawy i archiwum --- a mogło jej nie
-być, gdyby liczba istniała w jednym miejscu.
+W~pracy o~lateral phishingu jedna hipoteza miała werdykt ,,potwierdzona w~9 z~11 reżimów''. Po
+przeliczeniu werdyktów ze świeżych plików wyników okazało się, że w~części miejsc tekst podawał inną
+liczbę. Poprawka wymagała przeszukania artykułu, suplementu, rozprawy i~archiwum --- a~mogło jej nie
+być, gdyby liczba istniała w~jednym miejscu.
 \end{przypadek}
 
 \section{Zasada: jedno źródło prawdy}
-Liczba powinna istnieć w dokładnie jednym miejscu --- w pliku wyników --- a wszędzie indziej być
-\emph{odwołaniem} do niego. W \LaTeX{} najprostszym mechanizmem są makra: generator czyta CSV i
-zapisuje plik \texttt{macros.tex} z poleceniami w rodzaju \verb|\ContextStealthKOneAuc|. Tekst używa
+Liczba powinna istnieć w~dokładnie jednym miejscu --- w~pliku wyników --- a~wszędzie indziej być
+\emph{odwołaniem} do niego. W~\LaTeX{} najprostszym mechanizmem są makra: generator czyta CSV i~zapisuje plik \texttt{macros.tex} z~poleceniami w~rodzaju \verb|\ContextStealthKOneAuc|. Tekst używa
 makra, nie liczby.
 
 \kod{tabele.py}
@@ -39,46 +36,43 @@ literal number 0.53 in text: NOT FOUND in results -- stale or typed by hand?
 \end{verbatim}
 \end{wynik}
 
-Druga połowa skryptu jest równie ważna: \textbf{kontroler}. Przegląda tekst w poszukiwaniu liczb
-wpisanych dosłownie i sprawdza, czy każda z nich odpowiada jakiejś wartości w wynikach. Liczba 0,53
-w przykładowym akapicie nie pasuje do niczego --- to albo pozostałość po starej wersji, albo liczba
-wpisana z pamięci. Kontroler nie wie, która, ale wie, że trzeba to sprawdzić.
+Druga połowa skryptu jest równie ważna: \textbf{kontroler}. Przegląda tekst w~poszukiwaniu liczb
+wpisanych dosłownie i~sprawdza, czy każda z~nich odpowiada jakiejś wartości w~wynikach. Liczba 0,53
+w~przykładowym akapicie nie pasuje do niczego --- to albo pozostałość po starej wersji, albo liczba
+wpisana z~pamięci. Kontroler nie wie, która, ale wie, że trzeba to sprawdzić.
 
 \begin{wpraktyce}
-Kontroler daje fałszywe alarmy: liczby w opisie metody (,,pięć ziaren'', ,,próg 0,5'') nie pochodzą z
-wyników. Prowadź listę wyjątków jawnie, w repozytorium, i przeglądaj ją przy każdej rewizji. Lista
+Kontroler daje fałszywe alarmy: liczby w~opisie metody (,,pięć ziaren'', ,,próg 0,5'') nie pochodzą z~wyników. Prowadź listę wyjątków jawnie, w~repozytorium, i~przeglądaj ją przy każdej rewizji. Lista
 wyjątków, która rośnie bez końca, jest sygnałem, że tekst za dużo liczb wpisuje ręcznie.
 \end{wpraktyce}
 
-W artykule C z tych badań taką rolę pełni skrypt, który po każdej zmianie sprawdza wszystkie liczby
-w tekście z plikami wyników i zgłasza liczbę rozbieżności. Kryterium gotowości do zgłoszenia jest
+W~artykule C z~tych badań taką rolę pełni skrypt, który po każdej zmianie sprawdza wszystkie liczby
+w~tekście z~plikami wyników i~zgłasza liczbę rozbieżności. Kryterium gotowości do zgłoszenia jest
 proste: zero.
 
-\section{Co jest w paczce}
+\section{Co jest w~paczce}
 \begin{description}
-\item[README.] Jak odtworzyć każdą tabelę i każdy rysunek, jedną komendą na każdy element, z
-szacowanym czasem. Czytelnik nie powinien zgadywać kolejności.
-\item[Środowisko.] Wersje bibliotek (plik wymagań z przypiętymi wersjami), wersja interpretera, system.
-Kod, który działa ,,u mnie'', bez środowiska nie jest reprodukowalny.
-\item[Kod eksperymentów.] Z ziarnami jawnie w konfiguracji, nie w pamięci autora.
-\item[Wyniki surowe.] Pliki CSV lub JSON z wynikiem każdego przebiegu, nie tylko średnie. Bootstrap, testy sparowane i
-rozkład po pytaniach (rozdział~\ref{ch:studium-petli}) wymagają danych z poszczególnych przebiegów.
-\item[Generatory.] Skrypty, które z wyników tworzą tabele i makra. Tabela w artykule powinna być
-wynikiem uruchomienia generatora, a nie ręcznej edycji.
+\item[README.] Jak odtworzyć każdą tabelę i~każdy rysunek, jedną komendą na każdy element, z~szacowanym czasem. Czytelnik nie powinien zgadywać kolejności.
+\item[Środowisko.] Wersje bibliotek (plik wymagań z~przypiętymi wersjami), wersja interpretera, system.
+Kod, który działa ,,u~mnie'', bez środowiska nie jest reprodukowalny.
+\item[Kod eksperymentów.] Z~ziarnami jawnie w~konfiguracji, nie w~pamięci autora.
+\item[Wyniki surowe.] Pliki CSV lub JSON z~wynikiem każdego przebiegu, nie tylko średnie. Bootstrap, testy sparowane i~rozkład po pytaniach (rozdział~\ref{ch:studium-petli}) wymagają danych z~poszczególnych przebiegów.
+\item[Generatory.] Skrypty, które z~wyników tworzą tabele i~makra. Tabela w~artykule powinna być
+wynikiem uruchomienia generatora, a~nie ręcznej edycji.
 \item[Manifest.] Sumy kontrolne wszystkich plików.
-\item[Licencja i sposób cytowania.] Bez licencji nikt formalnie nie może użyć kodu.
+\item[Licencja i~sposób cytowania.] Bez licencji nikt formalnie nie może użyć kodu.
 \end{description}
 
 \begin{uwaga}
 Paczka często nie może zawierać danych wejściowych: korespondencja firmowa, dane osobowe, dane
 licencjonowane. Wtedy paczka powinna zawierać \emph{wszystko poza nimi} --- kod przetwarzania, wyniki
-pośrednie, które nie zdradzają treści, oraz dokładny opis, skąd dane wziąć. W badaniach z tej książki
-publiczny korpus (Enron) i generator syntetyczny pozwalają odtworzyć całość bez danych chronionych.
+pośrednie, które nie zdradzają treści, oraz dokładny opis, skąd dane wziąć. W~badaniach z~tej książki
+publiczny korpus (Enron) i~generator syntetyczny pozwalają odtworzyć całość bez danych chronionych.
 \end{uwaga}
 
 \section{Manifest: czy to na pewno te same pliki}
 Paczka trafia na serwer archiwum, czytelnik ją pobiera po roku. Czy to te same pliki? Manifest sum
-kontrolnych odpowiada na to pytanie w sekundę.
+kontrolnych odpowiada na to pytanie w~sekundę.
 
 \kod{manifest.py}
 \begin{wynik}
@@ -89,43 +83,43 @@ after edits       -> (['results/exp_main.csv'], ['README.md'], ['results/exp_ext
 \end{verbatim}
 \end{wynik}
 
-Świeża kopia przechodzi bez uwag. Po zmianie jednej liczby w wynikach (0,61 na 0,62), usunięciu
-README i dodaniu obcego pliku kontrola wskazuje każdą z trzech zmian osobno. Ta sama kontrola przydaje
-się autorowi: zanim wyślesz nową wersję paczki, porównaj manifest z poprzednią i upewnij się, że
+Świeża kopia przechodzi bez uwag. Po zmianie jednej liczby w~wynikach (0,61 na 0,62), usunięciu
+README i~dodaniu obcego pliku kontrola wskazuje każdą z~trzech zmian osobno. Ta sama kontrola przydaje
+się autorowi: zanim wyślesz nową wersję paczki, porównaj manifest z~poprzednią i~upewnij się, że
 zmieniło się tylko to, co miało się zmienić.
 
-\section{Weryfikacja z czystego katalogu}
-Najważniejszy test paczki jest banalny i prawie nikt go nie robi: rozpakuj ją do pustego katalogu, na
-świeżym środowisku, i odtwórz tabele, \emph{nie korzystając z niczego spoza paczki}.
+\section{Weryfikacja z~czystego katalogu}
+Najważniejszy test paczki jest banalny i~prawie nikt go nie robi: rozpakuj ją do pustego katalogu, na
+świeżym środowisku, i~odtwórz tabele, \emph{nie korzystając z~niczego spoza paczki}.
 
 \begin{przypadek}
-Przed publikacją nowej wersji archiwum pracy A paczkę rozpakowano do czystego katalogu, utworzono
-nowe środowisko wirtualne z pliku wymagań i uruchomiono generator tabel fuzji detektorów. Tabele
-odtworzyły się z plików wyników zawartych w archiwum. Gdyby generator czytał plik spoza paczki (na
-przykład z katalogu roboczego autora), ten test by to wykrył --- w katalogu roboczym zawsze wszystko
+Przed publikacją nowej wersji archiwum pracy A~paczkę rozpakowano do czystego katalogu, utworzono
+nowe środowisko wirtualne z~pliku wymagań i~uruchomiono generator tabel fuzji detektorów. Tabele
+odtworzyły się z~plików wyników zawartych w~archiwum. Gdyby generator czytał plik spoza paczki (na
+przykład z~katalogu roboczego autora), ten test by to wykrył --- w~katalogu roboczym zawsze wszystko
 działa.
 \end{przypadek}
 
 Typowe usterki, które ujawnia czysty katalog:
 \begin{itemize}
 \item ścieżki bezwzględne do katalogu autora;
-\item biblioteka zainstalowana globalnie, nieobecna w pliku wymagań;
-\item plik pośredni, który kiedyś wygenerowano ręcznie i nikt nie pamięta jak;
+\item biblioteka zainstalowana globalnie, nieobecna w~pliku wymagań;
+\item plik pośredni, który kiedyś wygenerowano ręcznie i~nikt nie pamięta jak;
 \item kolejność kroków, której README nie opisuje;
 \item wynik zależny od wersji biblioteki (inna domyślna wartość parametru).
 \end{itemize}
 
-\section{Wersje i identyfikatory}
+\section{Wersje i~identyfikatory}
 Archiwa danych naukowych nadają każdej wersji paczki trwały identyfikator (DOI). Warto znać dwa
-rodzaje: identyfikator \emph{konkretnej wersji} i identyfikator \emph{koncepcji}, który zawsze
+rodzaje: identyfikator \emph{konkretnej wersji} i~identyfikator \emph{koncepcji}, który zawsze
 wskazuje najnowszą wersję. Artykuł powinien cytować wersję, na której oparto jego liczby. Inaczej po
-roku czytelnik pobierze nowszą paczkę, z dodatkowymi eksperymentami albo poprawkami, i nie odtworzy
-liczb z artykułu.
+roku czytelnik pobierze nowszą paczkę, z~dodatkowymi eksperymentami albo poprawkami, i~nie odtworzy
+liczb z~artykułu.
 
 \begin{wpraktyce}
-Przy każdej rewizji artykułu: (1) nowa wersja paczki, (2) nowy DOI wersji w bibliografii i na stronie
-tytułowej, (3) przebudowa dokumentu, (4) kontrola, że stary DOI nie został nigdzie w tekście. Kolejność
-ma znaczenie: DOI istnieje dopiero po publikacji wersji, więc artykuł buduje się po archiwum, a nie
+Przy każdej rewizji artykułu: (1) nowa wersja paczki, (2) nowy DOI wersji w~bibliografii i~na stronie
+tytułowej, (3) przebudowa dokumentu, (4) kontrola, że stary DOI nie został nigdzie w~tekście. Kolejność
+ma znaczenie: DOI istnieje dopiero po publikacji wersji, więc artykuł buduje się po archiwum, a~nie
 przed.
 \end{wpraktyce}
 
@@ -134,60 +128,59 @@ Wiele czasopism wymaga wersji bez danych autorów. Usunięcie nazwisk ze strony 
 Dane autorów ukrywają się w:
 \begin{itemize}
 \item metadanych PDF (pole autora, czasem ścieżka katalogu autora);
-\item podziękowaniach i informacji o finansowaniu;
-\item odwołaniach do własnych prac w pierwszej osobie (,,w naszej wcześniejszej pracy'');
+\item podziękowaniach i~informacji o~finansowaniu;
+\item odwołaniach do własnych prac w~pierwszej osobie (,,w~naszej wcześniejszej pracy'');
 \item linku do archiwum danych, które pokazuje nazwisko autora;
-\item komentarzach w kodzie i nazwach katalogów w suplemencie.
+\item komentarzach w~kodzie i~nazwach katalogów w~suplemencie.
 \end{itemize}
-Kontrola powinna być mechaniczna: wyciągnij tekst z gotowego PDF (\texttt{pdftotext}) i przeszukaj go
-na nazwiska, afiliacje, identyfikatory ORCID i DOI archiwum; sprawdź metadane (\texttt{pdfinfo}).
+Kontrola powinna być mechaniczna: wyciągnij tekst z~gotowego PDF (\texttt{pdftotext}) i~przeszukaj go
+na nazwiska, afiliacje, identyfikatory ORCID i~DOI archiwum; sprawdź metadane (\texttt{pdfinfo}).
 Wynik musi być pusty. Link do danych zastępuje się na czas recenzji anonimowym odnośnikiem albo
 zdaniem ,,dostępne po akceptacji''.
 
 \section{Zamrożone fragmenty}
 Czasem część tekstu \emph{nie może} się zmienić --- na przykład fragment czekający na wyniki, które
-jeszcze się liczą, albo wartości uzgodnione z recenzentem. Ręczna dyscyplina tu nie wystarcza, bo
+jeszcze się liczą, albo wartości uzgodnione z~recenzentem. Ręczna dyscyplina tu nie wystarcza, bo
 masowe zamiany (,,popraw wszędzie AUC na ROC-AUC'') nie patrzą, co zmieniają.
 
 \begin{przypadek}
-W rozprawie i jednym z artykułów kilka bloków oznaczono kolorem jako oczekujące na wyniki drugiej
-ofiary modelu. Przed każdym commitem skrypt wyciąga te bloki z dopasowaniem nawiasów klamrowych z
-bieżącej wersji i z gałęzi głównej i porównuje je bajt w bajt. Każda różnica blokuje commit.
+W~rozprawie i~jednym z~artykułów kilka bloków oznaczono kolorem jako oczekujące na wyniki drugiej
+ofiary modelu. Przed każdym commitem skrypt wyciąga te bloki z~dopasowaniem nawiasów klamrowych z~bieżącej wersji i~z~gałęzi głównej i~porównuje je bajt w~bajt. Każda różnica blokuje commit.
 \end{przypadek}
 
 \begin{wpraktyce}
-Jeśli coś ma pozostać bez zmian, nie ufaj pamięci --- napisz test. Ten sam wzorzec działa w kodzie
-produkcyjnym: pliki konfiguracyjne bezpieczeństwa, reguły detekcji uzgodnione z audytem, progi
-zatwierdzone przez zespół ryzyka. Zmiana w nich powinna wymagać jawnego kroku, a nie przejść przy
+Jeśli coś ma pozostać bez zmian, nie ufaj pamięci --- napisz test. Ten sam wzorzec działa w~kodzie
+produkcyjnym: pliki konfiguracyjne bezpieczeństwa, reguły detekcji uzgodnione z~audytem, progi
+zatwierdzone przez zespół ryzyka. Zmiana w~nich powinna wymagać jawnego kroku, a~nie przejść przy
 okazji.
 \end{wpraktyce}
 
 \section{Lista kontrolna przed wysłaniem}
 \begin{enumerate}
-\item Każda liczba w tekście jest makrem albo jest na jawnej liście wyjątków.
+\item Każda liczba w~tekście jest makrem albo jest na jawnej liście wyjątków.
 \item Kontroler liczb zgłasza zero rozbieżności.
-\item Paczka odtwarza tabele z czystego katalogu i świeżego środowiska.
+\item Paczka odtwarza tabele z~czystego katalogu i~świeżego środowiska.
 \item Manifest nowej wersji różni się od poprzedniej tylko tam, gdzie powinien.
-\item Bibliografia cytuje DOI wersji, nie koncepcji; stary DOI nie występuje w tekście.
-\item Wersja anonimowa: \texttt{pdftotext} i wyszukiwanie dają pusty wynik, \texttt{pdfinfo} nie
+\item Bibliografia cytuje DOI wersji, nie koncepcji; stary DOI nie występuje w~tekście.
+\item Wersja anonimowa: \texttt{pdftotext} i~wyszukiwanie dają pusty wynik, \texttt{pdfinfo} nie
 pokazuje autora.
-\item Zamrożone fragmenty są identyczne z wersją referencyjną.
+\item Zamrożone fragmenty są identyczne z~wersją referencyjną.
 \end{enumerate}
 
 \section*{Do zapamiętania}
 \begin{itemize}
-\item Liczba powinna istnieć w jednym miejscu --- w pliku wyników; tekst ma się do niej odwoływać.
+\item Liczba powinna istnieć w~jednym miejscu --- w~pliku wyników; tekst ma się do niej odwoływać.
 \item Kontroler liczb wpisanych ręcznie wyłapuje pozostałości po starych wersjach.
-\item Paczkę testuje się w czystym katalogu, nie w katalogu roboczym.
-\item Cytuj wersję archiwum, z której pochodzą liczby.
-\item To, co ma się nie zmieniać, chroni test, a nie pamięć.
+\item Paczkę testuje się w~czystym katalogu, nie w~katalogu roboczym.
+\item Cytuj wersję archiwum, z~której pochodzą liczby.
+\item To, co ma się nie zmieniać, chroni test, a~nie pamięć.
 \end{itemize}
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
-\item Ile liczb w twoim ostatnim raporcie lub artykule wpisano ręcznie? Jak sprawdziłbyś, czy wszystkie
+\item Ile liczb w~twoim ostatnim raporcie lub artykule wpisano ręcznie? Jak sprawdziłbyś, czy wszystkie
 są aktualne?
-\item Których danych nie możesz udostępnić i co możesz udostępnić zamiast nich?
-\item Jak długo ktoś obcy odtwarzałby twój główny wynik z twojego repozytorium? Co by go zatrzymało?
-\item Które pliki w twoim systemie produkcyjnym powinny być chronione testem przed przypadkową zmianą?
+\item Których danych nie możesz udostępnić i~co możesz udostępnić zamiast nich?
+\item Jak długo ktoś obcy odtwarzałby twój główny wynik z~twojego repozytorium? Co by go zatrzymało?
+\item Które pliki w~twoim systemie produkcyjnym powinny być chronione testem przed przypadkową zmianą?
 \end{enumerate}

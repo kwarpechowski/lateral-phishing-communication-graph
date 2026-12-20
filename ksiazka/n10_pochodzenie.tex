@@ -1,32 +1,31 @@
-\chapter{Pochodzenie danych w praktyce}
+\chapter{Pochodzenie danych w~praktyce}
 \label{ch:pochodzenie}
 
-Zasada kanału zapisu (rozdział~\ref{ch:kanal}) mówi, że integralność systemu wiedzy musi pochodzić z
-kanału wstawiania, a nie z treści. Ten rozdział jest projektem inżynierskim: jak taki kanał rejestrować,
-jak z niego korzystać przy decyzjach i jak wycofać skutki zatrucia.
+Zasada kanału zapisu (rozdział~\ref{ch:kanal}) mówi, że integralność systemu wiedzy musi pochodzić z~kanału wstawiania, a~nie z~treści. Ten rozdział jest projektem inżynierskim: jak taki kanał rejestrować,
+jak z~niego korzystać przy decyzjach i~jak wycofać skutki zatrucia.
 
 \begin{uwaga}
-Ten rozdział opisuje wzorce projektowe wynikające z badań, a nie zmierzone obrony. Każdy z tych wzorców
-wymaga własnej oceny według reguł z części~II --- zwłaszcza pod kątem ceny dla legalnych danych.
+Ten rozdział opisuje wzorce projektowe wynikające z~badań, a~nie zmierzone obrony. Każdy z~tych wzorców
+wymaga własnej oceny według reguł z~części~II --- zwłaszcza pod kątem ceny dla legalnych danych.
 \end{uwaga}
 
 \section{Co rejestrować}
-Dla każdego dokumentu w korpusie wiedzy:
+Dla każdego dokumentu w~korpusie wiedzy:
 \begin{itemize}
 \item \textbf{tożsamość wstawiającego} --- uwierzytelnione konto, usługa albo klucz API; nigdy nazwa
-podana w treści dokumentu;
-\item \textbf{ścieżka napływu danych} --- crawler, import ręczny, integracja z konkretnym systemem;
-\item \textbf{czas wstawienia} i pełna historia rewizji;
-\item \textbf{źródło zewnętrzne}, jeśli dokument pochodzi z zewnątrz (adres, skrót treści w chwili
+podana w~treści dokumentu;
+\item \textbf{ścieżka napływu danych} --- crawler, import ręczny, integracja z~konkretnym systemem;
+\item \textbf{czas wstawienia} i~pełna historia rewizji;
+\item \textbf{źródło zewnętrzne}, jeśli dokument pochodzi z~zewnątrz (adres, skrót treści w~chwili
 pobrania);
-\item \textbf{powiązania wyekstrahowanych faktów} --- każda encja, relacja i opis wygenerowany przez model
-językowy wskazuje dokumenty, z których powstał.
+\item \textbf{powiązania wyekstrahowanych faktów} --- każda encja, relacja i~opis wygenerowany przez model
+językowy wskazuje dokumenty, z~których powstał.
 \end{itemize}
-Ostatni punkt jest najczęściej pomijany, a jest kluczowy: w badaniu GraphRAG trucizna przeżywała
-usunięcie 99\% fragmentów z kontekstu, bo żyła w opisach encji wpisanych do grafu przy ekstrakcji
+Ostatni punkt jest najczęściej pomijany, a~jest kluczowy: w~badaniu GraphRAG trucizna przeżywała
+usunięcie 99\% fragmentów z~kontekstu, bo żyła w~opisach encji wpisanych do grafu przy ekstrakcji
 (rozdział~\ref{ch:zatruwanie}).
 
-\section{Rejestr w kodzie}
+\section{Rejestr w~kodzie}
 \kod{pochodzenie.py}
 \begin{wynik}
 \begin{verbatim}
@@ -40,13 +39,13 @@ remaining facts: ['330 m']
 \end{verbatim}
 \end{wynik}
 Trzy rzeczy, których nie da się zrobić bez rejestru pochodzenia. Po pierwsze, bramka liczy
-\emph{niezależnych wstawiających} (para: tożsamość i ścieżka), a nie dokumenty --- pięć tekstów z jednego
-klucza API to jedno źródło. Po drugie, widać \emph{burst}: sześć dokumentów od jednego wstawiającego w ciągu
-minuty. Po trzecie, \emph{wycofanie} dokumentów usuwa fakty, które tylko one potwierdzały --- łącznie z faktem
+\emph{niezależnych wstawiających} (para: tożsamość i~ścieżka), a~nie dokumenty --- pięć tekstów z~jednego
+klucza API to jedno źródło. Po drugie, widać \emph{burst}: sześć dokumentów od jednego wstawiającego w~ciągu
+minuty. Po trzecie, \emph{wycofanie} dokumentów usuwa fakty, które tylko one potwierdzały --- łącznie z~faktem
 ,,Mallory'', którego żadna bramka nie wychwyciła, bo był pojedynczy.
 
 \section{Niezależność to założenie, nie liczba}
-Liczenie par (tożsamość, ścieżka) to przybliżenie niezależności. Atakujący może mieć kilka kont, a dwa
+Liczenie par (tożsamość, ścieżka) to przybliżenie niezależności. Atakujący może mieć kilka kont, a~dwa
 różne crawlery mogą pobrać ten sam, zatruty artykuł. Pytania, które warto zadać przy projektowaniu:
 \begin{itemize}
 \item czy dwa źródła mogą mieć wspólnego przodka (ten sam artykuł przedrukowany, ta sama baza);
@@ -56,68 +55,68 @@ e-mail);
 \end{itemize}
 Im tańsza nowa tożsamość, tym bliżej jesteśmy bramki liczącej dokumenty.
 
-\section{Sygnały z kanału wstawiania}
+\section{Sygnały z~kanału wstawiania}
 \begin{itemize}
-\item \textbf{burst od jednego wstawiającego} --- wiele dokumentów o jednym temacie w krótkim czasie;
-\item \textbf{czas iniekcji względem historii przedmiotu} --- nowe twierdzenie o encji, która od lat ma
+\item \textbf{burst od jednego wstawiającego} --- wiele dokumentów o~jednym temacie w~krótkim czasie;
+\item \textbf{czas iniekcji względem historii przedmiotu} --- nowe twierdzenie o~encji, która od lat ma
 stabilny opis, wstawione tuż przed pytaniem, które ma zmienić;
 \item \textbf{nowa tożsamość, wysoki wpływ} --- konto bez historii, którego dokumenty od razu trafiają do
 kontekstu ważnych pytań;
 \item \textbf{rewizje} --- zmiana faktu przez innego autora niż poprzednie wersje.
 \end{itemize}
-Te sygnały pochodzą z kanału, do którego atakujący nie pisze wprost: może wybrać czas i treść, ale nie może
+Te sygnały pochodzą z~kanału, do którego atakujący nie pisze wprost: może wybrać czas i~treść, ale nie może
 sfałszować uwierzytelnionej tożsamości ani historii rewizji bez przejęcia infrastruktury.
 
 \begin{analogia}
-Wikipedia i Wikidata od dawna zmagają się z wandalizmem i fabrykacją faktów; narzędzia do ich wykrywania
-korzystają nie tylko z treści edycji, ale i z jej metadanych (kto, kiedy, jaka historia konta)
-\citep{heindorf2017wsdmcup,sarabadani2017tools}. Historia rewizji trójek w Wikidata to jeden z niewielu
-publicznych zapisów, w których realna fabrykacja i jej wykrycie są oznaczone razem --- naturalny kandydat
+Wikipedia i~Wikidata od dawna zmagają się z~wandalizmem i~fabrykacją faktów; narzędzia do ich wykrywania
+korzystają nie tylko z~treści edycji, ale i~z~jej metadanych (kto, kiedy, jaka historia konta)
+\citep{heindorf2017wsdmcup,sarabadani2017tools}. Historia rewizji trójek w~Wikidata to jeden z~niewielu
+publicznych zapisów, w~których realna fabrykacja i~jej wykrycie są oznaczone razem --- naturalny kandydat
 do walidacji obron opartych na pochodzeniu.
 \end{analogia}
 
 \section{Wycofywanie skutków}
-Gdy dokument okaże się zatruty, trzeba usunąć nie tylko jego fragmenty z indeksu wektorowego, ale też:
+Gdy dokument okaże się zatruty, trzeba usunąć nie tylko jego fragmenty z~indeksu wektorowego, ale też:
 \begin{enumerate}
-\item fakty i relacje wyekstrahowane wyłącznie z niego;
-\item opisy encji i streszczenia społeczności, które go cytowały (w MS GraphRAG to oznacza ponowne
-wygenerowanie streszczeń --- koszt utrzymania z rozdziału~\ref{ch:benchmark});
-\item wpisy w pamięci agentów, które powstały z odpowiedzi opartych na nim;
+\item fakty i~relacje wyekstrahowane wyłącznie z~niego;
+\item opisy encji i~streszczenia społeczności, które go cytowały (w~MS GraphRAG to oznacza ponowne
+wygenerowanie streszczeń --- koszt utrzymania z~rozdziału~\ref{ch:benchmark});
+\item wpisy w~pamięci agentów, które powstały z~odpowiedzi opartych na nim;
 \item cache odpowiedzi.
 \end{enumerate}
 Bez powiązań fakt--dokument ten proces jest zgadywaniem.
 
 \section{Pamięć agenta}
-Pamięć agenta to szczególny korpus: większość wpisów pisze sam agent. Wzorce z tego rozdziału przenoszą
+Pamięć agenta to szczególny korpus: większość wpisów pisze sam agent. Wzorce z~tego rozdziału przenoszą
 się wprost:
 \begin{itemize}
-\item każda notatka ma pochodzenie (z jakiego dokumentu, z jakiej odpowiedzi, w której rundzie);
+\item każda notatka ma pochodzenie (z~jakiego dokumentu, z~jakiej odpowiedzi, w~której rundzie);
 \item notatki samego agenta nie liczą się jako niezależne potwierdzenie --- inaczej pętla korroboruje sama
 siebie;
-\item powtórzenia tej samej treści w oknie wyszukiwania warto deduplikować --- w kanale tekstowym dawką
+\item powtórzenia tej samej treści w~oknie wyszukiwania warto deduplikować --- w~kanale tekstowym dawką
 trucizny było właśnie powtarzanie (rozdział~\ref{ch:petle});
 \item zapominanie (przedawnienie, dyskontowanie) jest parametrem bezpieczeństwa.
 \end{itemize}
 
 \section{Cena}
 Rejestr pochodzenia kosztuje: przechowywanie metadanych, propagację powiązań przez ekstrakcję, procesy
-wycofywania. Bramka licząca niezależnych wstawiających ma też cenę dla danych legalnych --- w laboratorium
+wycofywania. Bramka licząca niezależnych wstawiających ma też cenę dla danych legalnych --- w~laboratorium
 bramka spójności oflagowywała 92,5\% legalnych, jednoźródłowych więzi. Decyzja ,,ile kosztuje integralność''
-musi być świadoma i zmierzona.
+musi być świadoma i~zmierzona.
 
 \section*{Do zapamiętania}
 \begin{itemize}
-\item Rejestruj tożsamość wstawiającego, ścieżkę, czas, rewizje i powiązania fakt--dokument.
+\item Rejestruj tożsamość wstawiającego, ścieżkę, czas, rewizje i~powiązania fakt--dokument.
 \item Bramka powinna liczyć niezależnych wstawiających, nie dokumenty.
-\item Burst od jednego wstawiającego i czas iniekcji to sygnały z kanału, którego atakujący nie pisze.
-\item Wycofanie dokumentu musi usuwać jego ślady w grafie, streszczeniach, pamięci i cache.
+\item Burst od jednego wstawiającego i~czas iniekcji to sygnały z~kanału, którego atakujący nie pisze.
+\item Wycofanie dokumentu musi usuwać jego ślady w~grafie, streszczeniach, pamięci i~cache.
 \item Notatki agenta nie są niezależnym potwierdzeniem.
 \end{itemize}
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
-\item Jakie metadane pochodzenia twój system wiedzy już rejestruje, a jakich brakuje?
+\item Jakie metadane pochodzenia twój system wiedzy już rejestruje, a~jakich brakuje?
 \item Jak przybliżyć niezależność źródeł, gdy tożsamości są tanie?
 \item Jak przetestować proces wycofania zatrutego dokumentu?
-\item Jakie są koszty prywatności i przechowywania rejestru pochodzenia?
+\item Jakie są koszty prywatności i~przechowywania rejestru pochodzenia?
 \end{enumerate}

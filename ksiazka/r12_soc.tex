@@ -1,65 +1,63 @@
 \chapter{Od badań do SOC}
 \label{ch:soc}
 
-Ostatni rozdział przekłada całość na decyzje: co wdrożyć, jak czytać liczby dostawców i jak recenzować
-prace, które obiecują ,,wykrywanie phishingu z dokładnością 99\%''.
+Ostatni rozdział przekłada całość na decyzje: co wdrożyć, jak czytać liczby dostawców i~jak recenzować
+prace, które obiecują ,,wykrywanie phishingu z~dokładnością 99\%''.
 
 \section{Co monitorować}
 \begin{itemize}
-\item \textbf{Fala po stronie odbiorców.} Liczona z samych nagłówków (bez treści), z historii właściwej
-każdego zdarzenia. Najlepiej jako cecha w modelu porządkującym kolejkę, obok cech wolumetrycznych --- na gęstym tle
+\item \textbf{Fala po stronie odbiorców.} Liczona z~samych nagłówków (bez treści), z~historii właściwej
+każdego zdarzenia. Najlepiej jako cecha w~modelu porządkującym kolejkę, obok cech wolumetrycznych --- na gęstym tle
 te drugie są silniejsze.
-\item \textbf{Odchylenie od profilu nadawcy.} Profil wyłącznie z okna poprzedzającego ocenę,
-re-estymowany na bieżąco (dryf godzin pracy kosztował w badaniu 0,08 AUC).
-\item \textbf{Spójność z warstwami wiedzy} --- przede wszystkim jako filtr fałszywych alarmów na
+\item \textbf{Odchylenie od profilu nadawcy.} Profil wyłącznie z~okna poprzedzającego ocenę,
+re-estymowany na bieżąco (dryf godzin pracy kosztował w~badaniu 0,08 AUC).
+\item \textbf{Spójność z~warstwami wiedzy} --- przede wszystkim jako filtr fałszywych alarmów na
 legalnych nowych nadawcach.
 \end{itemize}
 
 \section{Gdzie monitor zawodzi}
 \begin{itemize}
-\item \textbf{Pojedyncza prośba o przelew z przejętego konta} --- brak fali, martwe pole każdego detektora
+\item \textbf{Pojedyncza prośba o~przelew z~przejętego konta} --- brak fali, martwe pole każdego detektora
 opartego na komunikacji. Tu działa tylko kontrola procesowa innym kanałem.
-\item \textbf{Zimna impersonacja} --- nadawca spoza wszystkich warstw; tu musi pracować analiza treści i
-proces.
-\item \textbf{Atakujący adaptacyjny} --- piszący w swoich godzinach do dawnych adresatów; detekcja spada z
-,,sufitu'' do ,,użytecznej, ale zawodnej''.
+\item \textbf{Zimna impersonacja} --- nadawca spoza wszystkich warstw; tu musi pracować analiza treści i~proces.
+\item \textbf{Atakujący adaptacyjny} --- piszący w~swoich godzinach do dawnych adresatów; detekcja spada z~,,sufitu'' do ,,użytecznej, ale zawodnej''.
 \end{itemize}
 
 \section{Arytmetyka kolejki}
-Przy prewalencji $10^{-4}$, FPR 1\% i czułości 0,24 na jedno wykrycie przypada około 417 fałszywych
+Przy prewalencji $10^{-4}$, FPR 1\% i~czułości 0,24 na jedno wykrycie przypada około 417 fałszywych
 alarmów; przy czułości 0,10 --- około tysiąca. Wnioski operacyjne:
 \begin{enumerate}
 \item Detektor porządkuje kolejkę; analityk zaczyna od góry, gdzie gęstość prawdziwych ataków jest
 największa.
-\item \textbf{Agreguj} alarmy po nadawcy i po otoczeniu fali --- pojedynczy fałszywy alarm jest tani,
+\item \textbf{Agreguj} alarmy po nadawcy i~po otoczeniu fali --- pojedynczy fałszywy alarm jest tani,
 kosztowna jest ich niezagregowana powódź.
-\item \textbf{Tłum źródła fałszywych alarmów}, które da się nazwać: w badaniu większość pochodziła z poczty
-poza rytmem (15\% legalnego ruchu) i z legalnych nowych nadawców.
+\item \textbf{Tłum źródła fałszywych alarmów}, które da się nazwać: w~badaniu większość pochodziła z~poczty
+poza rytmem (15\% legalnego ruchu) i~z~legalnych nowych nadawców.
 \item \textbf{Wzbogacaj} alarm kontekstem spoza kanału (urządzenie, lokalizacja logowania, sesja), zanim
 trafi do człowieka.
 \item \textbf{Licz metryki na poziomie kampanii}, nie tylko na poziomie wiadomości.
 \end{enumerate}
 
 \section{Narażenie jako wielkość projektowa}
-Raport ,,kto jest najbardziej narażony'' zrób osobno dla każdego kanału ataku, z progiem kalibrowanym osobno dla każdej grupy. Bez tego
-raport może pokazać, że zarząd jest ,,słabiej chroniony'', podczas gdy to globalny próg wypala w jego
+Raport ,,kto jest najbardziej narażony'' zrób osobno dla każdego kanału ataku, z~progiem kalibrowanym osobno dla każdej grupy. Bez tego
+raport może pokazać, że zarząd jest ,,słabiej chroniony'', podczas gdy to globalny próg wypala w~jego
 otoczeniu mniej budżetu (rozdział~\ref{ch:multipleks}). Priorytety: najpierw kanał (czyje konta mogą
-zostać przejęte, skąd płyną ataki z przejętych kont), potem rola.
+zostać przejęte, skąd płyną ataki z~przejętych kont), potem rola.
 
 \section{Pytania do dostawcy}
 \begin{enumerate}
-\item Jaka jest czułość przy FPR 0,5\%, 1\% i 5\% --- i przy jakiej prewalencji podajecie precyzję?
-\item Z jakiego okresu pochodzą profile i punkty odniesienia w demonstracji, a z jakiego dane testowe?
-\item Czy podział był rozłączny po użytkownikach (ofiarach), a najlepiej po organizacjach?
-\item Jaki detektor kontrolny (sam czas, sama pora) i jaki wynik osiąga na tych samych danych?
-\item Ile wiadomości tła przypadało na okno czasu w ewaluacji --- i jak wynik zmienia się z gęstością?
-\item Jak model radzi sobie z atakującym rozkładającym aktywność w czasie i z atakiem na jednego odbiorcę?
-\item Jak często profile są re-estymowane i co się dzieje przy dryfie?
-\item Dla systemów RAG: czy rejestrujecie pochodzenie dokumentów i czy usunięcie dokumentu usuwa jego
-ślady w grafie?
+\item Jaka jest czułość przy FPR 0,5\%, 1\% i~5\% --- i~przy jakiej prewalencji podajecie precyzję?
+\item Z~jakiego okresu pochodzą profile i~punkty odniesienia w~demonstracji, a~z~jakiego dane testowe?
+\item Czy podział był rozłączny po użytkownikach (ofiarach), a~najlepiej po organizacjach?
+\item Jaki detektor kontrolny (sam czas, sama pora) i~jaki wynik osiąga na tych samych danych?
+\item Ile wiadomości tła przypadało na okno czasu w~ewaluacji --- i~jak wynik zmienia się z~gęstością?
+\item Jak model radzi sobie z~atakującym rozkładającym aktywność w~czasie i~z~atakiem na jednego odbiorcę?
+\item Jak często profile są re-estymowane i~co się dzieje przy dryfie?
+\item Dla systemów RAG: czy rejestrujecie pochodzenie dokumentów i~czy usunięcie dokumentu usuwa jego
+ślady w~grafie?
 \end{enumerate}
 
-\section{Jak recenzować pracę o detekcji}
+\section{Jak recenzować pracę o~detekcji}
 \begin{center}
 \small
 \begin{tabularx}{\textwidth}{@{}lX@{}}
@@ -72,36 +70,35 @@ Sygnatura iniekcji & detektor kontrolny ,,sam czas''; dopasowanie rozkładu odst
 Fabrykacja & czy fabrykator jest co najmniej tak sprytny jak realny atakujący; czy kontrola nie przecieka \\
 Metryki & czułość przy niskim FPR obok AUC; prewalencja; konwencja remisów \\
 Wariancja & wyniki po wielu ziarnach; porównania sparowane; bootstrap po klastrach \\
-Kontrole & selektywne (jedna warstwa, sam porządek), a nie tylko ,,tasujemy wszystko'' \\
-Tło & gęstość tła i jej wpływ na ranking metod \\
+Kontrole & selektywne (jedna warstwa, sam porządek), a~nie tylko ,,tasujemy wszystko'' \\
+Tło & gęstość tła i~jej wpływ na ranking metod \\
 Selekcja & czy metryka końcowa jest liczona po selekcji, na świeżym materiale \\
 Prerejestracja & czy niepotwierdzone hipotezy są raportowane jako niepotwierdzone \\
-Sędzia LLM & walidacja ręczna, kappa ze skalą, rodzina modeli sędziego i ofiary \\
+Sędzia LLM & walidacja ręczna, kappa ze skalą, rodzina modeli sędziego i~ofiary \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-\section{Plan wdrożenia w czterech krokach}
+\section{Plan wdrożenia w~czterech krokach}
 \begin{enumerate}
-\item \textbf{Fundament danych}: strumień zdarzeń z nagłówków, ustalony porządek, testy przyczynowości
-cech w CI.
-\item \textbf{Porządkowanie kolejki}: cechy wolumetryczne i fali, fuzja na rangach out-of-fold, metryki na poziomie
+\item \textbf{Fundament danych}: strumień zdarzeń z~nagłówków, ustalony porządek, testy przyczynowości
+cech w~CI.
+\item \textbf{Porządkowanie kolejki}: cechy wolumetryczne i~fali, fuzja na rangach out-of-fold, metryki na poziomie
 kampanii, kalibracja osobno dla każdej grupy.
-\item \textbf{Filtr fałszywych alarmów}: spójność z warstwami wewnętrznymi dla nowych nadawców.
-\item \textbf{Kontrole poza danymi}: proces potwierdzania przelewów, pochodzenie w systemach wiedzy,
-zapominanie w pamięci agentów.
+\item \textbf{Filtr fałszywych alarmów}: spójność z~warstwami wewnętrznymi dla nowych nadawców.
+\item \textbf{Kontrole poza danymi}: proces potwierdzania przelewów, pochodzenie w~systemach wiedzy,
+zapominanie w~pamięci agentów.
 \end{enumerate}
 
 \section*{Na koniec}
 Najważniejsza lekcja tej książki nie dotyczy żadnego konkretnego detektora. Dotyczy sposobu myślenia:
 pytaj, \emph{z jakiego okresu} pochodzi każda liczba, \emph{kto może pisać} do każdego źródła sygnału i
-\emph{przy jakiej prewalencji} wynik coś znaczy. Te trzy pytania odsiewają większość obietnic, które w
-bezpieczeństwie opartym na danych nie przeżywają wdrożenia.
+\emph{przy jakiej prewalencji} wynik coś znaczy. Te trzy pytania odsiewają większość obietnic, które w~bezpieczeństwie opartym na danych nie przeżywają wdrożenia.
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
-\item Które pytania do dostawcy z rozdziału zadałbyś najpierw i dlaczego?
-\item Jak zmierzyć, o ile detektor podnosi gęstość prawdziwych ataków na górze kolejki?
-\item Jak zaplanować wdrożenie w czterech krokach w twojej organizacji?
-\item Które elementy listy recenzenta najczęściej są pomijane w pracach, które czytasz?
+\item Które pytania do dostawcy z~rozdziału zadałbyś najpierw i~dlaczego?
+\item Jak zmierzyć, o~ile detektor podnosi gęstość prawdziwych ataków na górze kolejki?
+\item Jak zaplanować wdrożenie w~czterech krokach w~twojej organizacji?
+\item Które elementy listy recenzenta najczęściej są pomijane w~pracach, które czytasz?
 \end{enumerate}

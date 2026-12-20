@@ -1,15 +1,14 @@
-\chapter{Treść i modele językowe w detekcji}
+\chapter{Treść i~modele językowe w~detekcji}
 \label{ch:tresc}
 
 Ta książka konsekwentnie odchodzi od treści. Nie dlatego, że treść jest bezużyteczna --- jest bardzo
-skuteczna przeciw masówce --- ale dlatego, że przeciw atakowi ukierunkowanemu zawodzi w przewidywalny
-sposób. Ten rozdział pokazuje, gdzie dokładnie przebiega ta granica i jak modele językowe ją przesuwają.
+skuteczna przeciw masówce --- ale dlatego, że przeciw atakowi ukierunkowanemu zawodzi w~przewidywalny
+sposób. Ten rozdział pokazuje, gdzie dokładnie przebiega ta granica i~jak modele językowe ją przesuwają.
 
 \section{Co czytają detektory treściowe}
-Klasyczne filtry łączą: słownictwo i n-gramy (np. TF-IDF z klasyfikatorem liniowym), cechy adresów URL i
-domen, reputację nadawcy i infrastruktury, wygląd stron docelowych (podobieństwo wizualne do znanych marek
+Klasyczne filtry łączą: słownictwo i~n-gramy (np. TF-IDF z~klasyfikatorem liniowym), cechy adresów URL i~domen, reputację nadawcy i~infrastruktury, wygląd stron docelowych (podobieństwo wizualne do znanych marek
 \citep{lin2021phishpedia,abdelnabi2020visualphishnet}). Coraz częściej także modele językowe, które
-oceniają wiadomość ,,jak człowiek'' --- z rozumowaniem o intencji nadawcy \citep{koide2024chatspamdetector}.
+oceniają wiadomość ,,jak człowiek'' --- z~rozumowaniem o~intencji nadawcy \citep{koide2024chatspamdetector}.
 
 \section{Dwa reżimy ataku}
 \kod{tresc.py}
@@ -20,43 +19,41 @@ mimicry  : AUC (same attack family) = 0.530
 trained on tell-tale, tested on mimicry: AUC = 0.504
 \end{verbatim}
 \end{wynik}
-\paragraph{Atak ze śladem w treści (tell-tale).} Wiadomość ma typowe dla phishingu słownictwo:
+\paragraph{Atak ze śladem w~treści (tell-tale).} Wiadomość ma typowe dla phishingu słownictwo:
 ,,zweryfikuj hasło'', ,,pilne'', ,,kliknij, aby potwierdzić''. Klasyfikator treści rozdziela go idealnie.
-\paragraph{Mimikria (BEC).} Atak jest wiadomością z rozkładu zwykłej poczty biznesowej --- łącznie z
-legalnymi powiadomieniami ,,zmieniliśmy rachunek bankowy''. Różni się tylko tym, czyj numer rachunku podano.
-Klasyfikator treści jest na poziomie losowym, a klasyfikator nauczony na atakach ze śladem w treści nie
+\paragraph{Mimikria (BEC).} Atak jest wiadomością z~rozkładu zwykłej poczty biznesowej --- łącznie z~legalnymi powiadomieniami ,,zmieniliśmy rachunek bankowy''. Różni się tylko tym, czyj numer rachunku podano.
+Klasyfikator treści jest na poziomie losowym, a~klasyfikator nauczony na atakach ze śladem w~treści nie
 przenosi się na mimikrię wcale.
 
 \begin{przypadek}
-Ten sam podział pojawił się w badaniu multipleksu (rozdział~\ref{ch:multipleks}): w reżimie ze śladem w
-treści TF-IDF osiągał AUC 0,997 i multipleks był zbędny; w reżimie mimikrii treść miała 0,496, a sygnał
-niósł multipleks (0,792). Treść i graf zawodzą na różnych atakach.
+Ten sam podział pojawił się w~badaniu multipleksu (rozdział~\ref{ch:multipleks}): w~reżimie ze śladem w~treści TF-IDF osiągał AUC 0,997 i~multipleks był zbędny; w~reżimie mimikrii treść miała 0,496, a~sygnał
+niósł multipleks (0,792). Treść i~graf zawodzą na różnych atakach.
 \end{przypadek}
 
 \section{Modele językowe po obu stronach}
 Modele językowe zmieniają ekonomię obu stron.
 \begin{itemize}
-\item \textbf{Atakujący} dostaje tanią personalizację: wiadomość w stylu konkretnej osoby, o konkretnym
-projekcie, bez błędów językowych \citep{heiding2024evaluating}. Ślady w treści znikają --- przesuwa to coraz
-więcej ataków z reżimu tell-tale do reżimu mimikrii.
-\item \textbf{Obrońca} dostaje detektor, który rozumie intencję: ,,prośba o pilny przelew na nowy rachunek
+\item \textbf{Atakujący} dostaje tanią personalizację: wiadomość w~stylu konkretnej osoby, o~konkretnym
+projekcie, bez błędów językowych \citep{heiding2024evaluating}. Ślady w~treści znikają --- przesuwa to coraz
+więcej ataków z~reżimu tell-tale do reżimu mimikrii.
+\item \textbf{Obrońca} dostaje detektor, który rozumie intencję: ,,prośba o~pilny przelew na nowy rachunek
 od osoby, która nigdy nie zajmowała się płatnościami'' brzmi podejrzanie nawet bez słów-kluczy. Ale żeby
-to ocenić, model musi wiedzieć, \emph{kim jest nadawca} i \emph{czym się zajmuje} --- czyli potrzebuje kontekstu
-z grafu organizacji.
+to ocenić, model musi wiedzieć, \emph{kim jest nadawca} i~\emph{czym się zajmuje} --- czyli potrzebuje kontekstu
+z~grafu organizacji.
 \end{itemize}
 
 \begin{uwaga}
 Detektor oparty na modelu językowym czyta treść, którą pisze atakujący. To kanał zapisu atakującego
 (rozdział~\ref{ch:kanal}). Atakujący może też dopisać do wiadomości tekst skierowany do modelu --- pośrednia
-iniekcja promptu \citep{greshake2023not}. Wynik takiego detektora powinien być jednym z sygnałów, nie
+iniekcja promptu \citep{greshake2023not}. Wynik takiego detektora powinien być jednym z~sygnałów, nie
 jedynym.
 \end{uwaga}
 
 \section{Odporność na przeciwnika}
-Klasyfikatory treści można omijać: wystarczy zmienić słowa tak, żeby zachować sens. Literatura o atakach
-na uczenie maszynowe w czasie użycia \citep{biggio2013evasion} i o atakach w przestrzeni problemu (zmiany,
+Klasyfikatory treści można omijać: wystarczy zmienić słowa tak, żeby zachować sens. Literatura o~atakach
+na uczenie maszynowe w~czasie użycia \citep{biggio2013evasion} i~o~atakach w~przestrzeni problemu (zmiany,
 które pozostają poprawną wiadomością lub programem) \citep{pierazzi2020intriguing} pokazuje, że odporność
-trzeba testować przeciwnikiem, który zna detektor --- tak samo jak w przypadku cech grafowych.
+trzeba testować przeciwnikiem, który zna detektor --- tak samo jak w~przypadku cech grafowych.
 
 \section{Kiedy treść, kiedy graf}
 \begin{center}
@@ -66,34 +63,34 @@ trzeba testować przeciwnikiem, który zna detektor --- tak samo jak w przypadku
 Atak & Treść & Graf / czas \\
 \midrule
 masowy phishing ze śladem & bardzo skuteczna & zbędny \\
-lateral phishing z przejętego konta & skuteczna, jeśli link/ładunek ma ślad & fala odbiorcza, odchylenie
+lateral phishing z~przejętego konta & skuteczna, jeśli link/ładunek ma ślad & fala odbiorcza, odchylenie
 od profilu \\
-BEC w mimikrii & bliska losowej & spójność z warstwami; zimny nadawca --- nic \\
-pojedyncza prośba o przelew z przejętego konta & bliska losowej & nic --- kontrola procesowa \\
+BEC w~mimikrii & bliska losowej & spójność z~warstwami; zimny nadawca --- nic \\
+pojedyncza prośba o~przelew z~przejętego konta & bliska losowej & nic --- kontrola procesowa \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
 \section{Jak łączyć}
-Fuzja późna na rangach (rozdział~\ref{ch:fuzja}) trzyma się lepszej modalności w każdym reżimie; fuzja
-wczesna (sklejanie cech) traci tam, gdzie mały blok cech grafu ginie w tysiącach wymiarów treści. Model
-językowy jako detektor można włączyć tak samo: jego wynik to kolejna ranga w fuzji, a kontekst z grafu
-(kim jest nadawca, czy pisze w swoim rytmie, czy ma pokrycie w warstwach wewnętrznych) warto podać mu na
-wejściu jako uporządkowane fakty --- z kanałów, których atakujący nie zapisuje.
+Fuzja późna na rangach (rozdział~\ref{ch:fuzja}) trzyma się lepszej modalności w~każdym reżimie; fuzja
+wczesna (sklejanie cech) traci tam, gdzie mały blok cech grafu ginie w~tysiącach wymiarów treści. Model
+językowy jako detektor można włączyć tak samo: jego wynik to kolejna ranga w~fuzji, a~kontekst z~grafu
+(kim jest nadawca, czy pisze w~swoim rytmie, czy ma pokrycie w~warstwach wewnętrznych) warto podać mu na
+wejściu jako uporządkowane fakty --- z~kanałów, których atakujący nie zapisuje.
 
 \section*{Do zapamiętania}
 \begin{itemize}
-\item Treść rozdziela ataki ze śladem idealnie, a mimikrię --- losowo.
+\item Treść rozdziela ataki ze śladem idealnie, a~mimikrię --- losowo.
 \item Detektor nauczony na atakach ze śladem nie przenosi się na mimikrię.
-\item Modele językowe przesuwają ataki w stronę mimikrii, a obronie dają rozumienie intencji --- jeśli dostaną
-kontekst z grafu.
-\item Detektor treściowy czyta kanał zapisu atakującego; jest jednym z sygnałów, nie jedynym.
+\item Modele językowe przesuwają ataki w~stronę mimikrii, a~obronie dają rozumienie intencji --- jeśli dostaną
+kontekst z~grafu.
+\item Detektor treściowy czyta kanał zapisu atakującego; jest jednym z~sygnałów, nie jedynym.
 \end{itemize}
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
-\item Jaki odsetek ataków w twojej organizacji to mimikria, a jaki ataki ze śladem w treści?
-\item Jak zabezpieczyć detektor oparty na modelu językowym przed iniekcją promptu w treści wiadomości?
-\item Jakie fakty z grafu organizacji podałbyś modelowi językowemu jako kontekst do oceny wiadomości?
+\item Jaki odsetek ataków w~twojej organizacji to mimikria, a~jaki ataki ze śladem w~treści?
+\item Jak zabezpieczyć detektor oparty na modelu językowym przed iniekcją promptu w~treści wiadomości?
+\item Jakie fakty z~grafu organizacji podałbyś modelowi językowemu jako kontekst do oceny wiadomości?
 \item Jak testować odporność klasyfikatora treści na parafrazy?
 \end{enumerate}

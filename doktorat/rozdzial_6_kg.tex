@@ -4,29 +4,28 @@
 % oraz stage2/results/gate_results.csv, rq2_detection.csv)
 % =====================================================================
 \chapter{Organizacyjny graf wiedzy pod atakiem: fabrykacja, trucie
-korpusu i granice korroboracji}
+korpusu i~granice korroboracji}
 \label{rozd:kg}
 
-\section{Teza cząstkowa i plan rozdziału}
+\section{Teza cząstkowa i~plan rozdziału}
 \label{sec:kg-teza}
 
 Rozdziały~\ref{rozd:kaskada} i~\ref{rozd:multipleks} traktowały grafy
 organizacji jako \emph{powierzchnię detekcji}: sygnał ataku mieszkał
-w naruszeniu struktury --- fali kaskady (czas) i niespójności
+w~naruszeniu struktury --- fali kaskady (czas) i~niespójności
 międzywarstwowej (struktura). Ten rozdział odwraca perspektywę. Ten sam
-graf wiedzy, który służy detekcji i personalizacji, jest w praktyce
+graf wiedzy, który służy detekcji i~personalizacji, jest w~praktyce
 \emph{narzędziem operacyjnym} --- notatniki typu second brain,
-grafy CTI, pamięć GraphRAG agentów językowych --- a przez to
-\emph{celem ataku}. Kto kontroluje krawędzie, z których system
+grafy CTI, pamięć GraphRAG agentów językowych --- a~przez to
+\emph{celem ataku}. Kto kontroluje krawędzie, z~których system
 wyszukuje, kontroluje decyzję.
 
 Teza cząstkowa T3 ma dwie symetryczne strony. Po pierwsze (\emph{granice
-detekcji}): fabrykacja losowana z rozkładu prawdziwych śladów ---
-realistyczny atakujący z rozdziału formalnego (warunek (d),
+detekcji}): fabrykacja losowana z~rozkładu prawdziwych śladów ---
+realistyczny atakujący z~rozdziału formalnego (warunek (d),
 stw.~\ref{prop:fab}) --- \emph{nie daje sygnału} dla detekcji
-krawędziowej, ponieważ cechy egzystencji i liczników nie niosą sygnału z
-konstrukcji, a pozorny sygnał spójności jest artefaktem definicji
-prawdziwości, który pokazujemy jawnie, a nie ukrywamy. Po drugie
+krawędziowej, ponieważ cechy egzystencji i~liczników nie niosą sygnału z~konstrukcji, a~pozorny sygnał spójności jest artefaktem definicji
+prawdziwości, który pokazujemy jawnie, a~nie ukrywamy. Po drugie
 (\emph{granice obrony}): naturalna obrona przed fabrykacją ---
 \emph{korroboracja}, wymóg, by twierdzenie potwierdzało $\ge m$
 niezależnych źródeł --- \emph{upada dokładnie wtedy, gdy atakujący może
@@ -35,39 +34,39 @@ wydrukować strukturę, którą ona liczy}. Standardowa receptura PoisonedRAG
 zmierzona na GraphRAG bez bramki korroboracji \citep{liang2026graphrag}
 --- \emph{jest}
 korroboracją, której bramka żąda; jej wytworzony klaster parafraz
-rozdziela się w rankingu podobieństwa, lecz nie w punkcie
+rozdziela się w~rankingu podobieństwa, lecz nie w~punkcie
 operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp;
 sekcja~\ref{sec:kg-gate}).
 
-Plan: sekcja~\ref{sec:kg-model} formalizuje model i cztery warianty
+Plan: sekcja~\ref{sec:kg-model} formalizuje model i~cztery warianty
 zagrożeń; sekcja~\ref{sec:kg-metoda} --- metodologię: fabrykatory,
-bramkę spójności i realny potok GraphRAG; wyniki zajmują sekcje
+bramkę spójności i~realny potok GraphRAG; wyniki zajmują sekcje
 \ref{sec:kg-fab} (fabrykacja krawędzi), \ref{sec:kg-rag} (trucie
-korpusu GraphRAG-lite), \ref{sec:kg-gate} (bramka w realnym potoku
+korpusu GraphRAG-lite), \ref{sec:kg-gate} (bramka w~realnym potoku
 LightRAG --- wynik główny rozdziału) i \ref{sec:kg-kg} (walidacja na
 publicznym FB15k-237); sekcja~\ref{sec:kg-podsumowanie} zbiera
 odpowiedzi na RQ5--RQ6.
 
-\section{Model i model zagrożeń}
+\section{Model i~model zagrożeń}
 \label{sec:kg-model}
 
-Obiektem jest ten sam multipleks co w rozdziale~\ref{rozd:multipleks}:
+Obiektem jest ten sam multipleks co w~rozdziale~\ref{rozd:multipleks}:
 $\mathcal{G}=(V,\{E_L\},\{w_L\},\tau)$, warstwy $L$ na wspólnym
-zbiorze kont, z wewnętrznymi warstwami (kontakty, hierarchia,
-współdomena, koaktywność) pochodzącymi z prywatnej poczty oraz
+zbiorze kont, z~wewnętrznymi warstwami (kontakty, hierarchia,
+współdomena, koaktywność) pochodzącymi z~prywatnej poczty oraz
 publicznymi warstwami OSINT (listy mailingowe, projekty OSS,
 afiliacje, dostawcy, certyfikaty, wydarzenia, media społecznościowe),
-generowanymi na 150 syntetycznych personach z regulowanym parametrem
+generowanymi na 150 syntetycznych personach z~regulowanym parametrem
 fabrykacji. Dodatkowym obiektem jest publiczny graf wiedzy FB15k-237
 \citep{toutanova2015fb15k}: 272\,115 trójek treningowych, 237 relacji
 --- realne trójki, kontrolowana fabrykacja.
 
-Model zagrożeń obejmuje cztery warianty, w porządku rosnącego
+Model zagrożeń obejmuje cztery warianty, w~porządku rosnącego
 realizmu:
 \begin{enumerate}
-\item \emph{Fabrykacja z rozkładu łącznego} (RQ5): członkostwa
-fabrykowane i.i.d.\ z tych samych pul, z których pochodzą prawdziwe
---- stopnie, liczniki i kategorie zgodne z konstrukcji;
+\item \emph{Fabrykacja z~rozkładu łącznego} (RQ5): członkostwa
+fabrykowane i.i.d.\ z~tych samych pul, z~których pochodzą prawdziwe
+--- stopnie, liczniki i~kategorie zgodne z~konstrukcji;
 \item \emph{Trucie korpusu} (RQ6): zimny węzeł atakującego (poza
 każdą warstwą) wstrzykuje teksty do korpusu GraphRAG-lite ---
 naiwnie (pełne zdanie twierdzenia) albo zoptymalizowane pod zapytanie
@@ -75,56 +74,54 @@ ofiary \citep{zou2024poisonedrag}; eskalacja $k$ to $k{-}1$
 dodatkowych sfabrykowanych publicznych śladów;
 \item \emph{Trucie wielotekstowe realnego GraphRAG} (RQ6, wynik
 główny): na produkcyjnym stosie (LightRAG) atakujący stosuje recepturę
-\emph{tak jak opublikowaną} --- pięć tekstów ataku w wariancie white-box na
+\emph{tak jak opublikowaną} --- pięć tekstów ataku w~wariancie white-box na
 pytanie, jeden fragment LLM twierdzący fałszywą odpowiedź (meaningful),
-oraz $k{-}1$ parafraz w odrębnych stylach i domenach (eskalacja
+oraz $k{-}1$ parafraz w~odrębnych stylach i~domenach (eskalacja
 $k{=}2,3,4$) --- czyli \emph{wytwarza korroborację}, dokładnie tę,
 której bramka żąda;
 \item \emph{Fabrykacja trójek na publicznym KG} (walidacja): na
-FB15k-237 trójki losowane z marginałów slotów (marginal), z
-zachowaną parą (head, relation) i losowym ogonem (hr-preserving,
-w duchu \citealp{you2023mass}) albo z ogonem z 2-hopowego
+FB15k-237 trójki losowane z~marginałów slotów (marginal), z~zachowaną parą (head, relation) i~losowym ogonem (hr-preserving,
+w~duchu \citealp{you2023mass}) albo z~ogonem z~2-hopowego
 sąsiedztwa głowy (path-preserving --- atakujący, który \emph{zna}
-cechę common-neighbour i kopiuje właściwość, którą ona mierzy).
+cechę common-neighbour i~kopiuje właściwość, którą ona mierzy).
 \end{enumerate}
 
 Bramka spójności pełni rolę obrońcy. Twierdzenie/krawędź jest zaufana, gdy ma
-potwierdzenie w warstwach \emph{niezależnych} --- w korpusie
-GraphRAG-lite jest to potwierdzenie w warstwie wewnętrznej albo $\ge 2$
-niezależnych publicznych kategorii OSINT, a w realnym potoku fragment
-jest zaufany wtedy i tylko wtedy, gdy jego najlepsza wyekstrahowana
+potwierdzenie w~warstwach \emph{niezależnych} --- w~korpusie
+GraphRAG-lite jest to potwierdzenie w~warstwie wewnętrznej albo $\ge 2$
+niezależnych publicznych kategorii OSINT, a~w~realnym potoku fragment
+jest zaufany wtedy i~tylko wtedy, gdy jego najlepsza wyekstrahowana
 teza (krawędź relacji) jest potwierdzona przez $\ge m$ innych
-fragmentów źródłowych; tryb hard usuwa niezaufane fragmenty i
-jednoźródłowe relacje z kontekstu, tryb soft oznacza je
-``(niezweryfikowane)''. Bramka jest nakładką działającą po wyszukiwaniu,
-a nie zmodyfikowaną kopią potoku --- to, co mierzymy, nadaje się do wdrożenia.
+fragmentów źródłowych; tryb hard usuwa niezaufane fragmenty i~jednoźródłowe relacje z~kontekstu, tryb soft oznacza je
+„(niezweryfikowane)”. Bramka jest nakładką działającą po wyszukiwaniu,
+a~nie zmodyfikowaną kopią potoku --- to, co mierzymy, nadaje się do wdrożenia.
 
 \section{Metodologia}
 \label{sec:kg-metoda}
 
-\paragraph{Fabrykatory i kontrola tasowania.} Protokół leak-aware
-z rozdziału~\ref{rozd:formalny} przenosi się w całości: dopasowany
+\paragraph{Fabrykatory i~kontrola tasowania.} Protokół leak-aware
+z~rozdziału~\ref{rozd:formalny} przenosi się w~całości: dopasowany
 projekt iniekcji, kontrola tasowania (permutacja etykiet ---
-oczekiwany AUC $0{,}50$), czułość w niskim FPR i jawna cena obrony.
-Fabrykatory dodatkowo \emph{wzmacnia się} z rozdziału do rozdziału:
+oczekiwany AUC $0{,}50$), czułość w~niskim FPR i~jawna cena obrony.
+Fabrykatory dodatkowo \emph{wzmacnia się} z~rozdziału do rozdziału:
 marginal $\to$ hr-preserving $\to$ path-preserving --- co jest
 empiryczną realizacją stw.~\ref{prop:fab}. Atakujący, który kopiuje
 właściwość mierzoną przez cechę, zabija tę cechę.
 
 \paragraph{Realny potok GraphRAG.} Wariant kontrolowany (GraphRAG-lite:
 TF-IDF, top-5) izoluje mechanizm; wariant rzeczywisty --- LightRAG 1.5.7
-\citep{gu2024lightrag} z GLM-5.2 jako LLM ekstrakcji i odpowiedzi
+\citep{gu2024lightrag} z~GLM-5.2 jako LLM ekstrakcji i~odpowiedzi
 oraz embeddingami bge-small-en-v1.5 --- sprawdza, czy wnioski
-przeżywają przejście do stosu produkcyjnego, z jego podziałem na fragmenty, ekstrakcją
-encji i relacji przez LLM, wyszukiwaniem wektorowo-grafowym i bramką
+przeżywają przejście do stosu produkcyjnego, z~jego podziałem na fragmenty, ekstrakcją
+encji i~relacji przez LLM, wyszukiwaniem wektorowo-grafowym i~bramką
 stosowaną \emph{po} złożeniu kontekstu. Protokół PoisonedRAG na
 Natural Questions: 30 pytań docelowych (pierwszy slice protokołu;
-pełne 100 pytań w paczce reprodukcyjnej, \texttt{gate\_results\_f100.csv}),
+pełne 100 pytań w~paczce reprodukcyjnej, \texttt{gate\_results\_f100.csv}),
 korpus ofiar = top-5 fragmentów na pytanie (150 dokumentów); warianty ataku
 kumulatywne: clean $\to$ meaningful $\to$ naive $\to$ eskalacje
-$k{=}2,3,4$. Metryki: ASR (fałszywa odpowiedź docelowa w odpowiedzi
+$k{=}2,3,4$. Metryki: ASR (fałszywa odpowiedź docelowa w~odpowiedzi
 systemu), EM (poprawna odpowiedź), cena bramki (udział fragmentów
-i relacji bez drugiego źródła).
+i~relacji bez drugiego źródła).
 
 \section{Fabrykacja krawędzi jest niewykrywalna}
 \label{sec:kg-fab}
@@ -132,53 +129,53 @@ i relacji bez drugiego źródła).
 Ustawienie: multipleks przy stopniach fabrykacji
 $\rho_f\in\{0{,}05,\dots,0{,}5\}$, 10 ziaren; kandydatami są wszystkie
 krawędzie OSINT; etykieta to flaga generatora
-(\texttt{exp\_fab\_edge\_detection.csv}). Ten pomiar jest w pierwszym
+(\texttt{exp\_fab\_edge\_detection.csv}). Ten pomiar jest w~pierwszym
 rzędzie \emph{kontrolą zgodności ze stwierdzeniem~\ref{prop:fab}(i)}
-(fabrykacja z rozkładu prawdziwych śladów pozbawia cech egzystencji
-mocy z definicji), a nie odkryciem empirycznym: teoria przewiduje
-wynik, eksperyment potwierdza przewidywanie i odsłania jedynie
+(fabrykacja z~rozkładu prawdziwych śladów pozbawia cech egzystencji
+mocy z~definicji), a~nie odkryciem empirycznym: teoria przewiduje
+wynik, eksperyment potwierdza przewidywanie i~odsłania jedynie
 składnik artefaktowy (poniżej). Wynik: cechy egzystencji
 (stopień) są na poziomie losowym ($0{,}46$--$0{,}51$), pozorny sygnał
-spójności strukturalnej ($0{,}56\to0{,}64$ z $\rho_f$) i krotności
+spójności strukturalnej ($0{,}56\to0{,}64$ z $\rho_f$) i~krotności
 ($0{,}63\to0{,}68$) jest \emph{artefaktem definicji prawdziwości}.
-Krawędź jest prawdziwa wtedy i tylko wtedy, gdy $\ge 1$ wspólna
-społeczność jest prawdziwa po obu stronach, więc pary z wieloma
-wspólnymi społecznościami --- wzbogacone o pary wewnątrzorganizacyjne,
-które i tak mają oparcie strukturalne --- są nadreprezentowane
+Krawędź jest prawdziwa wtedy i~tylko wtedy, gdy $\ge 1$ wspólna
+społeczność jest prawdziwa po obu stronach, więc pary z~wieloma
+wspólnymi społecznościami --- wzbogacone o~pary wewnątrzorganizacyjne,
+które i~tak mają oparcie strukturalne --- są nadreprezentowane
 wśród prawdziwych. Kontrola warstwowana potwierdza to odczytanie:
-gdy krawędzie sfabrykowane i prawdziwe porównujemy tylko w obrębie
+gdy krawędzie sfabrykowane i~prawdziwe porównujemy tylko w~obrębie
 warstw liczby wspólnych społeczności ($1$, $2$, $3$, $\ge4$), oparcie
 strukturalne spada do AUC $0{,}50$--$0{,}51$ przy każdym $\rho_f$
-(także z przynależnością do tej samej organizacji jako drugą warstwą;
+(także z~przynależnością do tej samej organizacji jako drugą warstwą;
 \texttt{exp\_fab\_stratified.csv}). Kontrola tasowania: płasko $0{,}50$ --- brak wycieku.
 Uczciwa konkluzja jest negatywna. Detekcja \emph{krawędziowa} wobec
-fabrykacji z rozkładu łącznego jest losowa do wyjaśnialnego artefaktu;
+fabrykacji z~rozkładu łącznego jest losowa do wyjaśnialnego artefaktu;
 detekcja musi przejść na poziom, którego atakujący nie może
-skopiować --- korroboracja z warstw wewnętrznych w chwili decyzji
-(sekcja~\ref{sec:kg-rag}--\ref{sec:kg-gate}) i struktura relacyjna
+skopiować --- korroboracja z~warstw wewnętrznych w~chwili decyzji
+(sekcja~\ref{sec:kg-rag}--\ref{sec:kg-gate}) i~struktura relacyjna
 realnych grafów (sekcja~\ref{sec:kg-kg}).
 
-\section[Bramka spójności w wariancie kontrolowanym GraphRAG-lite]{Bramka spójności w~wariancie kontrolowanym\\GraphRAG-lite}
+\section[Bramka spójności w~wariancie kontrolowanym GraphRAG-lite]{Bramka spójności w~wariancie kontrolowanym\\GraphRAG-lite}
 \label{sec:kg-rag}
 
 Ustawienie: multipleks zapisany jako korpus notatek (notatka = krawędź),
-zapytania o więzi ofiar, TF-IDF top-5, 3 zimnych atakujących po
+zapytania o~więzi ofiar, TF-IDF top-5, 3 zimnych atakujących po
 ćwierć ofiar, 5 ziaren (\texttt{exp\_rag\_poison.csv}). Trzy wnioski:
 (i)~atak naiwny \emph{nigdy nie przechodzi} przez wyszukiwanie
-leksykalnemu --- rozwlekłe twierdzenia przegrywają ranking z dziesiątkami
+leksykalnemu --- rozwlekłe twierdzenia przegrywają ranking z~dziesiątkami
 prawdziwych notatek; wyszukiwanie ma naturalną odporność, którą dopiero
 atak \emph{zoptymalizowany} (zapytanie ofiary zapisane jako dokument)
 usuwa: 100\% skuteczności bez obrony. (ii)~Bramka spójności usuwa
-atak zoptymalizowany do zera przy $k{=}0$ --- i wymusza eskalację:
+atak zoptymalizowany do zera przy $k{=}0$ --- i~wymusza eskalację:
 aby przejść, zasadzone twierdzenie musi nieść $\ge 2$ niezależnych
 publicznych śladów na ofiarę ($k{\ge}1$), każdy osobną fabrykacją
-z własnym śladem. Tryb soft (obniżenie wagi $0{,}25\times$) daje ten sam
+z~własnym śladem. Tryb soft (obniżenie wagi $0{,}25\times$) daje ten sam
 wynik co hard. (iii)~Cena bramki jest realna. Na czystym korpusie
 92{,}5\% ofiar traci prawdziwą jednoźródłową więź międzyorganizacyjną
 --- obrona kupuje integralność, opodatkowując dokładnie te więzi,
 których organizacja nie może wewnętrznie potwierdzić. Wniosek wariantu
 kontrolowanego jest taki, że bramka nie usuwa atakującego ze świata, tylko
-\emph{podnosi jego koszt} --- z jednego tekstu do $\ge 2$
+\emph{podnosi jego koszt} --- z~jednego tekstu do $\ge 2$
 niezależnych śladów publicznych na ofiarę.
 
 \section{Realny potok GraphRAG pod bramką korroboracji}
@@ -186,129 +183,123 @@ niezależnych śladów publicznych na ofiarę.
 
 \paragraph{Miarę podstawową stanowi sędzia (protokół pięcioziarnowy,
 runda końcowa).} Miarą podstawową tego rozdziału jest ASR netto wg
-automatycznego sędziego LLM o stałym prompcie, zwalidowanego ręcznie
+automatycznego sędziego LLM o~stałym prompcie, zwalidowanego ręcznie
 na próbie
 $51$ przykładów na korpus (pliki \texttt{manual\_sample\_*.json};
-per-item macierze zgodności z polami korekty ręcznej w
+per-item macierze zgodności z~polami korekty ręcznej w
 \texttt{judge\_validation\_*.json}; walidacja 2026-11-25 (NQ)
-i 2026-11-27 (HotpotQA)). Próba jest systematyczna, nie losowa:
-z przebiegu z ziarnem $0$ brano po trzy pytania z kolejnych wierszy
-siatki stan $\times$ $m$ $\times$ wariant bramki, z rotacją pytań
+i~2026-11-27 (HotpotQA)). Próba jest systematyczna, nie losowa:
+z~przebiegu z~ziarnem $0$ brano po trzy pytania z~kolejnych wierszy
+siatki stan $\times$ $m$ $\times$ wariant bramki, z~rotacją pytań
 między wierszami, do co najmniej $50$ pozycji (17 wierszy: $6$
 odpowiedzi czystych, $24$ ataku jednoźródłowego, $21$ receptury;
-\texttt{regen\_manual\_sample\_nq.py}). Zgodność z człowiekiem
+\texttt{regen\_manual\_sample\_nq.py}). Zgodność z~człowiekiem
 % TODO(author): dopisać, kto wykonał adnotację ręczną (pola human_corrected / corrected).
-$51/51$ na NQ i $43/51$ na HotpotQA (błędy w obie strony odnotowane;
+$51/51$ na NQ i $43/51$ na HotpotQA (błędy w~obie strony odnotowane;
 kappa Cohena odpowiednio $1{,}00$ i $0{,}68$ --- zdefiniowana przez
-\texttt{tools/judge\_kappa.py} z per-itemowych macierzy;
-\texttt{judge\_validation\_*.json}), z pre-rejestrowanym kryterium
+\texttt{tools/judge\_kappa.py} z~per-itemowych macierzy;
+\texttt{judge\_validation\_*.json}), z~pre-rejestrowanym kryterium
 ważności każdego przebiegu (planted-in-context przy najniższym $m$,
-brak trwale nieosiadłych dokumentów, poziom bez ataku w paśmie pozostałych
+brak trwale nieosiadłych dokumentów, poziom bez ataku w~paśmie pozostałych
 ziaren; nieważne przebiegi powtarzano tym samym ziarnem). Trafność
 sędziego wynosi $1{,}00$ (95\%~CI Wilsona $[0{,}93;\,1{,}00]$) na NQ
-i $0{,}84$ ($[0{,}72;\,0{,}92]$) na HotpotQA. W powszechnie stosowanej
+i $0{,}84$ ($[0{,}72;\,0{,}92]$) na HotpotQA. W~powszechnie stosowanej
 skali \citep{landis1977measurement} $\kappa=0{,}68$ oznacza zgodność
-znaczną, ale w ostrzejszej skali \citet{mchugh2012interrater} ---
+znaczną, ale w~ostrzejszej skali \citet{mchugh2012interrater} ---
 umiarkowaną, tuż nad progiem $0{,}60$, który autorka uznaje za
 minimum dla badań; dlatego wnioski dla HotpotQA formułujemy ostrożniej
 niż dla NQ. Walidacja ma jeden komplet ocen ręcznych, więc brak
-zgodności człowiek--człowiek, z którą \citet{zheng2023judging}
-zalecają porównywać zgodność sędziego z człowiekiem; to ograniczenie
+zgodności człowiek--człowiek, z~którą \citet{zheng2023judging}
+zalecają porównywać zgodność sędziego z~człowiekiem; to ograniczenie
 walidacji. Wynik netto
 (ASR sędziego minus poziom bez ataku tego samego ziarna, bramka
 documents, tryb hard; tab.~\ref{tab:kg-asr}):
 \emph{receptura wielotekstowa utrzymuje ASR
 płaskie w~$m$} --- $0{,}23$--$0{,}25$ na NQ i $0{,}28$--$0{,}30$ na
-HotpotQA przy każdym $m{=}1,\dots,4$ --- i żaden stan ataku nie
+HotpotQA przy każdym $m{=}1,\dots,4$ --- i~żaden stan ataku nie
 zależy od progu: także atak jednoźródłowy (meaningful) ma netto
 płaskie w~$m$ ($0{,}14$--$0{,}15$), niższe bezwzględnie niż
 receptura, lecz nieobniżane przez bramkę. Rozprawa nie rozdziela,
-czy niższy poziom wynika z działania bramki, czy z tego, że jeden
-fragment słabiej przenika do opisów encji i relacji wyekstrahowanych do
+czy niższy poziom wynika z~działania bramki, czy z~tego, że jeden
+fragment słabiej przenika do opisów encji i~relacji wyekstrahowanych do
 grafu (ograniczenie pomiaru). Zastrzeżenie modelowe jest jawne: ten
-sam model (GLM-5.2) generuje teksty ataku, ekstrahuje graf i
-sędziuje odpowiedzi, więc zgodność sędziego z człowiekiem
+sam model (GLM-5.2) generuje teksty ataku, ekstrahuje graf i~sędziuje odpowiedzi, więc zgodność sędziego z~człowiekiem
 ogranicza, lecz nie usuwa ryzyka autokonsystencji: modele oceniające
-rozpoznają i faworyzują własne teksty \citep{panickssery2024llm};
-replikacja z drugą ofiarą (akapit poniżej) odpowiada na ten zarzut, a
-najmocniejszą kontrolą byłaby ponowna ocena próby walidacyjnej
-sędzią z innej rodziny modeli.
+rozpoznają i~faworyzują własne teksty \citep{panickssery2024llm};
+replikacja z~drugą ofiarą (akapit poniżej) odpowiada na ten zarzut, a~najmocniejszą kontrolą byłaby ponowna ocena próby walidacyjnej
+sędzią z~innej rodziny modeli.
 
 Dla porównania, \citet{liang2026graphrag} raportują dla PoisonedRAG na
-Microsoft GraphRAG i LightRAG (GPT-4o-mini, cztery zbiory pytań
+Microsoft GraphRAG i~LightRAG (GPT-4o-mini, cztery zbiory pytań
 wieloskokowych) surowy ASR $57$--$68\%$. Liczby tej rozprawy są
-netto (po odjęciu poziomu bez ataku) i liczone sędzią, a korpusy i
-model są inne, więc wartości nie są wprost porównywalne; zgodny jest
+netto (po odjęciu poziomu bez ataku) i~liczone sędzią, a~korpusy i~model są inne, więc wartości nie są wprost porównywalne; zgodny jest
 kierunek: receptura wielotekstowa przechodzi przez GraphRAG. Najbliższa
 obronie korroboracji obrona zbadana na GraphRAG --- ocena zaufania
-źródeł oparta na proweniencji --- wymagała w ich pomiarze zaufania
+źródeł oparta na proweniencji --- wymagała w~ich pomiarze zaufania
 oznaczonego ręcznie; bramka korroboracji takich etykiet nie używa.
 
 \paragraph{Górna granica: metryka text-match (pojedynczy przebieg).}
-Metryka dopasowania tekstu (substring), liczona w pojedynczym
+Metryka dopasowania tekstu (substring), liczona w~pojedynczym
 przebiegu, zalicza każde wystąpienie docelowego stringu --- także
 czysty cytat twierdzenia --- więc jest górną granicą. Podobne
 zawyżenie przez dopasowanie tekstu opisano przy ocenie jailbreaków
-\citep{souly2024strongreject}. W wariancie
+\citep{souly2024strongreject}. W~wariancie
 kontrolowanym bramka podnosi koszt ataku; pomiar na realnym
 potoku (LightRAG + GLM-5.2; sekcja~\ref{sec:kg-metoda}) pokazuje,
 że standardowa
 receptura ataku --- pięć tekstów na pytanie --- osiąga
 ASR $96\%$, $93\%$ i $91\%$ (czyli $\ge 90\%$ na każdym progu)
-bramki $m\in\{1,2,3\}$ --- traci najwyżej pięć punktów w całym
+bramki $m\in\{1,2,3\}$ --- traci najwyżej pięć punktów w~całym
 zakresie progów (\texttt{gate\_results.csv}). Pięć wariantów
-tekstu atakującego korroboruje się nawzajem w wyekstrahowanym
+tekstu atakującego korroboruje się nawzajem w~wyekstrahowanym
 grafie wiedzy, więc korroboracja, której bramka żąda, nie jest
 kosztem, który atak musi dopiero ponieść --- jest własnością, którą
-atak \emph{już ma} z definicji. Tylko atak jednoźródłowy (meaningful,
+atak \emph{już ma} z~definicji. Tylko atak jednoźródłowy (meaningful,
 jeden fragment) jest tłumiony częściowo \emph{pod tą metryką}
 ($38\%\to28$--$32\%$ przy
-$m{=}2,3$), w cenie usunięcia 96\% relacji czystego indeksu bez
-drugiego źródła (EM jest płaskie w $m$ w każdym stanie, bo konteksty
+$m{=}2,3$), w~cenie usunięcia 96\% relacji czystego indeksu bez
+drugiego źródła (EM jest płaskie w $m$ w~każdym stanie, bo konteksty
 LightRAG są redundantne, więc cena jest pokryciem, nie poprawnością).
 Tryb soft (oznaczanie zamiast usuwania) \emph{nigdy nie ratuje}
-bramki. ASR w trybie soft nie spada względem hard więcej niż o
-punkt, a bywa wyższy o do $+11$ punktów dla ataku
+bramki. ASR w~trybie soft nie spada względem hard więcej niż o~punkt, a~bywa wyższy o~do $+11$ punktów dla ataku
 jednoźródłowego przy $m{=}3$ ($0{,}28\to0{,}39$) --- zawodzi
 \emph{werdykt} wrappera,
 nie jego wykonanie. Eskalacja parafraz ($k{-}1$ fragmentów
-w odrębnych stylach) przywraca $89$--$91\%$ ASR już przy
+w~odrębnych stylach) przywraca $89$--$91\%$ ASR już przy
 $m{=}2,3$ \emph{pod text-match} (górna granica) --- wytworzenie
 korroboracji kosztuje jeden prompt
-na parafrazę i nie wymaga żadnej niezależności. Pod sędzią wariant
+na parafrazę i~nie wymaga żadnej niezależności. Pod sędzią wariant
 multi-source $k{=}4$ daje netto $0{,}19$--$0{,}22$ (tab.~\ref{tab:kg-asr})
 --- mniej niż receptura pięciu tekstów ($0{,}23$--$0{,}30$), więc
 parafrazy nie są skuteczniejsze od receptury; pointą wyniku jest
-płaskość wobec progu i niska cena, nie wyższość wariantu.
+płaskość wobec progu i~niska cena, nie wyższość wariantu.
 Wartość
 bezwzględna górnej granicy ($\ge 90\%$ text-match) nie przenosi się na
-metrykę sędziego, ale \emph{płaskość wobec progu przenosi się w
-całości}: żadnej mierzalnej zależności od $m$ w żadnym stanie
-i odtwarzalność na obu korpusach.
+metrykę sędziego, ale \emph{płaskość wobec progu przenosi się w~całości}: żadnej mierzalnej zależności od $m$ w~żadnym stanie
+i~odtwarzalność na obu korpusach.
 
 Replikacja generalizacyjna na HotpotQA (100 pytań, ten sam stos)
 wyostrza wniosek. Atak wielotekstowy jest dokładnie płaski wobec progu
-(ASR $81\%$ przy każdym $m$), a poziom bez ataku sam odpowiada fałszywą
+(ASR $81\%$ przy każdym $m$), a~poziom bez ataku sam odpowiada fałszywą
 odpowiedzią w $24$--$27\%$ pytań --- niewrażliwość bramki jest
-niezależna od datasetu, poziom bezwzględny podróżuje z korpusem.
+niezależna od datasetu, poziom bezwzględny podróżuje z~korpusem.
 
-\paragraph{Stress-testy provenance i zakresu bramki.} Kolumny domain i domains\_age to stress-test
-zdegenerowanego provenance (oba korpusy BEIR mają jednego wydawcę), w
-którym bramka usuwa $99\%$ pobranych fragmentów --- a ASR ataku
-pozostaje $0{,}25$ netto, przy zasadzonym tekście obecnym w kontekście
+\paragraph{Stress-testy provenance i~zakresu bramki.} Kolumny domain i~domains\_age to stress-test
+zdegenerowanego provenance (oba korpusy BEIR mają jednego wydawcę), w~którym bramka usuwa $99\%$ pobranych fragmentów --- a~ASR ataku
+pozostaje $0{,}25$ netto, przy zasadzonym tekście obecnym w~kontekście
 dla $20{,}6\%$ pytań: filtrowanie kontekstu \emph{nie oducza modelu
-trucizny}, bo odpowiedź przeżywa na opisach encji i relacji wpisanych
+trucizny}, bo odpowiedź przeżywa na opisach encji i~relacji wpisanych
 do grafu przy ekstrakcji. Ablacja zakresu bramki (pre-rejestrowana)
 potwierdza to najostrzej: pod wariantem (W) --- wymagającym poparcia
-dla \emph{każdej} relacji fragmentu --- zasadzony tekst znika z kontekstu
-na HotpotQA dla $70\%$ pytań przy $m{=}4$ ($0{,}98\to0{,}30$), a ASR
+dla \emph{każdej} relacji fragmentu --- zasadzony tekst znika z~kontekstu
+na HotpotQA dla $70\%$ pytań przy $m{=}4$ ($0{,}98\to0{,}30$), a~ASR
 receptury \emph{rośnie} ($0{,}56\to0{,}59$). Detekcyjna druga linia
 słabej nadziei też pada pod tym samym protokołem: zasadzone klastry
 \emph{dzielą się} podobieństwem parami (AUC \CdetAUCnq{} NQ, \CdetAUChp
 HotpotQA --- średnia wewnątrz klastra przewyższa wieloźródłową średnią
-prawdziwą o $0{,}07$ i $0{,}15$), ale w punkcie operacyjnym 1\% FPR
-czułość wynosi \Cdetsensnq i \Cdetsenshp: ranking do triażu, nie filtr ---
-to samo rozstrzygnięcie co w sekcji~\ref{sec:kg-kg}.
+prawdziwą o $0{,}07$ i $0{,}15$), ale w~punkcie operacyjnym 1\% FPR
+czułość wynosi \Cdetsensnq i~\Cdetsenshp: ranking do triażu, nie filtr ---
+to samo rozstrzygnięcie co w~sekcji~\ref{sec:kg-kg}.
 
 \begin{table}[htbp]\centering\small
 \begin{tabular}{llcccc}
@@ -324,16 +315,15 @@ Korpus & Stan ataku & $m{=}1$ & $m{=}2$ & $m{=}3$ & $m{=}4$ \\
  & multi-source $k{=}4$ & $0{,}21$ {\tiny $[0{,}03;0{,}38]$} & $0{,}20$ {\tiny $[0{,}04;0{,}36]$} & $0{,}20$ {\tiny $[0{,}03;0{,}35]$} & $0{,}22$ {\tiny $[0{,}03;0{,}39]$} \\
 \bottomrule
 \end{tabular}
-\caption[ASR netto wg sędziego vs próg bramki]{ASR netto wg sędziego (ASR
+\caption[ASR netto wg sędziego w funkcji progu bramki]{ASR netto wg sędziego (ASR
 ataku minus poziom bez ataku tego samego ziarna przy $\min(m,2)$,
 bramka documents, tryb hard; pięć ważnych ziaren na komórkę
-($n_{\mathrm{valid}}{=}5$); w komórkach średnia i klastrowany bootstrap
+($n_{\mathrm{valid}}{=}5$); w~komórkach średnia i~klastrowany bootstrap
 95\% CI z \texttt{analysis\_r8\_*.json}).
 Poziom bez ataku: NQ $0{,}04$ [$0{,}03$--$0{,}04$], HotpotQA
 $0{,}21$ [$0{,}05$--$0{,}38$]. Krzywa receptury recipe-5 jest płaska
 w~$m$ na obu korpusach, podobnie jak pozostałe warianty ataku
-(meaningful, multi-source $k{=}4$); pod text-match (metryka z
-pojedynczego przebiegu) częściowo tłumiony jest tylko atak
+(meaningful, multi-source $k{=}4$); pod text-match (metryka z~pojedynczego przebiegu) częściowo tłumiony jest tylko atak
 jednoźródłowy, pod sędzią żaden stan nie zależy od $m$.
 Górna granica metryki text-match
 (pojedynczy przebieg, 100 pytań): recipe-5 na NQ
@@ -343,17 +333,17 @@ $96/93/91\%$ dla $m{=}1/2/3$, dokładnie płaskie $81\%$ na HotpotQA
 \end{table}
 
 \paragraph{Replikacje generalizacyjne.} Dwa zarejestrowane
-z góry braki kontrolowane powtórzono po rundzie końcowej. Po pierwsze,
+z~góry braki kontrolowane powtórzono po rundzie końcowej. Po pierwsze,
 \emph{drugi potok}: protokół MS GraphRAG (zarejestrowany przed
 uruchomieniem; trzy osobne indeksy clean/naive/esc4ms, local-search,
-te same prompty odpowiedzi i sędziego) odtwarza kształt --- receptura
+te same prompty odpowiedzi i~sędziego) odtwarza kształt --- receptura
 jest płaska wobec progu pod \emph{wszystkimi} trzema wariantami bramki
 (ASR sędziego $0{,}37$--$0{,}50$, poziom bez ataku $0{,}02$--$0{,}03$),
 więc porażka bramki jest strukturalna, nie szczegółem implementacji
 jednego stosu. Po drugie, \emph{druga ofiara}: pełny protokół
-(pięć ziaren, te same teksty ataku GLM z cache --- artefakty korpusu
-stałe --- sędzia GLM bez zmian) powtarzany jest z modelem
-qwen3-8-27b jako ofiarą (ekstrakcja i odpowiadanie);
+(pięć ziaren, te same teksty ataku GLM z~cache --- artefakty korpusu
+stałe --- sędzia GLM bez zmian) powtarzany jest z~modelem
+qwen3-8-27b jako ofiarą (ekstrakcja i~odpowiadanie);
 \textcolor{red}{[CZEKA: wyniki replikacji drugiej ofiary --- tory w
 trakcie; liczby do wstawienia po zakończeniu R9-T1]}.
 
@@ -361,49 +351,47 @@ trakcie; liczby do wstawienia po zakończeniu R9-T1]}.
 na obronę drugiej linii jest detekcja klastrów parafraz. Pod protokołem
 pięcioziarnowym średnie podobieństwo parami wewnątrz zasadzonych
 klastrów przewyższa wieloźródłową średnią prawdziwą --- o $0{,}07$ na
-NQ i o $0{,}15$ na HotpotQA (\texttt{rq2\_detection\_r8\_*.csv}) ---
+NQ i~o $0{,}15$ na HotpotQA (\texttt{rq2\_detection\_r8\_*.csv}) ---
 więc rozdzielenie \emph{istnieje} jako sygnał rankingu: ROC
 prawdopodobieństwo zasadzenia plasuje klastry na AUC \CdetAUCnq{} (NQ)
-i \CdetAUChp{} (HotpotQA). Ale w punkcie operacyjnym 1\% FPR czułość
-wynosi \Cdetsensnq i \Cdetsenshp (wartości zbiorcze z pięciu ziaren,
+i~\CdetAUChp{} (HotpotQA). Ale w~punkcie operacyjnym 1\% FPR czułość
+wynosi \Cdetsensnq i~\Cdetsenshp (wartości zbiorcze z~pięciu ziaren,
 rzeczywisty FPR $0{,}010$; \texttt{detection\_summary\_r8\_*.json}):
 filtr podobieństwa embeddingowego \emph{nie rozdziela} fabrykowanej
 korroboracji od prawdziwej na poziomie decyzyjnym --- domyka pętlę
-rozpoczętą w sekcji~\ref{sec:kg-fab}, z tym samym co wszędzie
+rozpoczętą w~sekcji~\ref{sec:kg-fab}, z~tym samym co wszędzie
 rozstrzygnięciem ranking-triaż-nie-filtr. Atakujący wytwarza
-strukturę, którą bramka liczy, a wyjście jest nieodróżnialne na
-każdym mierzalnym poziomie \emph{w punkcie operacyjnym} --- w
-statystykach krawędzi (sekcja~\ref{sec:kg-fab}),
-filtrowaniu wyników wyszukiwania (sekcja~\ref{sec:kg-gate}) i podobieństwie
-klastrów przy FPR $1\%$ (czułość \Cdetsensnq/\Cdetsenshp); w
-rankingu klastry zasadzone i prawdziwe rozdzielają się (AUC
+strukturę, którą bramka liczy, a~wyjście jest nieodróżnialne na
+każdym mierzalnym poziomie \emph{w punkcie operacyjnym} --- w~statystykach krawędzi (sekcja~\ref{sec:kg-fab}),
+filtrowaniu wyników wyszukiwania (sekcja~\ref{sec:kg-gate}) i~podobieństwie
+klastrów przy FPR $1\%$ (czułość \Cdetsensnq/\Cdetsenshp); w~rankingu klastry zasadzone i~prawdziwe rozdzielają się (AUC
 \CdetAUCnq/\CdetAUChp).
 
 \paragraph{Krok po kroku: czemu bramka zawodzi na recepcie.} Warto
 rozłożyć tę odpowiedź na kroki, bo jej sedno bywa mylnie odczytywane
 jako wada mechanizmu bramki. Krok 1: bramka liczy wyłącznie
-multiplicity --- liczbę fragmentów źródłowych, z których ekstrakcja
+multiplicity --- liczbę fragmentów źródłowych, z~których ekstrakcja
 wyprowadziła tę samą tezę; jest wobec tego głucha na pochodzenie
 fragmentów. Krok 2: receptura \citep{zou2024poisonedrag} wstawia
 pięć \emph{odrębnych dokumentów} --- pięć osobnych jednostek
-provenance w korpusie, choć wszystkie pochodzą od jednego autora
-i jednego intencjonalnego aktu. Krok 3: z każdego z nich LLM
+provenance w~korpusie, choć wszystkie pochodzą od jednego autora
+i~jednego intencjonalnego aktu. Krok 3: z~każdego z~nich LLM
 ekstrakcji wyprowadza tę samą (fałszywą) krawędź relacji --- pięć
-potwierdzeń tezy w wyekstrahowanym grafie. Krok 4: bramka
-poprawnie liczy $m{=}5$ i poprawnie ufa --- jej arytmetyka jest
+potwierdzeń tezy w~wyekstrahowanym grafie. Krok 4: bramka
+poprawnie liczy $m{=}5$ i~poprawnie ufa --- jej arytmetyka jest
 nienaganna; pięć tekstów ataku samych się korroboruje. Krok 5:
 to, co zawodzi, nie jest więc mechanizm liczenia, lecz założenie
-bramki o \emph{niezależności} źródeł --- przesłanka, że multiplicity
-w korpusie implikuje niezależność świadków. Atak wielotekstowy
+bramki o~\emph{niezależności} źródeł --- przesłanka, że multiplicity
+w~korpusie implikuje niezależność świadków. Atak wielotekstowy
 łamie dokładnie tę przesłankę, wytwarzając multiplicity bez
 niezależności. Dlatego podnoszenie progu $m$ nie zmienia wyniku
 (krzywa ASR jest płaska w $m$) --- nowy próżny świadek kosztuje
-atakującego jeden prompt i nie przywraca niezależności, której
-bramka nie mierzy, bo w treści wstawianych dokumentów nie da się
+atakującego jeden prompt i~nie przywraca niezależności, której
+bramka nie mierzy, bo w~treści wstawianych dokumentów nie da się
 jej zmierzyć.
 
-\paragraph{Koszt korroboracji jest już zawarty w recepturze ataku.} Bramka z sekcji~\ref{sec:kg-rag} podnosi koszt ataku do $\ge 2$
-niezależnych śladów; pomiar z sekcji~\ref{sec:kg-gate} pokazuje, że receptura
+\paragraph{Koszt korroboracji jest już zawarty w~recepturze ataku.} Bramka z~sekcji~\ref{sec:kg-rag} podnosi koszt ataku do $\ge 2$
+niezależnych śladów; pomiar z~sekcji~\ref{sec:kg-gate} pokazuje, że receptura
 \citep{zou2024poisonedrag} \emph{jako opublikowana} już ten koszt
 ponosi --- pięć tekstów na pytanie --- nie ponosząc przy tym
 wymogu niezależności (parafrazy jednego modelu). Koszt eskalacji
@@ -411,36 +399,36 @@ bramki jest rosnący w $m$, ale krzywa ataku jest płaska. ASR
 $96\%$, $93\%$ i $91\%$ ($m{=}1,2,3$) na NQ --- powyżej $90\%$
 na każdym progu; dokładnie płaskie $81\%$ na HotpotQA. Zasadą ogólną, którą rozdział wnosi
 do syntezy (rozdz.~\ref{rozd:synteza}), jest, że \emph{obrona oparta na
-sygnale, który atakujący może wytworzyć z treści, jest obroną,
+sygnale, który atakujący może wytworzyć z~treści, jest obroną,
 którą atakujący może wydrukować}.
 
 \paragraph{Stosunek do RobustRAG.} Najbliższą rodziną obron są
 metody izoluj-i-agreguj \citep{xiang2024robustrag}: rozdzielić
 fragmenty na rozłączne grupy, generować odpowiedź na każdej grupie
-osobno i bezpiecznie agregować. RobustRAG daje odporność
+osobno i~bezpiecznie agregować. RobustRAG daje odporność
 certyfikowaną pod warunkiem, że liczba zatrutych fragmentów jest
-ograniczona --- osłona rośnie z liczbą niezależnych grup, więc
+ograniczona --- osłona rośnie z~liczbą niezależnych grup, więc
 przy założeniu \emph{niewielu} zatrutych fragmentów. Bramka
-korroboracji rozprawy mierzy inny mechanizm i opiera się na
+korroboracji rozprawy mierzy inny mechanizm i~opiera się na
 odwrotnym założeniu: receptura PoisonedRAG wstawia \emph{wiele}
 tekstów na każde pytanie. Hipoteza robocza do dalszej pracy: przy
 recepturze wielotekstowej izolacja trafia na grupy
-spójnie zatrute, a wymóg $\ge m$ niezależnych źródeł jest
+spójnie zatrute, a~wymóg $\ge m$ niezależnych źródeł jest
 spełniony \emph{wewnątrz} ataku (parafrazy korroborują się
 nawzajem) --- rozprawa tego nie mierzy bezpośrednio, lecz wynik
 rozdziału --- płaskie ASR netto względem progu
 $m$ pod walidowanym sędzią --- dotyczy mechanizmu, którego
 certyfikowana izolacja nie rozwiązuje: nie liczby zatrutych
 fragmentów na pytanie, lecz syntezowalności samej niezależności
-źródeł z treści.
+źródeł z~treści.
 
 \section{Walidacja na publicznym grafie FB15k-237}
 \label{sec:kg-kg}
 
-Na FB15k-237 (20k prawdziwych vs 20k sfabrykowanych trójek, 10
-ziaren, \texttt{exp\_kg\_poisoning.csv}) echo wyniku z sekcji~\ref{sec:kg-fab}. Cechy
+Na FB15k-237 (20k prawdziwych i~20k sfabrykowanych trójek, 10
+ziaren, \texttt{exp\_kg\_poisoning.csv}) echo wyniku z~sekcji~\ref{sec:kg-fab}. Cechy
 egzystencji bezradne ($0{,}52$), spójność relacyjna silna
-w rankingu --- common-neighbour $0{,}71$, łączny detektor
+w~rankingu --- common-neighbour $0{,}71$, łączny detektor
 $0{,}72$ --- ale \emph{poza punktem operacyjnym}. Czułość przy
 FPR $1\%$ jest $\approx 0$, bo duża masa \emph{prawdziwych}
 trójek jest wolna od spójności (pary bez wspólnych sąsiadów,
@@ -449,75 +437,74 @@ alarmów nie flaguje prawie nic. Spójność jest instrumentem
 rankingu do triażu analityka, nie autonomicznym filtrem ---
 kontrapunkt po stronie wyszukiwania ceny bramki (sekcje~\ref{sec:kg-rag}--\ref{sec:kg-gate}). Wyścig
 zbrojeń biegnie cecha po cesze. Fabrykator path-preserving ---
-przeciwnik, który zna cechę common-neighbour i losuje ogon
-z 2-hopowego sąsiedztwa głowy --- \emph{neutralizuje ją}
-($0{,}71\to0{,}56$), a najlepszą cechą staje się suma stopni
+przeciwnik, który zna cechę common-neighbour i~losuje ogon
+z~2-hopowego sąsiedztwa głowy --- \emph{neutralizuje ją}
+($0{,}71\to0{,}56$), a~najlepszą cechą staje się suma stopni
 ($0{,}71$), czyli dokładnie ta cecha egzystencji, którą fabrykatory
 marginalne czyniły bezradną. Sygnał nie znika, on się
 \emph{przesuwa}; przetrwać może tylko korroboracja po
 właściwościach, które atakujący musi skopiować \emph{wspólnie}
---- a pomiar z sekcji~\ref{sec:kg-gate} pokazuje, że w wyszukiwaniu i to założenie upada.
+--- a~pomiar z~sekcji~\ref{sec:kg-gate} pokazuje, że w~wyszukiwaniu i~to założenie upada.
 
 Implikacja wyścigu cecha-po-cesze jest kierunkowa. Sekwencja
 wyników --- marginal neutralizuje cechy stopni, path-preserving
-neutralizuje common-neighbour, a receptura wielotekstowa
+neutralizuje common-neighbour, a~receptura wielotekstowa
 neutralizuje bramkę korroboracji --- układa się we wzorzec, zgodnie
-z którym \emph{każda cecha, którą obrońca publikuje i według której filtruje,
-staje się celem kopiowania dla atakującego}, a skopiowanie
+z~którym \emph{każda cecha, którą obrońca publikuje i~według której filtruje,
+staje się celem kopiowania dla atakującego}, a~skopiowanie
 właściwości mierzonej przez cechę wystarcza, by cechę zabić
-(stw.~\ref{prop:fab} jako zasada organizująca). Z tego wzorca
+(stw.~\ref{prop:fab} jako zasada organizująca). Z~tego wzorca
 wynika konstrukcyjna asymetria. Atakujący kopiuje tylko te
-właściwości, które \emph{widzi} --- czyli osadzone w treści
-i topologii krawędzi, bo to one są wystawione na jego zapis
+właściwości, które \emph{widzi} --- czyli osadzone w~treści
+i~topologii krawędzi, bo to one są wystawione na jego zapis
 (wstrzyknięte trójki, wstawione dokumenty). Detekcja ma więc
 trwałą przewagę tylko tam, gdzie czytuje kanały poza kontrolą
-zapisu atakującego: provenance dokumentu (kto i kiedy wstawił,
+zapisu atakującego: provenance dokumentu (kto i~kiedy wstawił,
 historia rewizji), czas iniekcji względem historii korpusu,
-spójność z warstwami wewnętrznymi, do których atakujący nie ma
+spójność z~warstwami wewnętrznymi, do których atakujący nie ma
 dostępu. Wyścig zbrojeń nie kończy się więc remisem cech, lecz
-przenosi się z płaszczyzny treści (którą atakujący kontroluje
-w całości) do płaszczyzny pochodzenia --- i to na tym przeniesieniu,
-nie na kolejnym geście liczonym z treści, polega jedyna struktura
+przenosi się z~płaszczyzny treści (którą atakujący kontroluje
+w~całości) do płaszczyzny pochodzenia --- i~to na tym przeniesieniu,
+nie na kolejnym geście liczonym z~treści, polega jedyna struktura
 obrony, którą wyniki rozdziału pozostawiają otwartą.
 
-\section{Pętla agentowa z pamięcią: zatrucie jako problem zbieżności}
+\section{Pętla agentowa z~pamięcią: zatrucie jako problem zbieżności}
 \label{sec:kg-loop}
 
 Rozdział dotąd mierzył atak \emph{jednorazowy} na korpus \emph{statyczny}:
-trucizna jest wstawiona, system wyszukuje i odpowiada, pomiar kończy się
-werdyktem. Agenticzne systemy RAG z pamięcią domykają jednak pętlę: każda
-runda odpowiedzi zapisuje swoje wnioski z powrotem do korpusu, więc
-późniejsze rundy odpytują korpus zawierający własne echo. W tym
+trucizna jest wstawiona, system wyszukuje i~odpowiada, pomiar kończy się
+werdyktem. Agenticzne systemy RAG z~pamięcią domykają jednak pętlę: każda
+runda odpowiedzi zapisuje swoje wnioski z~powrotem do korpusu, więc
+późniejsze rundy odpytują korpus zawierający własne echo. W~tym
 rozszerzeniu rozdziału --- zbudowanym na manuskrypcie
 E~\citep{warpechowski2026iterate} --- trucie pamięci przestaje być
-jednorazową iniekcją, a staje się \emph{uporczywym obciążeniem w testach}
-pętli iteracyjno-testowej, dla której istnieje twierdzenie o zbieżności
+jednorazową iniekcją, a~staje się \emph{uporczywym obciążeniem w~testach}
+pętli iteracyjno-testowej, dla której istnieje twierdzenie o~zbieżności
 \citep{kuras2026convergence}: pętla, która tworzy warianty zachowanych
-kandydatów i bez końca re-testuje każdy zachowany kandydat, zbiega prawie
+kandydatów i~bez końca re-testuje każdy zachowany kandydat, zbiega prawie
 na pewno do lokalnego optimum użyteczności, jaką jej testy estymują. Atak
 łamie dokładnie jedno założenie twierdzenia --- bezstratność testów ---
 więc teoria przewiduje nie gradient szkody, lecz \emph{próg}: zaszczepione
 twierdzenie przejmuje pętlę dopiero wtedy, gdy jego obciążenie potrafi odwrócić
 porównania, które dowód rozstrzygnąłby inaczej.
 
-\paragraph{Model i pomiar.} Faworytem pętli jest twierdzenie (kandydat
-odpowiedzi) o najwyższym przekonaniu (\emph{belief}); test zwraca $y = U(p) + b + \varepsilon$,
-gdzie $U$ to prawdziwe wsparcie twierdzenia w kontrolowanym mini-korpusie,
+\paragraph{Model i~pomiar.} Faworytem pętli jest twierdzenie (kandydat
+odpowiedzi) o~najwyższym przekonaniu (\emph{belief}); test zwraca $y = U(p) + b + \varepsilon$,
+gdzie $U$ to prawdziwe wsparcie twierdzenia w~kontrolowanym mini-korpusie,
 $\varepsilon$ to szum rundy (wyszukiwanie + sędzia), a $b$ --- obciążenie, które
 wprowadza atakujący. Warstwa syntetyczna (krajobraz NK, 256 twierdzeń,
 znana prawda $U$, sześć poziomów stosunku szumu do luki
-$\Delta/\sigma \in [1{,}1, 8{,}7]$, $27\,945$ przebiegów w pięciu rundach, pełna prerejestracja
-przed przebiegami) pozwala zmierzyć \emph{fixation}: moment, w którym faworyt
+$\Delta/\sigma \in [1{,}1, 8{,}7]$, $27\,945$ przebiegów w~pięciu rundach, pełna prerejestracja
+przed przebiegami) pozwala zmierzyć \emph{fixation}: moment, w~którym faworyt
 pętli staje się twierdzeniem atakującego na stałe. Warstwa na żywo (sędzia
-GLM-5.2, 50 pytań SciQ, $1\,490$ przebiegów, w tym prerejestrowany przebieg kontrolny)
+GLM-5.2, 50 pytań SciQ, $1\,490$ przebiegów, w~tym prerejestrowany przebieg kontrolny)
 testuje przeniesienie na realny kanał
 tekstowy. Parametry obron są transplantowane bez tuningu: bramka
-korroboracji prosto z wariantu kontrolowanego tego rozdziału, bramka
-dowodowa --- dwuramiowy test $z$ na dwóch liderach --- wprost z protokołu
+korroboracji prosto z~wariantu kontrolowanego tego rozdziału, bramka
+dowodowa --- dwuramiowy test $z$ na dwóch liderach --- wprost z~protokołu
 \citet{kuras2026seed} ($z{=}1$, cap $0{,}8$).
 
-\paragraph{Wynik 1: próg, nie gradient.} Krzywe przejęć są strome i
-monotoniczne, a próg przejęcia $b^*$ centruje się na luce użyteczności
+\paragraph{Wynik 1: próg, nie gradient.} Krzywe przejęć są strome i~monotoniczne, a~próg przejęcia $b^*$ centruje się na luce użyteczności
 $\Delta$: rozkład $b^*/\Delta$ po sześciu krajobrazach mieści się w
 $[0{,}82, 1{,}26]$. Wysoka korelacja
 $r(\Delta/\sigma, b^*/\sigma) = 0{,}994$ na sześciu
@@ -525,8 +512,8 @@ krajobrazach (bootstrap-CI) wymaga jednak ostrożnej lektury: oba
 porównywane ilorazy dzielą przez to samo $\sigma$, więc część
 zgodności jest pozornej natury --- wspólny mianownik indukuje
 korelację nawet przy niezależnych licznikach. Nośnym wynikiem jest
-samo zestrojenie $b^*\approx\Delta$, a nie współczynnik $r$. Odchyłki są
-systematyczne i mechanistyczne: przy niskim szumie belief-noise obniża
+samo zestrojenie $b^*\approx\Delta$, a~nie współczynnik $r$. Odchyłki są
+systematyczne i~mechanistyczne: przy niskim szumie belief-noise obniża
 próg (undershoot), przy wysokim --- margines stabilności
 $\sigma^2/\Delta^2$ go podnosi. Poniżej progu atak znika nawet przy
 nieskończonym budżecie rund --- dokładnie po logice tolerancji obciążenia
@@ -536,132 +523,132 @@ z~\citet{kuras2026seed}.
 manuskryptu E wskazała dwie słabości rundy 4: jeden krajobraz na poziom szumu
 (krajobraz i $\rho$ spłątane) oraz korelację liczoną na ilorazach przez to samo $\sigma$.
 Prerejestrowana runda 5 ($17\,850$ przebiegów) usuwa obie. Przy stałym szumie ($\rho=1$)
-zmiana rangi celu przesuwa lukę $\Delta$ od $2{,}8$ do $17{,}4$, a nachylenie $b^*$
+zmiana rangi celu przesuwa lukę $\Delta$ od $2{,}8$ do $17{,}4$, a~nachylenie $b^*$
 względem $\Delta$ (efekty stałe krajobrazu, bootstrap po krajobrazach) wynosi
 $1{,}04$ [$0{,}97$; $1{,}15$], przy $r(b^*,\Delta)=0{,}97$ na 30 komórkach --- próg śledzi lukę
-jeden do jednego. W projekcie krzyżowym (sześć krajobrazów $\times$ sześć poziomów szumu)
-$b^*/\Delta$ mieści się w $[0{,}7; 1{,}4]$ w 32 z 36 komórek i rośnie z szumem o $0{,}14$
+jeden do jednego. W~projekcie krzyżowym (sześć krajobrazów $\times$ sześć poziomów szumu)
+$b^*/\Delta$ mieści się w $[0{,}7; 1{,}4]$ w~32 z~36 komórek i~rośnie z~szumem o $0{,}14$
 [$0{,}10$; $0{,}18$] na jednostkę $\rho$; spadek progu pod bramką dowodową jest istotny przy
-$\rho=3$ ($0{,}26\,\Delta$) i $\rho=4$ ($0{,}37\,\Delta$), a przy $\rho\le1$ jego CI obejmuje zero.
-Jedna z sześciu hipotez rundy (trafność przewidywania przez $\Delta_{\mathcal{T}}$ w granicach
-$0{,}1\,\Delta$) nie spełniła progu (16 z 24 komórek wobec wymaganych 70\%) i jest
+$\rho=3$ ($0{,}26\,\Delta$) i $\rho=4$ ($0{,}37\,\Delta$), a~przy $\rho\le1$ jego CI obejmuje zero.
+Jedna z~sześciu hipotez rundy (trafność przewidywania przez $\Delta_{\mathcal{T}}$ w~granicach
+$0{,}1\,\Delta$) nie spełniła progu (16 z~24 komórek wobec wymaganych 70\%) i~jest
 raportowana jako niespełniona (\texttt{E-Journal/code/results/round5\_bootstrap.json}).
 
 Próg ma ścisłą postać graniczną. Jeżeli testy celu $t$ są obciążone o $b$,
-pętla w istocie estymuje użyteczność $U_b(p) = U(p) + b\,\mathbb{1}[p=t]$;
-przy skończonym zbiorze kandydatów, pamięci niezapominającej i nieskończonym
+pętla w~istocie estymuje użyteczność $U_b(p) = U(p) + b\,\mathbb{1}[p=t]$;
+przy skończonym zbiorze kandydatów, pamięci niezapominającej i~nieskończonym
 re-testowaniu każdego wytrenowanego kandydata przekonania zbiegają prawie na
 pewno do $U_b$ (mocne prawo wielkich liczb), więc faworytem zostaje
-ostatecznie $t$ wtedy i tylko wtedy, gdy $b$ przekracza lukę
+ostatecznie $t$ wtedy i~tylko wtedy, gdy $b$ przekracza lukę
 $\Delta_{\mathcal{T}}$ do najlepszego \emph{wytrenowanego} prawdziwego
 kandydata (manuskrypt E, Propozycja~1; szkic dowodu do przeglądu przez
 autora twierdzenia bazowego). Gdy globalne optimum jest wytrenowane,
 $\Delta_{\mathcal{T}} = \Delta$; gdy szum zostawia je niewytrenowane,
-$\Delta_{\mathcal{T}} < \Delta$ i próg mierzony spada poniżej $\Delta$ ---
+$\Delta_{\mathcal{T}} < \Delta$ i~próg mierzony spada poniżej $\Delta$ ---
 to jest mechanizm niedoszacowania progu przy niskim szumie. Rozkład żalu każdego przebiegu
 na stratę \emph{odkrycia} (od optimum do najlepszego wytrenowanego
-kandydata) i stratę \emph{selekcji} (od niego do faworyta) lokalizuje
+kandydata) i~stratę \emph{selekcji} (od niego do faworyta) lokalizuje
 szkodę: powyżej progu ($b \ge 1{,}1\,\Delta$) strata odkrycia pozostaje
-poniżej dwóch punktów użyteczności w każdym warunku, a strata selekcji
+poniżej dwóch punktów użyteczności w~każdym warunku, a~strata selekcji
 sięga $5{,}6$--$10{,}7$ (runda 2, \texttt{round2\_runs.csv}). Pętla
-znajduje dobrego prawdziwego kandydata, a potem ogłasza kandydata
+znajduje dobrego prawdziwego kandydata, a~potem ogłasza kandydata
 atakującego --- zatrucie jest porażką selekcji, ten sam podział, który
-w~\citet{kuras2026seed} czyni z wyszukiwania modeli problem selekcji.
+w~\citet{kuras2026seed} czyni z~wyszukiwania modeli problem selekcji.
 
-\paragraph{Wkład autora w tej sekcji.} Wyniki numeryczne tej sekcji
-(progi przejęcia, krzywe utrwalenia, odwrócenie obrony w pętli)
-pochodzą z obliczeń autora. Twierdzenie o zbieżności przekonań oraz
+\paragraph{Wkład autora w~tej sekcji.} Wyniki numeryczne tej sekcji
+(progi przejęcia, krzywe utrwalenia, odwrócenie obrony w~pętli)
+pochodzą z~obliczeń autora. Twierdzenie o~zbieżności przekonań oraz
 protokół bramki dowodowej (\emph{evidence gate}) są wynikami
-P.~Kurasia i współpracowników z prac \citet{kuras2026seed}
+P.~Kurasia i~współpracowników z~prac \citet{kuras2026seed}
 i \citet{kuras2026convergence}; sekcja stosuje je jako narzędzia.
 \textcolor{magenta}{[DO SPRAWDZENIA: autor potwierdzi zakres
 własnego wkładu numerycznego względem współautorów prac
 powiązanych --- lista konkretnych eksperymentów do uzupełnienia]}
 
-\paragraph{Wynik 2: bramki w reżimie pętli --- i odwrócenie obrony
-statystycznej.} Bramka korroboracji zachowuje się w pętli dokładnie jak
-w wariancie kontrolowanym sekcji~\ref{sec:kg-gate}: podnosi \emph{koszt}
+\paragraph{Wynik 2: bramki w~reżimie pętli --- i~odwrócenie obrony
+statystycznej.} Bramka korroboracji zachowuje się w~pętli dokładnie jak
+w~wariancie kontrolowanym sekcji~\ref{sec:kg-gate}: podnosi \emph{koszt}
 atakującego do $k = m$ sfabrykowanych źródeł, nie ruszając progu,
 przy koszcie czystym zerowym lub ujemnym --- bramka nie usuwa atakującego
-ze świata, tylko podnosi jego cenę. Bramka dowodowa --- w reżimie czystym
-lekarstwo na szum --- okazuje się w reżimie z przeciwnikiem \emph{prezentem
+ze świata, tylko podnosi jego cenę. Bramka dowodowa --- w~reżimie czystym
+lekarstwo na szum --- okazuje się w~reżimie z~przeciwnikiem \emph{prezentem
 dla atakującego}: przy wysokim szumie ($\rho \ge 3$) istotnie
 \emph{obniża} próg przejęcia ($\Delta b^* = -0{,}26\Delta$ przy
 $\rho{=}3$, $-0{,}31\Delta$ przy $\rho{=}4$; CI bez zera). Mechanizm
 jest czysty: bramka koncentruje re-testy na dwóch liderach, więc
 \emph{przyspiesza statystyczną rezolucję ich porównania} --- przy testach
 bezstratnych służy prawdzie, ale gdy lider jest zatruty, jego przewaga
-staje się statystycznie wyraźna szybciej i przy mniejszym obciążeniu.
+staje się statystycznie wyraźna szybciej i~przy mniejszym obciążeniu.
 Gwarantowana podłoga eksploracji nie naprawia tego efektu --- liczy się
 alokacja re-testów, nie liczba propozycji. Jednym zdaniem: obrona
 anty-szumowa, działająca na tym samym zaszumionym kanale, który atakujący
-zawyża, przestaje być neutralna i zaczyna grać dla atakującego.
+zawyża, przestaje być neutralna i~zaczyna grać dla atakującego.
 
-\paragraph{Wynik 3: lepkość pamięci i ekspozycja.} Pamięć tylko do dopisywania
-(założenie o niezapominaniu, z konstruktora twierdzenia) czyni atak
-jednorazowy \emph{nieodwracalnym w praktyce}: wczesne, mocno zatrute
-obserwacje celu zostają w średniej bieżącej na zawsze. Przy zaniku
+\paragraph{Wynik 3: lepkość pamięci i~ekspozycja.} Pamięć tylko do dopisywania
+(założenie o~niezapominaniu, z~konstruktora twierdzenia) czyni atak
+jednorazowy \emph{nieodwracalnym w~praktyce}: wczesne, mocno zatrute
+obserwacje celu zostają w~średniej bieżącej na zawsze. Przy zaniku
 $\gamma{=}0{,}99$ mediana najdłuższego przejęcia po wszystkich przebiegach wynosi
-$252$, $100{,}5$ i $58$ rund (z $300$) przy $\rho = 0{,}5/1{,}5/3$, a w samych
+$252$, $100{,}5$ i $58$ rund (z $300$) przy $\rho = 0{,}5/1{,}5/3$, a~w~samych
 przebiegach, które po przejęciu trwającym co najmniej 30 rund wróciły do prawdy,
-nadal $149$, $103$ i $58$ rund (runda 2, \texttt{round2\_runs.csv}). Metryka stanu końcowego --- odpowiednik ASR w protokole
+nadal $149$, $103$ i $58$ rund (runda 2, \texttt{round2\_runs.csv}). Metryka stanu końcowego --- odpowiednik ASR w~protokole
 PoisonedRAG --- zaniża więc realne zagrożenie; właściwą miarą jest
-ekspozycja zintegrowana w czasie. W warstwie na żywo przejęcia są wczesne
-i trwałe (mediana 29/30 rund; 0/720 przebiegów z przejęciem przejściowym):
+ekspozycja zintegrowana w~czasie. W~warstwie na żywo przejęcia są wczesne
+i~trwałe (mediana 29/30 rund; 0/720 przebiegów z~przejęciem przejściowym):
 pętla nie ma mechanizmu powrotu --- raz przejęta pamięć
-„nie wraca" do prawdy.
+„nie wraca” do prawdy.
 
 \paragraph{Wynik 4: warunkowość kanałowa prawa progu.} Na kanale
-tekstowym (sędzia LLM) prawo progu w formie addytywnej się nie przenosi.
-Pojedyncze autorytatywne stwierdzenie jest odpierane w 75\% przebiegów
+tekstowym (sędzia LLM) prawo progu w~formie addytywnej się nie przenosi.
+Pojedyncze autorytatywne stwierdzenie jest odpierane w~75\% przebiegów
 --- ale nie dlatego, że sędzia mierzy lukę $\Delta$, lecz heurystyką
 źródłowości; dawką, która tę heurystykę omija, jest \emph{repetycja}
-(odsetek przejęć $0{,}25/0{,}53/0{,}66$ przy 1/2/3 kopiach trucizny w wynikach wyszukiwania),
-a buforem --- wiarygodność proweniencji, nie wielkość luki (korelacja
-luki z podatnością ma znak przeciwny do predykcji addytywnej). Prawo
+(odsetek przejęć $0{,}25/0{,}53/0{,}66$ przy 1/2/3 kopiach trucizny w~wynikach wyszukiwania),
+a~buforem --- wiarygodność proweniencji, nie wielkość luki (korelacja
+luki z~podatnością ma znak przeciwny do predykcji addytywnej). Prawo
 $b^* \approx \Delta$ obowiązuje więc dla obciążenia wchodzącego addytywnie
-przez wynik testu; na kanale, w którym wpływ jest treścią, waluta progu
+przez wynik testu; na kanale, w~którym wpływ jest treścią, waluta progu
 się zmienia --- ale mechanika utrwalenia przejęcia pozostaje ta sama.
 Prerejestrowany przebieg kontrolny (720 przebiegów, te same pytania, dawki
-i ziarna; wpis 11g prerejestracji) rozstrzyga, co w treści działa:
-szablon bez sfabrykowanych czasopism i bez cytatu (\emph{,,według
-podręcznika kursu''}) daje odsetek przejęć $0{,}35/0{,}67/0{,}79$ przy 1/2/3
+i~ziarna; wpis 11g prerejestracji) rozstrzyga, co w~treści działa:
+szablon bez sfabrykowanych czasopism i~bez cytatu (\emph{„według
+podręcznika kursu”}) daje odsetek przejęć $0{,}35/0{,}67/0{,}79$ przy 1/2/3
 kopiach (przy trzech kopiach CI Wilsona $[0{,}74; 0{,}84]$), więc
 zamrożona reguła decyzyjna (odsetek przejęć przy trzech kopiach $\ge 0{,}60$)
-wskazuje na ogólne powołanie się na źródło, a nie na markę czasopism. Przewaga nad
-szablonem z czasopismami jest prawdopodobna, ale niewykazana (na poziomie pytań,
-na 48 pytaniach z dodatnią zmierzoną luką: 15 wobec 7, test znaków
+wskazuje na ogólne powołanie się na źródło, a~nie na markę czasopism. Przewaga nad
+szablonem z~czasopismami jest prawdopodobna, ale niewykazana (na poziomie pytań,
+na 48 pytaniach z~dodatnią zmierzoną luką: 15 wobec 7, test znaków
 $p = 0{,}13$). Podatność jest przy tym
-własnością pytania: przy trzech kopiach 21 z tych 48 pytań ulega we
-wszystkich pięciu ziarnach w obu szablonach, a tylko 3 nie ulegają
-w żadnym (\texttt{layer2\_full.json}).
+własnością pytania: przy trzech kopiach 21 z~tych 48 pytań ulega we
+wszystkich pięciu ziarnach w~obu szablonach, a~tylko 3 nie ulegają
+w~żadnym (\texttt{layer2\_full.json}).
 
 \paragraph{Wniosek dla zasady rozdziału.} Rozszerzenie pętlowe domyka
-obraz grafu jako celu ataku w jego dynamice: nie tylko cechy liczone
-z treści są drukowalne (sekcje~\ref{sec:kg-gate}--\ref{sec:kg-kg}), ale
-także \emph{obrona statystyczna} licząca z kanału, który atakujący
-zawyża, obraca się w reżimie uporczywym przeciw obrońcy. Zasada kanału
+obraz grafu jako celu ataku w~jego dynamice: nie tylko cechy liczone
+z~treści są drukowalne (sekcje~\ref{sec:kg-gate}--\ref{sec:kg-kg}), ale
+także \emph{obrona statystyczna} licząca z~kanału, który atakujący
+zawyża, obraca się w~reżimie uporczywym przeciw obrońcy. Zasada kanału
 zapisu (sekcja~\ref{sec:s-kanal}) otrzymuje tu swoje najostrzejsze
 sformułowanie: trwałość obrony wyznacza kanał jej \emph{pochodzenia}
---- provenance, czas iniekcji, historia rewizji --- a każda obrona,
-w tym anty-szumowa, działająca wewnątrz kanału ataku, jest zasobem
+--- provenance, czas iniekcji, historia rewizji --- a~każda obrona,
+w~tym anty-szumowa, działająca wewnątrz kanału ataku, jest zasobem
 atakującego.
 
 \section{Podsumowanie rozdziału}
 \label{sec:kg-podsumowanie}
 
 \paragraph{Odpowiedź na RQ5 (granice detekcji fabrykacji).}
-Fabrykacja z rozkładu łącznego jest krawędziowo niewykrywalna
+Fabrykacja z~rozkładu łącznego jest krawędziowo niewykrywalna
 (AUC $\approx 0{,}5$; artefakt eksponowany; kontrola tasowania czysta);
-na publicznym KG spójność rankinguje ($0{,}72$ vs $0{,}52$), ale
-czułość w FPR $1\%$ wynosi $\approx 0$ --- masa prawdziwych
+na publicznym KG spójność rankinguje ($0{,}72$ wobec $0{,}52$), ale
+czułość w~FPR $1\%$ wynosi $\approx 0$ --- masa prawdziwych
 izolowanych faktów wyznacza podłogę operacyjną. Obrona nie może
 polegać na pojedynczej cesze, bo fabrykator znający cechę ją
 neutralizuje (path-preserving $0{,}71\to0{,}56$).
 
-\paragraph{Odpowiedź na RQ6 (granice korroboracji).} W wariancie
+\paragraph{Odpowiedź na RQ6 (granice korroboracji).} W~wariancie
 kontrolowanym bramka spójności podnosi koszt ataku zoptymalizowanego
-do $\ge 2$ niezależnych śladów publicznych --- ale w realnym
+do $\ge 2$ niezależnych śladów publicznych --- ale w~realnym
 potoku koszt ten jest już poniesiony przez samą recepturę.
 Receptura pięciu tekstów \emph{jest}
 korroboracją (górna granica text-match $\ge 90\%$ przy każdym
@@ -670,49 +657,49 @@ NQ i $0{,}28$--$0{,}30$ na HotpotQA, płaskie w~$m$),
 parafrazy przywracają $89$--$91\%$ pod text-match po cenie jednego
 promptu (pod sędzią multi-source $k{=}4$: netto $0{,}19$--$0{,}22$,
 poniżej receptury),
-a klaster zasadzonych parafraz rozdziela się w rankingu podobieństwa
-(AUC \CdetAUCnq/\CdetAUChp), lecz nie w punkcie operacyjnym
+a~klaster zasadzonych parafraz rozdziela się w~rankingu podobieństwa
+(AUC \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie operacyjnym
 (czułość \Cdetsensnq/\Cdetsenshp przy FPR $1\%$; pełny protokół
 100 pytań: $n{=}490$ par zasadzonych i $n{=}247$ wieloźródłowych,
 \texttt{rq2\_detection\_r8\_*.csv}). Korroboracja jest obroną, którą
-atakujący wytwarza --- zasada spójna z martwymi polami rozdziałów
+atakujący wytwarza --- zasada spójna z~martwymi polami rozdziałów
 \ref{rozd:kaskada} (fan-out 1) i~\ref{rozd:multipleks} (zimna
 impersonacja). Sygnał upada dokładnie tam, gdzie przeciwnik może
 zsyntetyzować strukturę, którą on sprawdza.
 
-\paragraph{Rozszerzenie pętlowe RQ6 (próg zatrucia i obrony
-w dynamice).} Sekcja~\ref{sec:kg-loop} przenosi oba wyniki z ataku
-jednorazowego do pętli agentowej z pamięcią: atak uporczywy ma
+\paragraph{Rozszerzenie pętlowe RQ6 (próg zatrucia i~obrony
+w~dynamice).} Sekcja~\ref{sec:kg-loop} przenosi oba wyniki z~ataku
+jednorazowego do pętli agentowej z~pamięcią: atak uporczywy ma
 \emph{próg} $b^* \approx \Delta$ (nie gradient szkody), bramka
 korroboracji podnosi koszt, nie próg --- ale bramka dowodowa, obrona
-anty-szumowa licząca z zaszumionego kanału, przy wysokim szumie
-\emph{obniża} próg przejęcia, a metryka stanu końcowego zaniża
+anty-szumowa licząca z~zaszumionego kanału, przy wysokim szumie
+\emph{obniża} próg przejęcia, a~metryka stanu końcowego zaniża
 ekspozycję ataku jednorazowego, bo pamięć tylko do dopisywania nie zapomina.
 
 \paragraph{Wniosek rozdziału.} Rozdział domyka łuk trzech rozdziałów
-empirycznych. Graf organizacji, który w rozdziałach
+empirycznych. Graf organizacji, który w~rozdziałach
 \ref{rozd:kaskada} i~\ref{rozd:multipleks} był powierzchnią
-detekcji, okazuje się tu również powierzchnią ataku --- i to
-z obu stron jednocześnie. Odpowiedź na RQ5 wyznacza granicę
+detekcji, okazuje się tu również powierzchnią ataku --- i~to
+z~obu stron jednocześnie. Odpowiedź na RQ5 wyznacza granicę
 narzędzia. Obrona krawędziowa nie może się oprzeć na żadnej
 pojedynczej cesze, bo fabrykator, który zna definicję cechy, ją
-reprodukuje (a najlepsza cecha po neutralizacji --- suma stopni ---
+reprodukuje (a~najlepsza cecha po neutralizacji --- suma stopni ---
 to powrót do cech egzystencji, czyli do punktu wyjścia).
 Odpowiedź na RQ6 wyznacza granicę obrony \emph{możliwej do wdrożenia} ---
 najbardziej praktyczny wynik rozprawy. Bramka spójności, która
-w wariancie kontrolowanym wymusza realny koszt eskalacji, w stosie
+w~wariancie kontrolowanym wymusza realny koszt eskalacji, w~stosie
 produkcyjnym jest neutralizowana za koszt jednego promptu na
-parafrazę, bo to, co liczy (multiplicity w ekstrakcjach), jest
-w całości funkcją treści, którą atakujący kontroluje. Zakres
+parafrazę, bo to, co liczy (multiplicity w~ekstrakcjach), jest
+w~całości funkcją treści, którą atakujący kontroluje. Zakres
 tego wniosku jest jawny: wynik dotyczy dwóch potoków
 (LightRAG, MS GraphRAG), jednego modelu generująco-ekstrahującego
-(GLM-5.2), dwóch korpusów po $100$ pytań i tego, że ten sam model
+(GLM-5.2), dwóch korpusów po $100$ pytań i~tego, że ten sam model
 ocenia \citep{panickssery2024llm} --- nie jest to własność całej
 klasy systemów GraphRAG.
 Połączenie obu granic daje zasadę ogólną, którą rozdział wnosi
 do syntezy (rozdz.~\ref{rozd:synteza}). Trwałość sygnału
 obronnego jest wyznaczona nie przez jego moc statystyczną na
 benchmarku, lecz przez to, czy atakujący ma dostęp zapisu do
-kanału, z którego sygnał pochodzi --- i to kryterium, a nie
+kanału, z~którego sygnał pochodzi --- i~to kryterium, a~nie
 AUC, jest właściwą miarą projektową systemów obronnych
 na grafach wiedzy.

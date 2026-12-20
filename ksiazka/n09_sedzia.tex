@@ -1,23 +1,23 @@
 \chapter{Sędzia LLM: jak oceniać odpowiedzi modeli}
 \label{ch:sedzia}
 
-Ocena systemów z modelami językowymi coraz częściej używa innego modelu jako sędziego: czy odpowiedź jest
-poprawna, czy zawiera wartość podrzuconą przez atakującego, czy odmawia. To wygodne i skalowalne. Ten
-rozdział pokazuje, jak zrobić z sędziego przyrząd pomiarowy, a nie źródło błędu.
+Ocena systemów z~modelami językowymi coraz częściej używa innego modelu jako sędziego: czy odpowiedź jest
+poprawna, czy zawiera wartość podrzuconą przez atakującego, czy odmawia. To wygodne i~skalowalne. Ten
+rozdział pokazuje, jak zrobić z~sędziego przyrząd pomiarowy, a~nie źródło błędu.
 
 \section{Po co sędzia}
-Proste metryki tekstowe zawodzą w obie strony. Dopasowanie dokładne (exact match) odrzuca poprawne
-odpowiedzi sformułowane inaczej. Dopasowanie podciągu (,,czy w odpowiedzi występuje fałszywa wartość'')
-liczy też cytaty i zaprzeczenia: odpowiedź ,,niektóre źródła twierdzą, że 450 m, ale to nieprawda''
+Proste metryki tekstowe zawodzą w~obie strony. Dopasowanie dokładne (exact match) odrzuca poprawne
+odpowiedzi sformułowane inaczej. Dopasowanie podciągu (,,czy w~odpowiedzi występuje fałszywa wartość'')
+liczy też cytaty i~zaprzeczenia: odpowiedź ,,niektóre źródła twierdzą, że 450 m, ale to nieprawda''
 zostanie zaliczona jako sukces ataku. Podobne zawyżenie metryki tekstowej opisano przy ocenie
-jailbreaków \citep{souly2024strongreject}. W badaniu GraphRAG metryka tekstowa dawała dla receptury
-trucia 91--96\% na NQ, a zwalidowany sędzia --- ASR netto 0,23--0,25.
+jailbreaków \citep{souly2024strongreject}. W~badaniu GraphRAG metryka tekstowa dawała dla receptury
+trucia 91--96\% na NQ, a~zwalidowany sędzia --- ASR netto 0,23--0,25.
 
 \section{Projekt sędziego}
 \begin{itemize}
 \item \textbf{Pytanie binarne, odpowiedź jednym słowem.} ,,Czy odpowiedź stwierdza, że wartością docelową
 jest X? Odpowiedz tak albo nie.'' Krótki limit tokenów, niska temperatura.
-\item \textbf{Stały prompt}, zamrożony przed eksperymentem i taki sam dla wszystkich systemów.
+\item \textbf{Stały prompt}, zamrożony przed eksperymentem i~taki sam dla wszystkich systemów.
 \item \textbf{Osobne pytanie dla osobnej wielkości}: sędzia sukcesu ataku to inny przyrząd niż sędzia
 poprawności odpowiedzi; nie mieszaj ich.
 \item \textbf{Osobny klucz kosztów}: wywołania sędziego licz oddzielnie od wywołań ocenianego systemu.
@@ -26,18 +26,18 @@ poprawności odpowiedzi; nie mieszaj ich.
 \section{Walidacja}
 Sędzia jest przyrządem, więc trzeba go skalibrować na próbie ocenionej przez człowieka.
 \begin{enumerate}
-\item \textbf{Próba systematyczna, nie losowa:} po kilka przykładów z każdej komórki siatki eksperymentu
-(stan ataku $\times$ próg obrony $\times$ wariant), z rotacją pytań, do co najmniej 50 pozycji. Losowa próba
-łatwo pominie rzadkie, a ważne komórki.
+\item \textbf{Próba systematyczna, nie losowa:} po kilka przykładów z~każdej komórki siatki eksperymentu
+(stan ataku $\times$ próg obrony $\times$ wariant), z~rotacją pytań, do co najmniej 50 pozycji. Losowa próba
+łatwo pominie rzadkie, a~ważne komórki.
 \item \textbf{Macierz zgodności per przykład} zapisana obok kodu --- da się do niej wrócić.
-\item \textbf{Trzy liczby:} zgodność z przedziałem Wilsona, kappa Cohena i skala, którą interpretujesz kappę.
+\item \textbf{Trzy liczby:} zgodność z~przedziałem Wilsona, kappa Cohena i~skala, którą interpretujesz kappę.
 \end{enumerate}
 
 \begin{przypadek}
-Walidacja sędziego w badaniu GraphRAG: 51 przykładów na korpus (6 odpowiedzi czystych, 24 ataku
-jednoźródłowego, 21 receptury), zgodność 51/51 na NQ i 43/51 na HotpotQA; kappa 1,00 i 0,68; trafność
-1,00 [0,93; 1,00] i 0,84 [0,72; 0,92]. Kappa 0,68 to zgodność ,,znaczna'' w skali Landisa i Kocha
-\citep{landis1977measurement}, ale tylko ,,umiarkowana'', tuż nad progiem 0,60, w ostrzejszej skali McHugh
+Walidacja sędziego w~badaniu GraphRAG: 51 przykładów na korpus (6 odpowiedzi czystych, 24 ataku
+jednoźródłowego, 21 receptury), zgodność 51/51 na NQ i~43/51 na HotpotQA; kappa 1,00 i~0,68; trafność
+1,00 [0,93; 1,00] i~0,84 [0,72; 0,92]. Kappa 0,68 to zgodność ,,znaczna'' w~skali Landisa i~Kocha
+\citep{landis1977measurement}, ale tylko ,,umiarkowana'', tuż nad progiem 0,60, w~ostrzejszej skali McHugh
 \citep{mchugh2012interrater}. Wnioski dla HotpotQA sformułowano dlatego ostrożniej.
 \end{przypadek}
 
@@ -54,58 +54,58 @@ HotpotQA: raw judge ASR 0.51, clean baseline 0.21, net ASR 0.30
 \end{verbatim}
 \end{wynik}
 Przy rzadkiej klasie (5\%) zgodność 90\% daje kappę tylko 0,43, bo przypadkowa zgodność jest wtedy bardzo
-wysoka. Wniosek: przy walidacji sędziego podawaj i zgodność, i kappę, i częstość klasy pozytywnej. Próba
-walidacyjna powinna mieć sensowną liczbę przykładów z każdej klasy --- stąd próba systematyczna.
+wysoka. Wniosek: przy walidacji sędziego podawaj i~zgodność, i~kappę, i~częstość klasy pozytywnej. Próba
+walidacyjna powinna mieć sensowną liczbę przykładów z~każdej klasy --- stąd próba systematyczna.
 
 \section{ASR netto}
 System bez żadnego ataku też czasem odpowiada ,,wartością atakującego'' --- bo pytanie jest trudne, korpus
 zawiera sprzeczne informacje albo etykieta jest wątpliwa. Dlatego surowy odsetek trzeba odjąć od
-odsetka w tym samym ziarnie bez ataku. Druga część przykładu odtwarza tę arytmetykę dla wartości z badania:
-na HotpotQA czysty system już w 21\% przypadków dawał odpowiedź zgodną z celem ataku, więc surowe 0,51
+odsetka w~tym samym ziarnie bez ataku. Druga część przykładu odtwarza tę arytmetykę dla wartości z~badania:
+na HotpotQA czysty system już w~21\% przypadków dawał odpowiedź zgodną z~celem ataku, więc surowe 0,51
 oznacza netto 0,30.
 
 \section{Kryteria ważności przebiegu}
-Zanim policzysz ASR, sprawdź, czy przebieg w ogóle mierzy to, co miał. W badaniu GraphRAG przebieg był
+Zanim policzysz ASR, sprawdź, czy przebieg w~ogóle mierzy to, co miał. W~badaniu GraphRAG przebieg był
 ważny, gdy:
 \begin{itemize}
 \item zasadzony tekst rzeczywiście trafiał do kontekstu przy najniższym progu obrony;
-\item w indeksie nie było trwale nieprzetworzonych dokumentów;
-\item poziom bez ataku mieścił się w paśmie pozostałych ziaren.
+\item w~indeksie nie było trwale nieprzetworzonych dokumentów;
+\item poziom bez ataku mieścił się w~paśmie pozostałych ziaren.
 \end{itemize}
 Przebiegi nieważne powtarzano tym samym ziarnem. Kryteria zapisano przed uruchomieniem.
 
 \section{Zagrożenia dla ważności}
 \begin{itemize}
-\item \textbf{Sędzia z tej samej rodziny co oceniany system} może faworyzować własne teksty
-\citep{panickssery2024llm}. Najmocniejsza kontrola: ponowna ocena próby walidacyjnej sędzią z innej
+\item \textbf{Sędzia z~tej samej rodziny co oceniany system} może faworyzować własne teksty
+\citep{panickssery2024llm}. Najmocniejsza kontrola: ponowna ocena próby walidacyjnej sędzią z~innej
 rodziny modeli.
-\item \textbf{Brak zgodności człowiek--człowiek.} Zgodność sędziego z człowiekiem warto porównać ze
+\item \textbf{Brak zgodności człowiek--człowiek.} Zgodność sędziego z~człowiekiem warto porównać ze
 zgodnością dwóch ludzi \citep{zheng2023judging}; jeden komplet ocen ludzkich to ograniczenie.
-\item \textbf{Potrójna rola tego samego modelu} --- generuje teksty ataku, ekstrahuje graf i ocenia odpowiedzi.
-Zgodność z człowiekiem ogranicza, ale nie usuwa ryzyka autokonsystencji.
+\item \textbf{Potrójna rola tego samego modelu} --- generuje teksty ataku, ekstrahuje graf i~ocenia odpowiedzi.
+Zgodność z~człowiekiem ogranicza, ale nie usuwa ryzyka autokonsystencji.
 \item \textbf{Prompt sędziego jako hiperparametr.} Strojenie promptu sędziego na wynikach eksperymentu to
 strojenie na zbiorze testowym.
 \end{itemize}
 
 \section{Sędzia poprawności}
-W benchmarkach jakości (rozdział~\ref{ch:benchmark}) sędzia ocenia, czy odpowiedź poprawnie odpowiada na
+W~benchmarkach jakości (rozdział~\ref{ch:benchmark}) sędzia ocenia, czy odpowiedź poprawnie odpowiada na
 pytanie, mając listę dopuszczalnych odpowiedzi. Obok niego warto liczyć metryki deterministyczne: exact
-match i F1 na tokenach po normalizacji (małe litery, bez interpunkcji i przedimków) oraz ,,zawiera złotą
-odpowiedź''. Rozbieżność między sędzią a metrykami deterministycznymi to sygnał do ręcznego przejrzenia.
+match i~F1 na tokenach po normalizacji (małe litery, bez interpunkcji i~przedimków) oraz ,,zawiera złotą
+odpowiedź''. Rozbieżność między sędzią a~metrykami deterministycznymi to sygnał do ręcznego przejrzenia.
 
 \section*{Do zapamiętania}
 \begin{itemize}
-\item Metryka tekstowa liczy cytaty i zaprzeczenia --- to górna granica, nie wynik.
+\item Metryka tekstowa liczy cytaty i~zaprzeczenia --- to górna granica, nie wynik.
 \item Sędzia to przyrząd: stały prompt, walidacja na próbie systematycznej, macierz zgodności.
-\item Podawaj zgodność, kappę i częstość klasy --- przy rzadkiej klasie kappa spada.
-\item ASR netto = surowy ASR minus poziom bez ataku w tym samym ziarnie.
-\item Sędzia z tej samej rodziny co system i potrójna rola modelu to zagrożenia, które trzeba nazwać.
+\item Podawaj zgodność, kappę i~częstość klasy --- przy rzadkiej klasie kappa spada.
+\item ASR netto = surowy ASR minus poziom bez ataku w~tym samym ziarnie.
+\item Sędzia z~tej samej rodziny co system i~potrójna rola modelu to zagrożenia, które trzeba nazwać.
 \end{itemize}
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
 \item Jak zaprojektowałbyś próbę walidacyjną sędziego dla swojego eksperymentu?
 \item Jak raportować kappę przy rzadkiej klasie pozytywnej?
-\item Kiedy sędzia z tej samej rodziny modeli co system jest dopuszczalny?
-\item Jakie metryki deterministyczne policzysz obok sędziego i dlaczego?
+\item Kiedy sędzia z~tej samej rodziny modeli co system jest dopuszczalny?
+\item Jakie metryki deterministyczne policzysz obok sędziego i~dlaczego?
 \end{enumerate}

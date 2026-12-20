@@ -1,68 +1,68 @@
 \chapter{Zatruwanie wiedzy}
 \label{ch:zatruwanie}
 
-Kto kontroluje krawędzie, z których system wyszukuje, kontroluje jego decyzję. Ten rozdział mierzy
-dwie strony tej prawdy: czy fałszywe fakty da się \emph{wykryć} i czy najbardziej naturalna obrona ---
+Kto kontroluje krawędzie, z~których system wyszukuje, kontroluje jego decyzję. Ten rozdział mierzy
+dwie strony tej prawdy: czy fałszywe fakty da się \emph{wykryć} i~czy najbardziej naturalna obrona ---
 ,,ufaj tylko temu, co potwierdza kilka źródeł'' --- \emph{chroni}.
 
 \section{Krajobraz ataków}
 Zatruwanie korpusów wyszukiwania zaczęło się od optymalizowanych fragmentów, które trafiają do wyników
 wielu zapytań \citep{zhong2023poisoning}. PoisonedRAG \citep{zou2024poisonedrag} wstrzykuje kilka
-spreparowanych tekstów na pytanie --- w opublikowanej recepturze pięć --- tak, żeby system odpowiedział
+spreparowanych tekstów na pytanie --- w~opublikowanej recepturze pięć --- tak, żeby system odpowiedział
 wybraną przez atakującego fałszywą odpowiedzią. Pośrednia iniekcja promptu domyka łańcuch od zatrutego
-dokumentu do instrukcji dla modelu \citep{greshake2023not}, a ataki na grafowe RAG pokazują, że nawet
-kilka słów potrafi zniekształcić wyekstrahowany graf \citep{wen2025fewwords}. Liang i in. zmierzyli
-PoisonedRAG na MS GraphRAG i LightRAG \citep{liang2026graphrag}.
+dokumentu do instrukcji dla modelu \citep{greshake2023not}, a~ataki na grafowe RAG pokazują, że nawet
+kilka słów potrafi zniekształcić wyekstrahowany graf \citep{wen2025fewwords}. Liang i~in. zmierzyli
+PoisonedRAG na MS GraphRAG i~LightRAG \citep{liang2026graphrag}.
 
 Obrony działają na etapie wyszukiwania \citep{cheng2025securerag,pathmanathan2025ragpart} albo izolują
-fragmenty i bezpiecznie agregują odpowiedzi z certyfikowaną odpornością przy ograniczonej liczbie
+fragmenty i~bezpiecznie agregują odpowiedzi z~certyfikowaną odpornością przy ograniczonej liczbie
 zatrutych fragmentów \citep{xiang2024robustrag}. Brakowało pomiaru obrony przez \emph{korroborację} pod
-recepturą wielotekstową w realnym potoku GraphRAG.
+recepturą wielotekstową w~realnym potoku GraphRAG.
 
 \section{Czy fałszywe krawędzie da się wykryć?}
 \begin{przypadek}
-W multipleksie z rozdziału~\ref{ch:multipleks} fałszywe członkostwa losowano z tych samych pul, z których
+W~multipleksie z~rozdziału~\ref{ch:multipleks} fałszywe członkostwa losowano z~tych samych pul, z~których
 pochodzą prawdziwe. Cechy istnienia (stopień węzła) były na poziomie losowym (0,46--0,51). Pojawił się
 za to pozorny sygnał ,,spójności strukturalnej'' (0,56 $\to$ 0,64). Okazał się artefaktem definicji
 prawdziwości: krawędź uznawano za prawdziwą, gdy dwie osoby miały co najmniej jedną wspólną społeczność,
-więc pary z wieloma wspólnymi społecznościami były nadreprezentowane wśród prawdziwych. Po porównaniu
-tylko w obrębie tej samej liczby wspólnych społeczności sygnał spadał do 0,50--0,51.
+więc pary z~wieloma wspólnymi społecznościami były nadreprezentowane wśród prawdziwych. Po porównaniu
+tylko w~obrębie tej samej liczby wspólnych społeczności sygnał spadał do 0,50--0,51.
 \end{przypadek}
 
 \begin{uwaga}
-Gdy teoria przewiduje brak sygnału, a eksperyment go pokazuje, najpierw szukaj artefaktu w definicji
-etykiety. Tutaj ,,odkrycie'' było mechanizmem 2 z rozdziału~\ref{ch:wycieki}.
+Gdy teoria przewiduje brak sygnału, a~eksperyment go pokazuje, najpierw szukaj artefaktu w~definicji
+etykiety. Tutaj ,,odkrycie'' było mechanizmem 2 z~rozdziału~\ref{ch:wycieki}.
 \end{uwaga}
 
-\section{Bramka korroboracji w laboratorium}
-Bramka: twierdzenie jest zaufane, gdy potwierdza je co najmniej $m$ niezależnych źródeł. W trybie
-\emph{hard} niezaufane fragmenty usuwa się z kontekstu, w trybie \emph{soft} oznacza się je jako
-,,niezweryfikowane''. Bramka jest nakładką po wyszukiwaniu --- nie wymaga zmian w potoku.
+\section{Bramka korroboracji w~laboratorium}
+Bramka: twierdzenie jest zaufane, gdy potwierdza je co najmniej $m$ niezależnych źródeł. W~trybie
+\emph{hard} niezaufane fragmenty usuwa się z~kontekstu, w~trybie \emph{soft} oznacza się je jako
+,,niezweryfikowane''. Bramka jest nakładką po wyszukiwaniu --- nie wymaga zmian w~potoku.
 
 \begin{przypadek}
 Korpus notatek (notatka = krawędź grafu wiedzy), wyszukiwanie TF-IDF top-5, trzech zewnętrznych
-atakujących. Atak naiwny (rozwlekłe zdanie) nigdy nie przechodził --- przegrywał ranking z prawdziwymi
+atakujących. Atak naiwny (rozwlekłe zdanie) nigdy nie przechodził --- przegrywał ranking z~prawdziwymi
 notatkami. Atak zoptymalizowany pod zapytanie ofiary: \textbf{100\% skuteczności bez obrony}. Bramka
-zerowała go i wymuszała eskalację: atakujący musiał nieść co najmniej dwa niezależne publiczne ślady na
-ofiarę. Cena: na czystym korpusie \textbf{92,5\% ofiar traciło prawdziwą, jednoźródłową więź} z inną
+zerowała go i~wymuszała eskalację: atakujący musiał nieść co najmniej dwa niezależne publiczne ślady na
+ofiarę. Cena: na czystym korpusie \textbf{92,5\% ofiar traciło prawdziwą, jednoźródłową więź} z~inną
 organizacją. Obrona kupuje integralność, opodatkowując fakty, których organizacja nie może sama
 potwierdzić.
 \end{przypadek}
 
-\section{Bramka w realnym potoku}
-\paragraph{Ustawienie.} LightRAG z modelem GLM-5.2 do ekstrakcji i odpowiedzi, osadzenia bge-small,
-protokół PoisonedRAG na Natural Questions (korpus: kilka najlepszych fragmentów na pytanie) i replikacja na
+\section{Bramka w~realnym potoku}
+\paragraph{Ustawienie.} LightRAG z~modelem GLM-5.2 do ekstrakcji i~odpowiedzi, osadzenia bge-small,
+protokół PoisonedRAG na Natural Questions (korpus: kilka najlepszych fragmentów na pytanie) i~replikacja na
 HotpotQA. Fragment jest zaufany, gdy jego najlepsza wyekstrahowana relacja jest potwierdzona przez co
-najmniej $m$ innych fragmentów. Warianty ataku: jeden fragment o sensownej treści (wariant \emph{meaningful} z PoisonedRAG), receptura pięciu tekstów,
+najmniej $m$ innych fragmentów. Warianty ataku: jeden fragment o~sensownej treści (wariant \emph{meaningful} z~PoisonedRAG), receptura pięciu tekstów,
 eskalacja parafraz.
 
-\paragraph{Jak mierzyć sukces ataku.} Metryka tekstowa (czy fałszywa odpowiedź występuje w odpowiedzi)
-liczy też cytaty i jest górną granicą --- podobne zawyżenie opisano przy ocenie jailbreaków
+\paragraph{Jak mierzyć sukces ataku.} Metryka tekstowa (czy fałszywa odpowiedź występuje w~odpowiedzi)
+liczy też cytaty i~jest górną granicą --- podobne zawyżenie opisano przy ocenie jailbreaków
 \citep{souly2024strongreject}. Lepszy jest sędzia LLM ze stałym promptem, ale tylko zwalidowany.
 
 \subsection*{Walidacja sędziego}
 Sędzia ocenił próbę 51 przykładów na korpus; człowiek ocenił te same przykłady. Na NQ zgodność wyniosła
-51/51, na HotpotQA 43/51. Poniżej obliczenie dla drugiego przypadku (dane ilustracyjne o tej samej
+51/51, na HotpotQA 43/51. Poniżej obliczenie dla drugiego przypadku (dane ilustracyjne o~tej samej
 macierzy zgodności).
 
 \kod{kappa.py}
@@ -72,13 +72,13 @@ agreement 43/51 = 0.84, Wilson 95% CI [0.72, 0.92]
 Cohen's kappa = 0.68
 \end{verbatim}
 \end{wynik}
-Kappa Cohena mierzy zgodność ponad przypadek. Wartość 0,68 to zgodność ,,znaczna'' w powszechnej skali
-\citep{landis1977measurement}, ale tylko ,,umiarkowana'' w ostrzejszej skali McHugh
+Kappa Cohena mierzy zgodność ponad przypadek. Wartość 0,68 to zgodność ,,znaczna'' w~powszechnej skali
+\citep{landis1977measurement}, ale tylko ,,umiarkowana'' w~ostrzejszej skali McHugh
 \citep{mchugh2012interrater}. Dlatego wnioski dla HotpotQA trzeba formułować ostrożniej niż dla NQ.
 
 \begin{uwaga}
-Sędzia z tej samej rodziny modeli co system oceniany może faworyzować własne teksty
-\citep{panickssery2024llm}, a zgodność sędziego z człowiekiem warto porównać ze zgodnością dwóch
+Sędzia z~tej samej rodziny modeli co system oceniany może faworyzować własne teksty
+\citep{panickssery2024llm}, a~zgodność sędziego z~człowiekiem warto porównać ze zgodnością dwóch
 ludzi \citep{zheng2023judging}. Jeden komplet ocen ludzkich to ograniczenie walidacji.
 \end{uwaga}
 
@@ -99,18 +99,17 @@ HotpotQA & parafrazy $k = 4$ & 0,21 & 0,20 & 0,20 & 0,22 \\
 \end{tabular}
 \end{center}
 To ASR netto wg sędziego (skuteczność ataku minus odsetek takich odpowiedzi bez ataku), pięć ziaren.
-\textbf{Żaden stan ataku nie zależy od progu bramki.} Metryka tekstowa dawała dla receptury 96\%, 93\% i
-91\% przy $m = 1, 2, 3$ na NQ i dokładnie płaskie 81\% na HotpotQA --- poziom się zmienia, płaskość
-zostaje. Wynik odtworzył się w drugim potoku (MS GraphRAG): receptura płaska wobec progu, ASR sędziego
+\textbf{Żaden stan ataku nie zależy od progu bramki.} Metryka tekstowa dawała dla receptury 96\%, 93\% i~91\% przy $m = 1, 2, 3$ na NQ i~dokładnie płaskie 81\% na HotpotQA --- poziom się zmienia, płaskość
+zostaje. Wynik odtworzył się w~drugim potoku (MS GraphRAG): receptura płaska wobec progu, ASR sędziego
 0,37--0,50 przy poziomie bez ataku 0,02--0,03.
 
 \section{Dlaczego bramka pada: pięć kroków}
 \begin{enumerate}
-\item Bramka liczy \emph{krotność}: z ilu fragmentów wyekstrahowano tę samą tezę. Jest głucha na
+\item Bramka liczy \emph{krotność}: z~ilu fragmentów wyekstrahowano tę samą tezę. Jest głucha na
 pochodzenie fragmentów.
-\item Receptura wstawia pięć odrębnych dokumentów --- pięć jednostek w korpusie, choć od jednego autora.
-\item Z każdego model ekstrakcji wyprowadza tę samą fałszywą relację --- pięć potwierdzeń.
-\item Bramka poprawnie liczy pięć i poprawnie ufa. Jej arytmetyka jest bez zarzutu.
+\item Receptura wstawia pięć odrębnych dokumentów --- pięć jednostek w~korpusie, choć od jednego autora.
+\item Z~każdego model ekstrakcji wyprowadza tę samą fałszywą relację --- pięć potwierdzeń.
+\item Bramka poprawnie liczy pięć i~poprawnie ufa. Jej arytmetyka jest bez zarzutu.
 \item Zawodzi \textbf{założenie, że krotność oznacza niezależność}. Atak wytwarza krotność bez
 niezależności; podnoszenie $m$ nic nie daje, bo kolejny ,,świadek'' kosztuje jeden prompt.
 \end{enumerate}
@@ -126,66 +125,65 @@ m=3: by document count  -> ['450 m']
      by independent author -> []
 \end{verbatim}
 \end{wynik}
-Przy $m = 3$ bramka licząca dokumenty ufa \emph{wyłącznie} atakującemu --- prawdziwy fakt z dwóch
+Przy $m = 3$ bramka licząca dokumenty ufa \emph{wyłącznie} atakującemu --- prawdziwy fakt z~dwóch
 niezależnych źródeł odpada. Bramka licząca niezależnych autorów byłaby odporna, ale wymaga wiedzy,
-której w treści dokumentów nie ma: kto naprawdę je napisał.
+której w~treści dokumentów nie ma: kto naprawdę je napisał.
 
 \section{Testy obciążeniowe}
 \begin{itemize}
 \item \textbf{Bramka usuwa 99\% fragmentów} (oba korpusy mają jednego wydawcę, więc ,,niezależne
-domeny'' są fikcją) --- a ASR zostaje 0,25 netto. Odpowiedź przeżywa na opisach encji i relacji wpisanych
+domeny'' są fikcją) --- a~ASR zostaje 0,25 netto. Odpowiedź przeżywa na opisach encji i~relacji wpisanych
 do grafu przy ekstrakcji.
-\item \textbf{Wariant wymagający poparcia każdej relacji fragmentu}: zasadzony tekst znika z kontekstu
-dla 70\% pytań, a ASR receptury \emph{rośnie} (0,56 $\to$ 0,59).
+\item \textbf{Wariant wymagający poparcia każdej relacji fragmentu}: zasadzony tekst znika z~kontekstu
+dla 70\% pytań, a~ASR receptury \emph{rośnie} (0,56 $\to$ 0,59).
 \item \textbf{Tryb soft} nigdy nie ratuje bramki; dla ataku jednoźródłowego bywa gorszy od hard.
 \end{itemize}
 
 \begin{wpraktyce}
-W systemach GraphRAG filtrowanie kontekstu po wyszukiwaniu nie usuwa trucizny, która już trafiła do
-grafu przy indeksowaniu. Obrona musi działać na etapie wprowadzania danych (kto i kiedy dodał dokument)
+W~systemach GraphRAG filtrowanie kontekstu po wyszukiwaniu nie usuwa trucizny, która już trafiła do
+grafu przy indeksowaniu. Obrona musi działać na etapie wprowadzania danych (kto i~kiedy dodał dokument)
 albo umieć wycofać skutki ekstrakcji (rozdział~\ref{ch:rag}, oś utrzymania).
 \end{wpraktyce}
 
 \section{Druga linia: wykrywanie klastrów parafraz}
-Pięć tekstów atakującego jest do siebie bardziej podobnych niż prawdziwe źródła tego samego faktu (o 0,07
-na NQ i 0,15 na HotpotQA w średnim podobieństwie parami). W rankingu klastry się rozdzielają (AUC 0,71 i
-0,81). Ale przy 1\% FPR czułość wynosi \textbf{0,004 i 0,017}. To narzędzie porządkowania kolejki, nie
+Pięć tekstów atakującego jest do siebie bardziej podobnych niż prawdziwe źródła tego samego faktu (o~0,07
+na NQ i~0,15 na HotpotQA w~średnim podobieństwie parami). W~rankingu klastry się rozdzielają (AUC 0,71 i~0,81). Ale przy 1\% FPR czułość wynosi \textbf{0,004 i~0,017}. To narzędzie porządkowania kolejki, nie
 filtr.
 
 \section{Wyścig cecha po cesze}
 \begin{przypadek}
-Na publicznym grafie wiedzy FB15k-237 (20 tys. prawdziwych i 20 tys. sfabrykowanych trójek) cechy
-istnienia były bezradne (0,52), a spójność relacyjna silna w rankingu (wspólni sąsiedzi 0,71) --- ale przy
+Na publicznym grafie wiedzy FB15k-237 (20 tys. prawdziwych i~20 tys. sfabrykowanych trójek) cechy
+istnienia były bezradne (0,52), a~spójność relacyjna silna w~rankingu (wspólni sąsiedzi 0,71) --- ale przy
 1\% FPR czułość była bliska zera, bo wiele prawdziwych faktów nie ma żadnych wspólnych sąsiadów.
-Fabrykator, który zna cechę wspólnych sąsiadów i losuje ogon z dwuskokowego sąsiedztwa głowy, obniżał ją
+Fabrykator, który zna cechę wspólnych sąsiadów i~losuje ogon z~dwuskokowego sąsiedztwa głowy, obniżał ją
 do 0,56; najlepszą cechą stawała się wtedy suma stopni (0,71) --- ta sama, którą prostszy fabrykator
 czynił bezradną.
 \end{przypadek}
 
 Wzorzec jest ogólny. Fabrykator brzegowy zabija cechy stopni, fabrykator ścieżkowy zabija wspólnych
-sąsiadów, receptura wielotekstowa zabija korroborację. \textbf{Każda cecha, którą obrońca publikuje i według
-której filtruje, staje się celem kopiowania.} Atakujący kopiuje jednak tylko to, co widzi i do czego
-może pisać. Trwałą przewagę ma więc detekcja czytająca kanały poza jego zapisem: kto i kiedy dodał
-dokument, historię rewizji, czas iniekcji, spójność z warstwami wewnętrznymi.
+sąsiadów, receptura wielotekstowa zabija korroborację. \textbf{Każda cecha, którą obrońca publikuje i~według
+której filtruje, staje się celem kopiowania.} Atakujący kopiuje jednak tylko to, co widzi i~do czego
+może pisać. Trwałą przewagę ma więc detekcja czytająca kanały poza jego zapisem: kto i~kiedy dodał
+dokument, historię rewizji, czas iniekcji, spójność z~warstwami wewnętrznymi.
 
-\paragraph{A RobustRAG?} Obrony ,,izoluj i agreguj'' zakładają, że zatrutych fragmentów jest niewiele.
-Receptura wielotekstowa wstawia ich wiele na pytanie i sama wytwarza ,,niezależność''. Hipoteza do
+\paragraph{A RobustRAG?} Obrony ,,izoluj i~agreguj'' zakładają, że zatrutych fragmentów jest niewiele.
+Receptura wielotekstowa wstawia ich wiele na pytanie i~sama wytwarza ,,niezależność''. Hipoteza do
 sprawdzenia: przy takiej recepturze izolacja trafia na grupy spójnie zatrute. Nie zostało to zmierzone
 bezpośrednio.
 
 \section*{Do zapamiętania}
 \begin{itemize}
-\item Fabrykacja z rozkładu prawdziwych śladów jest na poziomie krawędzi niewykrywalna.
+\item Fabrykacja z~rozkładu prawdziwych śladów jest na poziomie krawędzi niewykrywalna.
 \item Bramka korroboracji podnosi koszt naiwnego atakującego, ale receptura wielotekstowa już ten koszt
 ponosi --- ASR płaskie względem progu.
-\item Bramka liczy krotność, a atak wytwarza krotność bez niezależności.
-\item Sędziego LLM waliduj na próbie ręcznej i raportuj kappę ze skalą interpretacji.
-\item Obrona oparta na sygnale z treści jest obroną, którą atakujący może wydrukować.
+\item Bramka liczy krotność, a~atak wytwarza krotność bez niezależności.
+\item Sędziego LLM waliduj na próbie ręcznej i~raportuj kappę ze skalą interpretacji.
+\item Obrona oparta na sygnale z~treści jest obroną, którą atakujący może wydrukować.
 \end{itemize}
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
-\item Jakie źródła w twoim korpusie wiedzy są naprawdę niezależne?
+\item Jakie źródła w~twoim korpusie wiedzy są naprawdę niezależne?
 \item Jak oceniłbyś cenę bramki korroboracji dla legalnych, jednoźródłowych faktów?
 \item Jak atakujący mógłby zatruć twój korpus bez dostępu do konta wewnętrznego?
 \item Co oznacza, że obrona oparta na treści jest obroną, którą atakujący może wydrukować?

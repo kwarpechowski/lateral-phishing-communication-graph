@@ -1,14 +1,14 @@
 \chapter{Klątwa zwycięzcy: wybór modelu pod szumem}
 \label{ch:selekcja}
 
-Każdy detektor uczony w tej książce przeszedł wybór: architektury, hiperparametrów, progu, wag warstw. Ten
-rozdział rozwija lekcję z pracy o wyborze sieci neuronowych \citep{kuras2026seed}: wybór po jednym,
-zaszumionym pomiarze systematycznie zawyża wynik zwycięzcy i często wybiera słabszy model, niż się wydaje.
+Każdy detektor uczony w~tej książce przeszedł wybór: architektury, hiperparametrów, progu, wag warstw. Ten
+rozdział rozwija lekcję z~pracy o~wyborze sieci neuronowych \citep{kuras2026seed}: wybór po jednym,
+zaszumionym pomiarze systematycznie zawyża wynik zwycięzcy i~często wybiera słabszy model, niż się wydaje.
 
 \section{Mechanizm}
 Trening jest losowy: inicjalizacja, kolejność danych, dropout. Ta sama konfiguracja wytrenowana dwa razy
 daje dwa różne wyniki. Jeśli blisko optimum konfiguracje różnią się mniej niż ten szum, to wybierając
-,,najlepszy wynik'', wybieramy w dużej mierze najszczęśliwszy rzut --- a raportowana liczba zawiera ten
+,,najlepszy wynik'', wybieramy w~dużej mierze najszczęśliwszy rzut --- a~raportowana liczba zawiera ten
 szczęśliwy rzut.
 
 \kod{selekcja.py}
@@ -21,23 +21,22 @@ re-train 5 finalists x5    overstatement = +0.26 pp,
 \end{verbatim}
 \end{wynik}
 Dwieście konfiguracji, różnice na szczycie mniejsze niż szum treningu. Wybór po jednym treningu zawyża
-dokładność zwycięzcy średnio o prawie 2 punkty procentowe i tylko w 71\% przypadków wybiera model z
-prawdziwej pierwszej dziesiątki. Dotrenowanie pięciu finalistów po pięć razy zmniejsza zawyżenie
-siedmiokrotnie i podnosi szansę na model z pierwszej dziesiątki do 94\%.
+dokładność zwycięzcy średnio o~prawie 2 punkty procentowe i~tylko w~71\% przypadków wybiera model z~prawdziwej pierwszej dziesiątki. Dotrenowanie pięciu finalistów po pięć razy zmniejsza zawyżenie
+siedmiokrotnie i~podnosi szansę na model z~pierwszej dziesiątki do 94\%.
 
 \begin{przypadek}
-W pracy o wyborze sieci każdą z 1024 konfiguracji MLP trenowano 24 razy na trzech zbiorach danych (73\,728
-treningów) i porównano czternaście strategii wyszukiwania na przebiegach, których nie widziały.
-Wyszukiwanie po jednym treningu zawyżało dokładność o 0,3--2,9 punktu. Dotrenowanie pięciu finalistów
-pozwalało ewolucji regularyzowanej osiągnąć wynik z 1000 przebiegów w około 240, podnosiło szansę wyboru
-sieci z pierwszej dziesiątki przy 300 przebiegach z 75\% do 97\%, a odsetek wyszukiwań zawyżających
-dokładność o ponad 0,5 punktu spadał z 33\% do 2\%.
+W~pracy o~wyborze sieci każdą z~1024 konfiguracji MLP trenowano 24 razy na trzech zbiorach danych (73\,728
+treningów) i~porównano czternaście strategii wyszukiwania na przebiegach, których nie widziały.
+Wyszukiwanie po jednym treningu zawyżało dokładność o~0,3--2,9 punktu. Dotrenowanie pięciu finalistów
+pozwalało ewolucji regularyzowanej osiągnąć wynik z~1000 przebiegów w~około 240, podnosiło szansę wyboru
+sieci z~pierwszej dziesiątki przy 300 przebiegach z~75\% do 97\%, a~odsetek wyszukiwań zawyżających
+dokładność o~ponad 0,5 punktu spadał z~33\% do 2\%.
 \end{przypadek}
 
-\section{Odkrycie a selekcja}
+\section{Odkrycie a~selekcja}
 Strata wyszukiwania (żal) rozkłada się na dwie części:
 \begin{itemize}
-\item \textbf{strata odkrycia} --- od najlepszej konfiguracji w ogóle do najlepszej, którą wyszukiwanie
+\item \textbf{strata odkrycia} --- od najlepszej konfiguracji w~ogóle do najlepszej, którą wyszukiwanie
 wypróbowało;
 \item \textbf{strata selekcji} --- od najlepszej wypróbowanej do tej, którą wybrano.
 \end{itemize}
@@ -46,11 +45,11 @@ znalezione, ale wybrane źle. Remedium nie jest więc ,,przeszukaj więcej'', ty
 
 \section{Trzy remedia bez dodatkowego budżetu}
 \begin{enumerate}
-\item \textbf{Dotrenuj finalistów} --- kilka powtórzeń dla kilku najlepszych i wybór po średniej.
+\item \textbf{Dotrenuj finalistów} --- kilka powtórzeń dla kilku najlepszych i~wybór po średniej.
 \item \textbf{Wybieraj po dolnej granicy przedziału} --- preferuj kandydatów, których przewaga jest pewna,
-a nie tylko duża.
+a~nie tylko duża.
 \item \textbf{Bramka dowodowa} (\emph{evidence gate}) --- gdy dwóch liderów jest bliżej niż ich niepewność, ponownie testuj
-mniej sprawdzonego z nich zamiast proponować nowego kandydata.
+mniej sprawdzonego z~nich zamiast proponować nowego kandydata.
 \end{enumerate}
 
 \begin{uwaga}
@@ -60,33 +59,32 @@ przeciwnika.
 \end{uwaga}
 
 \section{Benchmark oceniający na własnych przebiegach}
-Benchmarki tabelaryczne przechowują jeden do kilku przebiegów na konfigurację i oceniają wyszukiwanie na
+Benchmarki tabelaryczne przechowują jeden do kilku przebiegów na konfigurację i~oceniają wyszukiwanie na
 tych samych przebiegach, które ono próbkowało. Wyszukiwanie, które ponownie testuje konfigurację, czyta
-wtedy dokładnie te liczby, które definiują jej ,,prawdziwą'' jakość. W pracy o wyborze sieci taka ocena
-pokazywała mniej więcej połowę prawdziwego żalu, metody ponownie testujące wyglądały na nieobciążone, a
-zwycięska metoda zmieniała się na 7 z 8 zbiorów. To jest ten sam mechanizm co pułapka rytmu:
+wtedy dokładnie te liczby, które definiują jej ,,prawdziwą'' jakość. W~pracy o~wyborze sieci taka ocena
+pokazywała mniej więcej połowę prawdziwego żalu, metody ponownie testujące wyglądały na nieobciążone, a~zwycięska metoda zmieniała się na 7 z~8 zbiorów. To jest ten sam mechanizm co pułapka rytmu:
 ocena na danych, które metoda sama widziała.
 
 \section{Wnioski dla detekcji}
 \begin{itemize}
-\item Wybór progu, wag warstw czy hiperparametrów detektora rób na zbiorze walidacyjnym, a raportuj na
+\item Wybór progu, wag warstw czy hiperparametrów detektora rób na zbiorze walidacyjnym, a~raportuj na
 świeżym zbiorze testowym, uruchomionym raz.
-\item Jeśli porównujesz wiele detektorów i wybierasz najlepszy, raportowany wynik zwycięzcy jest zawyżony ---
+\item Jeśli porównujesz wiele detektorów i~wybierasz najlepszy, raportowany wynik zwycięzcy jest zawyżony ---
 dotrenuj finalistów albo oceń ich na nowych ziarnach.
 \item Ile powtórzeń potrzeba, mówi reguła $15{,}7\,\sigma^2/\Delta^2$ (rozdział~\ref{ch:statystyka}).
 \end{itemize}
 
 \section*{Do zapamiętania}
 \begin{itemize}
-\item Wybór po jednym zaszumionym pomiarze zawyża wynik zwycięzcy i często wybiera słabszy model.
+\item Wybór po jednym zaszumionym pomiarze zawyża wynik zwycięzcy i~często wybiera słabszy model.
 \item Blisko optimum żal to głównie selekcja, nie odkrycie.
 \item Dotrenuj finalistów, wybieraj ostrożnie, raportuj na świeżym materiale.
 \end{itemize}
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
-\item Ile powtórzeń treningu robisz przed wyborem modelu i czy to wystarcza przy twoim szumie?
-\item Jak oszacować szum ziarna w twoim problemie, zanim zaczniesz wyszukiwanie?
-\item Kiedy bramka dowodowa jest bezpieczna, a kiedy może pomóc przeciwnikowi?
-\item Jak raportować wynik zwycięzcy, żeby czytelnik wiedział, ile w nim selekcji?
+\item Ile powtórzeń treningu robisz przed wyborem modelu i~czy to wystarcza przy twoim szumie?
+\item Jak oszacować szum ziarna w~twoim problemie, zanim zaczniesz wyszukiwanie?
+\item Kiedy bramka dowodowa jest bezpieczna, a~kiedy może pomóc przeciwnikowi?
+\item Jak raportować wynik zwycięzcy, żeby czytelnik wiedział, ile w~nim selekcji?
 \end{enumerate}

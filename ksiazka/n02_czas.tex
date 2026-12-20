@@ -1,42 +1,38 @@
-\chapter{Czas w danych}
+\chapter{Czas w~danych}
 \label{ch:czas}
 
 Rozdział~\ref{ch:wycieki} pokazał wycieki na poziomie pojedynczej cechy. Ten rozdział patrzy szerzej: na
-to, jak czas wpływa na cały proces --- podział danych, trening, ocenę i utrzymanie detektora.
+to, jak czas wpływa na cały proces --- podział danych, trening, ocenę i~utrzymanie detektora.
 
 \section{Trzy zegary}
-W danych bezpieczeństwa działają naraz trzy zegary:
+W~danych bezpieczeństwa działają naraz trzy zegary:
 \begin{enumerate}
 \item \textbf{czas zdarzenia} --- kiedy wiadomość została wysłana;
-\item \textbf{czas wiedzy} --- kiedy dowiedzieliśmy się, że była atakiem (etykieta przychodzi z
-opóźnieniem: po zgłoszeniu, po dochodzeniu);
+\item \textbf{czas wiedzy} --- kiedy dowiedzieliśmy się, że była atakiem (etykieta przychodzi z~opóźnieniem: po zgłoszeniu, po dochodzeniu);
 \item \textbf{czas decyzji} --- kiedy detektor musi wydać wynik.
 \end{enumerate}
-Uczciwa ocena odtwarza sytuację z chwili decyzji: cechy liczone z danych sprzed decyzji, model trenowany
-na etykietach, które w tej chwili już były znane. Błąd na którymkolwiek zegarze to wyciek. Opóźnienie
-etykiet jest szczególnie podstępne: model trenowany na ,,wszystkich etykietach do dnia $t$'' w
-rzeczywistości w dniu $t$ znałby tylko etykiety zdarzeń sprzed tygodni.
+Uczciwa ocena odtwarza sytuację z~chwili decyzji: cechy liczone z~danych sprzed decyzji, model trenowany
+na etykietach, które w~tej chwili już były znane. Błąd na którymkolwiek zegarze to wyciek. Opóźnienie
+etykiet jest szczególnie podstępne: model trenowany na ,,wszystkich etykietach do dnia $t$'' w~rzeczywistości w~dniu $t$ znałby tylko etykiety zdarzeń sprzed tygodni.
 
 \begin{wpraktyce}
-W magazynach cech (feature store) problem ten nazywa się poprawnością punktu w czasie (point-in-time
-correctness): złączenie cech z etykietami musi brać wartość cechy z chwili zdarzenia, a nie najnowszą.
+W~magazynach cech (feature store) problem ten nazywa się poprawnością punktu w~czasie (point-in-time
+correctness): złączenie cech z~etykietami musi brać wartość cechy z~chwili zdarzenia, a~nie najnowszą.
 Jeśli twój potok przetwarzania robi zwykłe złączenie po identyfikatorze konta, ma wyciek.
 \end{wpraktyce}
 
-\section{Podział losowy, czasowy i kroczący}
-\paragraph{Losowy.} Zdarzenia z całego okresu tasujemy i dzielimy. Prosty, ale miesza przyszłość z
-przeszłością: model uczy się na zdarzeniach późniejszych niż testowe.
-\paragraph{Czasowy.} Trening na okresie wcześniejszym, test na późniejszym --- jak w produkcji.
-\paragraph{Kroczący (walk-forward).} Model przetrenowujemy regularnie na oknie ostatnich miesięcy i
-testujemy na kolejnym. Odtwarza nie tylko produkcję, ale i \emph{proces utrzymania}.
+\section{Podział losowy, czasowy i~kroczący}
+\paragraph{Losowy.} Zdarzenia z~całego okresu tasujemy i~dzielimy. Prosty, ale miesza przyszłość z~przeszłością: model uczy się na zdarzeniach późniejszych niż testowe.
+\paragraph{Czasowy.} Trening na okresie wcześniejszym, test na późniejszym --- jak w~produkcji.
+\paragraph{Kroczący (walk-forward).} Model przetrenowujemy regularnie na oknie ostatnich miesięcy i~testujemy na kolejnym. Odtwarza nie tylko produkcję, ale i~\emph{proces utrzymania}.
 
 TESSERACT \citep{pendlebury2019tesseract} sformułował dla detekcji złośliwego oprogramowania dwie
 zasady, które przenoszą się wprost: \emph{spójność czasowa} (wszystkie próbki treningowe wcześniejsze od
-testowych) i \emph{spójność przestrzenna} (proporcje klas w teście takie jak w realnym strumieniu).
+testowych) i~\emph{spójność przestrzenna} (proporcje klas w~teście takie jak w~realnym strumieniu).
 
 \section{Dryf}
-Atakujący się uczą, organizacje się zmieniają. Relacja między cechami a etykietą dryfuje. Poniższy
-przykład symuluje 24 miesiące, w których kierunek sygnału powoli się obraca.
+Atakujący się uczą, organizacje się zmieniają. Relacja między cechami a~etykietą dryfuje. Poniższy
+przykład symuluje 24 miesiące, w~których kierunek sygnału powoli się obraca.
 
 \kod{czas.py}
 \begin{wynik}
@@ -47,57 +43,55 @@ walk-forward, 6-month window, monthly     : AUC = 0.777
   (per month [0.761 0.773 0.795 0.783 0.769 0.783])
 \end{verbatim}
 \end{wynik}
-Trzy liczby, trzy lekcje. Podział losowy (0,70) obiecuje działający detektor. Podział czasowy z jednym
-treningiem (0,53) pokazuje, co się stanie, jeśli model wdrożymy i zostawimy: po pół roku jest prawie
-losowy. Trening kroczący (0,78) pokazuje, że detektor \emph{może} działać --- ale tylko z procesem
-regularnego przetrenowywania. Liczba z podziału losowego nie odpowiada żadnemu z tych scenariuszy.
+Trzy liczby, trzy lekcje. Podział losowy (0,70) obiecuje działający detektor. Podział czasowy z~jednym
+treningiem (0,53) pokazuje, co się stanie, jeśli model wdrożymy i~zostawimy: po pół roku jest prawie
+losowy. Trening kroczący (0,78) pokazuje, że detektor \emph{może} działać --- ale tylko z~procesem
+regularnego przetrenowywania. Liczba z~podziału losowego nie odpowiada żadnemu z~tych scenariuszy.
 
 \begin{przypadek}
-W eksperymencie z multipleksem wiedzy (rozdział~\ref{ch:multipleks}) dryf rytmu --- połowa nadawców
-zmienia godziny pracy --- obniżał pełny model z 0,79 do 0,71, a sam detektor rytmu z 0,71 do 0,60.
+W~eksperymencie z~multipleksem wiedzy (rozdział~\ref{ch:multipleks}) dryf rytmu --- połowa nadawców
+zmienia godziny pracy --- obniżał pełny model z~0,79 do 0,71, a~sam detektor rytmu z~0,71 do 0,60.
 Profil liczony raz na zawsze przestaje opisywać organizację.
 \end{przypadek}
 
 \section{Okna estymacji}
-Każdy profil (rytm, typowi adresaci, wolumen) jest estymowany z jakiegoś okna. Decyzja o oknie to
+Każdy profil (rytm, typowi adresaci, wolumen) jest estymowany z~jakiegoś okna. Decyzja o~oknie to
 kompromis:
 \begin{itemize}
-\item \textbf{okno krótkie} szybko reaguje na zmiany, ale jest zaszumione i ma więcej kont bez historii (w
-badaniu kaskad 40--47\% legalnego ruchu tygodnia ataku pochodziło od nadawców bez aktywności w
-poprzednich tygodniach);
+\item \textbf{okno krótkie} szybko reaguje na zmiany, ale jest zaszumione i~ma więcej kont bez historii (w~badaniu kaskad 40--47\% legalnego ruchu tygodnia ataku pochodziło od nadawców bez aktywności w~poprzednich tygodniach);
 \item \textbf{okno długie} jest stabilne, ale pamięta organizację, której już nie ma;
 \item \textbf{okno zawierające okres oceny} jest wyciekiem (pułapka rytmu).
 \end{itemize}
-Praktyczna reguła: okno przesuwne kończące się ściśle przed chwilą decyzji, z jawną polityką dla kont
-bez historii (osobna kategoria, a nie ,,zero'').
+Praktyczna reguła: okno przesuwne kończące się ściśle przed chwilą decyzji, z~jawną polityką dla kont
+bez historii (osobna kategoria, a~nie ,,zero'').
 
 \section{Konta bez historii}
-Nowe konto, konto po długiej nieobecności, nowy nadawca z zewnątrz --- wszystkie wyglądają jak
-anomalia, bo nie mają profilu. To jedno z największych źródeł fałszywych alarmów i jednocześnie
+Nowe konto, konto po długiej nieobecności, nowy nadawca z~zewnątrz --- wszystkie wyglądają jak
+anomalia, bo nie mają profilu. To jedno z~największych źródeł fałszywych alarmów i~jednocześnie
 naturalna kryjówka atakującego, który przejmuje uśpione konta.
 
 \begin{uwaga}
 Jeśli cecha dla konta bez historii ma wartość domyślną (np. 0 albo średnią), detektor może nauczyć się
 ,,brak historii = atak'' tylko dlatego, że generator ataków częściej używa takich kont. To odmiana
-sygnatury iniekcji (rozdział~\ref{ch:wycieki}). Zawsze sprawdź, jaki odsetek ataków i ruchu legalnego
+sygnatury iniekcji (rozdział~\ref{ch:wycieki}). Zawsze sprawdź, jaki odsetek ataków i~ruchu legalnego
 pochodzi od kont bez historii.
 \end{uwaga}
 
 \section{Etykiety, które przychodzą później}
-W realnym SOC etykieta ,,to był atak'' przychodzi po dniach albo tygodniach, a wiele ataków nigdy nie
+W~realnym SOC etykieta ,,to był atak'' przychodzi po dniach albo tygodniach, a~wiele ataków nigdy nie
 zostaje oznaczonych. Konsekwencje dla oceny:
 \begin{itemize}
-\item trening w chwili $t$ może używać tylko etykiet znanych w $t$;
-\item ataki nieoznaczone wyglądają w danych jak legalny ruch --- to szum etykiet, który najmocniej uderza
-w modele nauczone (w badaniu: 0,70 $\to$ 0,58 przy 20\% odwróconych etykiet, podczas gdy prosty detektor
+\item trening w~chwili $t$ może używać tylko etykiet znanych w $t$;
+\item ataki nieoznaczone wyglądają w~danych jak legalny ruch --- to szum etykiet, który najmocniej uderza
+w~modele nauczone (w~badaniu: 0,70 $\to$ 0,58 przy 20\% odwróconych etykiet, podczas gdy prosty detektor
 wolumetryczny prawie nie tracił);
-\item metryki trzeba raportować z zaznaczeniem, ile czasu minęło od zdarzeń do etykiet.
+\item metryki trzeba raportować z~zaznaczeniem, ile czasu minęło od zdarzeń do etykiet.
 \end{itemize}
 
 \section{Utrzymanie jako część metody}
-Detektor w bezpieczeństwie nie jest artefaktem, który się wdraża. Jest procesem: re-estymacja profili,
+Detektor w~bezpieczeństwie nie jest artefaktem, który się wdraża. Jest procesem: re-estymacja profili,
 przetrenowywanie, monitorowanie rozkładu wyników, reakcja na dryf. Ocena powinna mierzyć ten proces
-(walk-forward), a nie pojedynczy model.
+(walk-forward), a~nie pojedynczy model.
 
 \section*{Do zapamiętania}
 \begin{itemize}
@@ -105,13 +99,13 @@ przetrenowywanie, monitorowanie rozkładu wyników, reakcja na dryf. Ocena powin
 \item Podział losowy pod dryfem obiecuje wynik, którego nie da ani model zostawiony, ani przetrenowywany.
 \item Walidacja krocząca mierzy proces utrzymania, nie tylko model.
 \item Okno profilu kończy się przed decyzją; konta bez historii wymagają jawnej polityki.
-\item Opóźnione i brakujące etykiety to szum, który najmocniej szkodzi modelom nauczonym.
+\item Opóźnione i~brakujące etykiety to szum, który najmocniej szkodzi modelom nauczonym.
 \end{itemize}
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
-\item Jak długie jest opóźnienie etykiet w twoim SOC i jak to wpływa na trening?
+\item Jak długie jest opóźnienie etykiet w~twoim SOC i~jak to wpływa na trening?
 \item Jak często powinieneś przetrenowywać detektor? Zaproponuj eksperyment, który to rozstrzygnie.
-\item Jaką politykę przyjąłbyś dla kont bez historii i jak sprawdzisz, czy nie tworzy podpisu?
-\item Które cechy w twoim systemie są liczone po czasie przetwarzania zamiast po czasie zdarzenia?
+\item Jaką politykę przyjąłbyś dla kont bez historii i~jak sprawdzisz, czy nie tworzy podpisu?
+\item Które cechy w~twoim systemie są liczone po czasie przetwarzania zamiast po czasie zdarzenia?
 \end{enumerate}

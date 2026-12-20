@@ -1,92 +1,85 @@
 \chapter{Wycieki: jak oszukać samego siebie}
 \label{ch:wycieki}
 
-Wyciek (\emph{leakage}) to sytuacja, w której model w trakcie oceny korzysta z informacji, której w
-prawdziwym użyciu w chwili decyzji by nie miał. Literatura opisuje wycieki jako zakaz ,,podróży w
-czasie'' \citep{kaufman2012leakage}, łączy je z kryzysem powtarzalności nauki opartej na uczeniu
-maszynowym \citep{kapoor2023leakage} i wylicza wśród typowych pułapek uczenia w bezpieczeństwie
-\citep{arp2022dos}, a w detekcji złośliwego oprogramowania wymaga spójności czasowej i przestrzennej
-podziałów \citep{pendlebury2019tesseract}. Ten rozdział idzie o krok dalej: dla strumieni zdarzeń
-wyróżnia sześć mechanizmów --- pięć zawyżających wynik i jeden zaniżający --- i dla każdego podaje
+Wyciek (\emph{leakage}) to sytuacja, w~której model w~trakcie oceny korzysta z~informacji, której w~prawdziwym użyciu w~chwili decyzji by nie miał. Literatura opisuje wycieki jako zakaz ,,podróży w~czasie'' \citep{kaufman2012leakage}, łączy je z~kryzysem powtarzalności nauki opartej na uczeniu
+maszynowym \citep{kapoor2023leakage} i~wylicza wśród typowych pułapek uczenia w~bezpieczeństwie
+\citep{arp2022dos}, a~w~detekcji złośliwego oprogramowania wymaga spójności czasowej i~przestrzennej
+podziałów \citep{pendlebury2019tesseract}. Ten rozdział idzie o~krok dalej: dla strumieni zdarzeń
+wyróżnia sześć mechanizmów --- pięć zawyżających wynik i~jeden zaniżający --- i~dla każdego podaje
 konstrukcję, która go pokazuje, oraz pomiar jego ceny.
 
 \section{Mechanizm 1: look-ahead}
 \textbf{Twierdzenie (obciążenie look-ahead).} Dla każdego $\varepsilon > 0$ istnieje uczciwie
 wygenerowany strumień, na którym (a) każdy detektor przyczynowy ma AUC co najwyżej $\tfrac12 +
-\varepsilon$, a (b) jedna cecha zaglądająca w przyszłość osiąga AUC co najmniej $1 - \varepsilon$.
+\varepsilon$, a~(b) jedna cecha zaglądająca w~przyszłość osiąga AUC co najmniej $1 - \varepsilon$.
 Co więcej, (c) żadna funkcja nie ogranicza tej luki.
 
-\textbf{Konstrukcja.} Każda legalna wiadomość wywołuje odpowiedź w następnym kubełku; atak nie wywołuje
-niczego. Etykiety są losowe, a nadawcy, odbiorcy i pory mają ten sam rozkład w obu klasach. Dopóki
+\textbf{Konstrukcja.} Każda legalna wiadomość wywołuje odpowiedź w~następnym kubełku; atak nie wywołuje
+niczego. Etykiety są losowe, a~nadawcy, odbiorcy i~pory mają ten sam rozkład w~obu klasach. Dopóki
 odpowiedź nie przyszła, oba typy wiadomości wyglądają identycznie --- każdy detektor przyczynowy ma AUC
-dokładnie 0,5. Cecha ,,czy w następnym kubełku jest odpowiedź'' zagląda w przyszłość i odczytuje
+dokładnie 0,5. Cecha ,,czy w~następnym kubełku jest odpowiedź'' zagląda w~przyszłość i~odczytuje
 etykietę.
 
 Zwróć uwagę, co tu \emph{nie} jest wyciekiem: sam proces generowania danych jest uczciwy (odpowiedź
-powstaje po wiadomości). Wyciek jest wyłącznie w cesze. Dlatego nie wystarczy ,,mieć dobre dane'' ---
+powstaje po wiadomości). Wyciek jest wyłącznie w~cesze. Dlatego nie wystarczy ,,mieć dobre dane'' ---
 trzeba testować cechy.
 
 \section{Mechanizm 2: cecha definiująca etykietę}
-Jeśli etykieta jest funkcją cechy, detektor oparty na tej cesze ma AUC = 1 z definicji, niezależnie od
-jakiegokolwiek sygnału w danych. Taka cecha mierzy \emph{definicję generatora}, nie zjawisko. Typowy
-przypadek: w generatorze danych ,,atak'' jest zdefiniowany jako nadawca spoza wszystkich warstw grafu,
-a detektor ma cechę ,,czy nadawca jest w jakiejś warstwie''. Rozdział~\ref{ch:multipleks} pokazuje, jak
-z takiej częściowej cyrkularności uczciwie wybrnąć.
+Jeśli etykieta jest funkcją cechy, detektor oparty na tej cesze ma AUC = 1 z~definicji, niezależnie od
+jakiegokolwiek sygnału w~danych. Taka cecha mierzy \emph{definicję generatora}, nie zjawisko. Typowy
+przypadek: w~generatorze danych ,,atak'' jest zdefiniowany jako nadawca spoza wszystkich warstw grafu,
+a~detektor ma cechę ,,czy nadawca jest w~jakiejś warstwie''. Rozdział~\ref{ch:multipleks} pokazuje, jak
+z~takiej częściowej cyrkularności uczciwie wybrnąć.
 
 \section{Mechanizm 3: samo-wyciek przez ofiarę}
-Jeśli ta sama ofiara jest w zbiorze treningowym i testowym, cechy agregujące po jej otoczeniu ,,widzą''
-w treningu ataki z okresu testu. Etykieta przecieka przez tożsamość ofiary, nawet gdy każda pojedyncza
+Jeśli ta sama ofiara jest w~zbiorze treningowym i~testowym, cechy agregujące po jej otoczeniu ,,widzą''
+w~treningu ataki z~okresu testu. Etykieta przecieka przez tożsamość ofiary, nawet gdy każda pojedyncza
 cecha jest przyczynowa. \textbf{Podział musi być rozłączny po ofiarach.} Jeśli dodatkowo rozłączne są
-całe organizacje, mierzymy już coś innego --- przenoszenie detektora na nową firmę --- i różnica między
-tymi protokołami sama jest wynikiem. Podobne zawyżenia przez zapamiętywanie opisano w predykcji
+całe organizacje, mierzymy już coś innego --- przenoszenie detektora na nową firmę --- i~różnica między
+tymi protokołami sama jest wynikiem. Podobne zawyżenia przez zapamiętywanie opisano w~predykcji
 krawędzi grafów dynamicznych \citep{poursafaei2022towards}.
 
 \section{Mechanizm 4: sygnatura iniekcji}
 Gdy wstrzykujemy atak do danych, wnosimy też jego podpis: rozkład odstępów czasu między wysyłkami,
-porę dnia, wielkość burstu. Detektor może nauczyć się podpisu generatora zamiast ataku --- ,,mieć rację z
-niewłaściwego powodu'' \citep{sommer2010outside}.
+porę dnia, wielkość burstu. Detektor może nauczyć się podpisu generatora zamiast ataku --- ,,mieć rację z~niewłaściwego powodu'' \citep{sommer2010outside}.
 
-\textbf{Lemat (sonda brzegowa).} Detektor, który patrzy tylko na długość odstępu i ocenia ją monotonicznie,
+\textbf{Lemat (sonda brzegowa).} Detektor, który patrzy tylko na długość odstępu i~ocenia ją monotonicznie,
 nie przekroczy AUC $\tfrac12 + D_{KS}(P, Q)$, gdzie $D_{KS}$ to odległość Kołmogorowa--Smirnowa między
-rozkładami odstępów legalnych ($P$) i atakowych ($Q$). Dowód jest krótki: dla detektora monotonicznego
-$\mathrm{AUC} - \tfrac12 = \int (F_P - F_Q)\, dF_Q$, a różnica dystrybuant jest punktowo ograniczona
+rozkładami odstępów legalnych ($P$) i~atakowych ($Q$). Dowód jest krótki: dla detektora monotonicznego
+$\mathrm{AUC} - \tfrac12 = \int (F_P - F_Q)\, dF_Q$, a~różnica dystrybuant jest punktowo ograniczona
 przez $D_{KS}$.
 
-\textbf{Twierdzenie (usunięcie sygnatury).} Jeśli odstępy ataku zastąpimy odstępami losowanymi z
-prawdziwego tła, składowa odstępowa spada do szumu próbkowania. Każda przewaga detektora, która to
+\textbf{Twierdzenie (usunięcie sygnatury).} Jeśli odstępy ataku zastąpimy odstępami losowanymi z~prawdziwego tła, składowa odstępowa spada do szumu próbkowania. Każda przewaga detektora, która to
 przeżyje, jest \emph{kandydatem} na prawdziwy sygnał sprzęgający czas ze strukturą grafu --- nie dowodem,
 bo zostają inne brzegi (pora dnia, rozmiar burstu, stopnie).
 
 \begin{przypadek}
-Na trzech realnych grafach przed zastąpieniem $D_{KS} = 0{,}46$--$0{,}79$, a sama sonda czasowa miała
-AUC 0,70--0,76. Po zastąpieniu $D_{KS} = 0{,}04$--$0{,}23$ i sonda spadła do 0,54--0,63. Sieć grafowa z
-pamięcią zachowała przewagę +0,10 AUC nad detektorem wolumetrycznym (na rzadkim tle), a ręczne cechy
-odbiorcze spadły do poziomu wolumetrycznego --- ich wcześniejsza przewaga była w dużej części podpisem
+Na trzech realnych grafach przed zastąpieniem $D_{KS} = 0{,}46$--$0{,}79$, a~sama sonda czasowa miała
+AUC 0,70--0,76. Po zastąpieniu $D_{KS} = 0{,}04$--$0{,}23$ i~sonda spadła do 0,54--0,63. Sieć grafowa z~pamięcią zachowała przewagę +0,10 AUC nad detektorem wolumetrycznym (na rzadkim tle), a~ręczne cechy
+odbiorcze spadły do poziomu wolumetrycznego --- ich wcześniejsza przewaga była w~dużej części podpisem
 generatora.
 \end{przypadek}
 
 \section{Mechanizm 5: zbyt łatwa fabrykacja}
-Gdy w eksperymencie atakujący fałszuje ślady, łatwo dać mu fabrykator głupszy niż w rzeczywistości.
-\textbf{Stwierdzenie.} Jeśli atakujący losuje fałszywe ślady z tego samego rozkładu co prawdziwe, to
+Gdy w~eksperymencie atakujący fałszuje ślady, łatwo dać mu fabrykator głupszy niż w~rzeczywistości.
+\textbf{Stwierdzenie.} Jeśli atakujący losuje fałszywe ślady z~tego samego rozkładu co prawdziwe, to
 (i) każda cecha licząca samo istnienie lub liczbę śladów traci moc; (ii) kontrola permutacji ofiar nie
 zależy od tempa fabrykacji; (iii) moc mogą zachować tylko cechy \emph{spójności} --- sprzężenia między
-warstwami i z prawdziwym pokryciem nadawcy.
+warstwami i~z~prawdziwym pokryciem nadawcy.
 
 \begin{przypadek}
-Przy starym fabrykatorze (dowolna warstwa, traktowana jak prawdziwa w każdym zdarzeniu osobno) kontrola tasowania \emph{rosła} z
-tempem fabrykacji: 0,51 $\to$ 0,86 przy 100\% --- sama kontrola była zepsuta. Przy realistycznym
-fabrykatorze kontrola zostaje przy podłodze (0,51--0,53), a przewaga multipleksu maleje stopniowo.
+Przy starym fabrykatorze (dowolna warstwa, traktowana jak prawdziwa w~każdym zdarzeniu osobno) kontrola tasowania \emph{rosła} z~tempem fabrykacji: 0,51 $\to$ 0,86 przy 100\% --- sama kontrola była zepsuta. Przy realistycznym
+fabrykatorze kontrola zostaje przy podłodze (0,51--0,53), a~przewaga multipleksu maleje stopniowo.
 \end{przypadek}
 
 \section{Mechanizm 6 (odwrotny): ślepota wewnątrzkubełkowa}
-Można też przesadzić w drugą stronę. Jeśli wymusimy przyczynowość \emph{kubełkową} (cecha widzi tylko
-poprzednie kubełki), detektor przestaje widzieć burst ataku w obrębie bieżącego kubełka. To warunek
-silniejszy niż potrzebny i \textbf{zaniża} wynik.
+Można też przesadzić w~drugą stronę. Jeśli wymusimy przyczynowość \emph{kubełkową} (cecha widzi tylko
+poprzednie kubełki), detektor przestaje widzieć burst ataku w~obrębie bieżącego kubełka. To warunek
+silniejszy niż potrzebny i~\textbf{zaniża} wynik.
 
 \begin{przypadek}
-W kaskadach masowych na realnych grafach tylko 21--25\% zdarzeń ataku miało falę otoczenia ściśle w
-przeszłych kubełkach, a 58--64\% ofiar trafiano wielokrotnie w tym samym kubełku. Dlatego tam detektory
-odbiorcze przegrywały (AUC około 0,62) z wewnątrzkubełkowymi licznikami wolumetrycznymi (około 0,83).
+W~kaskadach masowych na realnych grafach tylko 21--25\% zdarzeń ataku miało falę otoczenia ściśle w~przeszłych kubełkach, a~58--64\% ofiar trafiano wielokrotnie w~tym samym kubełku. Dlatego tam detektory
+odbiorcze przegrywały (AUC około 0,62) z~wewnątrzkubełkowymi licznikami wolumetrycznymi (około 0,83).
 \end{przypadek}
 
 % ---------------------------------------------------------------------
@@ -95,17 +88,17 @@ Ten przykład warto przejść krok po kroku, bo nie prowadzi do niego niedbało�
 kolejność pracy.
 
 \begin{enumerate}
-\item Badacz chce sprawdzić detektor rytmu: wiadomość wysłana o nietypowej dla nadawcy porze jest
+\item Badacz chce sprawdzić detektor rytmu: wiadomość wysłana o~nietypowej dla nadawcy porze jest
 podejrzana.
-\item Buduje profile aktywności nadawców z korpusu poczty --- z całego korpusu, bo profil z połowy danych
-wygląda na uboższy, a korpus wydaje się jednorodny.
-\item Wstrzykuje ataki i ewaluuje. Kod jest poprawny, etykiety losowe, podział po ofiarach rozłączny.
-Wszystkie standardowe kontrole przechodzą, bo \emph{żadna z nich nie kontroluje czasu}.
+\item Buduje profile aktywności nadawców z~korpusu poczty --- z~całego korpusu, bo profil z~połowy danych
+wygląda na uboższy, a~korpus wydaje się jednorodny.
+\item Wstrzykuje ataki i~ewaluuje. Kod jest poprawny, etykiety losowe, podział po ofiarach rozłączny.
+Wszystkie standardowe kontrole przechodzą, bo \emph{żadna z~nich nie kontroluje czasu}.
 \end{enumerate}
 
 Dwa mechanizmy działają naraz. Look-ahead: profil zawiera okres testowy. Mechanizm definicyjny:
-legalne wiadomości testowe są prawdziwymi wiadomościami nadawcy, więc z konstrukcji podtrzymują jego
-profil --- a wstrzyknięte ataki nigdy. Poniższy kod odtwarza ten mechanizm na danych syntetycznych.
+legalne wiadomości testowe są prawdziwymi wiadomościami nadawcy, więc z~konstrukcji podtrzymują jego
+profil --- a~wstrzyknięte ataki nigdy. Poniższy kod odtwarza ten mechanizm na danych syntetycznych.
 
 \kod{wyciek_rytmu.py}
 \begin{wynik}
@@ -115,43 +108,42 @@ honest (past only) : AUC = 0.760, sens@1% = 0.048
 \end{verbatim}
 \end{wynik}
 
-Jedyna zmiana między wierszami to okno, z którego liczymy profil. AUC spada umiarkowanie, czułość
+Jedyna zmiana między wierszami to okno, z~którego liczymy profil. AUC spada umiarkowanie, czułość
 operacyjna --- dziesięciokrotnie.
 
 \begin{przypadek}
-Na realnym korpusie Enron (818 nadawców, około 170 tys. zdarzeń, warstwy liczone z samych nagłówków)
-detektor rytmu z profilem z pełnej historii osiągał czułość 0,73@1\% przy AUC 0,86. Z profilem z
-wczesnych 60\% okresu i oceną na późniejszych 40\%: \textbf{0,03@1\%} przy AUC 0,75. Pełny multipleks
-spadał z 0,88 do 0,17. Ranking nie znika --- znika punkt pracy odczytany z zawyżonej krzywej. Część
-wartości 0,03 wynika przy tym z konwencji progu: w bloku ataków bez historii próg bierze tę samą część
+Na realnym korpusie Enron (818 nadawców, około 170 tys. zdarzeń, warstwy liczone z~samych nagłówków)
+detektor rytmu z~profilem z~pełnej historii osiągał czułość 0,73@1\% przy AUC 0,86. Z~profilem z~wczesnych 60\% okresu i~oceną na późniejszych 40\%: \textbf{0,03@1\%} przy AUC 0,75. Pełny multipleks
+spadał z~0,88 do 0,17. Ranking nie znika --- znika punkt pracy odczytany z~zawyżonej krzywej. Część
+wartości 0,03 wynika przy tym z~konwencji progu: w~bloku ataków bez historii próg bierze tę samą część
 bloku legalnej poczty poza rytmem, czyli trzykrotność FPR.
 \end{przypadek}
 
 \begin{uwaga}
-Twierdzenie o look-ahead jest \emph{egzystencjalne}: mówi, że luka może być dowolnie duża, a nie
+Twierdzenie o~look-ahead jest \emph{egzystencjalne}: mówi, że luka może być dowolnie duża, a~nie
 przewiduje jej wielkości na konkretnych danych. Wielkość 0,73 $\to$ 0,03 jest pomiarem.
 \end{uwaga}
 
 \section{Lista kontrolna wycieków}
 \begin{enumerate}
 \item Czy każda cecha przechodzi test usuwania przyszłości?
-\item Z jakiego okresu pochodzi każdy profil, punkt odniesienia i licznik użyty na zdarzeniu testowym?
-\item Czy podział jest rozłączny po ofiarach (a jeśli to sensowne --- po organizacjach)?
-\item Czy jakaś cecha z konstrukcji równa się etykiecie (definicja generatora)?
+\item Z~jakiego okresu pochodzi każdy profil, punkt odniesienia i~licznik użyty na zdarzeniu testowym?
+\item Czy podział jest rozłączny po ofiarach (a~jeśli to sensowne --- po organizacjach)?
+\item Czy jakaś cecha z~konstrukcji równa się etykiecie (definicja generatora)?
 \item Czy sam czas, pora lub numer kubełka nie rozdziela klas? Zmierz to detektorem kontrolnym.
-\item Czy fabrykator w eksperymencie jest co najmniej tak sprytny jak realny atakujący?
+\item Czy fabrykator w~eksperymencie jest co najmniej tak sprytny jak realny atakujący?
 \item Czy wymuszona przyczynowość nie jest zbyt zgrubna (ślepota kubełkowa)?
 \end{enumerate}
 
 \begin{wpraktyce}
-W kontrakcie z dostawcą systemu analizy behawioralnej (UEBA) żądaj jawnego określenia okna estymacji
-profilu względem okna ewaluacji. Demonstracja na danych historycznych, w której profil i test liczone
-są na tym samym oknie, powiela dokładnie pułapkę rytmu i pokaże czułość, której wdrożenie nie odtworzy.
+W~kontrakcie z~dostawcą systemu analizy behawioralnej (UEBA) żądaj jawnego określenia okna estymacji
+profilu względem okna ewaluacji. Demonstracja na danych historycznych, w~której profil i~test liczone
+są na tym samym oknie, powiela dokładnie pułapkę rytmu i~pokaże czułość, której wdrożenie nie odtworzy.
 \end{wpraktyce}
 
 \section*{Do zapamiętania}
 \begin{itemize}
-\item Wyciek może być dowolnie duży, a dane mogą być przy tym uczciwie wygenerowane.
+\item Wyciek może być dowolnie duży, a~dane mogą być przy tym uczciwie wygenerowane.
 \item Pułapka rytmu: ta sama metoda, ten sam korpus --- 0,73 albo 0,03 zależnie od okna profilu.
 \item Kontrola, która sama przecieka (zepsuty fabrykator), daje fałszywe poczucie bezpieczeństwa.
 \item Zbyt zgrubna przyczynowość zaniża wynik --- przyczynowość ma być zdarzeniowa, nie kubełkowa.
@@ -159,8 +151,8 @@ są na tym samym oknie, powiela dokładnie pułapkę rytmu i pokaże czułość,
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
-\item Który z sześciu mechanizmów wycieku jest najbardziej prawdopodobny w twoim potoku przetwarzania i jak go wykryć?
+\item Który z~sześciu mechanizmów wycieku jest najbardziej prawdopodobny w~twoim potoku przetwarzania i~jak go wykryć?
 \item Jak napisać test jednostkowy na cechę definiującą etykietę?
-\item Dlaczego twierdzenie o look-ahead nie przewiduje wielkości luki na konkretnych danych?
-\item Jaką cenę płacisz za zbyt zgrubną przyczynowość i jak ją zmierzyć?
+\item Dlaczego twierdzenie o~look-ahead nie przewiduje wielkości luki na konkretnych danych?
+\item Jaką cenę płacisz za zbyt zgrubną przyczynowość i~jak ją zmierzyć?
 \end{enumerate}

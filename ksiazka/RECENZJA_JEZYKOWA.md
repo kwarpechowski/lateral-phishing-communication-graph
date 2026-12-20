@@ -146,3 +146,21 @@ freshness, undershoot (w nawiasie jako glosa), repetycja, proweniencja.
 „płaski” (o krzywej), „przeżywa” (o truciźnie, przenośnia), „ewentualnie” (użyte poprawnie, w znaczeniu
 „albo”), „detekcja”, „walidowany”, „scenariusz”, „naiwny” (atak naiwny jako termin), „surowy” (ASR),
 „dramatyczna” (użyte poprawnie).
+
+---
+
+## Runda 4: typografia i interpunkcja
+
+- **Jednoliterowe słowa na końcu wiersza** (a, i, o, u, w, z): w obu dokumentach dodano twarde spacje
+  (`~`) wiążące je z następnym wyrazem: 5231 miejsc. Chronione: wzory, wydruki programów, argumenty
+  poleceń (`\ref`, `\cite`, `\texttt`, `\url` i in.), preambuła, angielskie streszczenie i lista artykułów,
+  czerwone bloki.
+- **Cudzysłowy w rozprawie**: 13 cudzysłowów zamykanych prostym `"` (w druku angielski znak) oraz 3
+  w stylu `,,…''` i ` ``…'' ` ujednolicono do „…”.
+- **„vs” w rozprawie** (11) → „wobec”, „i”, „albo”, „w funkcji” zależnie od kontekstu.
+- Długie nazwy plików w `\texttt` dostały możliwość łamania (`\allowbreak`), co zmniejszyło jedno
+  przepełnienie z 70 do 20 pt.
+
+**Sprawdzone bez uwag:** kropka dziesiętna w tekście (jedyne trafienie to numer wersji LightRAG 1.5.7),
+przecinki przed „który/że/gdy/bo/aby/jeśli/ale” (19 trafień, wszystkie poprawne), powtórzone słowa,
+tytuły (wielkie litery tylko w nazwach własnych), cudzysłowy w książce (spójnie `,,…''`).

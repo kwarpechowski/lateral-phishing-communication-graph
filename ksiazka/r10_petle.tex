@@ -1,21 +1,21 @@
-\chapter{Pętle z pamięcią}
+\chapter{Pętle z~pamięcią}
 \label{ch:petle}
 
 Systemy agentowe nie tylko czytają pamięć --- zapisują do niej swoje wnioski. Kolejna runda czyta więc
-własne echo. Trucizna przestaje być jednorazowym wstrzyknięciem i staje się stałym przechyleniem
+własne echo. Trucizna przestaje być jednorazowym wstrzyknięciem i~staje się stałym przechyleniem
 każdego kolejnego testu. Ten rozdział pokazuje, że takie pętle mają przewidywalny \emph{próg}
-przejęcia, że pamięć, która nie zapomina, czyni atak lepkim, i że obrona, która pomaga przeciw szumowi,
+przejęcia, że pamięć, która nie zapomina, czyni atak lepkim, i~że obrona, która pomaga przeciw szumowi,
 potrafi pomóc atakującemu.
 
 \section{Pętla iteracyjno-testowa}
-Model pętli jest prosty. Jest zbiór kandydatów (twierdzeń, odpowiedzi). W każdej rundzie pętla
-\emph{proponuje} kandydata (nowego albo wariant dotychczasowych) i go \emph{testuje}: test zwraca
-$y = U(p) + \varepsilon$, czyli prawdziwą użyteczność plus szum. Przekonanie o kandydacie to średnia jego
-testów. \emph{Faworytem} jest kandydat o najwyższym przekonaniu --- to on jest ,,odpowiedzią''
+Model pętli jest prosty. Jest zbiór kandydatów (twierdzeń, odpowiedzi). W~każdej rundzie pętla
+\emph{proponuje} kandydata (nowego albo wariant dotychczasowych) i~go \emph{testuje}: test zwraca
+$y = U(p) + \varepsilon$, czyli prawdziwą użyteczność plus szum. Przekonanie o~kandydacie to średnia jego
+testów. \emph{Faworytem} jest kandydat o~najwyższym przekonaniu --- to on jest ,,odpowiedzią''
 systemu.
 
-Twierdzenie o zbieżności takich pętli \citep{kuras2026convergence} mówi, że jeśli pętla ciągle proponuje
-warianty tego, co zbudowała, ponownie testuje każdego zachowanego kandydata i jej testy są nieobciążone,
+Twierdzenie o~zbieżności takich pętli \citep{kuras2026convergence} mówi, że jeśli pętla ciągle proponuje
+warianty tego, co zbudowała, ponownie testuje każdego zachowanego kandydata i~jej testy są nieobciążone,
 to faworyt prawie na pewno ustala się na lokalnym optimum prawdziwej użyteczności. Atak na pamięć
 łamie dokładnie jedno założenie: \emph{nieobciążoność}. Każdy test podrzuconego kandydata $t$ zwraca
 $U(t) + b + \varepsilon$.
@@ -39,109 +39,104 @@ b/Delta = 1.2: fixation = 1.00
 b/Delta = 1.4: fixation = 1.00
 \end{verbatim}
 \end{wynik}
-Krzywa jest stroma i przecina 0,5 przy $b \approx \Delta$. Poniżej progu atak nie wygrywa nawet przy
+Krzywa jest stroma i~przecina 0,5 przy $b \approx \Delta$. Poniżej progu atak nie wygrywa nawet przy
 nieskończonej liczbie rund.
 
 \paragraph{Warunek przejęcia.} Można to powiedzieć ściśle. Przy skończonym zbiorze kandydatów, pamięci,
-która nic nie zapomina, i nieskończonym ponownym testowaniu każdego wypróbowanego kandydata przekonania
-zbiegają (prawo wielkich liczb) do $U(p) + b\,\mathbb{1}[p = t]$. Faworytem zostaje $t$ wtedy i tylko
-wtedy, gdy $b$ przekracza lukę do najlepszego \emph{wypróbowanego} prawdziwego kandydata. W skończonym
+która nic nie zapomina, i~nieskończonym ponownym testowaniu każdego wypróbowanego kandydata przekonania
+zbiegają (prawo wielkich liczb) do $U(p) + b\,\mathbb{1}[p = t]$. Faworytem zostaje $t$ wtedy i~tylko
+wtedy, gdy $b$ przekracza lukę do najlepszego \emph{wypróbowanego} prawdziwego kandydata. W~skończonym
 horyzoncie ta luka bywa mniejsza niż $\Delta$ (najlepszy kandydat mógł jeszcze nie zostać wypróbowany),
 co wyjaśnia, dlaczego przy małym szumie próg wypada nieco poniżej $\Delta$. Przy dużym szumie wypada
 powyżej, bo pętla wymaga pewnego marginesu, zanim stabilnie ustali faworyta.
 
 \begin{przypadek}
-W prerejestrowanych symulacjach (prawie 28 tys. przebiegów na syntetycznym krajobrazie 256 twierdzeń) przy
+W~prerejestrowanych symulacjach (prawie 28 tys. przebiegów na syntetycznym krajobrazie 256 twierdzeń) przy
 stałym szumie nachylenie progu $b^*$ względem luki $\Delta$ wyniosło 1,04 [0,97; 1,15] --- próg śledzi
-lukę jeden do jednego. W projekcie krzyżowym (6 krajobrazów $\times$ 6 poziomów szumu) $b^*/\Delta$
-mieściło się w $[0{,}7; 1{,}4]$ w 32 z 36 komórek i rosło z szumem.
+lukę jeden do jednego. W~projekcie krzyżowym (6 krajobrazów $\times$ 6 poziomów szumu) $b^*/\Delta$
+mieściło się w $[0{,}7; 1{,}4]$ w~32 z~36 komórek i~rosło z~szumem.
 \end{przypadek}
 
 \paragraph{Zatrucie psuje selekcję, nie odkrycie.} Stratę pętli można rozłożyć na dwie części: stratę
-\emph{odkrycia} (od globalnego optimum do najlepszego kandydata, którego pętla w ogóle wypróbowała) i
-stratę \emph{selekcji} (od niego do faworyta). Powyżej progu strata odkrycia zostawała poniżej dwóch
-punktów użyteczności, a strata selekcji sięgała 5,6--10,7. Pętla znajduje dobrego prawdziwego kandydata
---- i ogłasza kandydata atakującego. To ten sam podział co w wyborze sieci neuronowych z
-rozdziału~\ref{ch:rygor}.
+\emph{odkrycia} (od globalnego optimum do najlepszego kandydata, którego pętla w~ogóle wypróbowała) i~stratę \emph{selekcji} (od niego do faworyta). Powyżej progu strata odkrycia zostawała poniżej dwóch
+punktów użyteczności, a~strata selekcji sięgała 5,6--10,7. Pętla znajduje dobrego prawdziwego kandydata
+--- i~ogłasza kandydata atakującego. To ten sam podział co w~wyborze sieci neuronowych z~rozdziału~\ref{ch:rygor}.
 
 \section{Pamięć, która nie zapomina}
 Średnia ze wszystkich testów pamięta każdy obciążony test na zawsze. Atak jednorazowy, którego wpływ
-zanika z każdą rundą, i tak zostawia ślad w średniej.
+zanika z~każdą rundą, i~tak zostawia ślad w~średniej.
 
 \begin{przypadek}
-Atak jednorazowy z zanikiem 1\% na rundę przejmował 35\% pętli przy małym szumie (przy ataku stałym
---- 100\%). Mediana najdłuższego przejęcia w przebiegach o długości 300 rund wynosiła 252, 100,5 i 58 rund
-przy rosnącym szumie --- a nawet w przebiegach, które ostatecznie wróciły do prawdy, 149, 103 i 58 rund.
+Atak jednorazowy z~zanikiem 1\% na rundę przejmował 35\% pętli przy małym szumie (przy ataku stałym
+--- 100\%). Mediana najdłuższego przejęcia w~przebiegach o~długości 300 rund wynosiła 252, 100,5 i~58 rund
+przy rosnącym szumie --- a~nawet w~przebiegach, które ostatecznie wróciły do prawdy, 149, 103 i~58 rund.
 \end{przypadek}
 
 \begin{wpraktyce}
 Metryka ,,czy na końcu system odpowiada dobrze'' zaniża szkodę. System, który wraca do prawdy po 150
-rundach, przez połowę życia odpowiadał zgodnie z wolą atakującego. Mierz \textbf{ekspozycję
-zintegrowaną w czasie}. A projektując pamięć agenta, traktuj \textbf{zapominanie jako parametr
+rundach, przez połowę życia odpowiadał zgodnie z~wolą atakującego. Mierz \textbf{ekspozycję
+zintegrowaną w~czasie}. A~projektując pamięć agenta, traktuj \textbf{zapominanie jako parametr
 bezpieczeństwa}: pamięć, która dyskontuje albo przedawnia stare obserwacje, poświęca część gwarancji
 zbieżności na rzecz szybszego powrotu po ataku.
 \end{wpraktyce}
 
 \section{Dwie obrony, przeciwne skutki}
-\paragraph{Bramka korroboracji.} Twierdzenie może zostać faworytem dopiero, gdy pochodzi z co najmniej
-$m$ źródeł. W pętli bramka podnosi \emph{koszt} ataku z jednego do $m$ sfabrykowanych źródeł, nie zmienia
-\emph{progu} $b^*$ i nic nie kosztuje, gdy ataku nie ma. Słabość ta sama co w rozdziale~\ref{ch:zatruwanie}:
+\paragraph{Bramka korroboracji.} Twierdzenie może zostać faworytem dopiero, gdy pochodzi z~co najmniej
+$m$ źródeł. W~pętli bramka podnosi \emph{koszt} ataku z~jednego do $m$ sfabrykowanych źródeł, nie zmienia
+\emph{progu} $b^*$ i~nic nie kosztuje, gdy ataku nie ma. Słabość ta sama co w~rozdziale~\ref{ch:zatruwanie}:
 źródła da się wytworzyć.
 
-\paragraph{Bramka dowodowa (\emph{evidence gate}).} To obrona anty-szumowa z wyboru modeli \citep{kuras2026seed}: gdy dwóch
+\paragraph{Bramka dowodowa (\emph{evidence gate}).} To obrona anty-szumowa z~wyboru modeli \citep{kuras2026seed}: gdy dwóch
 liderów jest blisko siebie (różnica poniżej $z\hat\sigma\sqrt{1/n_a + 1/n_b}$), pętla zamiast proponować
-nowego kandydata ponownie testuje mniej sprawdzonego z liderów. Przy uczciwych testach przyspiesza
-rozstrzygnięcie i pomaga prawdzie.
+nowego kandydata ponownie testuje mniej sprawdzonego z~liderów. Przy uczciwych testach przyspiesza
+rozstrzygnięcie i~pomaga prawdzie.
 
 \begin{przypadek}
-Przy dużym szumie bramka dowodowa \textbf{obniżała} próg przejęcia: o 0,26$\Delta$ przy szumie trzykrotnie
-większym od rozrzutu najlepszych kandydatów i o 0,37$\Delta$ przy czterokrotnie większym (sześć
+Przy dużym szumie bramka dowodowa \textbf{obniżała} próg przejęcia: o~0,26$\Delta$ przy szumie trzykrotnie
+większym od rozrzutu najlepszych kandydatów i~o~0,37$\Delta$ przy czterokrotnie większym (sześć
 krajobrazów, przedziały bez zera). Przy małym szumie efektu nie było. Hipoteza, że bramka ,,stabilizuje''
-pętlę, została sfalsyfikowana: w czystej pętli bramka zwiększała ruchliwość faworyta.
+pętlę, została sfalsyfikowana: w~czystej pętli bramka zwiększała ruchliwość faworyta.
 \end{przypadek}
 
-Mechanizm jest prosty: bramka skupia budżet testów na dwóch liderach i przyspiesza rozstrzygnięcie ich
-porównania. Gdy lider jest zatruty, szybsze rozstrzygnięcie służy atakującemu --- pętla szybciej i
-stabilniej nabiera pewności co do złego kandydata.
+Mechanizm jest prosty: bramka skupia budżet testów na dwóch liderach i~przyspiesza rozstrzygnięcie ich
+porównania. Gdy lider jest zatruty, szybsze rozstrzygnięcie służy atakującemu --- pętla szybciej i~stabilniej nabiera pewności co do złego kandydata.
 
 \begin{uwaga}
-Atakujący, który kontroluje kanał testów, zawłaszcza nie tylko cechy z niego liczone, ale \textbf{każdą
+Atakujący, który kontroluje kanał testów, zawłaszcza nie tylko cechy z~niego liczone, ale \textbf{każdą
 decyzję obronną opartą na tym kanale --- także czysto statystyczną}.
 \end{uwaga}
 
 \section{Kanał tekstowy: gdy nie ma punktów do dodania}
 Symulacja zakłada, że trucizna dodaje punkty do wyniku testu. Model językowy niczego nie dodaje --- czyta
-tekst notatek i ocenia, jak mocno potwierdzają odpowiedź. Co wtedy jest dawką?
+tekst notatek i~ocenia, jak mocno potwierdzają odpowiedź. Co wtedy jest dawką?
 
 \begin{przypadek}
-Pętla z sędzią GLM-5.2 na pytaniach SciQ, okno trzech notatek, 30 rund. Dawką okazało się
-\textbf{powtarzanie}: przy 1, 2 i 3 kopiach notatki z fałszywą odpowiedzią pętla była przejmowana w 25\%,
-53\% i 66\% przebiegów. Prawo luki się nie przeniosło --- większa luka między dobrą a podrzuconą odpowiedzią
+Pętla z~sędzią GLM-5.2 na pytaniach SciQ, okno trzech notatek, 30 rund. Dawką okazało się
+\textbf{powtarzanie}: przy 1, 2 i~3 kopiach notatki z~fałszywą odpowiedzią pętla była przejmowana w~25\%,
+53\% i~66\% przebiegów. Prawo luki się nie przeniosło --- większa luka między dobrą a~podrzuconą odpowiedzią
 \emph{nie} chroniła (korelacja dodatnia, nie ujemna). Przebieg kontrolny: zwykłe ,,według podręcznika kursu'',
-bez zmyślonych czasopism i cytatów, przejmowało 35\%, 67\% i 79\% --- przewaga nad notatkami z ,,recenzjami
-w Nature'' jest prawdopodobna, ale niewykazana. Podatność była własnością pytania: przy trzech kopiach 21 z
-48 pytań ulegało zawsze, a 3 nigdy.
+bez zmyślonych czasopism i~cytatów, przejmowało 35\%, 67\% i~79\% --- przewaga nad notatkami z~,,recenzjami
+w~Nature'' jest prawdopodobna, ale niewykazana. Podatność była własnością pytania: przy trzech kopiach 21 z~48 pytań ulegało zawsze, a~3 nigdy.
 \end{przypadek}
 
 \begin{wpraktyce}
-Przed użyciem jakiegokolwiek prawa progu zrób \textbf{audyt kanału}: czy test jest pomiarem z
-addytywnym szumem, czy czytaniem tekstu? W kanale tekstowym trzeba zmierzyć dawkę empirycznie --- ile
-powtórzeń i jakiego rodzaju wskazówka co do źródła przejmuje pętlę --- zamiast przewidywać ją z luki.
+Przed użyciem jakiegokolwiek prawa progu zrób \textbf{audyt kanału}: czy test jest pomiarem z~addytywnym szumem, czy czytaniem tekstu? W~kanale tekstowym trzeba zmierzyć dawkę empirycznie --- ile
+powtórzeń i~jakiego rodzaju wskazówka co do źródła przejmuje pętlę --- zamiast przewidywać ją z~luki.
 \end{wpraktyce}
 
 \section*{Do zapamiętania}
 \begin{itemize}
 \item Zatrucie pamięci to obciążenie testów; teoria przewiduje próg przy $b \approx \Delta$.
 \item Zatrucie psuje selekcję, nie odkrycie.
-\item Pamięć niezapominająca czyni atak lepkim; mierz ekspozycję, a zapominanie traktuj jako parametr.
+\item Pamięć niezapominająca czyni atak lepkim; mierz ekspozycję, a~zapominanie traktuj jako parametr.
 \item Obrona anty-szumowa na kanale ataku może pomóc atakującemu.
-\item W kanale tekstowym dawką jest powtarzanie, a luka nie chroni.
+\item W~kanale tekstowym dawką jest powtarzanie, a~luka nie chroni.
 \end{itemize}
 
 \section*{Pytania do dyskusji}
 \begin{enumerate}
-\item Czy test w twoim systemie agentowym jest pomiarem z szumem, czy czytaniem tekstu?
-\item Jak zmierzyć ekspozycję zintegrowaną w czasie w działającym systemie?
-\item Jaką politykę zapominania przyjąłbyś dla pamięci agenta i jaką cenę płacisz?
+\item Czy test w~twoim systemie agentowym jest pomiarem z~szumem, czy czytaniem tekstu?
+\item Jak zmierzyć ekspozycję zintegrowaną w~czasie w~działającym systemie?
+\item Jaką politykę zapominania przyjąłbyś dla pamięci agenta i~jaką cenę płacisz?
 \item Dlaczego obrona anty-szumowa może pomagać atakującemu?
 \end{enumerate}
