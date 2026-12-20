@@ -7,7 +7,7 @@ prace, które obiecują ,,wykrywanie phishingu z dokładnością 99\%''.
 \section{Co monitorować}
 \begin{itemize}
 \item \textbf{Fala po stronie odbiorców.} Liczona z samych nagłówków (bez treści), z historii właściwej
-każdego zdarzenia. Najlepiej jako cecha w rankerze kolejki, obok cech wolumetrycznych --- na gęstym tle
+każdego zdarzenia. Najlepiej jako cecha w modelu porządkującym kolejkę, obok cech wolumetrycznych --- na gęstym tle
 te drugie są silniejsze.
 \item \textbf{Odchylenie od profilu nadawcy.} Profil wyłącznie z okna poprzedzającego ocenę,
 re-estymowany na bieżąco (dryf godzin pracy kosztował w badaniu 0,08 AUC).
@@ -17,8 +17,8 @@ legalnych nowych nadawcach.
 
 \section{Gdzie monitor zawodzi}
 \begin{itemize}
-\item \textbf{Pojedyncza prośba o przelew z przejętego konta} --- brak fali, punkt ślepy każdego detektora
-opartego na komunikacji. Tu działa tylko kontrola procesowa poza pasmem.
+\item \textbf{Pojedyncza prośba o przelew z przejętego konta} --- brak fali, martwe pole każdego detektora
+opartego na komunikacji. Tu działa tylko kontrola procesowa innym kanałem.
 \item \textbf{Zimna impersonacja} --- nadawca spoza wszystkich warstw; tu musi pracować analiza treści i
 proces.
 \item \textbf{Atakujący adaptacyjny} --- piszący w swoich godzinach do dawnych adresatów; detekcja spada z
@@ -37,19 +37,19 @@ kosztowna jest ich niezagregowana powódź.
 poza rytmem (15\% legalnego ruchu) i z legalnych nowych nadawców.
 \item \textbf{Wzbogacaj} alarm kontekstem spoza kanału (urządzenie, lokalizacja logowania, sesja), zanim
 trafi do człowieka.
-\item \textbf{Licz metryki per kampania}, nie tylko per wiadomość.
+\item \textbf{Licz metryki na poziomie kampanii}, nie tylko na poziomie wiadomości.
 \end{enumerate}
 
 \section{Narażenie jako wielkość projektowa}
-Raport ,,kto jest najbardziej narażony'' zrób per kanał ataku, z progiem kalibrowanym per grupa. Bez tego
+Raport ,,kto jest najbardziej narażony'' zrób osobno dla każdego kanału ataku, z progiem kalibrowanym osobno dla każdej grupy. Bez tego
 raport może pokazać, że zarząd jest ,,słabiej chroniony'', podczas gdy to globalny próg wypala w jego
 otoczeniu mniej budżetu (rozdział~\ref{ch:multipleks}). Priorytety: najpierw kanał (czyje konta mogą
-zostać przejęte, skąd płyną ataki lateral), potem rola.
+zostać przejęte, skąd płyną ataki z przejętych kont), potem rola.
 
 \section{Pytania do dostawcy}
 \begin{enumerate}
 \item Jaka jest czułość przy FPR 0,5\%, 1\% i 5\% --- i przy jakiej prewalencji podajecie precyzję?
-\item Z jakiego okresu pochodzą profile i baseline'y w demonstracji, a z jakiego dane testowe?
+\item Z jakiego okresu pochodzą profile i punkty odniesienia w demonstracji, a z jakiego dane testowe?
 \item Czy podział był rozłączny po użytkownikach (ofiarach), a najlepiej po organizacjach?
 \item Jaki detektor kontrolny (sam czas, sama pora) i jaki wynik osiąga na tych samych danych?
 \item Ile wiadomości tła przypadało na okno czasu w ewaluacji --- i jak wynik zmienia się z gęstością?
@@ -85,8 +85,8 @@ Sędzia LLM & walidacja ręczna, kappa ze skalą, rodzina modeli sędziego i ofi
 \begin{enumerate}
 \item \textbf{Fundament danych}: strumień zdarzeń z nagłówków, ustalony porządek, testy przyczynowości
 cech w CI.
-\item \textbf{Ranker kolejki}: cechy wolumetryczne i fali, fuzja na rangach out-of-fold, metryki per
-kampania, kalibracja per grupa.
+\item \textbf{Porządkowanie kolejki}: cechy wolumetryczne i fali, fuzja na rangach out-of-fold, metryki na poziomie
+kampanii, kalibracja osobno dla każdej grupy.
 \item \textbf{Filtr fałszywych alarmów}: spójność z warstwami wewnętrznymi dla nowych nadawców.
 \item \textbf{Kontrole poza danymi}: proces potwierdzania przelewów, pochodzenie w systemach wiedzy,
 zapominanie w pamięci agentów.

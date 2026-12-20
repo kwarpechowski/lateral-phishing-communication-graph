@@ -23,11 +23,11 @@ Detektory zwracają wyniki w różnych skalach: liczniki, prawdopodobieństwa, o
 warto zamienić każdy wynik na \textbf{rangę percentylową} (jaki odsetek zdarzeń ma wynik niższy). Rangi są
 odporne na skalę, na wartości odstające i na szerokie bloki remisów.
 
-\section{Średnia rang i stacking}
+\section{Średnia rang i fuzja nadzorowana}
 \paragraph{Średnia rang} nie wymaga etykiet. Działa dobrze, gdy detektory są komplementarne i podobnie
 silne. Zawodzi, gdy jeden detektor dominuje --- słabe detektory ,,rozwadniają'' jego wynik.
 
-\paragraph{Stacking} uczy modelu (np. regresji logistycznej) na rangach. Model sam ustala, któremu
+\paragraph{Fuzja nadzorowana} (w literaturze: \emph{stacking}) to model (np. regresja logistyczna) uczony na rangach. Model sam ustala, któremu
 detektorowi ufać w danym reżimie. Warunek: uczy się na wynikach \emph{out-of-fold} --- dla każdego zdarzenia
 treningowego wynik pochodzi z modelu, który tego zdarzenia nie widział --- a podział na foldy jest
 grupowany po ofiarach.
@@ -43,10 +43,10 @@ dominant      best single = 0.965  mean-rank = 0.832
 \end{wynik}
 W reżimie komplementarnym obie fuzje biją najlepszy pojedynczy detektor (0,79 wobec 0,70). W reżimie z
 dominującym detektorem średnia rang jest \emph{gorsza} od najlepszego składnika (0,83 wobec 0,97), a
-stacking go dorównuje.
+fuzja nadzorowana mu dorównuje.
 
 \begin{uwaga}
-W tym przykładzie wersja ,,in-sample'' (fuzja uczona i oceniana na tych samych zdarzeniach) prawie nie
+W tym przykładzie wersja bez podziału (fuzja uczona i oceniana na tych samych zdarzeniach) prawie nie
 odbiega od out-of-fold --- regresja logistyczna na trzech rangach ma za mało swobody, żeby się
 przeuczyć. Problem staje się poważny, gdy fuzja jest elastyczna (np. gradient boosting) albo gdy
 detektory bazowe są oceniane na zdarzeniach, na których same się uczyły: ich wyniki treningowe są
@@ -57,14 +57,14 @@ optymistyczne, a fuzja uczy się im ufać ponad miarę. Out-of-fold to tania pol
 \begin{przypadek}
 Fuzja wolumetrii, kontekstu odbiorczego i sieci z pamięcią była testowana w 26 reżimach (grafy
 syntetyczne i realne, różne poziomy skrytości, reżimy z legalnymi kaskadami --- newsletterami,
-ogłoszeniami kadrowymi). Stacking na rangach out-of-fold był najlepszy albo statystycznie równy
+ogłoszeniami kadrowymi). Fuzja nadzorowana na rangach out-of-fold była najlepsza albo statystycznie równa
 najlepszemu detektorowi w 23 z 26 reżimów; średnia rang --- w 15 z 26. Wyjątki: przy atakującym
 ekstremalnie skrytym fuzja była gorsza od kontekstu o 0,06 AUC, a na Enronie w reżimie skrytym --- o 0,01
 od wolumetrii, która miała tam 0,99. Jednocześnie średnia rang dawała najsilniejszy punkt pracy
 incydentowy: 94\% kampanii przy budżecie jednego fałszywego alarmu na tysiąc legalnych wiadomości.
 \end{przypadek}
 
-Dwie lekcje. Po pierwsze, metryka per zdarzenie i metryka per kampania mogą wskazać różnych zwycięzców ---
+Dwie lekcje. Po pierwsze, metryka na poziomie zdarzeń i metryka na poziomie kampanii mogą wskazać różnych zwycięzców ---
 trzeba wybrać, którą optymalizujemy. Po drugie, ,,fuzja zawsze pomaga'' to hipoteza, a nie prawo:
 prerejestrowane brzmienie ,,najlepsza albo nieistotnie gorsza w każdym reżimie'' nie przeszło.
 
@@ -89,7 +89,7 @@ trafienie w kampanii.
 \section*{Do zapamiętania}
 \begin{itemize}
 \item Łącz rangi, nie surowe wyniki; łącz późno, nie przez sklejanie cech.
-\item Średnia rang zawodzi przy dominującym detektorze; stacking out-of-fold go dorównuje.
+\item Średnia rang zawodzi przy dominującym detektorze; fuzja nadzorowana out-of-fold mu dorównuje.
 \item ,,Fuzja zawsze pomaga'' to hipoteza do sprawdzenia w każdym reżimie osobno.
 \item Największy zysk daje fuzja z sygnałem spoza kanału zapisu atakującego.
 \end{itemize}
@@ -97,7 +97,7 @@ trafienie w kampanii.
 \section*{Pytania do dyskusji}
 \begin{enumerate}
 \item Dla której pary detektorów w twoim systemie fuzja dałaby największy zysk i dlaczego?
-\item Jak wybrać między średnią rang a stackingiem, gdy masz mało etykiet?
+\item Jak wybrać między średnią rang a fuzją nadzorowaną, gdy masz mało etykiet?
 \item Jak upewnić się, że wyniki detektorów bazowych używane w fuzji są out-of-fold?
 \item Jakie sygnały spoza poczty możesz dołączyć do fuzji?
 \end{enumerate}

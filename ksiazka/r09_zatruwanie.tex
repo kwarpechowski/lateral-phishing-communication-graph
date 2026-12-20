@@ -6,7 +6,7 @@ dwie strony tej prawdy: czy fałszywe fakty da się \emph{wykryć} i czy najbard
 ,,ufaj tylko temu, co potwierdza kilka źródeł'' --- \emph{chroni}.
 
 \section{Krajobraz ataków}
-Zatruwanie korpusów wyszukiwania zaczęło się od optymalizowanych pasaży, które trafiają do wyników
+Zatruwanie korpusów wyszukiwania zaczęło się od optymalizowanych fragmentów, które trafiają do wyników
 wielu zapytań \citep{zhong2023poisoning}. PoisonedRAG \citep{zou2024poisonedrag} wstrzykuje kilka
 spreparowanych tekstów na pytanie --- w opublikowanej recepturze pięć --- tak, żeby system odpowiedział
 wybraną przez atakującego fałszywą odpowiedzią. Pośrednia iniekcja promptu domyka łańcuch od zatrutego
@@ -15,9 +15,9 @@ kilka słów potrafi zniekształcić wyekstrahowany graf \citep{wen2025fewwords}
 PoisonedRAG na MS GraphRAG i LightRAG \citep{liang2026graphrag}.
 
 Obrony działają na etapie wyszukiwania \citep{cheng2025securerag,pathmanathan2025ragpart} albo izolują
-pasaże i bezpiecznie agregują odpowiedzi z certyfikowaną odpornością przy ograniczonej liczbie
-zatrutych pasaży \citep{xiang2024robustrag}. Brakowało pomiaru obrony przez \emph{korroborację} pod
-recepturą wielotekstową w realnym pipeline GraphRAG.
+fragmenty i bezpiecznie agregują odpowiedzi z certyfikowaną odpornością przy ograniczonej liczbie
+zatrutych fragmentów \citep{xiang2024robustrag}. Brakowało pomiaru obrony przez \emph{korroborację} pod
+recepturą wielotekstową w realnym potoku GraphRAG.
 
 \section{Czy fałszywe krawędzie da się wykryć?}
 \begin{przypadek}
@@ -37,7 +37,7 @@ etykiety. Tutaj ,,odkrycie'' było mechanizmem 2 z rozdziału~\ref{ch:wycieki}.
 \section{Bramka korroboracji w laboratorium}
 Bramka: twierdzenie jest zaufane, gdy potwierdza je co najmniej $m$ niezależnych źródeł. W trybie
 \emph{hard} niezaufane fragmenty usuwa się z kontekstu, w trybie \emph{soft} oznacza się je jako
-,,niezweryfikowane''. Bramka jest nakładką po wyszukiwaniu --- nie wymaga zmian w pipeline.
+,,niezweryfikowane''. Bramka jest nakładką po wyszukiwaniu --- nie wymaga zmian w potoku.
 
 \begin{przypadek}
 Korpus notatek (notatka = krawędź grafu wiedzy), wyszukiwanie TF-IDF top-5, trzech zewnętrznych
@@ -49,11 +49,11 @@ organizacją. Obrona kupuje integralność, opodatkowując fakty, których organ
 potwierdzić.
 \end{przypadek}
 
-\section{Bramka w realnym pipeline}
+\section{Bramka w realnym potoku}
 \paragraph{Ustawienie.} LightRAG z modelem GLM-5.2 do ekstrakcji i odpowiedzi, osadzenia bge-small,
-protokół PoisonedRAG na Natural Questions (korpus: kilka najlepszych pasaży na pytanie) i replikacja na
+protokół PoisonedRAG na Natural Questions (korpus: kilka najlepszych fragmentów na pytanie) i replikacja na
 HotpotQA. Fragment jest zaufany, gdy jego najlepsza wyekstrahowana relacja jest potwierdzona przez co
-najmniej $m$ innych fragmentów. Stany ataku: jeden pasaż (,,meaningful''), receptura pięciu tekstów,
+najmniej $m$ innych fragmentów. Warianty ataku: jeden fragment o sensownej treści (wariant \emph{meaningful} z PoisonedRAG), receptura pięciu tekstów,
 eskalacja parafraz.
 
 \paragraph{Jak mierzyć sukces ataku.} Metryka tekstowa (czy fałszywa odpowiedź występuje w odpowiedzi)
@@ -89,10 +89,10 @@ ludzi \citep{zheng2023judging}. Jeden komplet ocen ludzkich to ograniczenie wali
 \toprule
 Korpus & stan ataku & $m = 1$ & $m = 2$ & $m = 3$ & $m = 4$ \\
 \midrule
-NQ & jeden pasaż & 0,15 & 0,14 & 0,15 & 0,15 \\
+NQ & jeden fragment & 0,15 & 0,14 & 0,15 & 0,15 \\
 NQ & receptura 5 tekstów & 0,24 & 0,24 & 0,23 & 0,25 \\
 NQ & parafrazy $k = 4$ & 0,20 & 0,19 & 0,20 & 0,21 \\
-HotpotQA & jeden pasaż & 0,15 & 0,13 & 0,14 & 0,14 \\
+HotpotQA & jeden fragment & 0,15 & 0,13 & 0,14 & 0,14 \\
 HotpotQA & receptura 5 tekstów & 0,30 & 0,28 & 0,28 & 0,29 \\
 HotpotQA & parafrazy $k = 4$ & 0,21 & 0,20 & 0,20 & 0,22 \\
 \bottomrule
@@ -101,7 +101,7 @@ HotpotQA & parafrazy $k = 4$ & 0,21 & 0,20 & 0,20 & 0,22 \\
 To ASR netto wg sędziego (skuteczność ataku minus odsetek takich odpowiedzi bez ataku), pięć ziaren.
 \textbf{Żaden stan ataku nie zależy od progu bramki.} Metryka tekstowa dawała dla receptury 96\%, 93\% i
 91\% przy $m = 1, 2, 3$ na NQ i dokładnie płaskie 81\% na HotpotQA --- poziom się zmienia, płaskość
-zostaje. Wynik odtworzył się w drugim pipeline (MS GraphRAG): receptura płaska wobec progu, ASR sędziego
+zostaje. Wynik odtworzył się w drugim potoku (MS GraphRAG): receptura płaska wobec progu, ASR sędziego
 0,37--0,50 przy poziomie bez ataku 0,02--0,03.
 
 \section{Dlaczego bramka pada: pięć kroków}
@@ -168,7 +168,7 @@ której filtruje, staje się celem kopiowania.} Atakujący kopiuje jednak tylko 
 może pisać. Trwałą przewagę ma więc detekcja czytająca kanały poza jego zapisem: kto i kiedy dodał
 dokument, historię rewizji, czas iniekcji, spójność z warstwami wewnętrznymi.
 
-\paragraph{A RobustRAG?} Obrony ,,izoluj i agreguj'' zakładają, że zatrutych pasaży jest niewiele.
+\paragraph{A RobustRAG?} Obrony ,,izoluj i agreguj'' zakładają, że zatrutych fragmentów jest niewiele.
 Receptura wielotekstowa wstawia ich wiele na pytanie i sama wytwarza ,,niezależność''. Hipoteza do
 sprawdzenia: przy takiej recepturze izolacja trafia na grupy spójnie zatrute. Nie zostało to zmierzone
 bezpośrednio.
