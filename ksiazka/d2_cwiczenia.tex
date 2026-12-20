@@ -127,3 +127,113 @@ sprawdzą, czy to coś znaczy.\\
 \emph{Rozwiązanie.} Jaka czułość przy 1\% FPR i jaka prewalencja? Z jakiego okresu były profile, a z
 jakiego test? Czy podział był rozłączny po użytkownikach?
 \end{enumerate}
+
+\section*{Modelowanie zagrożeń, czas i statystyka}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \textbf{Zadanie.} W \texttt{ataki.py} zmień w ataku skrytym fan-out z 2 na 1. Jak zmieni się
+maksymalna liczba wysyłek na nadawcę i kubełek?\\
+\emph{Rozwiązanie.} Spadnie do 1 --- licznik wolumetryczny nie widzi wtedy żadnego wzrostu w żadnym kubełku.
+
+\item \textbf{Zadanie.} Opisz zdolności (czyta / pisze / budżet / nie może) przeciwnika, który przejął konto
+do systemu CRM i dopisuje kontakty klientów.\\
+\emph{Rozwiązanie.} Czyta dane CRM; pisze rekordy kontaktów i notatki; budżet ograniczony uprawnieniami
+konta i ryzykiem wykrycia; nie pisze do logów audytowych CRM ani do poczty innych użytkowników. Sygnał
+trwały: historia zmian w CRM (kto, kiedy) i spójność nowych kontaktów z warstwami wewnętrznymi.
+
+\item \textbf{Zadanie.} W \texttt{czas.py} zmień okno treningu kroczącego z 6 na 12 miesięcy. Czego się
+spodziewasz i dlaczego?\\
+\emph{Rozwiązanie.} Przy dryfującym sygnale dłuższe okno miesza starsze, ,,obrócone'' relacje i zwykle obniża
+AUC na kolejnym miesiącu; krótsze okno reaguje szybciej, ale jest bardziej zaszumione.
+
+\item \textbf{Zadanie.} Model trenowany 1 grudnia używa etykiet wszystkich zdarzeń do 30 listopada, a
+etykiety przychodzą średnio po 10 dniach. Co jest nie tak?\\
+\emph{Rozwiązanie.} Etykiety zdarzeń z ostatnich ok. 10 dni nie byłyby w produkcji znane; trening na nich to
+wyciek na zegarze wiedzy. Trzeba użyć etykiet znanych w chwili treningu.
+
+\item \textbf{Zadanie.} Policz liczbę powtórzeń na kandydata potrzebną, gdy $\sigma/\Delta = 1{,}5$ (poziom
+5\%, moc 80\%).\\
+\emph{Rozwiązanie.} $15{,}7 \cdot 2{,}25 \approx 35$.
+
+\item \textbf{Zadanie.} Masz sześć porównań z wartościami $p$: 0,01; 0,02; 0,03; 0,04; 0,05; 0,06. Które
+przetrwają korektę Holma na poziomie 0,05?\\
+\emph{Rozwiązanie.} Najmniejsza: $6 \cdot 0{,}01 = 0{,}06 > 0{,}05$ --- żadne.
+
+\item \textbf{Zadanie.} W \texttt{syntetyka.py} ustaw ataki tylko w godzinach pracy, ale w jednym dniu
+tygodnia. Czy kontrola czasu to wykryje?\\
+\emph{Rozwiązanie.} Tak, jeśli legalna poczta rozkłada się na wszystkie dni --- skupienie w jednym dniu to
+nadal podpis generatora, widoczny dla detektora kubełkowego.
+\end{enumerate}
+
+\section*{Uczenie na grafach, fuzja, anomalie, treść}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \textbf{Zadanie.} W \texttt{gnn.py} usuń krawędź łączącą społeczności. Co stanie się z różnicą
+społeczności po 32 warstwach?\\
+\emph{Rozwiązanie.} Bez połączenia propagacja nie miesza społeczności, więc różnica ich średnich się nie
+zaciera; wygładzanie zachodzi tylko wewnątrz każdej z nich.
+
+\item \textbf{Zadanie.} Dlaczego GraphSAGE lepiej niż GCN pasuje do poczty organizacji?\\
+\emph{Rozwiązanie.} Działa indukcyjnie --- uczy funkcji agregacji, którą można zastosować do nowych kont.
+
+\item \textbf{Zadanie.} W \texttt{fuzja.py} zmień reżim dominujący tak, by detektor A miał przesunięcie 1,0
+zamiast 2,5. Która fuzja zyska względem najlepszego detektora?\\
+\emph{Rozwiązanie.} Gdy dominacja słabnie, średnia rang przestaje tracić tak mocno, a stacking nadal
+dorównuje lub lekko przewyższa najlepszy detektor; dokładne liczby zależą od ziarna --- sprawdź je
+sparowanym bootstrapem.
+
+\item \textbf{Zadanie.} W \texttt{anomalie.py} usuń prawie-klikę. Czy gwiazda nadal jest wykrywana?\\
+\emph{Rozwiązanie.} Zwykle tak --- ma wiele sąsiadów i mało krawędzi w egonecie; ale zmieni się dopasowana
+prosta, więc warto sprawdzić jej residuum, a nie tylko pozycję w rankingu.
+
+\item \textbf{Zadanie.} W \texttt{tresc.py} usuń z legalnych szablonów powiadomienia o zmianie rachunku. Co
+stanie się z AUC w reżimie mimikrii?\\
+\emph{Rozwiązanie.} Wzrośnie --- słowa o zmianie rachunku zaczną występować tylko w atakach i staną się
+,,śladem w treści''. W realnej poczcie legalne zmiany rachunków istnieją, więc taki wynik byłby zawyżony.
+
+\item \textbf{Zadanie.} W laboratorium zmień liczbę nosicieli z 2 na 1 i fan-out z 3 na 2. Który detektor
+spodziewasz się, że straci najwięcej?\\
+\emph{Rozwiązanie.} Wolumetryczny --- mniej wysyłek w jednym kubełku to słabszy burst; rytm traci mniej, bo
+zależy od pory, a nie od liczby wysyłek.
+\end{enumerate}
+
+\section*{Grafy wiedzy, sędziowie, pamięć, pochodzenie}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \textbf{Zadanie.} Ile iteracji potęgowych PPR potrzeba przy $d = 0{,}9$, żeby błąd spadł poniżej
+$10^{-3}$?\\
+\emph{Rozwiązanie.} $0{,}9^k < 10^{-3} \Rightarrow k > \ln 10^{-3} / \ln 0{,}9 \approx 66$.
+
+\item \textbf{Zadanie.} W \texttt{graphrag\_lite.py} pozwól bramce uznawać jedną publiczną kategorię, jeśli
+pochodzi z konferencji. Co się stanie z ceną bramki i z atakiem zoptymalizowanym?\\
+\emph{Rozwiązanie.} Cena spadnie dla ofiar, których prawdziwy partner jest potwierdzony konferencją, ale
+atakujący przełączy fabrykację na kategorię konferencji --- obrona przeniesie koszt, nie usunie ataku.
+
+\item \textbf{Zadanie.} Sędzia i człowiek zgadzają się w 95\% przypadków, klasa pozytywna to 50\%. Ile wynosi
+kappa?\\
+\emph{Rozwiązanie.} $p_e = 0{,}5$, $\kappa = (0{,}95 - 0{,}5)/(1 - 0{,}5) = 0{,}9$.
+
+\item \textbf{Zadanie.} Surowy ASR wynosi 0,40, a w czystym przebiegu tego samego ziarna system odpowiada
+wartością atakującego w 0,12 przypadków. Ile wynosi ASR netto?\\
+\emph{Rozwiązanie.} 0,28.
+
+\item \textbf{Zadanie.} W \texttt{pamiec.py} zwiększ okno wyszukiwania z 3 do 5 notatek. Jak zmieni się dawka
+potrzebna do przejęcia?\\
+\emph{Rozwiązanie.} Wzrośnie --- większe okno zawiera więcej notatek wspierających, więc dwie kopie trucizny
+rzadziej mają większość; atakujący potrzebuje więcej kopii.
+
+\item \textbf{Zadanie.} W \texttt{pochodzenie.py} atakujący używa pięciu różnych kluczy API. Co zmienia się w
+bramce i co zostaje sygnałem?\\
+\emph{Rozwiązanie.} Bramka uzna pięć niezależnych źródeł. Sygnałem zostaje burst czasowy, nowość
+tożsamości i ścieżka ingestii --- a kosztem atakującego jest zdobycie pięciu uwierzytelnionych tożsamości.
+
+\item \textbf{Zadanie.} W \texttt{benchmark.py} zwiększ liczbę pytań do 400. Jak zmieni się szerokość
+przedziału odzysku?\\
+\emph{Rozwiązanie.} Zmniejszy się mniej więcej dwukrotnie (pierwiastek z czterokrotnie większej próby).
+
+\item \textbf{Zadanie.} W \texttt{kalibracja.py} zrównaj rozkłady legalnej poczty obu grup. Co pokaże
+globalny próg?\\
+\emph{Rozwiązanie.} Zrealizowany FPR będzie w obu grupach bliski 1\%, a wykrywalność --- podobna; głód progu
+znika, gdy rozkłady legalnych wyników są takie same.
+
+\item \textbf{Zadanie.} W \texttt{produkcja.py} zwiększ dopuszczalne spóźnienie do 120 minut. Co tracisz?\\
+\emph{Rozwiązanie.} Mniej zdarzeń trafi do ścieżki spóźnionych, ale kubełki zamykają się później --- wyniki
+i alarmy przychodzą z większym opóźnieniem.
+\end{enumerate}
