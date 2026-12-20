@@ -1,0 +1,194 @@
+% =====================================================================
+\part{Rozdział po rozdziale}
+% =====================================================================
+
+\section{Rozdział 2 --- Przegląd literatury}
+
+\subsection{Co jest w literaturze}
+\begin{itemize}
+\item \textbf{Detekcja phishingu masowego.} Filtry treści, URL-i i reputacji osiągają około 98\%
+na typowych benchmarkach; jest też detekcja wizualna stron i sieci grafowe z cechami z
+transformera. Wspólne ograniczenie: każdy z tych sygnałów czyta artefakt, który atakujący w pełni
+kontroluje (treść, wygląd, link).
+\item \textbf{BEC i lateral phishing w praktyce.} Cidon i in. pokazali, że BEC bez ładunku (bez
+linków i załączników) omija filtry treści. Ho i in. scharakteryzowali lateral phishing na 113 mln
+wiadomości i ustalili praktyczny próg: mniej niż 4 fałszywe alarmy na milion wiadomości.
+\item \textbf{Detekcja behawioralna.} COMPA i podobne profile oflagowują wysyłki odbiegające od
+profilu nadawcy; są prace o rytmie pisania, nagłówkach i stylometrii, infrastrukturze przekazywania
+poczty. Ho i in. w innej pracy wykrywają spear phishing po stronie reakcji ofiary (kliknięcia,
+reputacja). Hopper wykrywa ruch boczny w grafach logowań, czytając ścieżkę przyczynową.
+\item \textbf{Grafy.} Sieci multiplex, temporalne sieci grafowe (TGN), ataki na strukturę grafu
+i obrony, trucie grafów wiedzy i korpusów RAG (PoisonedRAG i następcy), obrony RAG
+(RobustRAG i inne), grafy wiedzy w CTI.
+\item \textbf{Rygor ewaluacji.} Prace o wyciekach danych (Kaufman i in., Kapoor i Narayanan),
+pułapkach uczenia maszynowego w bezpieczeństwie (Arp i in.), spójności czasowej (TESSERACT),
+ostrzeżenia Sommera i Paxsona przed detektorami trafnymi z niewłaściwego powodu.
+\end{itemize}
+
+\subsection{Trzy luki, które rozprawa zamyka}
+\begin{enumerate}
+\item \textbf{Strona odbiorcza kaskady.} Detektory behawioralne czytają stronę \emph{nadawcy} ---
+czyli to, co atakujący kontroluje i świadomie rozkłada w czasie. Fali po stronie odbiorców nikt
+systematycznie nie mierzył.
+\item \textbf{Niespójność międzywarstwowa.} Według wiedzy autora niespójność warstw grafu wiedzy
+domenowej poczty firmowej nie była operacjonalizowana jako sygnał bezpieczeństwa.
+\item \textbf{Twierdzeniowy rygor ewaluacji.} Mechanizmy wycieku były opisane jako dobre praktyki;
+rozprawa formułuje je jako twierdzenia z kontrprzykładami i mierzy ich cenę. Dodatkowo: obrona
+przez korroborację ($\ge m$ źródeł) nie była sprawdzona pod recepturą wielotekstową w realnym
+pipeline GraphRAG.
+\end{enumerate}
+
+\begin{zapamietaj}
+Najkrótsza odpowiedź na ,,czym się Pan różni od Ho i in.'': oni czytają stronę nadawcy i reakcję
+ofiary na pojedynczą wiadomość; rozprawa czyta \textbf{falę po stronie odbiorców} kaskady i
+formalizuje, kiedy taki pomiar nie przecieka.
+\end{zapamietaj}
+
+% ---------------------------------------------------------------------
+\section{Rozdział 3 --- Rama formalna}
+
+Ten rozdział budzi najwięcej pytań, bo jest najbardziej matematyczny. Dobra wiadomość: każde
+twierdzenie ma prostą intuicję i konkretną liczbę z eksperymentu.
+
+\subsection{Pojęcia podstawowe}
+\begin{description}[style=nextline,leftmargin=1.2em]
+\item[Strumień zdarzeń (def. 3.1)] Ciąg zdarzeń $e = (s, v, b, \rho)$: nadawca, odbiorca, kubełek,
+pozycja w ustalonym porządku. Para $(b, \rho)$ porządkuje wszystkie zdarzenia, także jednoczesne
+(remisy w kubełku rozstrzyga zamrożona pozycja $\rho$).
+\item[Historia właściwa (def. 3.2)] Zbiór zdarzeń wcześniejszych niż $e$. Tylko do niej wolno
+sięgać detektorowi.
+\item[Cecha zdarzeniowo-przyczynowa (def. 3.3)] Cecha, której wartość nie zmienia się, gdy usuniemy
+całą przyszłość. W kodzie jest to test (\texttt{tests/test\_causality.py}): usuń wszystkie zdarzenia
+od chwili $e$ wzwyż i sprawdź, czy wartość cechy na $e$ się nie zmieniła.
+\item[Detektor przyczynowy (def. 3.4)] Detektor zbudowany z takich cech i trenowany na danych nie
+późniejszych niż oceniane.
+\end{description}
+
+\begin{analogia}
+Cecha przyczynowa to jak egzamin, na którym wolno korzystać tylko z notatek sprzed egzaminu. Cecha
+z wyciekiem to student, który ma w kieszeni klucz odpowiedzi --- dostanie świetny wynik, ale nic
+nie wiemy o tym, czy umie.
+\end{analogia}
+
+\subsection{Twierdzenie 3.6 --- obciążenie look-ahead}
+\textbf{Co mówi.} Istnieje strumień, na którym każdy uczciwy (przyczynowy) detektor ma AUC
+praktycznie 0,5, a jedna cecha zaglądająca w przyszłość ma AUC praktycznie 1. Co więcej, żadna
+funkcja nie ogranicza tej luki --- może być dowolnie duża.
+
+\textbf{Konstrukcja (prosto).} Legalna wiadomość zawsze dostaje odpowiedź w następnym kubełku,
+atak --- nigdy. Dopóki odpowiedź jeszcze nie przyszła, oba typy wiadomości wyglądają identycznie
+(AUC 0,5). Cecha ,,czy w następnym kubełku jest odpowiedź'' zagląda w przyszłość i odczytuje
+etykietę (AUC 1). Ważne: sam rozkład danych jest uczciwy --- wyciek jest tylko w cesze.
+
+\textbf{Liczba z rozprawy.} Pułapka rytmu w rozdziale 5: pozorna czułość 0,73 (AUC 0,86) spada do
+0,03 (AUC 0,75) pod uczciwym podziałem czasowym.
+
+\begin{pulapka}
+Twierdzenie jest \emph{egzystencjalne}: mówi, że taki rozjazd jest możliwy, a nie przewiduje jego
+wielkości na Enronie. Wielkość 0,73 $\to$ 0,03 jest pomiarem, nie wnioskiem z twierdzenia.
+\end{pulapka}
+
+\subsection{Cecha definiująca etykietę (def. 3.9, stw. 3.10)}
+\textbf{Co mówi.} Jeśli etykieta jest funkcją cechy, detektor oparty na tej cesze ma AUC = 1 z
+definicji, niezależnie od jakiegokolwiek sygnału. Trzeba odróżniać cechę, która \emph{mierzy
+definicję generatora}, od cechy, która niesie sygnał przeżywający wdrożenie. Pułapka rytmu łączy
+dwa mechanizmy: look-ahead i mechanizm definicyjny (legalna poczta testowa z konstrukcji
+podtrzymuje profil swojego nadawcy).
+
+\subsection{Podział po ofiarach (stw. 3.11, wn. 3.12)}
+\textbf{Co mówi.} Jeśli ta sama ofiara jest w treningu i w teście, cechy agregujące po jej
+otoczeniu ,,widzą'' w treningu ataki z okresu testu --- etykieta przecieka przez tożsamość ofiary,
+nawet gdy każda cecha jest przyczynowa. Dlatego podział musi być rozłączny po ofiarach. Jeśli
+dodatkowo rozłączne są całe organizacje, mierzymy już transfer na nową organizację, a nie
+dokładność --- i różnica między tymi protokołami sama jest wynikiem (rozdz.~4.9).
+
+\subsection{Ślepota wewnątrzkubełkowa (stw. 3.13)}
+\textbf{Co mówi.} Jeśli zamiast przyczynowości zdarzeniowej wymusimy zgrubną, kubełkową (cecha
+widzi tylko poprzednie kubełki), detektor przestaje widzieć burst ataku w obrębie kubełka. To
+\emph{zaniża} wynik, a nie zawyża.
+
+\textbf{Liczby.} Na realnych grafach w reżimie kaskady masowej tylko 0,21--0,25 zdarzeń ataku ma
+falę otoczenia ściśle w przeszłych kubełkach, a 0,58--0,64 ofiar jest trafianych wielokrotnie w tym
+samym kubełku. To wyjaśnia ,,inwersję blast'': detektory odbiorcze przegrywają tam (AUC około 0,62),
+gdzie wewnątrzkubełkowe liczniki wolumetryczne wygrywają (AUC około 0,83).
+
+\subsection{Sygnatura iniekcji: lemat 3.15 i twierdzenie 3.17}
+\textbf{Problem.} Gdy wstrzykujemy atak do danych, wnosimy też jego ,,podpis czasowy'' --- rozkład
+odstępów między wysyłkami. Detektor może wykrywać ten podpis zamiast prawdziwego sygnału.
+
+\textbf{Lemat 3.15 (prosto).} Detektor, który patrzy tylko na długość odstępu (i ocenia
+monotonicznie: im dłuższy, tym bardziej podejrzany, albo odwrotnie), nie przekroczy AUC
+$\tfrac12 + D_{KS}$, gdzie $D_{KS}$ to odległość Kołmogorowa--Smirnowa między rozkładem odstępów
+legalnych i atakowych.
+
+\textbf{Twierdzenie 3.17 (prosto).} Jeśli odstępy ataku zastąpimy odstępami próbkowanymi z
+prawdziwego tła, ten podpis znika (do szumu próbkowania). Każda przewaga, która to przeżyje, jest
+kandydatem na prawdziwy sygnał sprzęgający czas ze strukturą grafu --- ale nie dowodem.
+
+\textbf{Liczby.} Przed zastąpieniem $D_{KS} = 0{,}46$--$0{,}79$, a sonda czasowa ma AUC
+0,70--0,76 na trzech realnych grafach. Po zastąpieniu $D_{KS} = 0{,}04$--$0{,}23$, sonda spada do
+0,54--0,63. Model temporalny zachowuje marżę +0,10 nad wolumetrycznym (Enron 0,77 wobec 0,67;
+CollegeMsg 0,69 wobec 0,59), a ręczne cechy odbiorcze spadają do poziomu wolumetrycznego --- ich
+marża była w dużej części sygnaturą iniekcji. Zastrzeżenie: to protokół rzadkiego tła; przy pełnej
+gęstości wolumetria osiąga 0,98--0,99 i marża temporalna znika.
+
+\subsection{Kontrola tasowania (obserwacja 3.20)}
+\textbf{Co mówi.} Tasowanie czasu niszczy jednocześnie porządek i ko-występowanie zdarzeń. Różnica
+,,AUC przed minus AUC po'' jest więc tylko \emph{górnym ograniczeniem} wkładu samego porządku (o ile
+zniszczenie ko-występowania nie podnosi AUC). Detektor z różnicą bliską zera może nadal być
+czasowy, jeśli jego sygnał siedzi w ko-występowaniu.
+
+\textbf{Liczby.} Na grafie studyjnym model temporalny: 0,81 przed i 0,81 po tasowaniu (także w
+podziale po organizacjach: 0,83 i 0,83). Na Enronie wariant tasowany wypadł nawet wyżej (0,80 wobec
+0,77) --- ostrzeżenie, że część marży to ko-występowanie lub brzeg stopni, nie porządek. Uczciwa
+teza brzmi ,,przeżywa kontrolę sygnatury'', a nie ,,wymaga porządku''.
+
+\subsection{Realistyczna fabrykacja (stw. 3.22)}
+\textbf{Co mówi.} Jeśli atakujący fałszuje ślady OSINT, losując je z tego samego rozkładu co
+prawdziwe (ta sama mieszanka warstw, ta sama liczba krawędzi), to: (i) każda cecha licząca samo
+istnienie lub liczbę śladów traci moc rozdzielczą; (ii) kontrola permutacji ofiar nie zależy od
+tempa fabrykacji; (iii) moc mogą zachować tylko cechy \emph{spójności} --- sprzężenia między
+warstwami i z prawdziwym pokryciem nadawcy.
+
+\textbf{Liczby.} Przy starym (,,legacy'') fabrykatorze kontrola tasowania rosła z tempem fabrykacji
+(0,51 $\to$ 0,86 przy 100\%) --- artefakt łamiący punkt (ii). Przy realistycznym fabrykatorze kontrola
+zostaje przy podłodze (0,51--0,53), a AUC multipleksu spada do poziomu samych kontaktów przy 50\%
+fabrykacji (0,69) z lekkim odbiciem przy 100\% (0,71).
+
+\subsection{Arytmetyka bazy (stw. 3.24)}
+Opisana w części~I: przy $\pi \sim 10^{-4}$ i $(r, \alpha) = (0{,}10; 0{,}01)$ każde wykrycie niesie
+około $10^3$ fałszywych alarmów. Wniosek dla całej rozprawy: twierdzenia formułujemy przez AUC i
+czułość z jawnym $\alpha$, nigdy jako ,,wykrywanie'' bez bazy.
+
+\subsection{Mapa: obiekt formalny $\to$ pomiar}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Obiekt & Mechanizm & Zmierzony efekt \\
+\midrule
+Tw. 3.6 & look-ahead & czułość 0,73 $\to$ 0,03 (AUC 0,86 $\to$ 0,75) \\
+Stw. 3.11 & samo-wyciek przez ofiarę & warunek protokołu (bez osobnego pomiaru) \\
+Stw. 3.13 & ślepota kubełkowa & około 0,25 trafień wcześniejszych (inwersja blast) \\
+Lem. 3.15 & brzeg czasowy & sonda KS 0,70--0,76 \\
+Tw. 3.17 & usunięcie sygnatury & sonda $\to$ 0,54--0,63 \\
+Obs. 3.20 & ograniczenie porządku & 0,81 wobec 0,81 \\
+Stw. 3.22 & realistyczna fabrykacja & kontrola tasowania 0,50--0,53 \\
+Stw. 3.24 & prewalencja & około $10^3$ FP na wykrycie \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{zapamietaj}
+Cztery warunki z T2 w języku twierdzeń: (a) cechy przechodzą test usuwania przyszłości (def. 3.3);
+(b) podział rozłączny po ofiarach (stw. 3.11); (c) brzeg czasowy zmierzony i usunięty (tw. 3.17);
+(d) fabrykacja losowana z rozkładu prawdziwych śladów (stw. 3.22). We wcześniejszych wersjach
+eksperymentów każdy z nich był domyślnie naruszany; uczciwe wyniki rozprawy to te, które zostają
+po (a)--(d).
+\end{zapamietaj}
+
+\paragraph{Trzy usunięte usterki.} Przed przeliczeniem wszystkich wyników usunięto trzy wycieki:
+momentum liczone z przyszłych kubełków, liczniki wolumetryczne liczone na całym strumieniu oraz
+cechy stopni sieci grafowej liczone ze splitu testowego. Warto to umieć powiedzieć --- pokazuje, że
+rama formalna nie jest teorią dla teorii, tylko narzędziem, które znalazło realne błędy we własnym
+kodzie.

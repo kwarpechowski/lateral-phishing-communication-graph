@@ -1,0 +1,208 @@
+% ---------------------------------------------------------------------
+\section{Rozdział 5 --- Spear phishing a graf wiedzy domenowej (artykuł B)}
+
+\subsection{Idea}
+Impersonacja zewnętrzna odnosi sukces, bo respektuje wiedzę ofiary: nadawca podszywa się pod znaną
+rolę, treść jest normalna. Sygnał nie leży w treści, tylko w jej \emph{niespójności z grafem wiedzy}
+organizacji. Prawdziwa relacja jest spójna w wielu warstwach naraz; podszywka pojawia się w jednej,
+a przeczy pozostałym.
+
+\begin{analogia}
+Ktoś dzwoni i mówi: ,,jestem nowym audytorem z centrali''. Prawdziwy audytor jest w systemie kadrowym,
+w kalendarzu spotkań, w liście uczestników ostatniej konferencji i pisze w godzinach pracy. Oszust
+ma tylko swoją wypowiedź. Multipleks sprawdza, w ilu ,,rejestrach'' nadawca naprawdę występuje.
+\end{analogia}
+
+\subsection{Warstwy multipleksu studyjnego (tab. 5.1)}
+\begin{center}
+\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Warstwa & Krawędź (współdzielony fakt) & waga & krawędzie \\
+\midrule
+Kontakty & nadawca pisał do odbiorcy & 1,0 & 556 \\
+Hierarchia & ta sama firma & 0,9 & 518 \\
+Domena & ta sama domena pocztowa & 0,8 & 538 \\
+OSINT: konferencje & wspólna konferencja & 0,6 & 167 \\
+OSINT: certyfikaty & wspólny certyfikat & 0,6 & 389 \\
+OSINT: umiejętności & wspólna umiejętność & 0,5 & 1144 \\
+OSINT: rutyna, wydarzenia, platformy & wspólny wzorzec / wydarzenie / handle & 0,4 & 397/134/534 \\
+OSINT: preteksty, zainteresowania & wspólny pretekst / zainteresowanie & 0,3 & 159/53 \\
+Czasowa & ko-aktywność w tych samych godzinach & 0,5 & 2528 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Model zdarzeń}
+Po stronie legalnej trzy typy nadawców: znany kontakt w rytmie; \emph{nowy-OSINT} (spoza kontaktów,
+ale ze wspólną warstwą OSINT, np. ta sama konferencja); \emph{zimny} (spoza wszystkich warstw ---
+podłoga fałszywych alarmów, której żaden detektor relacyjny nie unieważni). Po stronie ataku dwa
+kanały: zewnętrzne BEC (spoza warstw, poza rytmem) i przejęty znany kontakt piszący poza rytmem.
+Ofiary testowe są rozłączne od treningowych; 20 ziaren; metryka główna czułość@1\%.
+
+\paragraph{Konwencja oczekiwanego budżetu.} Próg kalibrowany jest tylko na wynikach legalnych, a
+zdarzenia dzielące wartość progu odpalają ułamkowo --- dzięki temu oczekiwana liczba alarmów równa
+się budżetowi dokładnie, a detektor bez sygnału ma czułość równą FPR. To ma znaczenie, bo detektor
+kontaktowy ma ogromny blok remisów (61\% legalnych zdarzeń dzieli jego najwyższy wynik).
+
+\subsection{Wynik 1: niespójność międzywarstwowa (tab. 5.2)}
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model & AUC & udział nowych nadawców w FP@1\% \\
+\midrule
+Kontakty & 0,70 & 0,59 \\
+Warstwy (multipleks, bez rytmu) & 0,88 & 0,00 \\
+\quad + rytm estymowany & 0,90 & 0,00 \\
+\quad + rytm z wyroczni (kontrola) & 0,95 & 0,00 \\
+Multipleks (tasowany) & 0,51 & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+Najbardziej uderzająca jest strona fałszywych alarmów: detektor kontaktowy flaguje każdego legalnego
+nowego nadawcę, multipleks --- żadnego.
+
+\begin{pulapka}
+\textbf{Cyrkularność, którą rozprawa przyznaje.} W modelu zdarzeń legalny nowy nadawca jest
+\emph{zdefiniowany} jako ktoś na warstwie OSINT ofiary, a atak --- jako ktoś spoza warstw. Likwidacja
+fałszywych alarmów (1,00 $\to$ 0,00) i część zysku AUC wynikają więc z definicji, nie z odkrycia.
+Reszta dowodu jest nietautologiczna: kontrola tylko-OSINT (0,79 $\to$ 0,74), stopniowa erozja w
+sweepie fabrykacji i Enron zbudowany z prawdziwych nagłówków. Ale Enron nie ma warstw OSINT, więc
+T1b pozostaje zwalidowane na warstwach syntetycznych. Gdy recenzent to wskaże --- potwierdź i podaj
+te trzy kontrole.
+\end{pulapka}
+
+\subsection{Wynik 2: skąd pochodzi sygnał}
+\begin{itemize}
+\item \textbf{Spójność, nie pojemność.} Cztery jawne miary spójności dorównują pełnej konkatenacji
+cech per warstwa (modele liniowe 0,80 wobec 0,76; drzewa 0,80 wobec 0,79).
+\item \textbf{Sygnał w grafie, nie w uczeniu.} Regresja logistyczna dorównuje gradient boostingowi w
+mieszance nowych nadawców (0,894 wobec 0,895; różnica w CI obejmującym zero). Bezuczeniowi sąsiedzi
+(Common Neighbors, Jaccard, Adamic--Adar) na samych kontaktach mają 0,68 --- deficyt 0,21 wobec
+multipleksu.
+\item \textbf{Ablacja pod rytmem estymowanym.} Osiem warstw OSINT dokłada ponad kontakty (0,57 $\to$
+0,65), a cecha spójności czasowej daje największy pojedynczy zysk (0,65 $\to$ 0,79); jej usunięcie
+kosztuje 0,14. Pod rytmem z wyroczni krzywa kończyła się na 0,86 --- różnica to udział wyroczni.
+\item \textbf{Podział ról per zagrożenie.} Dla nowych nadawców sygnał niesie OSINT (sam OSINT 0,77,
+sam czas 0,50); dla przejęć odwrotnie (sam rytm estymowany 0,78, warstwy statyczne 0,51). Każda
+rodzina warstw jest krytyczna dla własnego trybu awarii.
+\end{itemize}
+
+\subsection{Wynik 3: uczciwa kontrola OSINT i tc-split}
+Kontrola tasująca tylko warstwy OSINT (kontakty i rytm nietknięte): pełny multipleks 0,79 $\to$ 0,74;
+wkład struktury OSINT to 0,054 [0,050; 0,059] (permutacja) albo 0,051 (usunięcie). Na plasterku
+,,znany nadawca'' multipleks nic nie zmienia (0,70 wobec 0,71); na plasterku ,,nowy nadawca''
+0,72 $\to$ 0,86. Ale zimna impersonacja pozostaje słabo wykrywana: 0,06@1\%, 0,26@5\%.
+
+\paragraph{Dryf rytmu.} Gdy połowa nadawców przesuwa aktywne godziny, pełny model spada 0,79 $\to$ 0,71,
+a sam rytm 0,71 $\to$ 0,60 --- profile trzeba re-estymować na bieżącym oknie.
+
+\subsection{Wynik 4: dekorelacja warstw}
+Kontakty, hierarchia i domena prawie się pokrywają (Jaccard $\ge 0{,}9$) --- to artefakt generatora,
+który daje jedną domenę na firmę. Po przestrojeniu kontaktów między firmami (Jaccard 0,39) niezależny
+wkład warstw strukturalnych rośnie z 0,02 do 0,25 AUC. Wniosek ,,efektywnie 3--4 niezależne warstwy''
+jest własnością populacji, nie metody.
+
+\subsection{Wynik 5: realistyczna fabrykacja (tab. 5.3)}
+\begin{center}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Fabrykacja OSINT & 0\% & 10\% & 25\% & 50\% & 75\% & 100\% \\
+\midrule
+AUC multipleksu & 0,88 & 0,81 & 0,74 & 0,69 & 0,69 & 0,71 \\
+Kontrola tasowania & 0,51 & 0,50 & 0,50 & 0,52 & 0,52 & 0,53 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Przewaga eroduje stopniowo, do poziomu samych kontaktów przy 50\%. Fałszywe alarmy na nowych
+nadawcach wracają już przy 10\% fabrykacji (60--77\% alarmów). Kontrola tasowania zostaje przy
+podłodze --- zgodnie ze stw. 3.22. Stary fabrykator podnosił ją z tempem fabrykacji (0,50 $\to$ 0,60
+przy 50\%), co było artefaktem.
+
+\subsection{Wynik 6: pułapka wycieku rytmu na Enronie (tab. 5.4) --- najważniejszy wynik metodologiczny}
+Na Enronie budujemy realny multipleks z samych nagłówków (818 nadawców, około 170 tys. zdarzeń):
+kontakty, współodbiorcy, domena i rytm --- bez warstw OSINT. Rytm estymujemy na dwa sposoby: z pełnej
+historii (wyciek) albo z wczesnych 60\% okresu, z oceną na późniejszych 40\%.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Rytm estymowany z & \multicolumn{2}{c}{warstwa czasowa} & \multicolumn{2}{c}{pełny multipleks} \\
+ & AUC & cz.@1\% & AUC & cz.@1\% \\
+\midrule
+pełnej historii (wyciek) & 0,86 & 0,73 & 0,94 & 0,88 \\
+wczesnego okna (uczciwie) & 0,75 & 0,03 & 0,82 & 0,17 \\
+wczesnego okna + off-hours & 0,68 & 0,02 & 0,77 & 0,10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Dwa mechanizmy.} (1) Look-ahead: profil z pełnej historii obejmuje okres testowy, więc
+wstrzyknięte zdarzenia wchodzą w profil, którym są oceniane. (2) Mechanizm definicyjny: legalne
+zdarzenia testowe to prawdziwe wiadomości nadawcy, które z konstrukcji podtrzymują jego profil.
+
+\textbf{Jak do tej pułapki się wpada (warto umieć opowiedzieć).} Badacz buduje profile aktywności na
+całym korpusie, bo profil z połowy danych jest uboższy. Generuje zdarzenia, ewaluuje: 0,73@1\%. Kod
+jest poprawny, etykiety losowe, podział po ofiarach rozłączny --- wszystkie standardowe kontrole
+przechodzą, bo żadna nie kontroluje czasu. Jedyna zmiana --- estymacja z wczesnych 60\% --- daje 0,03.
+
+\begin{pulapka}
+Odczyt 0,03 jest częściowo artefaktem konwencji budżetu: w bloku ataków bez historii próg bierze tę
+samą część bloku legalnej poczty poza rytmem (3$\times$FPR). AUC warstwy czasowej zostaje 0,75 ---
+\textbf{ranking nie znika, znika punkt pracy odczytany z zawyżonej krzywej}. To ważne rozróżnienie.
+\end{pulapka}
+
+\begin{zapamietaj}
+Pytanie kontrolne, którego warto żądać od każdej pracy o detekcji behawioralnej: \textbf{,,z jakiego
+okresu pochodzi każda cecha walidowana na tym zdarzeniu?''} W kontrakcie z dostawcą UEBA: okno
+estymacji baseline'u musi być określone względem okna ewaluacji.
+\end{zapamietaj}
+
+\subsection{Wynik 7: narażenie detektorowo-relatywne (tab. 5.5)}
+\textbf{Definicja (5.2, prosto).} Narażenie osoby $v$ wobec detektora $D$ w kanale ataku $c$ to
+oczekiwany odsetek ataków tego kanału na $v$, których $D$ nie wykrywa. Mierzy to, co detektor
+zostawia --- nie ludzką podatność.
+
+\textbf{Wyniki.} Zimna impersonacja przy progu 1\% w cross-fittingu: Susc = 1,00 na każdym stanowisku
+(to efekt ,,głodu budżetu'' w tej mieszance --- znane kontakty poza rytmem zabierają próg; w mieszance
+domyślnej ten kanał ma 0,06@1\%). Przejęte konto: czułość 0,061, Susc = 0,94.
+
+\textbf{Paradoks kadry najwyższego szczebla.} Pod globalnym progiem ataki na kadrę najwyższego szczebla
+są wykrywane rzadziej (0,026 wobec 0,056--0,068; poprawka Holma $p < 0{,}002$). Ale to nie ślepota,
+tylko \emph{głód progu}: zrealizowany FPR w tej grupie to 0,0047 --- mniej niż połowa budżetu, bo ich
+legalna poczta siedzi niżej w rankingu. Po kalibracji progu per grupa różnice znikają (0,060--0,075,
+FPR wraca do 0,010), Susc $\ge 0{,}92$ wszędzie.
+
+\begin{zapamietaj}
+\textbf{Kanał, nie ranga.} W kanale lateral nikt nie jest chroniony (Susc $\ge 0{,}92$), a pozorna
+hierarchia narażenia pod globalnym progiem jest artefaktem kalibracji. Dla szkoleń: skupianie się
+tylko na kadrze kierowniczej zostawia resztę na tym samym ryzyku.
+\end{zapamietaj}
+
+\subsection{Wynik 8: granica graf--treść (tab. 5.6)}
+\begin{center}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Reżim & Treść (TF-IDF) & Multipleks & Fuzja wczesna & Fuzja późna \\
+\midrule
+Tell-tale (błąd w treści) & 0,997 & 0,79 & 0,997 & 0,997 \\
+Mimikria (BEC) & 0,496 & 0,792 & 0,765 & 0,792 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Treść i graf zawodzą na różnych atakach. Fuzja wczesna (sklejenie cech) traci w mimikrii --- rzadkie
+cechy grafu toną w gęstym TF-IDF. Fuzja późna (stacking na rangach) trzyma się lepszej modalności w
+każdym reżimie. Argument za systemem hybrydowym.
+
+\subsection{RQ3 i RQ4 --- wnioski graniczne}
+\begin{enumerate}
+\item Sygnał międzywarstwowy jest realny, ale jego wartość operacyjna to unieważnianie legalnych nowych
+nadawców (filtr fałszywych alarmów), nie czułość na zimne podszywki.
+\item Duża część zysku rankingowego pochodzi z kanału przejętych kont, gdzie rozstrzyga rytm --- a rytm
+jest cechą najłatwiej psującą się pod wyciekiem.
+\item Niezależność warstw strukturalnych jest własnością populacji, nie metody.
+\end{enumerate}

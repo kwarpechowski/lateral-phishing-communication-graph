@@ -1,0 +1,128 @@
+% ---------------------------------------------------------------------
+\section{Rozdział 7 --- Synteza}
+
+\subsection{Od warunków do wyników}
+Każdy z czterech warunków T2 ma swoją empiryczną cenę:
+\begin{itemize}
+\item \textbf{(a) przyczynowość cech} --- pułapka rytmu: 0,73 $\to$ 0,03 przy AUC 0,86 $\to$ 0,75.
+Zawyżenie dotyczy punktu pracy odczytanego z zawyżonej krzywej, nie samego sygnału. To najdokładniejszy
+pomiar ceny warunku w rozprawie.
+\item \textbf{(b) podział po ofiarach i organizacjach} --- bez rozłączności ofiar cechy widzą ataki z testu
+w treningu; podział po organizacjach zmienia ranking detektorów (kontekst ręczny transferuje najlepiej,
+model nauczony degraduje), więc protokół jest częścią wyniku.
+\item \textbf{(c) usunięcie sygnatury iniekcji} --- po zastąpieniu odstępów rozkładem tła model temporalny
+zachowuje +0,10 AUC nad wolumetrycznym (na rzadkim tle), cechy ręczne spadają do poziomu
+wolumetrycznego.
+\item \textbf{(d) realistyczna fabrykacja} --- erozja stopniowa (0,88 $\to$ 0,69 przy 50\%) przy płaskiej
+kontroli tasowania; stary fabrykator podszywał samą kontrolę.
+\end{itemize}
+
+\subsection{Sygnał w jednym zdaniu}
+Po odjęciu wszystkiego, co przecieka, zostaje jeden rodzaj sygnału: \textbf{sprzężenie czasu ze
+strukturą grafu} --- fala po stronie odbiorców kaskady i spójność międzywarstwowa wobec prawdziwego
+pokrycia nadawcy. Sam brzeg czasowy jest silny tylko pod wyrocznią (rhythm-only 0,80); uczciwa
+estymacja czyta znacznie niżej. Sama topologia rankinguje (GNN statyczny AUC 0,84), ale nie łapie
+(czułość@1\% niska) --- ,,pozycja w grafie porządkuje, nie łapie''.
+
+\subsection{Wspólny mechanizm: gęstość tła}
+Ten sam sygnał ginie albo dominuje zależnie od tła. W rozdziale 4: na rzadkim tle wolumetria traci
+punkt pracy, na pełnej gęstości dominuje. W rozdziale 5 ten sam mechanizm działa w osi pokrycia:
+spójność ma się z czym sprzęgać tylko wtedy, gdy nadawca ma prawdziwe pokrycie w warstwach; wobec
+nadawcy zimnego warstwy milczą. Wniosek dla benchmarków: pojedyncze AUC bez opisu reżimu tła jest
+nieporównywalne między pracami.
+
+\subsection{Trzy role grafu i jedna zasada}
+Trzy upadki obron tworzą trójkąt:
+\begin{enumerate}[label=(\alph*)]
+\item atak rozłożony w czasie nie uruchamia struktury, którą detektor liczy (przy $K{=}1$ znika sygnał
+wolumetryczny);
+\item zimny start nie ma z czym być niespójny (narażenie 1,00);
+\item trucie wielotekstowe wytwarza strukturę, którą obrona liczy (pięć tekstów to już korroboracja).
+\end{enumerate}
+
+\paragraph{Zasada kanału zapisu.} Sygnał obronny zachowuje moc, gdy jest ugruntowany w kanale, do
+którego atakujący nie ma dostępu zapisu. To \textbf{zasada projektowa, nie twierdzenie}, i ma
+kontrprzykłady w obie strony:
+\begin{itemize}
+\item liczniki po stronie nadawcy (kanał, do którego atakujący pisze) wygrywają na pełnej gęstości
+(Enron: COMPA 0,98--0,99), bo jego budżet --- jedna wysyłka na kubełek --- nie wystarcza do podrobienia
+normalnej wolumetrii;
+\item warstwy wewnętrzne (kanał bez zapisu atakującego) milczą dla nadawców zimnych, bo nie mają czym
+być niespójne.
+\end{itemize}
+Zasada mówi więc, \emph{gdzie szukać} trwałego sygnału, nie gwarantuje go.
+
+\paragraph{Zasada w trzech rolach.}
+\begin{itemize}
+\item \textbf{Graf komunikacji:} kanałem zapisu atakującego jest przejęte konto --- steruje treścią i
+własną wolumetrią. Odporniejszy (na rzadkim tle) jest sygnał po stronie odbiorców.
+\item \textbf{Multipleks OSINT:} warstwy publiczne są w całości kanałem zapisu atakującego (profil,
+członkostwo, ślad). Trwały sygnał pochodzi ze sprzężenia OSINT z warstwami wewnętrznymi; każdą zgodę
+publiczno-publiczną traktuj jako niewiarygodną.
+\item \textbf{Graf wiedzy jako cel:} kanałem zapisu jest treść wstawianych dokumentów. Integralność
+musi pochodzić z provenance --- czasu iniekcji, tożsamości wstawiającego, historii rewizji.
+\end{itemize}
+
+\paragraph{Procedura projektowa.} Dla każdego detektora: ustal, co czyta, i zapytaj, czy atakujący
+ma zapis do tego kanału. Jeśli tak --- cecha nadaje się co najwyżej do wykrywania przypadkowego szumu,
+a sygnału trzeba szukać w kanale sąsiednim, dostępnym obrońcy, a niedostępnym atakującemu. Warstwy
+bez zapisu atakującego, które milczą w danym reżimie, wskazują klasę ataków, na którą obrona grafowa
+nie ma odpowiedzi --- tam musi działać treść i proces (kontrole poza kanałem).
+
+\paragraph{Postulat metrologiczny.} Metryka stanu końcowego zaniża szkodę ataków przejściowych
+(exposure). Każda metryka obronna raportowana po strojeniu na tym samym materiale, na którym atak był
+optymalizowany, dziedziczy bias selekcji (lekcja pracy D). Reguła symetryczna do reguły cech: metryka
+końcowa liczona tylko na materiale po selekcji i po ataku.
+
+\subsection{Prace towarzyszące D, E, F}
+Szczegóły w części~IV. W syntezie rozprawa pokazuje, że wszystkie trzy przedłużają jedną oś: czy
+sygnał jest większy od szumu i czy liczymy go uczciwie.
+
+\subsection{Implikacje dla SOC}
+\begin{itemize}
+\item \textbf{Co monitorować:} falę odbiorczą (liczona z samych nagłówków, bez otwierania treści);
+rytm i profil estymować wyłącznie z okna poprzedzającego ocenę.
+\item \textbf{Gdzie monitor zawodzi:} pojedyncza prośba o przelew z przejętego konta i zimna
+impersonacja --- tam muszą działać treść i proces (kontrola poza kanałem).
+\item \textbf{Jak czytać liczby:} przy prewalencji $1{:}10^4$ i czułości z punktu pracy na wykrycie
+przypada około $4{,}2\cdot10^2$ fałszywych alarmów (w reżimie skrytym około $1{,}7\cdot10^3$); miarą jest
+redukcja pracy analityka przy stałym budżecie alertów.
+\item \textbf{Narażenie jako wielkość projektowa:} najpierw kanał ataku, potem rola; progi per grupa
+stosować jawnie.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Rozdział 8 --- Zakończenie}
+
+\subsection{Ograniczenia (wersja do powiedzenia na głos)}
+\begin{enumerate}
+\item \textbf{Złośliwość jest syntetyczna.} Nie istnieje publiczny korpus łączący realne konta z
+etykietowanymi przejęciami i ich propagacją. Rozprawa waliduje \emph{mechanizm}, nie detekcję
+realnych intruzów. W terminach Arp i in.: próbka niereprezentatywna i ewaluacja tylko laboratoryjna.
+\item \textbf{Warstwy OSINT są syntetyczne} także na realnym grafie; ich sprzężenie jest kalibrowane
+parametrami generatora.
+\item \textbf{Skala.} 150 kont w studium, do około 2 tys. na realnych grafach; graf studyjny jest
+gęstszy niż typowa poczta firmowa.
+\item \textbf{Ziarna.} Enron 8, SNAP 10, biblioteczny TGN 3 --- replikacje są kierunkowe.
+\item \textbf{Próg operacyjny.} Najlepszy punkt pracy jest rzędy wielkości od progu produkcyjnego.
+\item \textbf{Warunek (iii) nie jest spełniony w całości.} Kontrola ,,sam numer kubełka'' ma AUC 0,67;
+w reżimie adaptacyjnym sam czas wstrzyknięcia rozdziela strumienie (0,73--0,86).
+\item \textbf{Rozdział 6:} jeden model ofiary w torze realnym (GLM-5.2 jako ekstrakcja i odpowiedź),
+sędzia z tej samej rodziny, dwa pipeline'y, dwa korpusy po 100 pytań; replikacja na drugiej ofierze
+w toku. Poziomy ASR to górna granica w laboratorium, nie pomiar w środowisku. FB15k-237 nie ma czasu
+ani historii rewizji, więc kanałów wskazanych przez zasadę kanału zapisu nie dało się przetestować.
+\item \textbf{Pętla (E):} warstwa LIVE na jednym sędzim, jednym korpusie (SciQ), wyszukiwaniu BoW i dwóch
+szablonach trucizny; prawo progu jest asymptotyczne dla biasu addytywnego.
+\end{enumerate}
+
+\subsection{Kierunki przyszłej pracy}
+\begin{itemize}
+\item walidacja na korpusie z realnymi, etykietowanymi przejęciami;
+\item atakujący adaptacyjny, który uczy się grafu i dryf populacji;
+\item bogatszy kontekst relacyjny na tych samych kontach i fuzja graf--treść;
+\item kontrola tasowania per kubełek i fabrykator optymalizujący spójność;
+\item dla rozdziału 6: dane rollback Wikipedii i Wikidata (realna fabrykacja z etykietą), temporal KG z
+historią edycji, weryfikowalna korroboracja poza kanałem tekstowym, miara exposure;
+\item kalibracja sędziego LLM: sędzia z innej rodziny modeli i oceny ludzkie na próbie stratyfikowanej;
+\item praca F: koszt, jakość i utrzymanie GraphRAG wobec multipleksu bez modelu językowego.
+\end{itemize}

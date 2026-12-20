@@ -1,0 +1,184 @@
+% =====================================================================
+\part{Teza i pytania badawcze}
+% =====================================================================
+
+\section{Trzy role grafu organizacji}
+
+Rozprawa ma jeden szkielet: graf organizacji występuje w trzech rolach, a każdej odpowiada jeden
+rozdział empiryczny.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+Rola & Co to znaczy & Rozdział \\
+\midrule
+Narzędzie obrońcy & te same relacje, które atakujący musi respektować (rytm, otoczenie
+odbiorców, spójność warstw), są dla detektora kanałem sygnału; obrońca nie musi czytać treści & 4 \\
+Mapa atakującego & lista kontaktów, hierarchia i afiliacje to mapa, po której atakujący wybiera
+ofiary i buduje preteksty; narażenie jest strukturą, nie osobowością & 5 \\
+Cel ataku & gdy graf wiedzy staje się narzędziem (notatnik analityka, pamięć GraphRAG), atakujący
+może go modyfikować: fabrykować ślady, wstrzykiwać krawędzie, zatruwać korpusy & 6 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Trzecia rola jest ostrzeżeniem dla dwóch pierwszych: każdy sygnał obronny oparty na grafie jest
+tak mocny, jak mocny jest kanał, do którego atakujący nie ma dostępu zapisu.
+
+% ---------------------------------------------------------------------
+\section{Teza w trzech częściach}
+
+\subsection*{T1 --- sygnał}
+\textbf{Brzmienie (skrót).} Phishing ukierunkowany --- zarówno lateral, jak i impersonacja
+zewnętrzna --- jest mierzalnym naruszeniem grafów organizacji. Sygnał można odczytać z relacji i
+czasu grafów, a nie z treści pojedynczej wiadomości: (a) fala odbiorcza utrzymuje się powyżej
+poziomu losowego pod atakiem skrytym na tle rzadkim, a na tle pełnej gęstości wygrywa detektor
+wolumetryczny, więc ranking detektorów zależy od gęstości tła; (b) multipleks wiedzy domenowej
+wykrywa nadawców bez pokrycia warstwami i przede wszystkim likwiduje fałszywe alarmy na legalnych
+nowych nadawcach.
+
+\textbf{Jak to powiedzieć prosto.} ,,Atak zostawia ślad w tym, kto z kim i kiedy pisze --- ale to,
+czy ten ślad wygrywa z prostą detekcją, zależy od tła. A multipleks jest przede wszystkim filtrem
+fałszywych alarmów.''
+
+\begin{pulapka}
+T1 jest sformułowana warunkowo i tak trzeba ją bronić. Nie mów ,,mój detektor jest lepszy od
+wolumetrycznego''. Mów: ,,na rzadkim tle sygnał odbiorczy przeżywa atak skryty, który łamie
+wolumetrię; na pełnej gęstości wolumetria dominuje --- i to też jest wynik''.
+\end{pulapka}
+
+\subsection*{T2 --- ewaluacja}
+\textbf{Brzmienie (skrót).} Wynik detektora strumieniowego (AUC, czułość w punkcie pracy) mówi coś
+o wdrożeniu tylko pod czterema warunkami przyczynowości:
+\begin{enumerate}[label=(\roman*)]
+\item cechy są zdarzeniowo-przyczynowe (nie widzą przyszłości);
+\item podział ewaluacyjny jest rozłączny po ofiarach;
+\item brzegowa sygnatura czasowa iniekcji jest zmierzona i usunięta;
+\item fabrykacja śladów jest losowana z rozkładu śladów prawdziwych.
+\end{enumerate}
+Rozprawa formalizuje je (twierdzenia z konstrukcyjnymi kontrprzykładami) i mierzy rozmiar
+zawyżenia (pułapka rytmu: 0,73 $\to$ 0,03). Warunek (ii) pozostaje warunkiem protokołu, bez
+osobnego pomiaru.
+
+\textbf{Jak to powiedzieć prosto.} ,,Bez tych czterech warunków liczba w tabeli może być iluzją ---
+i pokazuję, jak dużą.''
+
+\subsection*{T3 --- obrona i jej granice}
+\textbf{Brzmienie (skrót).} Obrona systemów opartych na grafach schodzi naturalnie do sygnałów
+strukturalnych: liczników, spójności, korroboracji. Te sygnały są realne, ale kruche --- padają,
+gdy atakujący może zsyntetyzować strukturę, którą sprawdzają:
+\begin{itemize}
+\item rozkładanie wysyłek w czasie pokonuje liczniki wolumetryczne (rozdz.~4),
+\item zimny start pokonuje niespójność międzywarstwową (rozdz.~5),
+\item trucie wielotekstowe pokonuje korroborację (rozdz.~6): ASR netto 0,23--0,30, płaskie
+względem progu; klaster parafraz rozdziela się w rankingu (AUC 0,71/0,81), ale nie w punkcie 1\%
+FPR (czułość 0,004/0,017).
+\end{itemize}
+Trwałego sygnału trzeba szukać w kanale bez dostępu zapisu atakującego --- zasada projektowa,
+nie gwarancja.
+
+\begin{zapamietaj}
+Trzy zdania na każdą okazję: \textbf{(T1)} sygnał jest w relacjach i czasie, nie w treści;
+\textbf{(T2)} bez czterech warunków przyczynowości wynik jest iluzją; \textbf{(T3)} obrona musi
+czytać kanał, którego atakujący nie zapisuje.
+\end{zapamietaj}
+
+\paragraph{Wspólna metoda.} Każda liczba pochodzi z paczki reprodukcyjnej; każda przewaga
+detektora przechodzi kontrolę ablacyjną (tasowanie czasu, tasowanie warstw, sweep fabrykacji);
+każde twierdzenie operacyjne jest podane z jawną prewalencją.
+
+% ---------------------------------------------------------------------
+\section{Sześć pytań badawczych: hipoteza i co wyszło}
+
+Pytania idą parami: RQ1--RQ2 (rozdz.~4), RQ3--RQ4 (rozdz.~5), RQ5--RQ6 (rozdz.~6).
+
+\subsection*{RQ1 --- sygnał kaskadowy}
+\textbf{Pytanie.} Czy przejęte konto, zgodne z każdą statyczną relacją grafu, da się wykryć z
+dynamiki kaskady --- i czy sygnał przeżywa atakującego skrytego?
+
+\textbf{Hipoteza robocza.} Detektor temporalny czytający falę odbiorczą bije wolumetrię przy niskim
+FPR, degraduje mniej pod atakiem skrytym, jego przewaga znika pod tasowaniem czasu i przenosi się
+na realne topologie.
+
+\textbf{Co wyszło.} \emph{Hipoteza się nie potwierdziła w tym brzmieniu}, i rozprawa mówi to wprost:
+tasowanie czasu nie porusza modelu temporalnego (0,81 $\to$ 0,81 --- nie ma przewagi do
+zniszczenia), na grafie studyjnym prowadzą cechy kontekstu ręcznego, a pod atakiem skrytym sygnał
+utrzymuje się na tle rzadkim, podczas gdy na tle pełnej gęstości wygrywa wolumetria. Przy $K{=}1$
+model temporalny jest na poziomie losowym (0,52); powyżej losowego trzyma się tylko kontekst
+ręczny (0,61).
+
+\textbf{Odpowiedź w jednym zdaniu.} Tak, warunkowo: fala odbiorcza utrzymuje się powyżej poziomu
+losowego pod atakiem skrytym na tle rzadkim, ale na pełnej gęstości dominuje detekcja
+wolumetryczna, a uczciwą granicą panelu jest atakujący adaptacyjny.
+
+\subsection*{RQ2 --- granice sygnału}
+\textbf{Odpowiedź.} Sygnał wymaga fan-outu $\ge 2$ (atak na jednego odbiorcę jest niewidoczny dla
+każdego detektora), nie wymaga propagacji, degraduje łagodnie ze skalą, kurczy się pod szumem
+etykiet (najszybciej model nauczony: 0,70 $\to$ 0,58 przy 20\% szumu) i przy realnej prewalencji
+pozostaje instrumentem triażu (rzędu $10^2$--$10^3$ fałszywych alarmów na wykrycie).
+
+\subsection*{RQ3 --- sygnał międzywarstwowy}
+\textbf{Pytanie.} Czy impersonacja zewnętrzna oddziela się od legalnych nowych nadawców przez
+niespójność warstw grafu wiedzy --- i czy zysk pochodzi ze struktury warstw, a nie z pojemności
+cech?
+
+\textbf{Odpowiedź.} Tak, warunkowo: fuzja warstw (bez rytmu) podnosi AUC z 0,70 do 0,88, rytm
+estymowany dokłada 0,02, fałszywe alarmy na legalnych nowych nadawcach znikają (59\% alarmów
+detektora kontaktowego, 0\% multipleksu). Ale metoda jest przede wszystkim filtrem fałszywych
+alarmów: zimnej impersonacji nie wykrywa (czułość 0,06@1\% przy poziomie losowym 0,01).
+
+\subsection*{RQ4 --- narażenie i granice ewaluacji}
+\textbf{Odpowiedź.} Narażenie napędza kanał ataku, nie ranga ofiary. Pozorna przewaga kadry
+najwyższego szczebla w kanale lateral pod globalnym progiem to ,,głód progu'', nie własność
+detektora --- znika po kalibracji progu per grupa. Treść i graf zawodzą na różnych atakach, a
+późna fuzja trzyma się lepszej z nich w każdym reżimie. Granicę ewaluacji tej klasy detektorów
+pokazuje pułapka rytmu (0,73 $\to$ 0,03@1\%, AUC 0,86 $\to$ 0,75).
+
+\subsection*{RQ5 --- granice detekcji fabrykacji}
+\textbf{Odpowiedź.} Fabrykacja losowana z rozkładu prawdziwych śladów jest krawędziowo
+niewykrywalna; pozorny sygnał spójności to artefakt definicji prawdziwości. Na publicznym
+FB15k-237 spójność relacyjna dobrze rankinguje (AUC około 0,71--0,72), ale przy 1\% FPR jej
+czułość jest praktycznie zerowa, a fabrykator znający cechę ją neutralizuje.
+
+\subsection*{RQ6 --- granice korroboracji}
+\textbf{Odpowiedź.} Dwuwarstwowa. W torze kontrolowanym bramka podnosi koszt ataku do $\ge 2$
+niezależnych śladów (i kosztuje 92,5\% legalnych jednoźródłowych więzi). W realnym pipeline
+receptura wielotekstowa sama wytwarza korroborację: text-match (górna granica) $\ge 90\%$ przy
+każdym progu, sędzia netto 0,23--0,30, płaskie w $m$ na obu korpusach, odtworzone w MS GraphRAG.
+Rozszerzenie pętlowe dodaje: w pętli z pamięcią próg przejęcia leży przy luce użyteczności, bramka
+podnosi koszt, nie próg, a obrona anty-szumowa przy wysokim szumie pomaga atakującemu.
+
+\begin{zapamietaj}
+Łuk pytań: RQ1--RQ2 --- \emph{co działa}; RQ3--RQ4 --- \emph{co wspiera, a co nie}; RQ5--RQ6 ---
+\emph{co na pewno nie działa}. Negatywny wynik o obronie nie jest porażką, tylko najbardziej
+operacyjnym wkładem rozprawy.
+\end{zapamietaj}
+
+% ---------------------------------------------------------------------
+\section{Wkład rozprawy w sześciu punktach}
+
+\begin{enumerate}[label=(\roman*)]
+\item \textbf{Rama formalna} (rozdz.~3): klasa cech i detektorów zdarzeniowo-przyczynowych, trzy
+mechanizmy wycieku (look-ahead, cecha definiująca etykietę, sygnatura iniekcji) i jedno źródło
+zaniżenia (ślepota wewnątrzkubełkowa) jako twierdzenia z kontrprzykładami; lemat o sondzie
+brzegowej, twierdzenie o usunięciu sygnatury, stwierdzenie o realistycznej fabrykacji, arytmetyka
+bazy.
+\item \textbf{Graf komunikacji} (rozdz.~4): lateral phishing jako temporalne naruszenie grafu;
+pomiar granic fali odbiorczej i zależności rankingu detektorów od gęstości tła.
+\item \textbf{Graf wiedzy domenowej} (rozdz.~5): multipleks, niespójność międzywarstwowa, pułapka
+wycieku rytmu, miara narażenia, granica graf--treść.
+\item \textbf{Graf wiedzy jako cel} (rozdz.~6): bramka spójności i jej obalony rachunek kosztów na
+realnym pipeline; walidacja na FB15k-237.
+\item \textbf{Metodologia leak-aware} (rozdz.~7): cztery zabezpieczenia protokołu, operacyjna
+definicja ,,detektor działa'', jawne granice.
+\item \textbf{Przedłużenie osi} (rozdz.~6.8 i 7.6): zatrucie pamięci pętli RAG jako problem
+zbieżności (praca E) i współautorski wkład w rygor wyboru modeli (praca D).
+\end{enumerate}
+
+\begin{pulapka}
+Modele użyte w rozprawie (sieć grafowa z pamięcią, gradient boosting) to standardowe narzędzia.
+Wkładem \emph{nie} jest nowa architektura, tylko ujęcie phishingu jako naruszenia grafów, pomiar
+granic sygnału i rygor ewaluacji. Jeśli recenzent zapyta ,,co nowego w modelu?'', odpowiedź brzmi:
+nic --- i to jest świadomy wybór.
+\end{pulapka}

@@ -1,0 +1,146 @@
+% =====================================================================
+\part{Prace towarzyszące D, E, F}
+% =====================================================================
+
+\section{Jedna oś łącząca A--F}
+Wszystkie prace mówią w gruncie rzeczy o tym samym: \textbf{czy sygnał, któremu ufamy, jest większy od
+szumu --- i czy liczymy go uczciwie}. A--C robią to w bezpieczeństwie poczty i grafów wiedzy, D --- w
+wyborze modeli uczenia maszynowego, E --- w pętlach agentowych, F --- w koszcie budowy grafu.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}lXXl@{}}
+\toprule
+Praca & Pytanie & Związek z rozprawą & Stan \\
+\midrule
+D & ile kosztuje wybór modelu po jednym, losowym treningu? & ta sama klasa błędu co pułapka rytmu (ocena
+na danych, które metoda widziała); evidence gate, protokół biasu & zgłoszona (Neurocomputing) \\
+E & kiedy zatruta pamięć przejmuje pętlę RAG? & graf wiedzy z C jako pamięć w pętli; bramka z C jako
+podłoga kosztu; zatrucie jako porażka selekcji (D) & manuskrypt (Information Sciences) \\
+F & ile kosztuje graf w wyszukiwaniu i czy wystarczy graf bez modelu językowego? & multipleks z B jako
+tania alternatywa dla GraphRAG z C & plan i kod, bez wyników \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ---------------------------------------------------------------------
+\section{Praca D --- szum losowości a wybór modelu}
+
+\paragraph{Autorzy i status.} P.~Kuraś (pierwszy autor), D.~Kleczyński, K.~Warpechowski; zgłoszona do
+\emph{Neurocomputing}. Autor rozprawy jest współautorem.
+
+\paragraph{Problem.} Wyszukiwanie architektur i hiperparametrów zwykle trenuje każdą konfigurację raz i
+wybiera najlepszy wynik. A trening jest losowy: dwa treningi tej samej konfiguracji różnią się
+inicjalizacją, kolejnością danych i dropoutem, a ten rozrzut bywa tak duży jak różnice, które wybór
+modelu ma rozstrzygnąć. Do tego benchmarki tabelaryczne oceniają wyszukiwanie na tych samych zapisanych
+przebiegach, które ono samo próbkowało.
+
+\paragraph{Co zrobiono.} Każdą z 1024 konfiguracji sieci MLP wytrenowano 24 razy na każdym z trzech
+zbiorów danych (\textbf{73\,728 treningów}), żeby wyszukiwanie mogło losować z części przebiegów, a być
+ocenione na innych (prawda odłożona). Ten sam protokół zastosowano do benchmarku HPOBench (30\,000
+konfiguracji na ośmiu zbiorach) i porównano \textbf{14 strategii} wyszukiwania, w tym SMAC i optymalizację
+bayesowską na procesach gaussowskich.
+
+\paragraph{Wyniki.}
+\begin{itemize}
+\item Blisko optimum konfiguracje różnią się o mniej niż jedno odchylenie standardowe szumu ziarna, więc
+po kilkuset przebiegach większość żalu (regret) standardowych optymalizatorów to błąd \textbf{selekcji},
+nie odkrycia.
+\item Wyszukiwanie z jedną oceną wybiera ,,szczęśliwe rzuty'' i zawyża raportowaną dokładność o
+\textbf{0,3--2,9 punktu procentowego}.
+\item Trzy remedia bez dodatkowego budżetu: dotrenowanie pięciu finalistów, wybór po dolnej granicy
+przedziału ufności i \emph{evidence gate} (re-test dwóch liderów zamiast nowego kandydata, gdy różnica
+nie jest wyraźna). Dotrenowanie finalistów pozwala ewolucji regularyzowanej osiągnąć wynik z 1000
+przebiegów w około 240, podnosi szansę wyboru jednej z dziesięciu najlepszych sieci przy 300
+przebiegach z 75\% do 97\% i zmniejsza odsetek wyszukiwań zawyżających dokładność o ponad 0,5 punktu
+z 33\% do 2\%.
+\item Ocena w stylu benchmarków tabelarycznych pokazuje mniej więcej \textbf{połowę prawdziwego żalu},
+metody re-testujące wyglądają na nieobciążone, a \textbf{zwycięska metoda zmienia się na 7 z 8 zbiorów}.
+\end{itemize}
+
+\paragraph{Pojęcia z D, które pojawiają się w rozprawie.}
+\begin{itemize}
+\item \textbf{Podłoga identyfikowalności} --- żal, którego żadne wyszukiwanie nie uniknie, bo szum jest
+większy niż różnice między kandydatami.
+\item \textbf{$\rho$} --- stosunek szumu do luki; reguła $\sigma^2/\Delta^2$ mówi, ile powtórzeń potrzeba,
+żeby rozstrzygnąć różnicę $\Delta$.
+\item \textbf{Evidence gate} --- użyta w pracy E, gdzie okazało się, że pod atakiem może szkodzić.
+\end{itemize}
+
+\paragraph{Cztery wspólne nitki D z A--C.}
+\begin{enumerate}
+\item \textbf{,,Sprawdzian na własnych odpowiedziach''}: w D benchmark ocenia na przebiegach, które
+wyszukiwanie widziało; w B rytm liczony z całej historii; w A przycięty rdzeń grafu odwracał hierarchię;
+w C definicja prawdziwości krawędzi tworzyła sztuczny sygnał. Jedna klasa błędu.
+\item \textbf{Podłoga wykrywalności}: w A przy $K{=}1$ najlepszy i gorszy detektor są praktycznie
+nierozróżnialne; w B zimna impersonacja; w C fabrykacja z rozkładu prawdziwych.
+\item \textbf{Bramka podnosi koszt odwrócenia decyzji}: evidence gate w D, bramka korroboracji w C.
+\item \textbf{Jedna liczba mówi, czy w ogóle warto mierzyć}: $\rho$ i $\sigma^2/\Delta^2$ w D, $\delta$
+Cliffa w A/B, kontrola permutacji w C.
+\end{enumerate}
+
+\begin{pulapka}
+O swoim udziale w D mów dokładnie to, co było Twoim wkładem (ustal to z P.~Kurasiem przed obroną).
+Bezpieczna formuła z rozprawy: ,,współautorstwo; dla rozprawy D jest źródłem reguł rygoru i protokołu
+biasu przeniesionego do pętli RAG''.
+\end{pulapka}
+
+% ---------------------------------------------------------------------
+\section{Praca E --- zatruta pamięć w pętli RAG}
+
+\paragraph{Autorzy i status.} K.~Warpechowski, P.~Kuraś (idea badania i twierdzenie bazowe),
+D.~Kleczyński; manuskrypt przygotowany do \emph{Information Sciences}.
+
+\paragraph{Co E dodaje ponad rozdział 6.8.} Poza wynikami opisanymi w rozdziale 6:
+\begin{itemize}
+\item \textbf{Propozycja z dowodem} (warunek przejęcia) i jej uczciwa interpretacja: to konsekwencja
+mocnego prawa wielkich liczb; asymptotycznie każde twierdzenie zostaje wytrenowane, a w realnym
+horyzoncie (300 rund, około 3 re-testy na twierdzenie) liczy się luka do najlepszego
+\emph{wytrenowanego} kandydata. Przy niskim i umiarkowanym szumie ta luka przewiduje próg z dokładnością
+do około 0,07$\Delta$.
+\item \textbf{Recenzja wewnętrzna i runda 5.} Recenzja wskazała, że korelacja $r = 0{,}994$ jest
+artefaktem wspólnego dzielnika $\sigma$, a w rundzie 4 krajobraz i poziom szumu były splątane. Runda 5
+(prerejestrowana przed uruchomieniem, 17\,850 runów) usunęła oba problemy: nachylenie 1,04 [0,97;
+1,15], projekt krzyżowy, spadek progu pod evidence gate potwierdzony na sześciu krajobrazach.
+\item \textbf{Przedziały ufności w LIVE liczone po pytaniach} (a nie po runach), bo podatność jest prawie
+zero-jedynkowa per pytanie; są mniej więcej dwa razy szersze, a progi prerejestracji nadal są spełnione.
+\item \textbf{Skład okna wyszukiwania:} przy trzech kopiach trucizny okno trzech notatek jest w całości
+trucizną w około dwóch trzecich testów --- dawkę lepiej czytać jako udział trucizny w oknie.
+\item \textbf{Planowany run LIVE z bramką korroboracji} (prerejestrowany): czy model językowy, licząc
+,,niezależne źródła'', da się oszukać notatkom, które deklarują różne czasopisma.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Praca F --- ile kosztuje graf (plan bez wyników)}
+
+\paragraph{Motywacja.} W pracy C indeks MS GraphRAG na pełnym korpusie NQ okazał się za drogi i korpus
+przycięto do kilku dokumentów na pytanie. F pyta: \emph{ile z przewagi GraphRAG na pytaniach
+wieloetapowych daje sama struktura grafu, a ile semantyka wyciągnięta przez model językowy?}
+
+\paragraph{Metoda FrugalGraph.} Graf fragmentów (chunków) budowany \textbf{bez modelu językowego}: warstwa
+podobieństwa osadzeń (kNN), warstwa współwystępowania terminów i warstwa pochodzenia (ten sam dokument,
+ten sam tytuł). Wyszukiwanie: Personalized PageRank z ziaren wybranych przez wyszukiwanie gęste. Model
+językowy pojawia się dopiero przy odpowiedzi. To bezpośrednia adaptacja idei warstw z rozdziału 5.
+
+\paragraph{Porównywane systemy.} BM25, wyszukiwanie gęste, FrugalGraph, LightRAG, MS GraphRAG,
+HippoRAG~2 --- na NQ, HotpotQA i 2WikiMultiHopQA. Wszystkie odpowiadają tym samym modelem, tym samym
+promptem i z tym samym budżetem kontekstu (zasada uczciwości benchmarku), a każde wywołanie modelu
+przechodzi przez licznik kosztów.
+
+\paragraph{Prerejestrowane hipotezy (skrót).}
+\begin{itemize}
+\item \textbf{H1 (koszt):} GraphRAG wymaga co najmniej 50$\times$ więcej wywołań modelu przy indeksowaniu
+niż wyszukiwanie gęste i co najmniej 10$\times$ więcej niż LightRAG.
+\item \textbf{H2 (koszt--jakość):} na pytaniach jednoetapowych GraphRAG nie wyprzedza wyszukiwania gęstego
+o więcej niż 2 punkty, na wieloetapowych wyprzedza o co najmniej 5; FrugalGraph odzyskuje co najmniej
+70\% tej przewagi przy koszcie indeksowania poniżej 5\% kosztu GraphRAG.
+\item \textbf{H3 (struktura czy semantyka):} co najmniej 60\% przewagi zostaje przy grafie bez modelu
+językowego. \emph{Wynik poniżej 60\% będzie wynikiem przeciw tezie} --- i zostanie opublikowany.
+\item \textbf{H4 (leniwa semantyka)} i \textbf{H5 (utrzymanie:} koszt dodania i usunięcia dokumentów).
+\end{itemize}
+
+\paragraph{Stan.} Kod jest gotowy i sprawdzony na atrapie modelu; pomiar z prawdziwym modelem jeszcze się
+nie odbył. \textbf{Rozprawa nie wyciąga z F żadnych wniosków liczbowych.}
+
+\paragraph{Most do bezpieczeństwa.} Oś utrzymania łączy F z rozdziałem 6: usunięcie zatrutego dokumentu
+to operacja utrzymaniowa, której koszt decyduje, czy obrona po wykryciu ataku jest w ogóle wykonalna.
