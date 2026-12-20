@@ -1,0 +1,379 @@
+% =====================================================================
+% ROZDZIAŁ 2 — Podstawy (wprowadzenie pojęciowe dla rozdziałów 3--8)
+% =====================================================================
+\chapter{Podstawy}
+\label{rozd:podstawy}
+
+Rozprawa łączy cztery obszary, które rzadko spotykają się w~jednym tekście: analizę grafów
+komunikacji, uczenie maszynowe na grafach zmiennych w~czasie, systemy wyszukiwania wspomaganego
+grafem wiedzy oraz metodologię oceny detektorów bezpieczeństwa. Ten rozdział wprowadza pojęcia
+z~każdego z~nich w~zakresie potrzebnym do czytania dalszych rozdziałów. Nie jest przeglądem
+literatury --- ten znajduje się w~rozdziale~\ref{rozd:przeglad} --- ani ramą formalną, którą buduje
+rozdział~\ref{rozd:formalny}. Jego zadaniem jest ustalenie języka: co rozprawa nazywa zdarzeniem,
+grafem, warstwą, detektorem, wynikiem i~wyciekiem, oraz dlaczego te definicje mają znaczenie dla
+wniosków.
+
+Sekcja~\ref{sec:pd-graf} opisuje pocztę organizacji jako strumień zdarzeń i~graf.
+Sekcja~\ref{sec:pd-gnn} streszcza modele uczone na grafach statycznych i~temporalnych.
+Sekcja~\ref{sec:pd-multipleks} wprowadza sieci wielowarstwowe. Sekcja~\ref{sec:pd-rag} opisuje
+grafy wiedzy oraz wyszukiwanie wspomagane grafem i~jego zatruwanie. Sekcja~\ref{sec:pd-metryki}
+omawia metryki detekcji przy niskiej prewalencji, a~sekcja~\ref{sec:pd-ewaluacja} --- protokoły
+ewaluacji, wycieki danych i~narzędzia statystyczne. Sekcja~\ref{sec:pd-zagrozenia} zbiera pojęcia
+modelu zagrożeń, którymi posługują się rozdziały empiryczne.
+
+% ---------------------------------------------------------------------
+\section{Komunikacja organizacji jako strumień zdarzeń i~graf}
+\label{sec:pd-graf}
+
+\paragraph{Zdarzenie.} Podstawową jednostką obserwacji w~rozprawie jest \emph{zdarzenie}:
+pojedyncze doręczenie wiadomości od nadawcy $s$ do odbiorcy $v$ w~chwili $t$. Wiadomość wysłana
+do pięciu adresatów to pięć zdarzeń o~wspólnym nadawcy i~czasie. Taki rozkład jest naturalny dla
+detekcji, bo decyzja o~alarmie dotyczy konkretnej skrzynki odbiorczej, a~nie wiadomości jako
+całości. Zdarzenie niesie wyłącznie metadane z~nagłówków: kto, do kogo i~kiedy. Treść wiadomości
+nie jest potrzebna do konstrukcji grafu i~--- co rozprawa wykorzystuje także jako argument
+o~prywatności --- nie musi być w~ogóle zbierana.
+
+\paragraph{Strumień i~porządek.} Ciąg zdarzeń uporządkowanych w~czasie tworzy \emph{strumień}.
+Porządek jest kluczowy: detektor działający w~produkcji ocenia zdarzenie w~chwili jego nadejścia
+i~zna tylko zdarzenia wcześniejsze. Realne dzienniki serwerów pocztowych mają ograniczoną
+rozdzielczość zegara, a~wiadomości wysłane w~tej samej sekundzie nie mają naturalnego porządku.
+Dlatego rozprawa operuje \emph{kubełkami czasowymi} --- przedziałami o~ustalonej szerokości,
+w~których porządek doręczeń uznaje się za wiarygodny --- oraz jawną regułą rozstrzygania remisów
+wewnątrz kubełka. Formalnie te pojęcia definiuje rozdział~\ref{rozd:formalny}
+(definicja~\ref{def:stream}); tutaj wystarczy intuicja, że każde zdarzenie ma dobrze określoną
+\emph{historię}: zbiór zdarzeń, które poprzedziły je w~porządku strumienia.
+
+\paragraph{Graf komunikacji.} Agregując zdarzenia z~pewnego okna czasu, otrzymujemy \emph{graf
+komunikacji} $G=(V,E)$: wierzchołki to konta, a~krawędź $(s,v)$ istnieje, jeśli $s$ pisał do $v$.
+Krawędzie mogą nieść wagi (liczbę wiadomości), znaczniki czasu pierwszego i~ostatniego kontaktu
+albo cały ciąg zdarzeń. Graf agregowany jest wygodny, ale gubi kolejność: krawędź istniejąca
+\emph{po} ataku jest w~nim nieodróżnialna od krawędzi istniejącej \emph{przed} nim. Rozprawa
+traktuje to rozróżnienie jako warunek poprawności ewaluacji --- cecha licząca kontakty musi
+korzystać wyłącznie z~krawędzi powstałych przed ocenianym zdarzeniem.
+
+\paragraph{Graf temporalny.} Reprezentacją zachowującą kolejność jest \emph{graf temporalny}
+(sieć czasowa): zbiór krawędzi opatrzonych czasem, $E=\{(s,v,t)\}$ \citep{holme2012temporal}.
+W~grafie temporalnym ścieżka musi respektować czas: wiadomość od $a$ do $b$ o~10:00 i~od $b$ do $c$
+o~9:00 nie tworzą ścieżki, po której informacja mogłaby przepłynąć z $a$ do $c$. To rozróżnienie
+jest sednem detekcji kaskady w~rozdziale~\ref{rozd:kaskada}: atak rozchodzący się z~przejętego
+konta tworzy \emph{ścieżki przyczynowe} --- ofiara pisze dalej dopiero po tym, jak sama dostała
+wiadomość --- podczas gdy zwykła aktywność organizacji takiego porządku nie wymusza.
+
+\paragraph{Pojęcia lokalne.} Kilka wielkości opisujących otoczenie wierzchołka pojawia się
+w~całej rozprawie:
+\begin{itemize}
+\item \emph{stopień} --- liczba różnych kontaktów konta (wychodzących lub przychodzących);
+\item \emph{egonet} --- podgraf złożony z~wierzchołka, jego sąsiadów i~krawędzi między nimi
+\citep{akoglu2015graph};
+\item \emph{fan-out} wysyłki --- liczba odbiorców jednej wysyłki; atak o~fan-oucie 1 (jeden
+odbiorca) okaże się granicą wykrywalności wszystkich badanych detektorów;
+\item \emph{fala odbiorcza} --- sytuacja, w~której wiele kont z~jednego otoczenia dostaje w~krótkim
+oknie pocztę od kogoś, kto sam przed chwilą ją dostał; to ślad kaskady widoczny od strony
+odbiorców, a~nie nadawcy.
+\end{itemize}
+
+\paragraph{Kaskada.} Proces rozprzestrzeniania się po grafie --- plotki, infekcji, informacji ---
+modeluje się jako \emph{kaskadę}: węzły aktywowane w~kolejnych krokach aktywują część swoich
+sąsiadów z~pewnym prawdopodobieństwem \citep{leskovec2007outbreak,cheng2014cascades}. Lateral
+phishing ma tę samą strukturę: przejęte konto rozsyła wiadomości do kontaktów, część odbiorców
+ulega, a~ich konta stają się kolejnymi nosicielami. Rozprawa nie zakłada jednak, że kaskada
+musi mieć wiele pokoleń --- rozdział~\ref{rozd:kaskada} pokazuje, że do powstania wykrywalnego
+śladu wystarcza kilku odbiorców w~jednym otoczeniu, bez propagacji.
+
+% ---------------------------------------------------------------------
+\section{Uczenie maszynowe na grafach}
+\label{sec:pd-gnn}
+
+\paragraph{Przekazywanie wiadomości.} Większość współczesnych modeli uczonych na grafach należy
+do rodziny \emph{sieci neuronowych na grafach} (GNN), działających według schematu przekazywania
+wiadomości \citep{wu2021comprehensive}. W~każdej warstwie wierzchołek zbiera reprezentacje swoich
+sąsiadów, agreguje je (np. średnią lub sumą) i~łączy z~własną reprezentacją przez funkcję
+uczoną. Po $k$ warstwach reprezentacja wierzchołka zależy od jego otoczenia o~promieniu $k$.
+Warianty różnią się sposobem agregacji: splotowe sieci grafowe (GCN) normalizują sumę po
+sąsiadach \citep{kipf2017semisupervised}, GraphSAGE próbkuje sąsiedztwo i~uczy funkcji agregującej,
+co pozwala działać \emph{indukcyjnie} --- na wierzchołkach niewidzianych w~treningu
+\citep{hamilton2017inductive}, a~sieci uwagi grafowej (GAT) ważą sąsiadów nauczonymi
+współczynnikami uwagi \citep{velickovic2018graph}. Analiza siły wyrazu tych modeli wiąże ją
+z~testem izomorfizmu Weisfeilera--Lehmana i~prowadzi do architektury GIN \citep{xu2019how}.
+
+\paragraph{Indukcyjność ma znaczenie praktyczne.} W~poczcie organizacji nowe konta pojawiają się
+codziennie, a~model musi oceniać zdarzenia z~ich udziałem bez ponownego treningu. Model
+transdukcyjny, uczący osobnej reprezentacji każdego znanego wierzchołka, takiej zdolności nie ma.
+Dlatego rozprawa ocenia detektory także w~podziale po organizacjach: model uczony na jednych
+firmach jest testowany na innych.
+
+\paragraph{Grafy temporalne.} Modele dla grafów zmiennych w~czasie dzielą się na dwie grupy.
+Modele \emph{migawkowe} dzielą oś czasu na okna i~uczą się na sekwencji grafów statycznych,
+łącząc GNN z~modelem sekwencyjnym; przykładami są DySAT \citep{sankar2020dysat}, EvolveGCN, w~którym
+ewoluują same wagi sieci \citep{pareja2020evolvegcn}, oraz ROLAND \citep{you2022roland}. Modele
+\emph{ciągłe} przetwarzają strumień zdarzeń bezpośrednio. JODIE utrzymuje dla każdego węzła
+wektor stanu aktualizowany przy każdej interakcji \citep{kumar2019predicting}, TGAT koduje czas
+funkcyjnie i~stosuje uwagę po sąsiadach czasowych \citep{xu2020inductive}, a~TGN łączy oba pomysły
+w~ramę z~\emph{pamięcią węzłów} \citep{rossi2020temporal}. Pamięć to wektor stanu każdego węzła,
+aktualizowany po zdarzeniach z~jego udziałem; ocena kolejnego zdarzenia korzysta ze stanu
+pamięci.
+
+\paragraph{Pułapka kolejności aktualizacji.} W~modelach z~pamięcią łatwo o~subtelny wyciek: jeśli
+pamięć zostanie zaktualizowana zdarzeniami z~bieżącego kubełka \emph{przed} oceną tych zdarzeń,
+model ,,zna'' część odpowiedzi. Poprawna implementacja czyta pamięć sprzed aktualizacji, a~dopiero
+potem ją aktualizuje. Rozprawa traktuje tę zasadę jako jeden z~warunków przyczynowości ewaluacji
+(rozdział~\ref{rozd:formalny}).
+
+\paragraph{Proste modele jako punkt odniesienia.} Literatura nad uczeniem na grafach temporalnych
+wielokrotnie pokazała, że proste metody --- heurystyka zapamiętująca dotychczasowe krawędzie
+(EdgeBank) \citep{poursafaei2022towards} albo prosta architektura bez złożonych modułów
+\citep{cong2023graphmixer} --- dorównują modelom złożonym, gdy protokół oceny jest uczciwy.
+Benchmark TGB \citep{huang2023tgb} wprowadza w~tym celu trudniejsze protokoły i~większe zbiory.
+Wniosek metodologiczny, który rozprawa przejmuje: każdy model uczony musi być porównany
+z~najprostszym rozsądnym detektorem na tych samych danych.
+
+\paragraph{Wiele typów relacji.} Gdy krawędzie mają typy (np. ,,pisze do'', ,,należy do tego
+samego zespołu''), stosuje się modele relacyjne, w~których każdy typ relacji ma osobną
+transformację, jak R-GCN \citep{schlichtkrull2018modeling}, lub modele grafów heterogenicznych
+\citep{wang2019heterogeneous,hu2020heterogeneous}. Rozprawa korzysta z~tego pojęcia w~rozdziale
+\ref{rozd:multipleks}, choć tamtejszy główny wynik opiera się na jawnych cechach spójności między
+warstwami, a~nie na modelu relacyjnym.
+
+\paragraph{Detekcja anomalii na grafach.} Osobną rodziną są metody nienadzorowane, które
+oznaczają węzły, krawędzie lub podgrafy odbiegające od typowej struktury: gęste kliki, gwiazdy,
+nietypowe egonety \citep{akoglu2015graph}, a~w~nowszych pracach --- reprezentacje uczone metodami
+kontrastowymi \citep{ma2021comprehensive}. Rozprawa nie stosuje ich wprost, ale ich słabość ---
+oznaczanie tego, co rzadkie, a~nie tego, co złośliwe --- jest tłem decyzji, by detektory
+konstruować z~cech wynikających z~modelu zagrożeń.
+
+% ---------------------------------------------------------------------
+\section{Sieci wielowarstwowe}
+\label{sec:pd-multipleks}
+
+\paragraph{Definicja.} \emph{Sieć wielowarstwowa} to zbiór grafów (warstw) opisujących różne
+rodzaje relacji; gdy wszystkie warstwy mają wspólny zbiór wierzchołków, mówi się o
+\emph{multipleksie} \citep{kivela2014multilayer,dedomenico2013mathematical}. Organizacja jest
+naturalnym multipleksem: te same osoby łączy korespondencja, przynależność do zespołów, wspólne
+projekty, publiczne ślady zawodowe (konferencje, publikacje, profile), relacje z~dostawcami.
+Rozprawa nazywa taką strukturę \emph{grafem wiedzy domenowej} organizacji
+(rozdział~\ref{rozd:multipleks}).
+
+\paragraph{Pokrycie i~niespójność.} Dla pary kont można zapytać, w~ilu i~w~których warstwach są
+połączone. Prawdziwy kontakt zwykle ma potwierdzenie w~kilku warstwach jednocześnie: kolega
+z~zespołu jest też w~historii korespondencji i~w~tym samym projekcie. Atakujący, który podszywa się
+pod partnera biznesowego, może sfabrykować ślad w~jednej warstwie --- na przykład w~danych
+publicznych --- ale trudno mu utrzymać \emph{spójność} wszystkich warstw naraz. Ten mechanizm,
+nazwany w~rozprawie \emph{niespójnością międzywarstwową}, jest podstawą detekcji w~rozdziale~\ref{rozd:multipleks}.
+
+\paragraph{Niezależność warstw.} Liczba warstw nie jest liczbą niezależnych źródeł informacji.
+Warstwy budowane z~tych samych danych albo silnie skorelowane (np. zespół i~projekt) niosą
+w~praktyce mniej informacji, niż sugeruje ich liczba. Formalne miary sprzężenia warstw
+\citep{dedomenico2013mathematical,magnani2013combinatorial} i~ich empiryczna ocena na badanych
+organizacjach wracają w~rozdziale~\ref{rozd:multipleks} jako jedno z~ograniczeń wniosków.
+
+% ---------------------------------------------------------------------
+\section{Grafy wiedzy i~wyszukiwanie wspomagane grafem}
+\label{sec:pd-rag}
+
+\paragraph{Graf wiedzy.} \emph{Graf wiedzy} to zbiór faktów w~postaci trójek (podmiot, relacja,
+obiekt), np. (Kowalski, pracuje\_w, Dział~Finansów) \citep{hogan2021knowledge,ji2022survey}.
+Grafy wiedzy budowane automatycznie z~tekstu --- przez modele ekstrakcji encji i~relacji --- są
+dziś podstawą wielu systemów odpowiadających na pytania. Publiczne grafy wiedzy, takie jak
+Wikidata, mają historię edycji i~mechanizmy wykrywania wandalizmu
+\citep{heindorf2017wsdmcup,sarabadani2017tools}; grafy organizacyjne zwykle ich nie mają.
+
+\paragraph{Wyszukiwanie wspomagane generowaniem (RAG).} Model językowy odpowiadający na pytanie
+może korzystać z~dokumentów dostarczonych w~kontekście. W~architekturze RAG system najpierw
+\emph{wyszukuje} fragmenty korpusu podobne do pytania (zwykle przez podobieństwo osadzeń
+wektorowych), a~potem model \emph{generuje} odpowiedź na ich podstawie \citep{lewis2020rag}.
+Jakość odpowiedzi zależy więc od tego, co trafi do kontekstu --- i~to jest punkt, w~który celuje
+atak.
+
+\paragraph{GraphRAG.} Warianty \emph{GraphRAG} budują z~korpusu graf: model językowy wyciąga
+encje i~relacje, a~wyszukiwanie korzysta ze struktury grafu --- społeczności encji i~ich
+streszczeń \citep{edge2024graphrag}, połączenia wyszukiwania wektorowego z~grafowym
+\citep{gu2024lightrag} albo rozchodzenia się po grafie od encji wspomnianych w~pytaniu
+\citep{gutierrez2025hipporag2}. Przegląd rodziny podaje \citet{han2025graphrag}. Graf wnosi
+zdolność łączenia faktów rozproszonych po wielu dokumentach, ale kosztem drogiego indeksowania:
+ekstrakcja wymaga wywołań modelu dla każdego fragmentu korpusu.
+
+\paragraph{Personalized PageRank.} Kilka systemów GraphRAG wybiera fragmenty grafu
+z~użyciem \emph{spersonalizowanego PageRanku} (PPR). Klasyczny PageRank opisuje błądzenie losowe,
+które z~prawdopodobieństwem $d$ idzie wzdłuż losowej krawędzi, a~z~prawdopodobieństwem $1-d$
+,,teleportuje się'' do losowego wierzchołka \citep{page1999pagerank}. W~wersji spersonalizowanej
+teleportacja wraca do wybranego zbioru wierzchołków startowych --- np. encji z~pytania
+\citep{haveliwala2002topic}:
+\[
+\pi \;=\; (1-d)\, e \;+\; d\, P^{\top} \pi,
+\]
+gdzie $P$ to macierz przejść, a $e$ --- rozkład na wierzchołkach startowych. Wynik $\pi$ mierzy,
+jak ,,blisko'' startu leży każdy wierzchołek, z~uwzględnieniem wielu ścieżek naraz. Parametr $d$
+steruje lokalnością: małe $d$ trzyma masę przy starcie, duże pozwala jej rozejść się daleko.
+
+\paragraph{Zatruwanie korpusu.} Atakujący, który może dopisać dokumenty do korpusu, może sterować
+odpowiedziami systemu RAG. PoisonedRAG \citep{zou2024poisonedrag} pokazuje, że kilka spreparowanych
+tekstów na pytanie wystarcza, by model odpowiadał zgodnie z~celem atakującego, a~wcześniejsze
+prace optymalizowały fragmenty tak, by trafiały do wyników wyszukiwania \citep{zhong2023poisoning}.
+W~GraphRAG atak ma dodatkowy kanał: zatruty tekst trafia przy indeksowaniu do grafu jako encje
+i~relacje \citep{wen2025fewwords,liang2026graphrag}. Obrony działające na etapie wyszukiwania
+izolują fragmenty i~agregują odpowiedzi \citep{xiang2024robustrag} albo filtrują podejrzane
+fragmenty \citep{pathmanathan2025ragpart}; rozprawa bada obronę innego rodzaju ---
+\emph{korroborację}, czyli wymóg potwierdzenia faktu przez kilka niezależnych źródeł
+(rozdział~\ref{rozd:kg}).
+
+\paragraph{Wstrzykiwanie poleceń.} Pokrewnym zagrożeniem jest umieszczenie w~dokumencie instrukcji
+dla modelu językowego, które model wykona, czytając dokument jako kontekst
+\citep{greshake2023not}. Rozprawa nie bada tej klasy ataków, ale jej istnienie ma znaczenie dla
+projektowania detektorów opartych na modelach językowych: tekst wiadomości phishingowej jest
+kontrolowany przez atakującego i~może zawierać takie instrukcje.
+
+\paragraph{Model językowy jako sędzia.} Ocena, czy odpowiedź systemu zgadza się z~celem atakującego,
+nie sprowadza się do dopasowania tekstu: odpowiedź może cytować fałszywą wartość po to, by ją
+zaprzeczyć. Dlatego stosuje się \emph{sędziego} --- model językowy z~ustalonym poleceniem
+oceniającym odpowiedź \citep{zheng2023judging}. Sędzia jest przyrządem pomiarowym i~wymaga walidacji
+na próbie ocenionej ręcznie; zgodność mierzy się współczynnikiem kappa Cohena
+\citep{mchugh2012interrater} interpretowanym według przyjętej skali \citep{landis1977measurement}.
+Sędzia może też faworyzować odpowiedzi modeli ze swojej rodziny \citep{panickssery2024llm}.
+
+% ---------------------------------------------------------------------
+\section{Metryki detekcji przy niskiej prewalencji}
+\label{sec:pd-metryki}
+
+\paragraph{Wynik i~próg.} Detektor przypisuje każdemu zdarzeniu \emph{wynik} --- liczbę, która
+porządkuje zdarzenia od najmniej do najbardziej podejrzanych. Decyzja o~alarmie zapada przez
+porównanie wyniku z~progiem. \emph{Czułość} (TPR) to odsetek ataków powyżej progu, a~\emph{odsetek
+fałszywych alarmów} (FPR) --- odsetek zdarzeń legalnych powyżej progu.
+
+\paragraph{AUC.} Pole pod krzywą ROC (AUC) ma prostą interpretację: jest to prawdopodobieństwo,
+że losowo wybrany atak dostanie wyższy wynik niż losowo wybrane zdarzenie legalne. AUC nie
+zależy od prewalencji ani od wyboru progu, co jest zaletą przy porównaniach i~wadą przy
+wdrożeniu: dwa detektory o~tym samym AUC mogą zachowywać się zupełnie inaczej w~obszarze niskiego
+FPR, w~którym pracuje zespół bezpieczeństwa. Dlatego rozprawa raportuje obok AUC \emph{czułość
+przy ustalonym FPR} (np. 1\%), czyli punkt pracy krzywej ROC odpowiadający budżetowi alarmów.
+
+\paragraph{Remisy.} Detektory o~wynikach dyskretnych (np. ,,czy nadawca jest znany'') nadają wielu
+zdarzeniom ten sam wynik. Próg nie może wtedy wypaść dokładnie przy zadanym FPR, a~sposób
+rozstrzygnięcia remisów zmienia raportowaną czułość. Rozprawa stosuje konwencję
+\emph{oczekiwanego budżetu}: próg wypadający w~bloku remisów przypisuje alarm proporcjonalnej
+części bloku. Przy tej konwencji detektor bez sygnału ma czułość równą FPR, co jest naturalnym
+poziomem losowym.
+
+\paragraph{Arytmetyka bazy.} Ataki ukierunkowane są rzadkie. Przy prewalencji $\pi$, czułości
+$r$ i~odsetku fałszywych alarmów $\alpha$ na jeden wykryty atak przypada średnio
+\[
+\frac{(1-\pi)\,\alpha}{\pi\, r}
+\]
+fałszywych alarmów. Przy $\pi=10^{-4}$, $\alpha=1\%$ i $r=0{,}24$ jest to około 417 fałszywych
+alarmów na każde wykrycie. Zjawisko to --- ignorowanie częstości bazowej --- jest znane w~literaturze wykrywania włamań od dawna \citep{axelsson2000base} i~figuruje na liście najczęstszych
+błędów uczenia maszynowego w~bezpieczeństwie \citep{arp2022dos}. Jego konsekwencja dla rozprawy:
+detektor tej klasy jest narzędziem \emph{porządkowania kolejki} analityka, a~nie automatyczną
+blokadą, i~jego wartość mierzy się czułością przy niskim FPR.
+
+\paragraph{Precyzja i~krzywa PR.} Gdy interesuje nas odsetek prawdziwych ataków wśród alarmów,
+właściwą miarą jest \emph{precyzja}, a~krzywą --- krzywa precyzja--czułość. W~odróżnieniu od ROC
+zależy ona od prewalencji i~przy rzadkich atakach daje pesymistyczny, ale realistyczny obraz
+\citep{davis2006relationship}.
+
+\paragraph{Metryki na poziomie kampanii.} Zespół bezpieczeństwa nie musi wykryć każdej wiadomości
+z~kampanii --- wystarczy jedna, by rozpocząć dochodzenie. Dlatego obok metryk liczonych na
+zdarzenie rozprawa stosuje tam, gdzie to zasadne, metryki na poziomie kampanii: odsetek kampanii
+z~co najmniej jednym wykryciem przy danym budżecie alarmów.
+
+\paragraph{Narażenie względne.} Pytanie ,,kto w~organizacji jest najbardziej podatny'' bywa
+mylone z~pytaniem ,,przed kim detektor najsłabiej chroni''. Rozprawa mierzy to drugie:
+\emph{narażenie detektorowo-relatywne} to odsetek ataków na daną grupę, których detektor nie
+wykrywa przy ustalonym budżecie. Porównanie grup wymaga kalibracji progu w~każdej grupie osobno;
+jeden globalny próg może pokazać różnice wynikające wyłącznie z~różnego rozkładu wyników legalnej
+poczty (rozdział~\ref{rozd:multipleks}). Mechanizm jest tym samym, co progi zależne od grupy
+w~literaturze o~równości błędów \citep{hardt2016equality}.
+
+% ---------------------------------------------------------------------
+\section{Protokoły ewaluacji, wycieki i~narzędzia statystyczne}
+\label{sec:pd-ewaluacja}
+
+\paragraph{Wyciek danych.} \emph{Wyciek} zachodzi, gdy model w~trakcie uczenia lub oceny korzysta
+z~informacji, której w~chwili decyzji w~produkcji by nie miał \citep{kaufman2012leakage}. Przegląd
+\citet{kapoor2023leakage} pokazuje, że wycieki są jedną z~głównych przyczyn nieodtwarzalnych
+wyników w~nauce opartej na uczeniu maszynowym. W~detekcji zagrożeń najczęstsze postacie to:
+cechy liczone z~danych przyszłych (\emph{look-ahead}), losowy podział danych w~obecności dryfu
+\citep{pendlebury2019tesseract}, cechy, które z~konstrukcji danych równają się etykiecie, oraz
+artefakty sposobu wstrzykiwania ataków do danych. Rozdział~\ref{rozd:formalny} formalizuje te
+mechanizmy jako twierdzenia z~kontrprzykładami.
+
+\paragraph{Podział danych.} Sposób podziału na część uczącą i~testową decyduje o~tym, co mierzy
+wynik. Podział losowy po zdarzeniach pozwala modelowi zapamiętać ofiary i~nadawców obecnych
+w~obu częściach. Podział \emph{po ofiarach} sprawdza, czy detektor rozpoznaje atak na osobę,
+której nie widział; podział \emph{po organizacjach} --- czy przenosi się na nową firmę; podział
+\emph{czasowy} --- czy działa w~przyszłości pod dryfem. Rozprawa podaje dla każdego wyniku, którego
+podziału dotyczy.
+
+\paragraph{Dane syntetyczne i~wstrzykiwanie ataków.} Brak publicznych zbiorów z~etykietowanymi
+atakami lateral phishing wymusza dane syntetyczne albo ataki wstrzykiwane do prawdziwego ruchu.
+Obie drogi niosą ryzyko, że detektor nauczy się \emph{generatora} zamiast ataku --- np. rozkładu
+czasów wstrzyknięć. Odpowiedzią są \emph{detektory kontrolne}, które widzą wyłącznie podejrzany
+artefakt (sam czas, sam numer kubełka); ich wynik wyznacza, ile z~sygnału detektora właściwego
+może być artefaktem. Ogólniejszą krytykę stosowania uczenia maszynowego w~detekcji włamań na
+danych odbiegających od produkcyjnych przedstawili \citet{sommer2010outside}.
+
+\paragraph{Zmienność ziaren i~powtórzenia.} Wynik pojedynczego treningu zależy od losowej
+inicjalizacji, kolejności danych i~podziału. Wariancja wynikająca z~samego ziarna bywa porównywalna
+z~różnicami między metodami \citep{bouthillier2021accounting}. Dlatego wyniki rozprawy są
+średnimi z~wielu ziaren, a~porównania --- sparowane: każdy detektor oceniany na tych samych
+ziarnach i~podziałach.
+
+\paragraph{Przedziały ufności.} Dla proporcji (czułość, odsetek przejęć) rozprawa stosuje przedział
+Wilsona \citep{wilson1927probable}, który w~przeciwieństwie do przybliżenia normalnego zachowuje
+się poprawnie przy proporcjach bliskich zera. Dla wielkości złożonych (różnica AUC, próg
+przejęcia) stosuje bootstrap \citep{efron1993introduction}: wielokrotne losowanie ze zwracaniem
+z~danych i~przeliczanie statystyki. Gdy obserwacje są pogrupowane --- przebiegi tego samego
+pytania, zdarzenia tej samej ofiary --- losuje się całe grupy (\emph{bootstrap po klastrach}),
+inaczej przedział jest za wąski.
+
+\paragraph{Testy i~wielokrotne porównania.} Do porównań sparowanych rozprawa używa testów
+nieparametrycznych i~miary wielkości efektu $\delta$ Cliffa \citep{cliff1993dominance}. Gdy testuje
+się wiele hipotez jednocześnie, prawdopodobieństwo przypadkowego ,,odkrycia'' rośnie; korekta
+Holma \citep{holm1979simple} kontroluje je, zachowując więcej mocy niż korekta Bonferroniego.
+
+\paragraph{Prerejestracja.} Hipotezy, progi decyzyjne i~kryteria ważności przebiegu zapisane
+\emph{przed} uruchomieniem eksperymentu oddzielają przewidywanie od opisu wyniku. Rozprawa
+stosuje prerejestrację z~datowanymi wpisami w~repozytorium dla wszystkich nowych eksperymentów,
+a~wyniki niespełniające prerejestrowanych progów raportuje jako niepotwierdzone.
+
+% ---------------------------------------------------------------------
+\section{Model zagrożeń}
+\label{sec:pd-zagrozenia}
+
+\paragraph{Elementy modelu.} Model zagrożeń odpowiada na trzy pytania: co atakujący wie, co może
+zrobić i~do jakich danych ma dostęp zapisu. Detektor oceniony przeciwko atakującemu, który nie
+wie o~jego istnieniu, mówi niewiele o~odporności na atakującego, który wie
+\citep{biggio2013evasion}. W~dziedzinach, w~których ataki muszą pozostać wykonalne w~rzeczywistym
+świecie (realne wiadomości, realne konta), ograniczenia przestrzeni problemu zawężają to, co
+atakujący może zmienić \citep{pierazzi2020intriguing}.
+
+\paragraph{Atakujący w~tej rozprawie.} Rozdziały empiryczne rozpatrują kilka klas atakujących:
+\begin{itemize}
+\item \emph{naiwnego}, który rozsyła atak masowo z~przejętego konta, nie dbając o~ukrycie;
+\item \emph{skrytego}, który ogranicza liczbę wysyłek w~jednym oknie czasu, by nie wyróżnić się
+wolumenem;
+\item \emph{adaptacyjnego}, który zna mechanizm detekcji i~dopasowuje do niego zachowanie
+(np. wysyła w~porach aktywności przejętego konta, pisze tylko do nowych odbiorców);
+\item \emph{fabrykującego ślady}, który dopisuje fałszywe relacje do danych publicznych lub do
+korpusu dokumentów;
+\item \emph{zimnego}, który podszywa się z~zewnątrz bez żadnej historii w~grafie organizacji.
+\end{itemize}
+
+\paragraph{Kanał zapisu.} Pojęcie, które spina rozprawę, to \emph{kanał zapisu}: źródło danych, do
+którego atakujący może dopisywać. Przejęte konto pocztowe daje dostęp zapisu do strony nadawcy ---
+treści, czasu i~adresatów wysyłek. Atakujący nie kontroluje natomiast tego, co dzieje się po
+stronie odbiorców, ani relacji, które organizacja utrzymuje we własnych systemach. Detektor oparty
+na kanale, do którego atakujący pisze, mierzy w~dużej mierze to, czego atakujący nie zadał sobie
+trudu ukryć. Rozdział~\ref{rozd:synteza} formułuje z~tej obserwacji zasadę projektową i~podaje
+jej mierzalne granice.
+
+% ---------------------------------------------------------------------
+\section{Podsumowanie rozdziału}
+
+Rozdział ustalił język rozprawy. Zdarzenie to doręczenie wiadomości, strumień to ich uporządkowany
+ciąg, a~graf --- temporalny lub wielowarstwowy --- powstaje z~tego ciągu wyłącznie na podstawie
+metadanych. Modele uczone na grafach są oceniane razem z~prostymi detektorami odniesienia, bo
+literatura pokazuje, że przewaga złożonych modeli często znika przy uczciwym protokole. Systemy
+GraphRAG dziedziczą po grafie zdolność łączenia faktów i~nową powierzchnię ataku. Metryki przy
+niskiej prewalencji wymagają raportowania punktu pracy, a~nie tylko AUC. Wreszcie każdy wynik
+detekcji jest wynikiem względem modelu zagrożeń i~protokołu oceny --- i~oba te elementy rozprawa
+podaje jawnie. Rozdział~\ref{rozd:przeglad} umieszcza na tym tle konkretne prace, a~rozdział~\ref{rozd:formalny} nadaje pojęciom związanym z~przyczynowością ewaluacji postać
+twierdzeń.
