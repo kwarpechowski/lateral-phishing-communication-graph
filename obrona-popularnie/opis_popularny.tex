@@ -1,0 +1,383 @@
+% Rozprawa prostym językiem — materiał do nauki przed obroną (nie część rozprawy).
+% Liczby przepisane z tekstu rozprawy (doktorat/main.pdf, wersja z 20.12.2026).
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{polish}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\newtcolorbox{zapamietaj}{colback=blue!4,colframe=blue!45!black,title=Do zapamiętania,fonttitle=\bfseries,boxrule=0.6pt}
+\newtcolorbox{analogia}{colback=green!4,colframe=green!40!black,title=Analogia,fonttitle=\bfseries,boxrule=0.6pt}
+\newtcolorbox{pulapka}{colback=red!4,colframe=red!50!black,title=Uwaga na obronie,fonttitle=\bfseries,boxrule=0.6pt}
+
+\title{\textbf{Grafy organizacji przeciw phishingowi ukierunkowanemu}\\[4pt]
+\large Rozprawa doktorska opowiedziana prostym językiem\\
+\normalsize materiał do nauki przed obroną}
+\author{Kamil Warpechowski}
+\date{grudzień 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Rozprawa w 60 sekund}
+
+Większość phishingu to masówka: te same wiadomości do tysięcy osób, które filtry
+treści łapią bardzo dobrze. Groźny jest \emph{ogon ukierunkowany}: wiadomość napisana
+pod konkretną osobę, często z prawdziwego, przejętego konta kolegi albo udająca znanego
+partnera biznesowego (BEC). Taka wiadomość \emph{czyta się normalnie} --- nie ma w treści
+niczego, czego filtr mógłby się uczepić.
+
+Rozprawa mówi: skoro treść kłamie, patrzmy na \textbf{relacje i czas}. Każda organizacja ma
+dwa grafy. \textbf{Graf komunikacji} mówi, kto z kim i kiedy pisze. \textbf{Graf wiedzy
+domenowej} mówi, kto kim jest: hierarchia, kompetencje, publiczny ślad w sieci, rytm pracy.
+Atak ukierunkowany \emph{narusza} te grafy, nawet gdy treść jest idealna.
+
+Teza ma trzy części:
+\begin{enumerate}
+\item \textbf{Sygnał jest w grafach, nie w treści.} Przejęte konto zostawia po stronie
+odbiorców charakterystyczną falę, a podszywanie się widać jako niespójność między warstwami
+wiedzy o nadawcy.
+\item \textbf{Wynik jest wiarygodny tylko przy uczciwym pomiarze.} Łatwo zmierzyć detektor
+tak, żeby ,,podglądał'' przyszłość. Rozprawa formalizuje cztery warunki uczciwego pomiaru
+i pokazuje, jak bardzo wynik puchnie, gdy się je złamie.
+\item \textbf{Obrona oparta na strukturze pada tam, gdzie atakujący tę strukturę wytworzy.}
+Gdy graf wiedzy staje się narzędziem (np. pamięcią systemu GraphRAG), najbardziej naturalna
+obrona --- ,,wierz tylko temu, co potwierdzają co najmniej dwa źródła'' --- nie działa,
+jeśli atakujący sam podrzuci te źródła.
+\end{enumerate}
+
+Lekcja ogólna: \textbf{trwałego sygnału obronnego trzeba szukać w kanale, do którego atakujący
+nie ma prawa zapisu} (czas wstawienia, tożsamość wstawiającego, historia zmian), a nie w treści,
+którą sam pisze.
+
+\section{Słowniczek bez żargonu}
+
+\begin{description}[style=nextline,leftmargin=1.2em]
+\item[Lateral phishing] Phishing wysłany z prawdziwego konta pracownika, które atakujący
+przejął. Wiadomość przychodzi od ,,swojego''.
+\item[BEC (Business Email Compromise)] Oszustwo, w którym ktoś podszywa się pod szefa,
+księgowość albo partnera, zwykle żeby wyłudzić przelew. Często bez linków i załączników.
+\item[Graf komunikacji] Mapa: konta to punkty, a linie łączą tych, którzy do siebie piszą;
+do tego czas każdej wiadomości.
+\item[Graf wiedzy domenowej / multipleks] Kilka map nałożonych na te same osoby: kontakty,
+hierarchia, kompetencje, ślad w internecie (OSINT), rytm pracy. ,,Multipleks'' to właśnie
+taki wielowarstwowy graf.
+\item[Kaskada / fala odbiorcza] Przejęte konto wysyła do kontaktów, część klika, ich
+konta też wysyłają dalej. Po stronie odbiorców widać falę: wielu ludzi z jednego otoczenia
+dostaje pocztę w krótkim oknie, każdy od kogoś, kto chwilę wcześniej sam ją dostał.
+\item[Wyciek (leakage)] Sytuacja, w której detektor przy ocenie korzysta z informacji,
+której w prawdziwym życiu w chwili decyzji jeszcze by nie miał (np. z przyszłości).
+\item[AUC] Jak dobrze detektor \emph{porządkuje} przypadki: 1,0 --- idealnie, 0,5 --- jak rzut
+monetą.
+\item[Czułość przy 1\% FPR] Jaki odsetek ataków łapiemy, gdy pozwalamy na 1\% fałszywych
+alarmów. To jest liczba ,,operacyjna'': ważniejsza od AUC dla zespołu SOC.
+\item[GraphRAG] System, w którym model językowy odpowiada na pytania na podstawie grafu
+wiedzy zbudowanego z dokumentów. Jeśli ktoś zatruje dokumenty, zatruje odpowiedzi.
+\item[Korroboracja (bramka)] Reguła ,,wierz twierdzeniu dopiero, gdy potwierdza je co najmniej
+$m$ niezależnych źródeł''.
+\item[ASR] Attack Success Rate --- odsetek pytań, na które system odpowiedział tak, jak
+chciał atakujący. ,,Netto'' = po odjęciu błędów, które system robi i bez ataku.
+\item[Sędzia LLM] Model językowy, który ocenia, czy odpowiedź jest zgodna z celem ataku
+(albo z prawdą). Rozprawa go waliduje, a nie przyjmuje na wiarę.
+\item[Prerejestracja] Zapisanie hipotez, progów i konfiguracji \emph{przed} uruchomieniem
+eksperymentu, żeby nie dopasowywać ich do wyników.
+\end{description}
+
+\section{Problem: dlaczego filtry treści nie wystarczą}
+
+Nowoczesne filtry łapią masowy phishing z dokładnością rzędu 98\% na typowych benchmarkach.
+Ta liczba jest jednak zdominowana przez masówkę. Atak ukierunkowany jest z definicji
+spersonalizowany: respektuje wszystko, czego ofiara oczekuje. Do tego modele językowe
+obniżają koszt personalizacji niemal do zera. Straty z BEC szacuje FBI IC3 na
+3,05~mld USD w 2025~r.
+
+\begin{analogia}
+Filtr treści jest jak ochroniarz, który sprawdza, czy list jest napisany ładnie i bez błędów.
+Oszust z przejętym kontem pisze pięknie --- bo to prawdziwe konto i prawdziwy styl. Rozprawa
+proponuje ochroniarza, który patrzy, \emph{kto komu i kiedy} przekazuje listy, i czy ten
+układ pasuje do tego, jak firma naprawdę działa.
+\end{analogia}
+
+\section{Rozdział po rozdziale}
+
+\subsection*{Rozdział 1 --- Wstęp}
+Stawia problem, tezę (T1--T3) i sześć pytań badawczych (RQ1--RQ6). Ustala też granicę:
+pojedyncza ,,chirurgiczna'' prośba o przelew z przejętego konta do jednej osoby nie zostawia
+fali --- to punkt ślepy wszystkich badanych detektorów i domena kontroli procesowych
+(np. telefon zwrotny przed przelewem).
+
+\subsection*{Rozdział 2 --- Przegląd literatury}
+Pokazuje lukę: metody behawioralne czytają stronę \emph{nadawcy} (którą atakujący kontroluje
+i świadomie rozkłada w czasie), a mało kto czyta stronę \emph{odbiorców}. Grafy wiedzy
+w bezpieczeństwie są opisane jako narzędzie, rzadziej jako cel ataku. Rygor ewaluacji
+(wycieki danych) jest znany w uczeniu maszynowym, ale nie był sformalizowany dla strumieni
+poczty.
+
+\subsection*{Rozdział 3 --- Rama formalna}
+Najbardziej ,,matematyczny'' rozdział. Definiuje strumień zdarzeń (kto, do kogo, kiedy),
+,,historię'' (wszystko, co detektor wolno mu widzieć w chwili decyzji) i cztery warunki
+uczciwego pomiaru:
+\begin{enumerate}
+\item \textbf{przyczynowość zdarzeniowa cech} --- cecha liczona tylko z przeszłości;
+\item \textbf{rozłączność podziału po ofiarach} --- te same ofiary nie mogą być w treningu i teście;
+\item \textbf{usunięcie brzegowej sygnatury czasu} --- atak nie może być rozpoznawalny tylko po tym,
+\emph{kiedy} generator go wstawił;
+\item \textbf{realistyczna fabrykacja śladów} --- atakujący w eksperymencie musi umieć podrobić to,
+co podrobiłby naprawdę.
+\end{enumerate}
+Do każdego warunku jest twierdzenie i konstrukcyjny kontrprzykład: ,,złam warunek, a wynik
+wyjdzie zawyżony''. Ciekawostka: zbyt zgrubna przyczynowość (na poziomie kubełków czasu zamiast
+pojedynczych zdarzeń) daje odwrotny efekt --- \emph{zaniża} wynik (,,ślepota wewnątrzkubełkowa'').
+
+\subsection*{Rozdział 4 --- Lateral phishing a graf komunikacji (artykuł A)}
+Przejęte konto przechodzi wszystkie kontrole statyczne, bo tożsamość i relacje są prawdziwe.
+Naruszenie jest gdzie indziej: konto pisze poza swoim rytmem, a atak \emph{propaguje} i zostawia
+falę u odbiorców. Rozdział buduje hierarchię detektorów (od wolumetrycznego COMPA po temporalną
+sieć grafową TGN) i testuje je na organizacji syntetycznej oraz na realnych grafach (Enron,
+email-Eu-core, CollegeMsg).
+
+Wynik w skrócie: fala odbiorcza utrzymuje się powyżej poziomu losowego pod \emph{skrytym}
+atakującym na rzadkim tle --- tam, gdzie detekcja wolumetryczna traci punkt operacyjny. Ale na
+tle pełnej gęstości (realne grafy) hierarchia się odwraca i wygrywa wolumetria. Sygnał wymaga
+co najmniej dwóch odbiorców jednej wysyłki (fan-out $\ge 2$).
+
+\subsection*{Rozdział 5 --- Spear phishing a graf wiedzy domenowej (artykuł B)}
+Podszywający się nadawca pojawia się w jednej warstwie wiedzy (np. ,,podaje się za księgowego''),
+ale przeczy pozostałym (nie ma go w hierarchii, kontaktach, rytmie). To \emph{niespójność
+międzywarstwowa}. Multipleks podnosi AUC z 0,70 do 0,88 i likwiduje fałszywe alarmy na
+legalnych nowych nadawcach. Uczciwie: jest to przede wszystkim \textbf{filtr fałszywych alarmów}
+--- zimnej impersonacji (nadawcy spoza wszystkich warstw) nie wykrywa (czułość 0,06 przy 1\% FPR).
+
+Najważniejsza lekcja metodologiczna rozdziału to \textbf{pułapka wycieku rytmu}: gdy rytm pracy
+nadawcy liczy się z całej historii (także z okresu oceny), pozorna czułość wynosi 0,73. Pod
+uczciwym podziałem czasowym spada do 0,03 (trzy razy poziom przypadku), a AUC z 0,86 do 0,75 ---
+przy nienaruszonym rankingu. Wniosek: można mieć ,,dobre AUC'' i zupełnie fałszywą skuteczność.
+
+Rozdział wprowadza też miarę narażenia \emph{Susc}: kto jest naprawdę narażony. Odpowiedź:
+narażenie napędza \emph{kanał} ataku, a nie ranga ofiary. Pozorna przewaga kadry najwyższego
+szczebla znika po kalibracji progu per grupa.
+
+\subsection*{Rozdział 6 --- Graf wiedzy pod atakiem (artykuł C)}
+Odwrócenie perspektywy: graf wiedzy jako \emph{cel}. Dwa wyniki.
+\begin{itemize}
+\item \textbf{Fabrykacja jest krawędziowo niewykrywalna.} Jeśli atakujący losuje fałszywe
+relacje z tego samego rozkładu co prawdziwe, pojedyncza krawędź nie zdradza niczego. Pozorny
+sygnał ,,spójności'' okazał się artefaktem definicji prawdziwości --- rozprawa go eksponuje,
+zamiast ukrywać.
+\item \textbf{Korroboracja pada pod standardową recepturą trucia.} W torze kontrolowanym bramka
+,,$\ge 2$ niezależne źródła'' podnosi koszt ataku i zeruje atak zoptymalizowany, ale kosztem
+oflagowania 92,5\% legalnych jednoźródłowych faktów. W realnym pipeline (LightRAG, protokół
+PoisonedRAG na Natural Questions) receptura pięciu tekstów na pytanie \emph{sama wytwarza}
+korroborację, której bramka żąda: pod walidowanym sędzią ASR netto wynosi 0,23--0,30 i jest
+płaskie względem progu bramki na obu korpusach; wynik odtwarza się w drugim pipeline
+(MS GraphRAG). Metryka tekstowa z jednego przebiegu dawałaby nawet $\ge 90\%$ --- to górna granica.
+\end{itemize}
+Na końcu rozdziału jest rozszerzenie o pętlę agentową z pamięcią (praca E, niżej).
+
+\subsection*{Rozdział 7 --- Synteza}
+Zbiera wszystko w jedną mapę i trzy przekrojowe obserwacje:
+\begin{itemize}
+\item \textbf{Sygnał w jednym zdaniu:} po odjęciu wycieków zostaje sprzężenie czasu ze strukturą
+grafu (fala odbiorcza i spójność międzywarstwowa).
+\item \textbf{Gęstość tła to zmienna pierwszej kolejności:} ten sam detektor wygrywa albo przegrywa
+zależnie od tła; pojedyncze AUC bez opisu tła jest nieporównywalne między pracami.
+\item \textbf{Zasada kanału zapisu:} obrona jest trwała tylko wtedy, gdy czyta kanał, do którego
+atakujący nie pisze. To zasada projektowa, nie gwarancja.
+\end{itemize}
+Dalej: prace towarzyszące D--F i implikacje dla SOC (np. przy realnej prewalencji ataku
+1:10\,000 każde wykrycie przy 1\% FPR niesie setki fałszywych alarmów --- detektor jest
+narzędziem rankingu dla analityka, nie autonomiczną obroną).
+
+\subsection*{Rozdział 8 --- Zakończenie}
+Odpowiedzi na RQ1--RQ6, wkład, ograniczenia i kierunki (walidacja na realnych przejęciach,
+atakujący adaptacyjny, dane rollback Wikipedii/Wikidata, temporal KG, praca F).
+
+\section{Sześć pytań badawczych i odpowiedzi}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}lp{3.3cm}X@{}}
+\toprule
+RQ & Pytanie (prosto) & Odpowiedź (prosto) \\
+\midrule
+RQ1 & Czy przejęte konto widać w grafie komunikacji? & Tak, warunkowo: fala odbiorcza działa pod skrytym atakiem na rzadkim tle; na pełnej gęstości wygrywa wolumetria. \\
+RQ2 & Gdzie są granice tego sygnału? & Wymaga fan-outu $\ge 2$, nie wymaga propagacji, łagodnie degraduje ze skalą, cierpi od szumu etykiet; przy realnej prewalencji to narzędzie triażu. \\
+RQ3 & Czy niespójność warstw wiedzy wykrywa podszywanie się? & Tak, warunkowo: AUC 0,70 $\to$ 0,88, ale głównie jako filtr fałszywych alarmów; zimnej impersonacji nie łapie (0,06@1\%). \\
+RQ4 & Kto jest narażony? & Decyduje kanał ataku, nie ranga ofiary; fuzja graf--treść trzyma się blisko lepszego detektora w każdym reżimie. \\
+RQ5 & Czy da się wykryć fałszywe krawędzie w grafie wiedzy? & Nie, gdy fabrykacja kopiuje rozkład prawdziwych; na publicznym FB15k-237 spójność dobrze rankinguje, ale poza punktem operacyjnym. \\
+RQ6 & Czy korroboracja chroni GraphRAG? & W torze kontrolowanym podnosi koszt; w realnym pipeline receptura wielotekstowa sama wytwarza korroborację (ASR netto 0,23--0,30, płaskie w progu). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Układ: RQ1--RQ2 --- co działa; RQ3--RQ4 --- co wspiera, a co nie; RQ5--RQ6 --- co na pewno
+nie działa. Wynik negatywny o obronie nie jest porażką rozprawy, tylko jej najbardziej
+praktycznym wkładem.
+
+\section{Prace towarzyszące D, E, F}
+
+\subsection*{D --- szum losowości a wybór modelu (współautorstwo)}
+Trening sieci neuronowej jest losowy: ta sama konfiguracja daje różne wyniki przy różnych
+ziarnach. Praca D trenuje każdą konfigurację 24 razy (73\,728 treningów) i pokazuje, że blisko
+optimum różnice między konfiguracjami są mniejsze niż ten szum. Wybór ,,najlepszego'' modelu
+po jednym treningu to w dużej mierze loteria; raportowana dokładność jest zawyżona o 0,3--2,9
+punktu procentowego, a ocena w stylu benchmarków tabelarycznych zmienia zwycięską metodę na 7
+z 8 zbiorów danych.
+
+\begin{analogia}
+To ta sama choroba co wyciek rytmu w rozdziale 5: oceniasz metodę na danych, które ona sama
+już widziała. Lekarstwo jest wspólne: prawda odłożona na bok i wiele niezależnych powtórzeń.
+\end{analogia}
+
+\subsection*{E --- zatruta pamięć w pętli RAG}
+Systemy agentowe zapisują swoje wnioski z powrotem do pamięci, więc kolejne rundy czytają własne
+echo. Gdy atakujący podrzuci notatkę, która ,,podbija'' fałszywą odpowiedź, pętla albo to
+zniesie, albo da się przejąć. Twierdzenie o zbieżności takich pętli przewiduje \textbf{próg, a nie
+gradient}: atak wygrywa, gdy jego przewaga $b$ przekracza lukę $\Delta$ między najlepszą
+prawdziwą odpowiedzią a podrzuconą. Pomiar (prawie 28 tys. prerejestrowanych runów symulacji)
+to potwierdza: przy stałym szumie próg rośnie z luką jeden do jednego (nachylenie 1,04).
+
+W prawdziwym kanale z modelem językowym (GLM-5.2, pytania SciQ) prawo luki \emph{nie przenosi się}:
+model nie dodaje punktów, tylko czyta tekst, więc dawką jest \emph{powtarzanie}. Jedna, dwie,
+trzy kopie trucizny przejmują pętlę w 25\%, 53\% i 66\% runów, a zwykłe ,,według podręcznika''
+działa co najmniej tak samo dobrze (0,79 przy trzech kopiach) jak zmyślone recenzje w Nature.
+Druga obserwacja: obrona, która pomaga przeciw szumowi (re-testowanie dwóch liderów), przy dużym
+szumie \emph{pomaga atakującemu}.
+
+\subsection*{F --- ile kosztuje graf (plan, bez wyników)}
+W pracy C indeks MS GraphRAG na pełnym korpusie okazał się za drogi i trzeba było przyciąć korpus.
+F pyta: ile z przewagi GraphRAG daje sama \emph{struktura} grafu, a ile semantyka wyciągnięta przez
+model językowy? Metoda FrugalGraph buduje graf \emph{bez} modelu językowego (warstwy w duchu
+rozdziału 5) i porównuje się z GraphRAG, LightRAG i HippoRAG~2 na trzech osiach: koszt, jakość,
+utrzymanie. Hipotezy są prerejestrowane, kod jest gotowy; wyników jeszcze nie ma i rozprawa
+\textbf{nie wyciąga z F żadnych wniosków liczbowych}.
+
+\section{Ograniczenia --- co powiedzieć uczciwie}
+
+\begin{itemize}
+\item Organizacje i warstwy OSINT są w dużej części \textbf{syntetyczne}: rozprawa dowodzi
+\emph{mechanizmu} i praktyki ewaluacji, nie skuteczności na realnych intruzjach. Realne grafy
+(Enron, SNAP, FB15k-237) służą do replikacji, ale ataki na nich są wstrzyknięte.
+\item Brak korpusu z etykietowanymi, \emph{realnymi} przejęciami kont.
+\item Atakujący adaptacyjny, który uczy się grafu, jest zaznaczony jako granica, nie w pełni zbadany.
+\item W części GraphRAG: jeden rodzaj modelu do ekstrakcji, odpowiedzi i oceny; sędzia LLM
+zwalidowany wewnętrznie, ale dalsza kalibracja (inny model, oceny ludzkie) jest potrzebna.
+Replikacja na drugiej ofierze (inny model) jest w toku.
+\item Punkt pracy detektorów (1\% FPR) jest daleko od progu produkcyjnego (rzędu 4 na milion):
+to narzędzia rankingu, nie filtry blokujące.
+\end{itemize}
+
+\begin{pulapka}
+Nie obiecuj więcej, niż jest w tekście. Gdy padnie pytanie ,,czy to działa w firmie X?'',
+właściwa odpowiedź brzmi: rozprawa pokazuje mechanizm i warunki, pod którymi wynik w ogóle
+coś znaczy; walidacja na realnych przejęciach to pierwszy krok dalszej pracy.
+\end{pulapka}
+
+\section{Liczby do zapamiętania}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Liczba & Co znaczy \\
+\midrule
+0,70 $\to$ 0,88 & AUC multipleksu: niespójność warstw wiedzy (rozdz. 5) \\
+0,73 $\to$ 0,03 & pozorna czułość z wyciekiem rytmu $\to$ czułość uczciwa (AUC 0,86 $\to$ 0,75) \\
+0,06@1\% & czułość na zimną impersonację --- uczciwie: nie wykrywamy \\
+fan-out $\ge 2$ & minimalny warunek fali odbiorczej; pojedyncza prośba o przelew to punkt ślepy \\
+92,5\% & legalne jednoźródłowe fakty oflagowane przez bramkę spójności (koszt obrony) \\
+0,23--0,30 & ASR netto pod walidowanym sędzią, płaskie względem progu bramki (rozdz. 6) \\
+$\ge 90\%$ & górna granica ASR z metryki tekstowej jednego przebiegu \\
+3,05 mld USD & straty BEC wg FBI IC3 w 2025 r. \\
+1,04 & nachylenie progu przejęcia względem luki przy stałym szumie (praca E) \\
+0,25 / 0,53 / 0,66 & przejęcia pętli przy 1/2/3 kopiach trucizny z modelem językowym (praca E) \\
+73\,728 & treningów w pracy D; zawyżenie dokładności 0,3--2,9 pp \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Pytania, które mogą paść --- i jak odpowiedzieć}
+
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Co jest najważniejszym wkładem rozprawy?}\\
+Przeniesienie detekcji phishingu ukierunkowanego z treści na relacje i czas grafów organizacji,
+razem z formalnymi warunkami, pod którymi taki wynik jest wiarygodny, i z uczciwie zmierzonymi
+granicami obrony strukturalnej (zasada kanału zapisu).
+
+\item \textbf{Czym różni się Pan od Ho i in., którzy badali lateral phishing na 113 mln wiadomości?}\\
+Oni czytają stronę nadawcy i reakcję ofiary na pojedynczą wiadomość. Ja czytam \emph{falę po stronie
+odbiorców} kaskady, której nadawca nie kontroluje, i formalizuję, kiedy taki pomiar nie przecieka.
+
+\item \textbf{Dlaczego dane syntetyczne?}\\
+Bo nie istnieje publiczny korpus poczty z etykietowanymi realnymi przejęciami. Syntetyka pozwala
+kontrolować prawdę i warunki ataku; realne grafy (Enron, SNAP) służą do sprawdzenia, czy mechanizm
+przenosi się na prawdziwą topologię. I tam właśnie wyszło, że na pełnej gęstości wygrywa
+wolumetria --- to jest wynik, nie wpadka.
+
+\item \textbf{Co jeśli atakujący zna Pana detektor?}\\
+Część rozprawy dokładnie to bada: atakujący skryty, adaptacyjny insider, fabrykator znający cechę
+spójności (który ją neutralizuje). Odpowiedź rozprawy to zasada kanału zapisu --- sygnał, który
+atakujący może wytworzyć, nie jest trwały.
+
+\item \textbf{Po co twierdzenia, skoro są eksperymenty?}\\
+Twierdzenia mówią, \emph{dlaczego} wynik puchnie przy złamaniu warunku, i dają konstrukcyjne
+kontrprzykłady. Eksperyment mierzy, \emph{o ile} --- np. pułapka rytmu: 0,73 $\to$ 0,03.
+
+\item \textbf{Dlaczego AUC to za mało?}\\
+Bo AUC mierzy porządek, a SOC żyje w jednym punkcie pracy. W pułapce rytmu AUC spadło
+umiarkowanie (0,86 $\to$ 0,75), a czułość operacyjna prawie do zera.
+
+\item \textbf{Czy negatywny wynik o korroboracji nie podważa sensu obrony?}\\
+Nie: pokazuje, \emph{gdzie} obrona musi czerpać sygnał. Korroboracja liczona z treści przegrywa
+z atakującym, który pisze treść. Korroboracja liczona z kanału, do którego on nie pisze
+(proweniencja, czas, tożsamość wstawiającego), zachowuje sens.
+
+\item \textbf{Ile fałszywych alarmów generowałby detektor w firmie?}\\
+Przy prewalencji 1:10\,000 i 1\% FPR na jedno wykrycie przypadają setki fałszywych alarmów.
+Dlatego detektor jest narzędziem rankingu kolejki analityka, a nie automatyczną blokadą.
+
+\item \textbf{Jaki jest Pana wkład w pracę D, skoro pierwszym autorem jest P.~Kuraś?}\\
+Współautorstwo; dla rozprawy D jest źródłem reguł rygoru (prawda odłożona, wiele ziaren) i
+protokołu biasu, który przeniosłem do pętli RAG w pracy E.
+
+\item \textbf{Czy to wszystko nie zależy od jednego modelu językowego?}\\
+W części GraphRAG tak, to jest wymienione w ograniczeniach; kształt wyniku odtwarza się w drugim
+pipeline (MS GraphRAG), a replikacja na drugim modelu-ofierze jest w toku.
+
+\item \textbf{Co by Pan zrobił z większym budżetem?}\\
+Walidacja na realnych, etykietowanych przejęciach; atakujący uczący się grafu; obrona czytająca
+historię rewizji (dane rollback Wikipedii/Wikidata); praca F o koszcie grafu.
+\end{enumerate}
+
+\section{Jak opowiedzieć rozprawę w trzy minuty}
+
+\begin{enumerate}
+\item \emph{(30 s) Problem:} masówkę filtry łapią, ogon ukierunkowany --- nie, bo treść jest
+normalna. Straty BEC to miliardy dolarów rocznie.
+\item \emph{(45 s) Pomysł:} patrzymy na grafy organizacji --- kto z kim i kiedy, kto kim jest.
+Przejęte konto zostawia falę u odbiorców; podszywanie się widać jako niespójność warstw.
+\item \emph{(45 s) Rygor:} wynik znaczy coś tylko pod czterema warunkami. Pokazuję, jak przy ich
+złamaniu czułość puchnie z 0,03 do 0,73.
+\item \emph{(45 s) Granica:} gdy graf jest narzędziem (GraphRAG), korroboracja pada pod standardową
+recepturą trucia. Lekcja: sygnał obronny bierz z kanału, do którego atakujący nie pisze.
+\item \emph{(15 s) Dalej:} pętle z pamięcią (E), rygor wyboru modeli (D), koszt grafu (F).
+\end{enumerate}
+
+\begin{zapamietaj}
+Trzy zdania na każdą okazję: \textbf{(1)} sygnał jest w relacjach i czasie, nie w treści;
+\textbf{(2)} bez warunków przyczynowości wynik jest iluzją; \textbf{(3)} obrona musi czytać kanał,
+którego atakujący nie zapisuje.
+\end{zapamietaj}
+
+\end{document}
