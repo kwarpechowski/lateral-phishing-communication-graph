@@ -33,7 +33,7 @@ sekcja~\ref{sec:k-podsumowanie} podsumowuje odpowiedzi na RQ1--RQ2.
 Granica modelu zagrożeń jest ustalona jawnie. Pojedyncza, chirurgiczna
 wiadomość od przejętego konta do jednego odbiorcy --- klasyczna prośba
 „CEO do CFO” o przelew --- nie propaguje i nie zostawia fali; jest to
-punkt ślepy \emph{wszystkich} badanych detektorów (sekcja
+martwe pole \emph{wszystkich} badanych detektorów (sekcja
 \ref{sec:k-granice}) i pozostaje domeną kontroli procesowych poza
 pasmem kanału komunikacji.
 
@@ -76,7 +76,7 @@ odbiorczy; zgodnie ze stwierdzeniem~\ref{prop:withinbucket} liczniki
 wolumetryczne --- przyczynowe zdarzeniowo --- widzą rozwijający się
 burst dopóki jego zdarzenia mieszczą się w kolejnych kubełkach;
 \item \emph{atak chirurgiczny} ($p_{\mathrm{inf}}=0$, fan-out 1):
-brak jakiejkolwiek propagacji --- mierzony punkt ślepy (RQ2).
+brak jakiejkolwiek propagacji --- mierzone martwe pole (RQ2).
 \end{enumerate}
 Ruch legalny to poczta między znanymi kontaktami w rytmie, z frakcją
 przychodzącą poza rytm (nieodwracalne źródło fałszywych alarmów)
@@ -94,7 +94,7 @@ otrzymywał i wysyłał pocztę w oknie przeszłym nadawcy i jego
 otoczenia, i nie korzystają z etykiet ataku (funkcja \texttt{\_features}
 w \texttt{exp\_cascade.py} --- konstrukcja bez dostępu do znacznika
 prawdy, potwierdzona kontrolą permutacji i przez panel niezależnych
-baseline'ów w sekcji~\ref{sec:k-granice}). Porównujemy
+detektorów odniesienia w sekcji~\ref{sec:k-granice}). Porównujemy
 detektory o rosnącej świadomości temporalnej:
 
 \begin{itemize}
@@ -182,7 +182,7 @@ i kierunek kontrastu głównego (sygnał odbiorczy vs wolumetryczny)
 muszą przenieść się na realne topologie; przy kilku ziarnach na graf
 to kontrola kierunkowa, nie test istotności.
 \end{enumerate}
-Liczba ziaren jest podana przy każdej tabeli; wartości per-seed
+Liczba ziaren jest podana przy każdej tabeli; wartości dla poszczególnych ziaren
 każdej tabeli są dostępne w paczce reprodukcyjnej. Ziarno losuje
 symulację strumienia (konta początkowe kaskad, propagację, ruch legalny
 i rytm) oraz podział po ofiarach; inicjalizacja modeli nie jest
@@ -382,14 +382,14 @@ statystyce wolumetrycznej. Profil nadawcy nie ma
 się z czym porównać --- standardowo aktywny nadawca i tak pisze
 w każdym swoim oknie, więc pojedyncza wysyłka w kubełku jest
 nieodróżnialna od jego legalnego rytmu. To jest właśnie ten
- mechanizm, który panel baseline'ów potwierdza niezależnie
+ mechanizm, który panel detektorów odniesienia potwierdza niezależnie
 (panel~\ref{tab:k-baselines}). COMPA nie ma okna ani progu
 do strojenia, więc załamanie jest własnością modelu ataku,
 a nie artefaktem konfiguracji detektora.
 
 \paragraph{Skąd ten wynik: czemu sygnał odbiorczy przeżywa.}
 Symetryczne pytanie dotyczy drugiej strony kontrastu, czyli czemu model
-temporalny, karmiony tym samym rozsmarowanym strumieniem, nie traci
+temporalny, zasilany tym samym rozsmarowanym strumieniem, nie traci
 całego sygnału? Odpowiedź leży w \emph{geometrii} fali, nie w jej
 wolumenie. Rozsmarowanie wysyłek w czasie kasuje burst
 \emph{nadawczy}, ale nie kasuje fali \emph{odbiorczej}: każdy
@@ -448,7 +448,7 @@ $0{,}61\to0{,}79$; dane \texttt{exp\_cascade\_stealth\_weeks3.csv}).}
 \label{fig:k-stealth}
 \end{figure}
 
-\paragraph{Panel baseline'ów.} Tabela~\ref{tab:k-baselines}
+\paragraph{Panel detektorów odniesienia.} Tabela~\ref{tab:k-baselines}
 stawia ten wynik przeciw dwóm mocnym metodom praktycznym
 (środowisko \texttt{cb}, timing deterministyczny, 20 ziaren). W reżimie
 skrytym przy ekstremalnej skrytości ($K{=}1$) prowadzą hopper i
@@ -478,7 +478,7 @@ $K{=}5$ (63\%) & $0{,}64$ & $0{,}58$ & $0{,}56$ & $0{,}64$ & $\mathbf{0{,}76}$ \
 blast (75\%)   & $0{,}69$ & $0{,}82$ & $0{,}78$ & $0{,}75$ & $\mathbf{0{,}85}$ \\
 \bottomrule
 \end{tabular}
-\caption[Panel baseline'ów w reżimie skrytym]{Panel baseline'ów w reżimie skrytym (AUC, 20 ziaren,
+\caption[Panel detektorów odniesienia w reżimie skrytym]{Panel detektorów odniesienia w reżimie skrytym (AUC, 20 ziaren,
 timing deterministyczny; \texttt{cb\_hopper\_stealth.csv}; środowisko bez
 bitu rytmu --- patrz uwaga~w~sekcji~\ref{sec:k-fuzja}). Hopper i ręczny kontekst prowadzą przy
 $K{=}1$; hopper degraduje w środkowym zakresie skrytości
@@ -512,7 +512,7 @@ temporalnego; $+0{,}126$, $p<10^{-4}$, $\delta=0{,}92$) ---
 przypomnienie, że przewaga modelu nauczonego jest własnością
 środowiska, nie prawa. Załamanie wolumetryczne nie jest artefaktem strojenia.
 COMPA nie ma okna ani progu do strojenia --- jej trzy cechy to
-liczniki na obserwowanym strumieniu karmione tym samym learnerem
+liczniki na obserwowanym strumieniu, podawane temu samemu modelowi uczącemu
 co każda inna metoda tabularna --- więc załamanie jest własnością
 modelu ataku. Jedna wysyłka na kubełek nie zostawia żadnego
 per-kubełkowego wzrostu dla żadnej statystyki wolumetrycznej.
@@ -547,7 +547,7 @@ $5$ & $\mathbf{0{,}83}$ & $0{,}49$ & $0{,}53$ & $\mathbf{0{,}93}$ \\
 \end{tabular}
 \caption[Atak chirurgiczny bez propagacji, po fan-oucie]{Atak chirurgiczny bez propagacji ($p_{\mathrm{inf}}=0$),
 po fan-oucie (AUC, 20 ziaren; \texttt{cb\_surgical\_fanout.csv}):
-atak na jednego odbiorcę jest punktem ślepym każdego detektora;
+atak na jednego odbiorcę jest martwym polem każdego detektora;
 sygnał wymaga fan-outu $\ge2$, a nie propagacji.}
 \label{tab:k-fanout}
 \end{table}
@@ -599,7 +599,7 @@ $20\%$  & $0{,}57\pm0{,}03$ & $0{,}57\pm0{,}03$ & $0{,}56\pm0{,}03$ & $\mathbf{0
 standardowe po 20 ziarnach;
 \texttt{cb\_labelnoise.csv} i \texttt{cb\_labelnoise\_perseed.csv},
 środowisko bez bitu rytmu): model nauczony degraduje
-najszybciej ($0{,}70\to0{,}58$ przy $20\%$), baseline wolumetryczny
+najszybciej ($0{,}70\to0{,}58$ przy $20\%$), wolumetryczny detektor odniesienia
 najwolniej.}
 \label{tab:k-noise}
 \end{table}
@@ -630,7 +630,7 @@ wchodzi w przyczynowo-zdarzeniową historię każdego detektora.
 \emph{Prawdziwy zegar SNAP}: oba grafy odtwarzane z ich własnych
 znaczników czasu (10 ziaren). \emph{Adresaci przyczynowi}: przejęte
 konto pisze wyłącznie do odbiorców, do których pisało ściśle przed
-kubełkiem wysyłki. Z konstrukcji oszukuje to baseline zapamiętujący
+kubełkiem wysyłki. Z konstrukcji oszukuje to detektor odniesienia zapamiętujący
 widziane krawędzie, taki jak EdgeBank \citep{poursafaei2022towards}:
 każda krawędź ataku była już widziana. Reżim \emph{adaptacyjny} dodatkowo ogranicza
 nosiciela do jego własnych historycznie aktywnych kubełków (różnice
@@ -876,7 +876,7 @@ alarm nie jest sam w sobie podstawą do działania --- i żadnemu
 nie wolno przypisać automatycznej akcji (blokady konta,
 odcięcia sesji), bo jej koszt prawdziwy ponosiłby codziennie
 setki legalnych użytkowników. Detektor tej klasy pracuje jako
-\emph{ranker} kolejki triażu. Czułość mierzona w niskim FPR
+narzędzie porządkowania kolejki triażu. Czułość mierzona w niskim FPR
 porządkuje kolejkę tak, że zdarzenia ataku --- rzadkie, ale
 obdarzone najwyższym score --- lądują na jej czubku, a analityk
 zaczyna od strony, gdzie gęstość prawdziwych trafień jest
@@ -907,7 +907,7 @@ porządkowym); sygnał odbiorczy przenosi się na realne topologie
 w sensie kontrastu reżimowego (wygrywa w kaskadzie masowej na
 \texttt{CollegeMsg},
  przegrywa przy pełnej gęstości tła), jest mierzona w niskim FPR
-z jawną prewalencją, a jej granice --- punkt ślepy fan-out 1, szum
+z jawną prewalencją, a jej granice --- martwe pole fan-out 1, szum
 etykiet, degradacja indukcyjna sygnału odbiorczego --- są
 wypowiedziane. Przy tym standardzie „98\% na benchmarku masowym” nie mówi nic
 o lateral phishingu; liczy się czułość na ogon ukierunkowany,
@@ -939,7 +939,7 @@ wcześniejszych wobec $0{,}58$--$0{,}64$ wielokrotnych
 wewnątrzkubełkowych).
 
 \paragraph{RQ2 (granice).} Sygnał wymaga fan-outu $\ge2$; atak
-chirurgiczny na jednego odbiorcę jest punktem ślepym każdego
+chirurgiczny na jednego odbiorcę jest martwym polem każdego
 detektora. Przewaga degraduje łagodnie ze skalą i kurczy się pod
 szumem etykiet (model nauczony degraduje najszybciej:
 $0{,}70\to0{,}58$ przy $20\%$; \texttt{cb\_labelnoise.csv}); między organizacjami AUC zbiegają
@@ -970,8 +970,8 @@ jest mierzalny kontrolą permutacji, lecz mniejszy niż sugerował
 organizacjach degraduje model nauczony --- jego punkt pracy
 maleje ze skalą, podczas gdy kontekst ręczny prowadzi w AUC na
 każdej skali (sekcja~\ref{sec:k-stabilnosc}); model temporalny
-pozostaje detektorem operacyjnym w rozkładzie, nie rankerem między
-organizacjami. Dla RQ2: (i) punkt ślepy fan-out 1 jest granicą
+pozostaje detektorem operacyjnym w rozkładzie, nie narzędziem porządkowania między
+organizacjami. Dla RQ2: (i) martwe pole fan-out 1 jest granicą
 \emph{modelu zagrożeń}, nie detektora --- każda metoda czytająca
 wyłącznie kanał komunikacji jest tam ślepa z definicji;
 (ii) atakujący adaptacyjny (własne kubełki, tylko dawni adresaci)
@@ -985,7 +985,7 @@ między „sygnał istnieje” a „sygnał jest użyteczny” przebiega
 zatem przez trzy zmienne poza detektorem: gęstość tła,
 wiedzę atakującego o własnym rytmie i prewalencję ataku.
 
-Rozdział wykazał dla kanału lateral, że sygnał odbiorczy istnieje,
+Rozdział wykazał dla kanału wewnętrznego, że sygnał odbiorczy istnieje,
 przeżywa atak skryty na tle rzadkim, a na realnych grafach jest
 obecny w dystansie --- wolumetria dominuje, z wyjątkiem kaskady
 masowej na \texttt{CollegeMsg} --- natomiast ranking detektorów
