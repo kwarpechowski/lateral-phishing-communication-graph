@@ -43,15 +43,15 @@ $\ge2$ wykrywalność wraca). Sygnał degraduje łagodnie ze skalą,
 kurczy się pod szumem etykiet (nauczony model najszybciej:
 $\NoiseTemporalZero\to\NoiseTemporalTwenty$ przy $20\%$,
 tab.~\ref{tab:k-noise}), a~ze
-wzrostem skali najlepiej transferuje
-kontekst ręczny (COMPA trzyma czułość; sekcja~\ref{sec:k-stabilnosc}).
+wzrostem skali kontekst ręczny prowadzi w~AUC, a~detektor wolumetryczny (COMPA) w~czułości
+przy FPR $1\%$ (sekcja~\ref{sec:k-stabilnosc}).
 Przy realnej prewalencji
 detektory pozostają instrumentem triażu, generującym rzędu
 $10^2$--$10^3$ fałszywych alarmów na wykrycie.
 
 \paragraph{RQ3 (sygnał międzywarstwowy).} Tak, warunkowo: multipleks
-wykrywa nadawców bez pokrycia warstwami i~przede wszystkim likwiduje
-fałszywe alarmy na legalnych nowych nadawcach --- warstwy
+przede wszystkim likwiduje fałszywe alarmy na legalnych nowych nadawcach z~pokryciem OSINT,
+a~nadawców bez pokrycia (zimnej impersonacji) praktycznie nie wykrywa --- warstwy
 strukturalne i~OSINT same podnoszą
 AUC z $\MuxContactAUC$ na $\MuxFusionAUC$ i~likwidują
 fałszywe alarmy na nowych nadawcach (przy FPR $1\%$ $59\%$ alarmów
@@ -348,7 +348,7 @@ jest naturalnym wejściem do kolejki triażu SOC --- pod warunkiem
 ewaluacji, która wiąże go z~realną redukcją obciążenia analityka
 przy stałym budżecie alertów.
 
-Dla rozdziału~\ref{rozd:kg} przyszłość rysuje się w~trzech
+Dla rozdziału~\ref{rozd:kg} przyszłość rysuje się w~czterech
 krokach. Pierwszym jest walidacja na danych o~wycofanych edycjach (\emph{rollback}) Wikipedii
 i~Wikidata. Historia rewersji trójek to jedyny znany nam publiczny
 zapis, w~którym \emph{realna} fabrykacja, jej detekcja przez
@@ -356,13 +356,12 @@ społeczność i~ostateczne rozstrzygnięcie są etykietowane razem ---
 co pozwalałoby odciąć się od fabrykatorów syntetycznych i~przetestować, czy sygnał spójności relacyjnej z~rozdziału~\ref{rozd:kg}
 generalizuje na próby oszustwa podejmowane przez realnych
 ludzi. Drugim krokiem jest niezależny potok GraphRAG
-(odmienne mechanizmy wyszukiwania, podział na fragmenty i~model ekstrakcji) --- \emph{ten
-krok został wykonany} w~protokole drugiego potoku (MS GraphRAG,
-zarejestrowany przed uruchomieniem): płaskość ASR wobec progu
-$m$ \emph{odtwarza się} pod wszystkimi wariantami bramki
-(sędzia $0{,}37$--$0{,}50$, poziom bez ataku $0{,}02$--$0{,}03$),
-więc jest własnością receptury, nie własnością ekstrakcji
-GLM-5.2 ani implementacji LightRAG. Trzecim krokiem
+(odmienne mechanizmy wyszukiwania i~podziału na fragmenty) --- ten krok wykonano częściowo
+w~protokole drugiego potoku (MS GraphRAG, zarejestrowany przed uruchomieniem, jedno ziarno,
+ten sam model ekstrakcji GLM-5.2): ASR spada z~$0{,}50$ do $0{,}40$ między $m{=}1$ a~$m{=}2$
+i~dalej jest płaskie, a~bramka nie sprowadza ataku do poziomu bez ataku
+(sędzia $0{,}37$--$0{,}50$ wobec $0{,}02$--$0{,}03$). Wynik nie zależy więc od implementacji
+LightRAG, ale zależność od modelu ekstrakcji pozostaje niezbadana. Trzecim krokiem
 jest temporal KG --- trójki z~czasem ważności i~historią
 edycji. Kanał czasu iniekcji i~rewizji jest dokładnie tym,
 którego zasada kanału zapisu (sekcja~\ref{sec:s-kanal})
@@ -392,14 +391,12 @@ po wykryciu ataku jest w~ogóle wykonalna.
 Osobną linią jest walidacja LLM-as-a-judge, na której opiera
 się metryka ASR w~protokole PoisonedRAG. Automatyczny sędzia
 modelowy był tu używany zgodnie z~oryginalnym protokołem;
-wewnętrzna walidacja --- kappa Cohena z~sędzią referencyjnym ---
+walidacja --- kappa Cohena między sędzią a~oceną ręczną jednego adnotatora ---
 wynosi $1{,}00$ na NQ i $0{,}68$ na HotpotQA
-(rozdz.~\ref{rozd:kg}), lecz obaj sędziowie są z~tej samej
-rodziny modeli, a~sędzia bierze w~protokole potrójną rolę
+(rozdz.~\ref{rozd:kg}), lecz ten sam model bierze w~protokole potrójną rolę
 (ekstrakcja, odpowiedź, ocena), więc dalsza kalibracja ---
-sędzia z~\emph{innej} rodziny modeli oraz pomiar
-zgodności z~ocenami ludzkimi na próbie stratyfikowanej
---- pozostaje wymaganym krokiem, by liczby ASR
+sędzia z~\emph{innej} rodziny modeli oraz zgodność człowiek--człowiek
+na próbie stratyfikowanej --- pozostaje wymaganym krokiem, by liczby ASR
 rozdziału~\ref{rozd:kg}
 były porównywalne między pracami, i~naturalnym pierwszym
 krokiem jego rozszerzeń.
