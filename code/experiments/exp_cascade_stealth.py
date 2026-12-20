@@ -478,7 +478,7 @@ def main():
                     if r[0] == "res":
                         rows.append(r[1:6])
                     elif r[0] == "tc":
-                        tc_rows.append(r[1:8])
+                        tc_rows.append(r[1:9])
                     elif r[0] == "timing_stats":
                         timing_rows.append(r[1:5])
                     elif r[0] == "perseed":
