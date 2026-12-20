@@ -1,0 +1,155 @@
+\chapter{Organizacja jako graf}
+\label{ch:graf}
+
+Zanim zaczniemy cokolwiek wykrywać, trzeba zdecydować, jak organizacja wygląda dla algorytmu. Ten
+rozdział buduje dwa obiekty: \emph{strumień zdarzeń} z grafem komunikacji oraz \emph{multipleks}
+wiedzy domenowej. Wszystkie późniejsze detektory i wszystkie pułapki pomiaru są zdefiniowane na tych
+obiektach.
+
+\section{Strumień zdarzeń}
+Poczta organizacji to uporządkowany w czasie dziennik: każda wiadomość ma nadawcę, odbiorców i
+znacznik czasu. Wiadomość do trzech odbiorców to trzy \emph{zdarzenia} (nadawca, odbiorca, czas).
+
+Czas warto zgrubić do \emph{kubełków}. W przykładach tej książki tydzień ma 28 kubełków: siedem dni
+po cztery bloki sześciogodzinne. Kubełek ma rozdzielczość, w której kolejność doręczeń jest
+wiarygodna; wewnątrz kubełka zdarzenia porządkuje ustalona raz na zawsze reguła remisów (np. kolejność
+doręczeń w logu). Dzięki temu każde dwa zdarzenia da się porównać: które było wcześniej.
+
+\begin{wpraktyce}
+Wszystko, czego potrzebuje ten rozdział, da się wyciągnąć z samych nagłówków: \texttt{From},
+\texttt{To}, \texttt{Cc}, \texttt{Date}. Nie trzeba otwierać treści wiadomości --- to ważne dla
+prywatności i dla zgody działu prawnego na wdrożenie.
+\end{wpraktyce}
+
+\kod{naglowki.py}
+\begin{wynik}
+\begin{verbatim}
+Mon 09:12  bucket  1  anna@firm.pl -> bartek@firm.pl
+Mon 09:12  bucket  1  anna@firm.pl -> celina@firm.pl
+Mon 10:40  bucket  1  bartek@firm.pl -> anna@firm.pl
+Tue 14:05  bucket  6  anna@firm.pl -> celina@firm.pl
+Tue 14:05  bucket  6  anna@firm.pl -> dawid@partner.com
+Tue 23:55  bucket  7  celina@firm.pl -> anna@firm.pl
+contacts of anna: ['bartek@firm.pl', 'celina@firm.pl', 'dawid@partner.com']
+rhythm of anna  : {1: 2, 6: 2}
+\end{verbatim}
+\end{wynik}
+
+\section{Historia, czyli co wolno wiedzieć}
+Najważniejsza decyzja projektowa w całej książce brzmi: \textbf{oceniając zdarzenie, detektor może
+korzystać tylko ze zdarzeń wcześniejszych}. Zbiór zdarzeń wcześniejszych nazwiemy \emph{historią
+właściwą} zdarzenia. Cecha, która zagląda poza tę historię --- choćby o jedno zdarzenie w przyszłość
+--- korzysta z informacji, której w chwili decyzji nie było.
+
+Formalnie: cecha jest \emph{zdarzeniowo-przyczynowa}, jeśli jej wartość na zdarzeniu $e$ nie zmienia
+się, gdy z danych usuniemy wszystko, co było od $e$ wzwyż. To kryterium jest jednocześnie testem
+jednostkowym: usuń przyszłość, przelicz cechę, porównaj.
+
+\begin{lstlisting}
+def test_feature_is_causal(feature, stream):
+    for i in range(len(stream)):
+        assert feature(stream, i) == feature(stream[:i + 1], i)
+\end{lstlisting}
+
+Ten test wygląda banalnie, a w praktyce znajduje błędy. W badaniach, z których pochodzą studia
+przypadków tej książki, wykrył trzy: momentum liczone z przyszłych kubełków, liczniki wolumetryczne
+liczone na całym strumieniu i cechy stopni węzłów liczone ze zbioru testowego. Wszystkie trzy trzeba
+było usunąć przed ponownym przeliczeniem każdego wyniku.
+
+\section{Graf komunikacji i rytm}
+Z historii budujemy dwa obiekty:
+\begin{itemize}
+\item \textbf{graf kontaktów} --- krawędź łączy osoby, które kiedykolwiek do siebie pisały;
+\item \textbf{rytm} nadawcy --- zbiór kubełków, w których zwykle jest aktywny.
+\end{itemize}
+Oba są ,,stanem'' liczonym z przeszłości i aktualizowanym w miarę napływu zdarzeń. Rytm jest
+szczególnie kuszący jako sygnał (atakujący często pisze o dziwnych porach) i szczególnie łatwo go
+zmierzyć nieuczciwie --- rozdział~\ref{ch:wycieki} poświęca temu całe studium przypadku.
+
+\section{Dwie cechy, dwie strony krawędzi}
+Każde zdarzenie ma dwie strony: nadawcę i odbiorcę. Cechy liczone po stronie nadawcy (ile wysłał w tym
+kubełku, czy pisze do nowych osób, czy pisze poza rytmem) atakujący kontroluje --- to jego konto. Cechy
+liczone po stronie odbiorcy (ile osób z otoczenia odbiorcy dostało niedawno pocztę od kogoś, kto sam
+chwilę wcześniej ją dostał) zależą od tego, jak zachowuje się cała okolica. Przykład poniżej liczy obie
+cechy na małym strumieniu, ściśle z historii.
+
+\kod{fala.py}
+\begin{wynik}
+\begin{verbatim}
+event          label  volumetric  wave
+x->a @b0            0           0     0
+c->d @b0            0           0     0
+a->b @b1            1           0     0
+a->c @b1            1           1     1
+e->f @b2            0           0     0
+b->d @b2            1           0     0
+b->e @b2            1           1     1
+c->f @b3            1           0     0
+c->a @b3            1           1     1
+d->e @b3            0           0     1
+\end{verbatim}
+\end{wynik}
+
+Ten przykład pokazuje tylko \emph{definicje}: obie cechy czytają wyłącznie zdarzenia wcześniejsze, a
+na tak małym strumieniu żadna nie rozdziela klas. Rozdział~\ref{ch:kaskada} pokaże na dużych danych,
+kiedy wygrywa która.
+
+\section{Multipleks wiedzy domenowej}
+Poza tym, kto z kim pisze, organizacja ,,wie'', kto kim jest. Te fakty da się zapisać jako kilka grafów
+na tym samym zbiorze osób --- \emph{multipleks} \citep{kivela2014multilayer,dedomenico2013mathematical}.
+Dwie osoby łączy krawędź w warstwie, jeśli dzielą konkretny, obserwowalny fakt. Przykładowy zestaw
+warstw z badań opisanych w tej książce:
+
+\begin{center}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+Warstwa & Krawędź oznacza & waga ufności \\
+\midrule
+Kontakty & pisali do siebie & 1,0 \\
+Hierarchia & ta sama firma & 0,9 \\
+Domena & ta sama domena pocztowa & 0,8 \\
+OSINT: konferencje, certyfikaty & wspólne wydarzenie lub certyfikat & 0,6 \\
+OSINT: umiejętności & wspólna umiejętność & 0,5 \\
+OSINT: rutyna, wydarzenia, platformy & wspólny wzorzec, wydarzenie, profil & 0,4 \\
+OSINT: preteksty, zainteresowania & wspólny wiarygodny pretekst, zainteresowanie & 0,3 \\
+Czasowa & aktywni w tych samych godzinach & 0,5 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Warstwy różnią się nie tylko znaczeniem, ale i tym, \emph{kto może je zapisać}. Kontakty i hierarchię
+tworzy organizacja; warstwy OSINT --- profile zawodowe, konferencje, certyfikaty --- są publiczne, więc
+atakujący może je zarówno przeczytać (to jego mapa), jak i sfałszować (to jego narzędzie). To
+rozróżnienie wróci w każdym kolejnym rozdziale.
+
+\section{Organizacja studyjna i realne grafy}
+Badania opisane dalej używają dwóch rodzajów danych.
+
+\paragraph{Organizacja syntetyczna.} 19 firm z różnych sektorów (bank, szpital, software house,
+kancelaria, logistyka, ubezpieczyciel, urząd i inne), po około osiem kont w biurze: razem 150 kont
+i 556 krawędzi kontaktów (518 wewnątrz firm, 38 między partnerami). Firmy połączone są w pierścień
+partnerstw. Populacja jest generowana ,,od grafu'': każda persona ma przełożonego, współpracowników i
+kontakty zewnętrzne, które są innymi personami w tym samym grafie, a jej publiczny ślad (kompetencje,
+konferencje, kanały) jest zapisany jako warstwy OSINT. Syntetyka pozwala znać prawdę i kontrolować atak.
+
+\paragraph{Realne grafy.} Korpus Enron \citep{klimt2004enron} (w badaniu około 1975 kont, okno
+1998--2002, około 1,67 mln wiadomości), dwa grafy z kolekcji SNAP \citep{leskovec2014snap} z
+prawdziwymi znacznikami czasu --- email-Eu-core i CollegeMsg \citep{panzarasa2009patterns} --- oraz
+publiczny graf wiedzy FB15k-237 \citep{toutanova2015fb15k}. Na realnych grafach ruch legalny jest
+prawdziwy, ale ataki trzeba wstrzyknąć, bo nie istnieje publiczny korpus z oznaczonymi, realnymi
+przejęciami kont. Takie dane nazwiemy \emph{półsyntetycznymi}.
+
+\begin{uwaga}
+Dane syntetyczne i półsyntetyczne wystarczają do sprawdzenia \emph{mechanizmu}, ale nie do oceny
+skuteczności wobec realnych intruzów \citep{sommer2010outside,arp2022dos}. Uczciwy tekst mówi, którą
+z tych dwóch rzeczy mierzy.
+\end{uwaga}
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Poczta to strumień zdarzeń z ustalonym porządkiem; kubełki i reguła remisów czynią go totalnym.
+\item Cecha jest przyczynowa, gdy usunięcie przyszłości nie zmienia jej wartości --- i to jest test.
+\item Cechy po stronie nadawcy kontroluje atakujący; cechy po stronie odbiorców --- jego okolica.
+\item Multipleks warstw mówi, kto kim jest; warstwy publiczne atakujący może i czytać, i fałszować.
+\end{itemize}

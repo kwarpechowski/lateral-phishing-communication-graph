@@ -1,0 +1,110 @@
+\chapter{Metryki, które nie kłamią}
+\label{ch:metryki}
+
+Detektor zwraca dla każdego zdarzenia liczbę --- im wyższa, tym bardziej podejrzane. To, jak tę liczbę
+ocenimy, decyduje, czy w ogóle wiemy, co zbudowaliśmy. Ten rozdział porządkuje trzy pojęcia, które
+w praktyce bezpieczeństwa myli się najczęściej: AUC, czułość w punkcie pracy i precyzję przy realnej
+częstości ataków.
+
+\section{AUC: miara porządku}
+Weź losowo jedno zdarzenie z atakiem i jedno legalne. AUC to prawdopodobieństwo, że detektor da
+atakowi wyższy wynik; remisy liczą się po połowie:
+\[
+\mathrm{AUC} = P\bigl(D(e^+) > D(e^-)\bigr) + \tfrac12 P\bigl(D(e^+) = D(e^-)\bigr).
+\]
+To ta sama wielkość co pole pod krzywą ROC i statystyka Manna--Whitneya. AUC 0,5 to rzut monetą,
+1,0 to idealny porządek. Ważne: \textbf{AUC nie mówi nic o tym, ile alarmów wygeneruje detektor} ---
+mówi tylko, jak dobrze porządkuje.
+
+\section{Czułość w punkcie pracy}
+Zespół SOC nie pracuje ,,na całej krzywej''. Pracuje w jednym punkcie: ile fałszywych alarmów jest w
+stanie obsłużyć. Jeśli wolno oflagować 1\% legalnej poczty (FPR = 1\%), \emph{czułość@1\%} mówi, jaką
+część ataków przy tym złapiemy. Detektor bez żadnej informacji ma czułość równą FPR --- przy 1\%
+wynosi ona 0,01. To jest ,,poziom losowy'' czułości.
+
+\subsection*{Remisy i konwencja oczekiwanego budżetu}
+Wiele detektorów zwraca mało różnych wartości. Detektor ,,czy nadawca jest znanym kontaktem?'' zwraca
+0 albo 1, a jeśli 61\% legalnych zdarzeń ma wartość 1, to próg deterministyczny flaguje albo 61\% ruchu,
+albo nic. Rozwiązanie: próg kalibrujemy tylko na wynikach legalnych, a zdarzenia dokładnie na progu
+alarmują ułamkowo --- tak, żeby oczekiwana liczba alarmów równała się budżetowi. Wtedy detektor bez
+sygnału ma dokładnie czułość równą FPR, niezależnie od tego, jak wielki ma blok remisów.
+
+\kod{metryki.py}
+\begin{wynik}
+\begin{verbatim}
+AUC (gaussian, shift 1.5)      = 0.874
+sens@1% FPR                    = 0.213
+no-signal binary detector: AUC = 0.496, sens@1% = 0.010
+FP per detection (r=0.1, alpha=1%, pi=1e-4) = 1000
+FP per detection (r=0.24, alpha=1%, pi=1e-4) = 417
+\end{verbatim}
+\end{wynik}
+
+Pierwsze dwie linie to już lekcja: detektor o AUC 0,87 --- liczbie, którą wiele prac nazwałoby
+,,dobrą'' --- łapie przy 1\% fałszywych alarmów tylko co piąty atak.
+
+\begin{przypadek}
+Na grafie studyjnym statyczna sieć grafowa osiągała AUC 0,84, ale czułość@1\% tylko 0,12; detektor
+wolumetryczny miał niższe AUC (0,77), a najlepszą czułość (0,24). W pułapce wycieku rytmu
+(rozdział~\ref{ch:wycieki}) AUC spadło ,,umiarkowanie'' z 0,86 do 0,75, a czułość z 0,73 do 0,03.
+Kto patrzy tylko na AUC, przegapia, że detektor operacyjnie przestał istnieć.
+\end{przypadek}
+
+\section{Precyzja i arytmetyka bazy}
+Czułość i FPR nie zależą od tego, jak często atak występuje. Precyzja --- jaki odsetek alarmów to
+prawdziwe ataki --- zależy bardzo. Dla czułości $r$, FPR $\alpha$ i prewalencji $\pi$:
+\[
+\mathrm{precyzja} = \frac{r\pi}{r\pi + \alpha(1-\pi)}, \qquad
+\text{FP na wykrycie} = \frac{\alpha(1-\pi)}{r\pi}.
+\]
+Przy prewalencji $\pi = 10^{-4}$ (jeden atak na dziesięć tysięcy wiadomości), $\alpha = 1\%$ i
+$r = 0{,}10$ każde wykrycie niesie około tysiąca fałszywych alarmów; przy $r = 0{,}24$ --- około 417.
+Praktyczny próg z produkcyjnych badań lateral phishingu to mniej niż cztery fałszywe alarmy na milion
+wiadomości \citep{ho2019detecting} --- trzy rzędy wielkości od punktu pracy typowego detektora
+badawczego. Arp i in. umieszczają ignorowanie bazy na liście najczęstszych błędów uczenia maszynowego
+w bezpieczeństwie \citep{arp2022dos}.
+
+\begin{wpraktyce}
+Przy realnej prewalencji detektor tej klasy jest \textbf{rankerem kolejki triażu}, nie blokadą. Jego
+wartość mierzy się tym, o ile podnosi gęstość prawdziwych ataków na górze kolejki analityka w stosunku
+do losowego przeglądania --- a to jest dokładnie czułość przy niskim FPR. Żadnemu pojedynczemu
+alarmowi nie wolno przypisać automatycznej akcji (blokady konta), bo jej koszt codziennie ponosiłyby
+setki legalnych użytkowników.
+\end{wpraktyce}
+
+\section{Metryki na poziomie incydentu}
+Atak kaskadowy to wiele zdarzeń. Analityk nie musi złapać każdego --- wystarczy jedno, żeby zacząć
+dochodzenie. Dlatego obok metryk per zdarzenie warto liczyć metryki per kampania: jaki odsetek kampanii
+ma co najmniej jedno zdarzenie w alarmach przy budżecie, np. jednego fałszywego alarmu na tysiąc
+legalnych wiadomości.
+
+\begin{przypadek}
+Bezetykietowa fuzja trzech detektorów (średnia rang) wykrywała 94\% kampanii kaskady domyślnej przy
+budżecie jednego fałszywego alarmu na 1000 legalnych wiadomości --- najsilniejszy punkt pracy
+incydentowy w całym panelu, choć per zdarzenie nie był to najlepszy detektor.
+\end{przypadek}
+
+\section{Niepewność proporcji}
+Czułość, odsetek zgodności sędziego, odsetek przejęć --- to wszystko proporcje z ograniczonej próby.
+Przedział Wilsona jest dobrym domyślnym wyborem: zachowuje się sensownie także przy proporcjach bliskich
+0 i 1, gdzie prosty przedział normalny wychodzi poza $[0, 1]$. Przykład w rozdziale~\ref{ch:zatruwanie}
+(walidacja sędziego) pokazuje go w użyciu. Jeśli wyniki są skupione (np. wiele powtórzeń tego samego
+pytania), przedział trzeba liczyć bootstrapem po klastrach, a nie po pojedynczych obserwacjach ---
+inaczej wychodzi zbyt wąski (rozdział~\ref{ch:rygor}).
+
+\section{Jak raportować}
+\begin{enumerate}
+\item AUC obok czułości przy jawnie podanym FPR (najlepiej trzech: 0,5\%, 1\%, 5\%).
+\item Poziom losowy czułości (równy FPR) i poziom kontroli (np. detektor ,,sam numer kubełka'').
+\item Prewalencję, przy której wynik ma sens, i liczbę fałszywych alarmów na wykrycie.
+\item Konwencję progu przy remisach.
+\item Przedziały ufności z metodą, która uwzględnia strukturę danych.
+\end{enumerate}
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item AUC to porządek; czułość przy niskim FPR to praca analityka. Raportuj obie.
+\item FP na wykrycie $= \alpha(1-\pi)/(r\pi)$; przy $\pi = 10^{-4}$ wychodzą setki do tysięcy.
+\item Remisy rozwiązuj konwencją oczekiwanego budżetu --- wtedy detektor bez sygnału ma czułość = FPR.
+\item Metryki per kampania mówią więcej o wartości dla SOC niż metryki per wiadomość.
+\end{itemize}

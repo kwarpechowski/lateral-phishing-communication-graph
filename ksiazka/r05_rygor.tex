@@ -1,0 +1,149 @@
+\chapter{Rygor eksperymentu}
+\label{ch:rygor}
+
+Wycieki psują pojedynczą liczbę. Ten rozdział dotyczy całego eksperymentu: ile razy go powtórzyć, jak
+porównać dwie metody, jak nie dopasować hipotez do wyników i jak rozpoznać korelację, która jest
+artefaktem rachunku.
+
+\section{Ziarna i źródła wariancji}
+Ten sam eksperyment z innym ziarnem generatora losowego daje inny wynik. Bouthillier i in. pokazali, że
+zmienność wynikająca z danych i podziału jest często największym źródłem wariancji w porównaniach metod
+uczenia maszynowego \citep{bouthillier2021accounting}. Wniosek praktyczny: \textbf{każdy wynik podawaj
+jako rozkład po ziarnach}, a każde ziarno niech losuje i dane (symulację, podział), i --- jeśli to możliwe
+--- inicjalizację modelu. W badaniach opisanych w tej książce typowo używano 20 ziaren na danych
+syntetycznych, 8 na Enronie i 10 na grafach SNAP; przy tak małej liczbie ziaren na grafach realnych
+porównanie jest kontrolą kierunkową, a nie testem istotności.
+
+\section{Porównania sparowane}
+Gdy dwie metody są oceniane na tych samych ziarnach, ich wyniki są skorelowane --- trudne ziarno jest
+trudne dla obu. Porównanie niesparowane (dwie średnie z odchyleniami) marnuje tę informację.
+
+\kod{statystyka.py}
+\begin{wynik}
+\begin{verbatim}
+mean diff = 0.059, 95% CI [0.052, 0.067]
+Wilcoxon p = 1.91e-06, Cliff's delta = 0.93
+unpaired: A = 0.691 +- 0.023, B = 0.631 +- 0.025
+\end{verbatim}
+\end{wynik}
+
+Trzy narzędzia, trzy pytania:
+\begin{itemize}
+\item \textbf{bootstrap sparowanych różnic} --- jak duża jest różnica i z jaką niepewnością;
+\item \textbf{test Wilcoxona} --- czy jedna metoda systematycznie wygrywa (bez założenia normalności);
+\item \textbf{$\delta$ Cliffa} \citep{cliff1993dominance} --- wielkość efektu od $-1$ do $1$: jak często
+losowy wynik A przewyższa losowy wynik B.
+\end{itemize}
+
+\begin{przypadek}
+Kontrast ,,sygnał odbiorczy kontra detekcja wolumetryczna'' pod atakującym skrytym (20 ziaren): sieć
+grafowa z pamięcią wygrywała o +0,175 AUC ($p < 0{,}001$, $\delta = 1{,}00$), ręczny kontekst o +0,265;
+po zmianie harmonogramu ataku na odstępy z tła --- o +0,114 i +0,200. Ten sam test pokazał też, że
+między dwoma czytnikami sygnału odbiorczego żaden nie dominuje konsekwentnie.
+\end{przypadek}
+
+\section{Dane skupione: bootstrap po klastrach}
+Jeśli te same pytania (albo ofiary, albo organizacje) występują w wielu powtórzeniach, obserwacje nie
+są niezależne. Bootstrap po pojedynczych wynikach daje wtedy zbyt wąskie przedziały. Trzeba losować
+całe klastry: pytania ze zwracaniem, a w każdym --- wszystkie jego powtórzenia.
+
+\begin{przypadek}
+W eksperymencie z modelem językowym podatność na zatrucie była prawie zero-jedynkowa per pytanie:
+przy trzech kopiach trucizny 21 z 48 pytań ulegało w każdym z pięciu ziaren, a tylko 3 nie ulegały
+nigdy. Przedziały liczone po pytaniach okazały się mniej więcej dwa razy szersze niż liczone po
+pojedynczych runach --- i to one są uczciwe.
+\end{przypadek}
+
+\section{Kontrole ablacyjne}
+Dobra kontrola niszczy dokładnie ten składnik, który ma nieść sygnał, i zostawia resztę.
+\begin{itemize}
+\item \textbf{Tasowanie czasu} niszczy porządek zdarzeń --- ale niszczy też ich współwystępowanie.
+Różnica ,,przed minus po'' jest więc tylko \emph{górnym ograniczeniem} wkładu samego porządku (przy
+założeniu, że zniszczenie współwystępowania nie podnosi wyniku). Gdy wynik po tasowaniu jest wyższy,
+ograniczenie jest puste i tasowanie nic nie mówi o porządku.
+\item \textbf{Detektor kontrolny} ,,sam numer kubełka'' mierzy resztkową sygnaturę iniekcji. W badaniu
+kaskad miał AUC 0,67 --- i wszystkie inne wyniki trzeba było czytać względem tego poziomu.
+\item \textbf{Permutacja jednej warstwy} (np. tylko OSINT) przy zachowaniu stopni węzłów odpowiada na
+pytanie, czy sygnał tkwi w strukturze tej warstwy, a nie w samych licznościach.
+\end{itemize}
+
+\begin{uwaga}
+Tasowanie wszystkich cech, po którym model spada do poziomu losowego, dowodzi tylko tego, że model
+korzysta z cech. To samo dałby każdy użyteczny zestaw cech. O \emph{strukturze} sygnału mówi dopiero
+kontrola selektywna.
+\end{uwaga}
+
+\section{Równy budżet strojenia}
+Porównanie metod jest uczciwe tylko wtedy, gdy każda dostała ten sam budżet strojenia. Najprostsza
+wersja: zero strojenia, wszystkie hiperparametry jako stałe w kodzie, wspólne dla wszystkich metod.
+Bardziej elastyczna: każda metoda dostaje tę samą liczbę konfiguracji na zbiorze walidacyjnym, wybór
+jest zamrażany przed testem, a test uruchamia się raz.
+
+\section{Selekcja i klątwa zwycięzcy}
+Jeśli spośród wielu kandydatów wybierasz najlepszego na podstawie jednego, zaszumionego pomiaru,
+raportowany wynik zwycięzcy jest zawyżony --- wybrałeś szczęśliwy rzut. Praca o wyborze sieci
+neuronowych \citep{kuras2026seed} zmierzyła to dokładnie: każdą z 1024 konfiguracji trenowano 24 razy na
+trzech zbiorach (73\,728 treningów), żeby wyszukiwanie mogło losować z części przebiegów, a być
+ocenione na innych.
+
+\begin{przypadek}
+Blisko optimum konfiguracje różniły się o mniej niż jedno odchylenie standardowe szumu losowości
+treningu. Wybór po jednym treningu zawyżał raportowaną dokładność o 0,3--2,9 punktu procentowego.
+Ocena ,,w stylu benchmarku'' --- na tych samych przebiegach, które wyszukiwanie widziało --- pokazywała
+mniej więcej połowę prawdziwego żalu i zmieniała zwycięską metodę na 7 z 8 zbiorów. Proste remedium
+--- dotrenowanie pięciu finalistów --- pozwalało osiągnąć wynik z 1000 przebiegów w około 240.
+\end{przypadek}
+
+To jest ta sama choroba co pułapka rytmu: ocena na danych, które metoda sama widziała. Zasada
+symetryczna do zasady cech przyczynowych brzmi: \textbf{metrykę końcową licz wyłącznie na materiale
+po selekcji}.
+
+\section{Korelacje, które są rachunkiem}
+\begin{przypadek}
+W badaniu pętli z pamięcią (rozdział~\ref{ch:petle}) próg przejęcia $b^*$ miał korelację $r = 0{,}994$
+z luką użyteczności $\Delta$ --- ale obie osie były podzielone przez szum $\sigma$, który zmieniał się
+ośmiokrotnie, a $\Delta$ tylko między 8,1 a 10,8. Wspólny dzielnik produkuje korelację bliską 1 dla
+prawie dowolnych liczników. Dodatkowo każdy poziom szumu był testowany na innym krajobrazie, więc szum i
+krajobraz były splątane. Dopiero kolejna, prerejestrowana runda --- stały szum, zmienna luka, projekt
+krzyżowy --- dała dowód bez artefaktu: nachylenie $b^*$ względem $\Delta$ równe 1,04 [0,97; 1,15].
+\end{przypadek}
+
+\begin{wpraktyce}
+Zanim pokażesz wykres ,,$X/\sigma$ kontra $Y/\sigma$'', sprawdź, ile zmienności pochodzi z samego
+$\sigma$. Zanim pokażesz efekt ,,poziomu szumu'', sprawdź, czy nie jest to efekt jednej konfiguracji.
+\end{wpraktyce}
+
+\section{Prerejestracja}
+Prerejestracja to zapisanie konfiguracji, hipotez i progów decyzyjnych \emph{przed} uruchomieniem
+eksperymentu --- w praktyce: plik w repozytorium z datą commita sprzed runów. Chroni przed
+dopasowywaniem hipotez do wyników. Działa tylko wtedy, gdy się ją potem czyta uczciwie.
+
+\begin{przypadek}
+Hipotezy o fuzji trzech detektorów brzmiały: ,,fuzja jest najlepsza albo nieistotnie gorsza od
+najlepszego detektora \emph{w każdym} reżimie''. Fuzja okazała się najlepsza lub równa najlepszej w 23 z
+26 reżimów --- praktycznie bardzo dobrze --- ale ścisła hipoteza nie przeszła. Dodatkowo zapis wzoru w
+pliku prerejestracji był niezgodny z jego słownym brzmieniem; werdykty policzono według brzmienia
+słownego, a rozbieżność opisano jawnie. W innej rundzie jedna z sześciu hipotez nie przeszła progu (16 z
+24 komórek zamiast wymaganych 70\%) i tak została zaraportowana.
+\end{przypadek}
+
+\begin{uwaga}
+Wynik, który nie przeszedł prerejestrowanego progu, raportuj jako niepotwierdzony, nawet jeśli
+,,prawie przeszedł''. Decyzję, by mimo to użyć metody, nazwij decyzją autorską podjętą po wynikach.
+\end{uwaga}
+
+\section{Paczka reprodukcyjna}
+Minimalny standard: (1) każda liczba w tekście pochodzi z pliku wyników, nie z pamięci; (2) tabele
+generuje skrypt; (3) każdy plik wyników ma skrypt, który go tworzy, i ziarna, które go odtwarzają;
+(4) prerejestracja leży obok kodu; (5) archiwum z DOI zamraża wersję. Liczby w tej książce przeszły
+dokładnie przez taki proces.
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Wynik to rozkład po ziarnach; porównania rób sparowane (bootstrap, Wilcoxon, $\delta$ Cliffa).
+\item Dane skupione wymagają bootstrapu po klastrach.
+\item Tasowanie czasu ogranicza wkład porządku tylko z góry; kontrola musi być selektywna.
+\item Wybór po jednym pomiarze zawyża zwycięzcę; metrykę licz na materiale po selekcji.
+\item Wspólny dzielnik i splątany projekt potrafią wyprodukować piękną korelację.
+\item Prerejestracja działa tylko z uczciwym raportowaniem porażek.
+\end{itemize}

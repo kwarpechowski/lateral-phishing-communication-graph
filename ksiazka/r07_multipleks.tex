@@ -1,0 +1,164 @@
+\chapter{Multipleks i niespójność warstw}
+\label{ch:multipleks}
+
+Drugi rodzaj ataku z rozdziału~\ref{ch:phishing} --- impersonacja zewnętrzna --- nie zostawia kaskady.
+Fałszywy ,,prezes'' pisze raz, z zewnątrz, dopracowaną treścią. Sygnału trzeba szukać w tym, że jego
+tożsamość nie zgadza się z tym, co organizacja o nim wie.
+
+\section{Idea: prawdziwa relacja jest spójna w wielu warstwach}
+Prawdziwy partner biznesowy występuje w kontaktach, często w tej samej domenie, ma wspólne
+konferencje i certyfikaty z ofiarą, pisze w zwykłych godzinach. Podszywka pojawia się w jednej
+warstwie (,,jestem z centrali'') i przeczy pozostałym. Najprostsze miary tego zjawiska to
+\emph{pokrycie} pary nadawca--ofiara (ważona suma warstw, w których para występuje) i kilka jawnych
+cech \emph{spójności}.
+
+\kod{spojnosc.py}
+\begin{wynik}
+\begin{verbatim}
+    piotr -> ola @ 5: {'coverage': 2.7, 'osint_coverage': 0, 'known_off_rhythm': 0, ...}
+    piotr -> ola @22: {'coverage': 2.7, 'osint_coverage': 0, 'known_off_rhythm': 1, ...}
+    rafal -> ola @ 6: {'coverage': 1.7, 'osint_coverage': 0, 'known_off_rhythm': 0, ...}
+    nowak -> ola @ 9: {'coverage': 1.1, 'osint_coverage': 2, ..., 'new_on_osint': 1, ...}
+ fake_ceo -> ola @ 3: {'coverage': 0.5, 'osint_coverage': 1, ..., 'new_on_osint': 1, ...}
+ stranger -> ola @ 3: {'coverage': 0, ..., 'outside_graph': 1, ...}
+\end{verbatim}
+\end{wynik}
+
+Przykład ma już w sobie najważniejszą lekcję rozdziału. Znajomy Piotr piszący w kubełku 22, poza swoim zwykłym rytmem, to
+,,znany nadawca poza rytmem'' --- typowy ślad przejętego konta. Nowak, którego Ola poznała na
+konferencji, to legalny nowy nadawca z pokryciem tylko w warstwach publicznych. A fałszywy prezes, który
+skopiował z publicznego profilu jedną umiejętność, wygląda \emph{prawie tak samo jak Nowak} --- obaj
+są ,,nowi, tylko na OSINT''. Różni ich ilość i rodzaj wspólnych faktów, a nie ich obecność. Gdy
+atakujący sfabrykuje więcej śladów, różnica znika (sekcja~\ref{sec:fabrykacja}).
+
+\section{Model zdarzeń}
+Po stronie legalnej są trzy typy nadawców: znany kontakt w rytmie; \emph{nowy-OSINT} --- spoza kontaktów,
+ale ze wspólną warstwą publiczną; \emph{zimny} --- spoza wszystkich warstw. Tego ostatniego żaden
+detektor relacyjny nie unieważni i on wyznacza podłogę fałszywych alarmów. Po stronie ataku są dwa
+kanały: zewnętrzny BEC (spoza warstw, poza rytmem) i przejęty znany kontakt piszący poza rytmem. Ofiary
+testowe są rozłączne od treningowych.
+
+\section{Wynik: od kontaktów do multipleksu}
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model (organizacja studyjna, 20 ziaren) & AUC & udział nowych nadawców w FP@1\% \\
+\midrule
+same kontakty & 0,70 & 0,59 \\
+multipleks warstw (bez rytmu) & 0,88 & 0,00 \\
+\quad + rytm estymowany z historii & 0,90 & 0,00 \\
+\quad + rytm z wyroczni (tylko kontrola) & 0,95 & 0,00 \\
+multipleks z potasowanymi cechami & 0,51 & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+Najbardziej uderzająca jest strona fałszywych alarmów: detektor oparty na samych kontaktach flaguje
+każdego legalnego nowego nadawcę (przy 1\% FPR stanowią oni 59\% jego alarmów), multipleks --- żadnego.
+
+\begin{uwaga}
+\textbf{Częściowa cyrkularność.} Legalny nowy nadawca jest w tym modelu \emph{zdefiniowany} jako ktoś na
+warstwie OSINT ofiary, a atak --- jako ktoś spoza warstw. Likwidacja fałszywych alarmów i część zysku
+AUC wynikają więc z definicji (mechanizm 2 z rozdziału~\ref{ch:wycieki}). Nietautologiczną resztę
+pokazują trzy kontrole: permutacja samych warstw OSINT (pełny model 0,79 $\to$ 0,74), stopniowa erozja
+pod fabrykacją i realny Enron zbudowany z prawdziwych nagłówków. Enron nie ma jednak warstw OSINT, więc
+część multipleksowa jest zwalidowana na warstwach syntetycznych. Tak to trzeba raportować.
+\end{uwaga}
+
+\section{Skąd pochodzi sygnał}
+\paragraph{Spójność, nie pojemność.} Cztery jawne cechy spójności (pokrycie OSINT, znany nadawca poza
+rytmem, nowy nadawca na OSINT, całkowicie poza grafem) dorównują pełnemu zestawowi cech per warstwa
+(modele liniowe 0,80 wobec 0,76; drzewa 0,80 wobec 0,79). Mniej cech --- ta sama moc, lepsza
+wyjaśnialność.
+
+\paragraph{Sygnał w grafie, nie w uczeniu.} Regresja logistyczna na tych samych cechach dorównuje
+gradient boostingowi w mieszance nowych nadawców (0,894 wobec 0,895, różnica w przedziale obejmującym
+zero). Bezuczeniowe miary sąsiedztwa (wspólni sąsiedzi, Jaccard, Adamic--Adar) na samych kontaktach
+dają 0,68 --- o 0,21 mniej niż multipleks.
+
+\paragraph{Każda rodzina warstw chroni przed innym atakiem.} Pod rytmem estymowanym uczciwie: dla nowych
+nadawców sygnał niesie OSINT (sam OSINT 0,77, sam czas 0,50); dla przejęć --- odwrotnie (sam rytm 0,78,
+warstwy statyczne 0,51). W kumulatywnej ablacji osiem warstw OSINT podnosi wynik ponad kontakty
+z 0,57 do 0,65, a cecha spójności czasowej daje największy pojedynczy skok, do 0,79.
+
+\paragraph{Dryf.} Gdy połowa nadawców zmienia godziny pracy, pełny model spada z 0,79 do 0,71, a sam rytm
+z 0,71 do 0,60. Profile trzeba re-estymować na bieżącym oknie.
+
+\section{Warstwy, które są jedną warstwą}
+Na zwartej populacji kontakty, hierarchia i domena prawie się pokrywają (Jaccard $\ge 0{,}9$) --- w
+generatorze każda firma ma jedną domenę. Po przestrojeniu kontaktów między firmami (Jaccard 0,39)
+niezależny wkład warstw strukturalnych rośnie z 0,02 do 0,25 AUC. Wniosek ,,mamy dwanaście warstw''
+trzeba więc zawsze sprawdzić: na danej organizacji efektywnie niezależnych może być trzy--cztery.
+
+\section{Fabrykacja}
+\label{sec:fabrykacja}
+Atakujący może dopisać sobie ślady: założyć profil, dopisać się do konferencji, skopiować kompetencje.
+Realistyczny fabrykator losuje te ślady z rozkładu prawdziwych.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Odsetek sfabrykowanych śladów OSINT & 0\% & 10\% & 25\% & 50\% & 75\% & 100\% \\
+\midrule
+AUC multipleksu & 0,88 & 0,81 & 0,74 & 0,69 & 0,69 & 0,71 \\
+kontrola tasowania & 0,51 & 0,50 & 0,50 & 0,52 & 0,52 & 0,53 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Przewaga eroduje stopniowo, do poziomu samych kontaktów przy połowie śladów fałszywych. Fałszywe alarmy
+na legalnych nowych nadawcach wracają już przy 10\% fabrykacji: model uczy się, że profil nowego
+nadawcy bywa podrobiony.
+
+\section{Kto jest narażony}
+\textbf{Narażenie detektorowo-relatywne} osoby $v$ wobec detektora $D$ w kanale ataku $c$ to
+oczekiwany odsetek ataków tego kanału na $v$, których $D$ nie wykrywa. Mierzy to, co detektor
+zostawia --- nie ludzką podatność. Liczymy je per kanał i per stanowisko, z progiem wyznaczanym
+\emph{cross-fittingiem} (próg z danych poza własnym foldem), żeby wynik ofiary nie zależał od progu
+dopasowanego do jej własnych zdarzeń.
+
+\begin{przypadek}
+Zimna impersonacja przy progu 1\% nie była wykrywana na żadnym stanowisku (narażenie 1,00 w tej
+mieszance; w mieszance domyślnej czułość tego kanału to 0,06@1\% przy poziomie losowym 0,01).
+W kanale lateral pod jednym, globalnym progiem ataki na kadrę najwyższego szczebla wykrywano rzadziej
+(0,026 wobec 0,056--0,068). Ale zrealizowany FPR w tej grupie wynosił tylko 0,0047 --- legalna poczta
+zarządu siedzi niżej w rankingu, więc globalny próg ,,wypalał'' tam mniej niż połowę budżetu. Po
+kalibracji progu osobno w każdej grupie różnice znikały (0,060--0,075), a narażenie było co najmniej
+0,92 wszędzie.
+\end{przypadek}
+
+Kalibracja progu per grupa to ten sam mechanizm co progi zależne od grupy w literaturze o równości
+błędów między grupami \citep{hardt2016equality} --- tu wyrównuje FPR między stanowiskami.
+
+\begin{wpraktyce}
+\textbf{Kanał, nie ranga.} Raport narażenia bez jawnej kalibracji progu może pokazywać hierarchię, której
+nie ma. Szkolenia skupione tylko na zarządzie zostawiają resztę organizacji na tym samym ryzyku w kanale
+lateral.
+\end{wpraktyce}
+
+\section{Graf i treść: kiedy który}
+\begin{center}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Reżim ataku & treść (TF-IDF) & multipleks & fuzja wczesna & fuzja późna \\
+\midrule
+błąd w treści (tell-tale) & 0,997 & 0,79 & 0,997 & 0,997 \\
+mimikria (BEC) & 0,496 & 0,792 & 0,765 & 0,792 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Treść i graf zawodzą na różnych atakach. \emph{Fuzja wczesna} --- sklejenie wektorów cech --- traci w
+mimikrii, bo kilka rzadkich cech grafu tonie w tysiącach wymiarów TF-IDF. \emph{Fuzja późna} --- stacking
+na rangach wyników, liczony out-of-fold --- trzyma się lepszej modalności w każdym reżimie (+0,028 ponad
+wczesną, przedział bez zera).
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Multipleks jest przede wszystkim \textbf{filtrem fałszywych alarmów} na legalnych nowych nadawcach.
+\item Zimny nadawca nie ma z czym być niespójny --- zimnej impersonacji graf nie wykryje.
+\item Kilka jawnych cech spójności wystarcza; sygnał siedzi w grafie, nie w modelu.
+\item Warstwy publiczne atakujący może sfabrykować; przy 50\% fabrykacji przewaga znika.
+\item Narażenie: kanał, nie ranga; bez kalibracji per grupa raport pokaże artefakt progu.
+\item Treść i graf łącz fuzją późną na rangach, nie sklejaniem cech.
+\end{itemize}

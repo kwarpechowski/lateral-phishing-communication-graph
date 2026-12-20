@@ -1,0 +1,109 @@
+\chapter{Zasada kanału zapisu}
+\label{ch:kanal}
+
+Poprzednie rozdziały kończyły się podobnie: obrona działała, dopóki atakujący nie wytworzył dokładnie
+tej struktury, którą obrona sprawdzała. Ten rozdział zamienia tę obserwację w narzędzie projektowe.
+
+\section{Trzy upadki, jedna reguła}
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Liczniki wolumetryczne} padają, gdy atakujący rozkłada wysyłki w czasie --- nie uruchamia
+struktury, którą licznik liczy (rozdział~\ref{ch:kaskada}).
+\item \textbf{Niespójność warstw} pada wobec zimnego startu --- nadawca bez historii nie ma z czym być
+niespójny (rozdział~\ref{ch:multipleks}).
+\item \textbf{Korroboracja} pada wobec receptury wielotekstowej --- atak wytwarza strukturę, którą obrona
+liczy (rozdział~\ref{ch:zatruwanie}).
+\end{enumerate}
+Do tego czwarty, najostrzejszy przypadek: \textbf{statystyczna obrona anty-szumowa} w pętli z pamięcią
+pomaga atakującemu, bo działa na kanale, który on kontroluje (rozdział~\ref{ch:petle}).
+
+\begin{wpraktyce}
+\textbf{Zasada kanału zapisu:} sygnał obronny zachowuje moc, gdy jest ugruntowany w kanale, do którego
+atakujący nie ma dostępu zapisu. Każdy sygnał, który jest \emph{treścią} --- liczba wysyłek, zgoda
+warstw, liczba źródeł --- atakujący może wytworzyć.
+\end{wpraktyce}
+
+\section{Zasada, nie twierdzenie}
+To zasada projektowa, a nie gwarancja. Ma mierzalne kontrprzykłady w obie strony:
+\begin{itemize}
+\item \textbf{Kanał z zapisem atakującego, który mimo to wygrywa.} Liczniki po stronie nadawcy (kanał,
+który atakujący kontroluje) wygrywały na Enronie przy pełnej gęstości tła (AUC 0,98--0,99), bo budżet
+atakującego --- jedna wysyłka na kubełek --- nie wystarczał do podrobienia normalnej wolumetrii na gęstym
+tle.
+\item \textbf{Kanał bez zapisu atakującego, który milczy.} Warstwy wewnętrzne (kontakty, hierarchia) są
+poza zasięgiem atakującego, ale dla nadawcy zimnego nie mówią nic.
+\end{itemize}
+Zasada mówi więc, \emph{gdzie szukać} trwałego sygnału, a nie, że on tam na pewno jest.
+
+\section{Procedura}
+Dla każdego detektora i każdej obrony:
+\begin{enumerate}
+\item Wypisz, jakie dane czyta.
+\item Dla każdego źródła danych zapytaj: czy atakujący w tym modelu zagrożeń może do niego pisać --- wprost
+albo pośrednio (przez przejęte konto, publiczny profil, wstawiony dokument, ekstrakcję modelu)?
+\item Jeśli tak --- cecha z tego źródła wykrywa co najwyżej atakującego nieostrożnego. Szukaj sygnału w
+kanale sąsiednim, dostępnym tobie, a niedostępnym jemu.
+\item Jeśli kanał bez zapisu milczy w jakimś reżimie --- nazwij klasę ataków, wobec której obrona oparta na
+danych nie ma nic do powiedzenia, i zaprojektuj tam kontrolę procesową.
+\end{enumerate}
+
+\section{Zasada zastosowana do typowych systemów}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+System & Co atakujący może zapisać & Gdzie szukać sygnału \\
+\midrule
+Detekcja przejętych kont & treść, czas i liczbę wysyłek z przejętego konta & otoczenie odbiorców
+(fala), na rzadkim tle; na gęstym --- odchylenie od profilu, którego jeden atakujący nie podrobi \\
+Analiza behawioralna (UEBA) & zachowanie przejętego konta & profil liczony wyłącznie z przeszłości;
+kontekst spoza kanału (urządzenie, lokalizacja, sesja) \\
+Graf wiedzy z OSINT & publiczne profile, członkostwa, ślady & sprzężenie warstw publicznych z
+wewnętrznymi; zgoda publiczno-publiczna jako niewiarygodna \\
+GraphRAG / korpus wiedzy & treść wstawianych dokumentów (i to, co z nich wyekstrahuje model) &
+pochodzenie: kto i kiedy dodał dokument, historia rewizji, czas iniekcji względem historii korpusu \\
+Pamięć agenta & notatki, które trafiają do pamięci; powtórzenia & pochodzenie notatki, deduplikacja w
+wyszukiwaniu, limit powtórzeń, zapominanie \\
+Przelewy & treść prośby i tożsamość nadawcy w kanale poczty & kontrola poza pasmem (telefon zwrotny na
+znany numer) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{uwaga}
+Prawa kolumna to \emph{kierunki projektowe} wynikające z zasady, a nie zmierzone obrony. Pochodzenie
+dokumentów, deduplikacja czy limit powtórzeń wymagają własnych pomiarów --- z tym samym rygorem co w
+rozdziałach~\ref{ch:wycieki} i~\ref{ch:rygor}.
+\end{uwaga}
+
+\section{Pochodzenie jako dane pierwszej klasy}
+Jeśli integralność ma pochodzić z kanału wstawiania, system musi ten kanał rejestrować. Minimalny zestaw
+metadanych dla każdego dokumentu lub faktu w korpusie wiedzy:
+\begin{itemize}
+\item tożsamość wstawiającego (konto, system, klucz API) --- nie deklarowana w treści, tylko
+uwierzytelniona;
+\item czas wstawienia i czas ostatniej zmiany, z pełną historią rewizji;
+\item ścieżka ingestii (import ręczny, crawler, integracja), z której da się ustalić, czy dwa dokumenty są
+naprawdę niezależne;
+\item powiązanie faktów wyekstrahowanych przez model z dokumentem źródłowym --- żeby usunięcie dokumentu
+usuwało też jego ślady w grafie.
+\end{itemize}
+Bramka korroboracji licząca \emph{niezależnych wstawiających} zamiast dokumentów (przykład
+\texttt{bramka.py} w rozdziale~\ref{ch:zatruwanie}) staje się wtedy możliwa do zbudowania. Pozostaje
+pytanie, ile kosztuje i jak wpływa na legalne, jednoźródłowe fakty --- w laboratorium bramka oflagowywała
+92,5\% takich więzi.
+
+\section{Wyścig zbrojeń przenosi się z treści do pochodzenia}
+Sekwencja wyników z rozdziału~\ref{ch:zatruwanie} --- fabrykator brzegowy zabija cechy stopni,
+fabrykator ścieżkowy zabija wspólnych sąsiadów, receptura wielotekstowa zabija korroborację --- pokazuje,
+że wyścig cecha po cesze w płaszczyźnie treści atakujący zawsze może kontynuować. Zasada kanału zapisu
+mówi, gdzie ten wyścig się zmienia: w płaszczyźnie pochodzenia atakujący musi przejąć uwierzytelnioną
+tożsamość albo infrastrukturę ingestii, a to jest inna, droższa klasa ataku.
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Trwałego sygnału szukaj w kanale, do którego atakujący nie może pisać.
+\item To zasada projektowa z kontrprzykładami, nie gwarancja.
+\item Procedura: co czytam $\to$ czy atakujący to pisze $\to$ kanał sąsiedni $\to$ kontrola procesowa tam,
+gdzie dane milczą.
+\item Pochodzenie (kto, kiedy, skąd) traktuj jako dane pierwszej klasy, nie jako metadane opcjonalne.
+\end{itemize}
