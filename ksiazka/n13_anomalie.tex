@@ -1,0 +1,96 @@
+\chapter{Detekcja anomalii na grafach: przegląd}
+\label{ch:anomalie}
+
+Wykrywanie przejętych kont i podszywania się to szczególne przypadki szerszego problemu: detekcji
+anomalii na grafach. Ten rozdział daje mapę tego obszaru, żeby czytelnik umiał umieścić metody z tej
+książki obok innych i wiedział, czego szukać w literaturze.
+
+\section{Co może być anomalią}
+W przeglądach \citep{akoglu2015graph,ma2021comprehensive} wyróżnia się anomalie:
+\begin{itemize}
+\item \textbf{węzłów} --- konto zachowujące się inaczej niż podobne konta (nagle pisze do setek osób);
+\item \textbf{krawędzi} --- relacja, której nie powinno być (wiadomość od ,,prezesa'' z zewnętrznej domeny);
+\item \textbf{podgrafów} --- grupa kont współdziałających nienaturalnie (pierścień fałszywych recenzentów,
+sfabrykowany klaster dokumentów);
+\item \textbf{zdarzeń w czasie} --- zmiana struktury w danym oknie (fala kaskady).
+\end{itemize}
+Phishing ukierunkowany dotyka wszystkich czterech: przejęte konto to anomalia węzła w czasie, podszywka ---
+anomalia krawędzi, receptura wielotekstowa --- anomalia podgrafu w grafie wiedzy.
+
+\section{Metody klasyczne: cechy struktury}
+Najprostsze podejście: policzyć dla każdego węzła kilka cech struktury i szukać odchyleń od typowej
+zależności między nimi. Klasyczny przykład to cechy egonetu (sąsiedzi węzła i krawędzie między nimi) ---
+dla typowych węzłów liczba krawędzi w egonecie rośnie z liczbą sąsiadów według prawa potęgowego, a
+anomalie od niego odbiegają.
+
+\kod{anomalie.py}
+\begin{wynik}
+\begin{verbatim}
+fit: E ~ N^1.46
+top-15 anomalies: [8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 150, 240]
+clique members found: 12/12, star centre found: True
+star centre residual = -0.73 (below the line), mean clique residual = +0.89 (above)
+\end{verbatim}
+\end{wynik}
+Dwie anomalie leżą po przeciwnych stronach prostej. Prawie-klika (np. sfabrykowany pierścień kont, które
+się nawzajem ,,potwierdzają'') ma za dużo krawędzi w egonecie. Gwiazda (jeden nadawca piszący do wielu
+osób, które się nie znają) ma za mało. Obie metoda znajduje bez żadnych etykiet.
+
+\begin{uwaga}
+Ta sama metoda pokazuje ograniczenie podejść czysto strukturalnych: atakujący, który zna mierzoną
+zależność, może ją skopiować (rozdział~\ref{ch:zatruwanie}, wyścig cecha po cesze). Przejęte konto, które
+pisze tylko do dawnych adresatów, nie tworzy gwiazdy; fabrykator, który losuje ślady z rozkładu
+prawdziwych, nie tworzy kliki.
+\end{uwaga}
+
+\section{Metody uczone na grafach z atrybutami}
+Gdy węzły mają atrybuty (profil, cechy zachowania), anomalię definiuje się jako niespójność atrybutów ze
+strukturą. Metody autoenkoderowe rekonstruują jednocześnie strukturę i atrybuty i szukają węzłów, których
+rekonstrukcja się nie udaje \citep{ding2019deep}; metody kontrastowe uczą się, czy węzeł ,,pasuje'' do
+swojego otoczenia \citep{liu2021anomaly}. To ta sama intuicja co niespójność warstw multipleksu
+(rozdział~\ref{ch:multipleks}), tylko z cechami uczonymi zamiast jawnych.
+
+\section{Kamuflaż i heterofilia}
+Oszuści w sieciach (np. fałszywe recenzje, pranie pieniędzy) nie siedzą w odosobnionych klastrach --- łączą
+się z legalnymi kontami, żeby wyglądać normalnie. Sieci grafowe, które uśredniają sąsiadów, wtedy
+,,rozmywają'' sygnał. Metody odporne na kamuflaż wybierają, których sąsiadów słuchać
+\citep{dou2020enhancing}, rozdzielają sąsiadów podobnych i niepodobnych \citep{shi2022h2fdetector} albo
+patrzą na widmo grafu, w którym anomalie przesuwają energię ku wyższym częstotliwościom
+\citep{tang2022rethinking}. Klasy są też silnie niezrównoważone; część prac zajmuje się wprost tym
+problemem \citep{liu2021pick}.
+
+\begin{wpraktyce}
+Lateral phishing to szczególnie trudny przypadek kamuflażu: przejęte konto \emph{jest} legalnym kontem, z
+prawdziwymi relacjami. Dlatego sygnał trzeba szukać nie w tym, z kim konto jest połączone, tylko w tym, co
+dzieje się w czasie w jego otoczeniu (fala odbiorcza) i w kanałach spoza poczty.
+\end{wpraktyce}
+
+\section{Zbiory danych i ich pułapki}
+Popularne zbiory do oceny metod: transakcje Bitcoin oznaczone pod kątem prania pieniędzy (Elliptic)
+\citep{weber2019antimoney}, recenzje Yelp \citep{rayana2015collective}, recenzje Amazon
+\citep{mcauley2015image}. Każdy ma swoją specyfikę: etykiety z heurystyk platformy, podział czasowy albo
+jego brak, różne proporcje klas. Przed porównaniem metod sprawdź, czy podział jest czasowy i czy etykiety
+nie pochodzą z cech, których używa detektor (rozdział~\ref{ch:wycieki}).
+
+\section{Miejsce tej książki na mapie}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+Problem z tej książki & Typ anomalii & Rodzina metod \\
+\midrule
+przejęte konto (kaskada) & węzeł / zdarzenie w czasie & cechy otoczenia w czasie, sieci temporalne \\
+podszywanie się (BEC) & krawędź & niespójność atrybutów i struktury (multipleks) \\
+fabrykacja śladów & krawędź / podgraf & cechy istnienia i spójności \\
+receptura trucia RAG & podgraf w grafie wiedzy & podobieństwo w klastrze, pochodzenie \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Anomalie bywają węzłowe, krawędziowe, podgrafowe i czasowe; phishing ukierunkowany dotyka wszystkich.
+\item Proste cechy struktury (egonet) znajdują klikę i gwiazdę bez etykiet --- ale atakujący może je skopiować.
+\item Kamuflaż i heterofilia osłabiają sieci uśredniające sąsiadów.
+\item Zbiory benchmarkowe mają własne pułapki: etykiety z heurystyk, brak podziału czasowego.
+\end{itemize}

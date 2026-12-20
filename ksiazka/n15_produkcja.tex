@@ -1,0 +1,93 @@
+\chapter{Architektura systemu detekcji w produkcji}
+\label{ch:produkcja}
+
+Wszystkie pułapki z części~II mają odpowiedniki w produkcji. Ten rozdział opisuje architekturę systemu,
+który liczy cechy grafowe ze strumienia poczty, ocenia zdarzenia i karmi kolejkę SOC --- tak, żeby to, co
+działa w ewaluacji, działało tak samo po wdrożeniu.
+
+\section{Przepływ danych}
+\begin{enumerate}
+\item \textbf{Ingestia nagłówków} z logów serwera pocztowego albo API dostawcy poczty: nadawca, odbiorcy,
+czas zdarzenia, identyfikator wiadomości. Bez treści --- mniej ryzyka dla prywatności i mniej danych.
+\item \textbf{Porządkowanie} zdarzeń według czasu zdarzenia, z jawną regułą remisów.
+\item \textbf{Stan}: profile kont (rytm, adresaci, wolumen), pamięć węzłów, okna fali; aktualizowany
+przyrostowo.
+\item \textbf{Cechy i ocena}: dla każdego zdarzenia cechy liczone ze stanu \emph{sprzed} jego aktualizacji.
+\item \textbf{Agregacja alarmów} po nadawcy i otoczeniu, wzbogacenie kontekstem spoza poczty.
+\item \textbf{Kolejka analityka} i informacja zwrotna (etykiety), która wraca do treningu z opóźnieniem.
+\end{enumerate}
+
+\section{Czas zdarzenia a czas przetwarzania}
+Wiadomości nie przychodzą do detektora w kolejności wysłania: kolejki serwerów, ponowienia, synchronizacja
+urządzeń przesuwają je o sekundy, minuty, czasem godziny. Licznik ,,ile wiadomości wysłało konto w tej
+godzinie'' liczony po czasie \emph{przybycia} daje inne wartości niż liczony po czasie \emph{zdarzenia}.
+
+\kod{produkcja.py}
+\begin{wynik}
+\begin{verbatim}
+40 events, 6 sender-buckets counted differently by arrival vs event time
+late beyond the watermark (closed buckets): 4 -> [('acct-7', 191, 281), ('acct-7', 242, 332), ('acct-7', 352, 442), ('acct-7', 379, 469)]
+\end{verbatim}
+\end{wynik}
+Rozwiązanie znane z systemów strumieniowych: liczyć po czasie zdarzenia i prowadzić \emph{znak wodny} ---
+deklarację ,,widziałem już wszystko sprzed chwili $w$''. Kubełek zamyka się, gdy znak wodny go minie.
+Zdarzenia spóźnione ponad dopuszczalną granicę trafiają do osobnej ścieżki.
+
+\begin{uwaga}
+W bezpieczeństwie spóźnione zdarzenia nie są szumem do wyrzucenia. Atakujący może celowo wysyłać przez
+wolne ścieżki albo w czasie, gdy systemy są przeciążone. Zdarzenia spóźnione powinny być ocenione (ze
+stanem z ich czasu zdarzenia) i raportowane, a nie po cichu pomijane.
+\end{uwaga}
+
+\section{Jedna ścieżka kodu dla historii i dla produkcji}
+Najczęstsze źródło rozjazdu między ewaluacją a produkcją: cechy do treningu liczone wsadowo (SQL na
+całej tabeli), a w produkcji --- przyrostowo, innym kodem. Wsadowy kod łatwo ,,podgląda'' przyszłość
+(rozdział~\ref{ch:czas}). Zasada: \textbf{ewaluacja historyczna to odtworzenie strumienia przez ten sam kod,
+który działa w produkcji}. Wtedy test przyczynowości cech (rozdział~\ref{ch:graf}) chroni oba tryby
+naraz.
+
+\section{Stan i jego rozmiar}
+Profile kont i pamięć węzłów rosną z liczbą kont, okna fali --- z liczbą zdarzeń w oknie. Praktyczne
+decyzje:
+\begin{itemize}
+\item okna przesuwne z wygaszaniem starych wpisów (jednocześnie wymóg poprawności --- rozdział~\ref{ch:czas});
+\item jawna reprezentacja kont bez historii (nie ,,zero'');
+\item stan wersjonowany razem z modelem --- żeby dało się odtworzyć ocenę zdarzenia sprzed miesiąca.
+\end{itemize}
+
+\section{Od wyniku do alarmu}
+Arytmetyka bazy (rozdział~\ref{ch:metryki}) mówi, że pojedynczych wyników nie wolno zamieniać w alarmy
+jeden do jednego. Warstwa alarmowa:
+\begin{itemize}
+\item \textbf{agreguje} zdarzenia jednej kampanii (ten sam nadawca, to samo otoczenie, krótkie okno);
+\item \textbf{tłumi} znane źródła fałszywych alarmów (legalna poczta poza rytmem z konkretnych systemów,
+nowi legalni nadawcy z pokryciem w warstwach wewnętrznych);
+\item \textbf{wzbogaca} alarm o kontekst spoza poczty: logowania, urządzenia, reguły przekazywania, zmiany
+uwierzytelniania;
+\item \textbf{szereguje} kolejkę według wyniku fuzji, a nie według kolejności nadejścia.
+\end{itemize}
+
+\section{Monitorowanie}
+Detektor w produkcji trzeba obserwować tak jak każdy system:
+\begin{itemize}
+\item rozkład wyników w czasie (przesunięcie = dryf albo zmiana w danych wejściowych);
+\item odsetek alarmów na tydzień i na grupę (zmiana = dryf albo atak);
+\item odsetek kont bez historii;
+\item opóźnienie etykiet i odsetek alarmów zamkniętych bez rozstrzygnięcia;
+\item spóźnione zdarzenia poza znakiem wodnym.
+\end{itemize}
+Regularne przetrenowanie powinno być procesem z ewaluacją kroczącą (rozdział~\ref{ch:czas}), a nie
+reakcją na incydent.
+
+\section{Prywatność i retencja}
+Nagłówki to też dane osobowe: kto z kim koresponduje, kiedy pracuje. Minimalizacja (tylko potrzebne pola),
+okres retencji równy najdłuższemu oknu, kontrola dostępu do stanu profili i jawna podstawa przetwarzania to
+wymagania, które warto zaprojektować od początku --- razem z działem prawnym i inspektorem ochrony danych.
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Licz po czasie zdarzenia ze znakiem wodnym; zdarzeń spóźnionych nie wyrzucaj.
+\item Ewaluacja historyczna to odtworzenie strumienia przez kod produkcyjny.
+\item Wynik nie jest alarmem: agreguj, tłum, wzbogacaj, szereguj.
+\item Monitoruj rozkład wyników, odsetek alarmów, konta bez historii i opóźnienie etykiet.
+\end{itemize}
