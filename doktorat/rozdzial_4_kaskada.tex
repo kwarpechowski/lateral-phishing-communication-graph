@@ -94,7 +94,7 @@ otrzymywał i~wysyłał pocztę w~oknie przeszłym nadawcy i~jego
 otoczenia, i~nie korzystają z~etykiet ataku (funkcja \texttt{\_features}
 w \texttt{exp\_cascade.py} --- konstrukcja bez dostępu do znacznika
 prawdy, potwierdzona kontrolą permutacji i~przez panel niezależnych
-detektorów odniesienia w~sekcji~\ref{sec:k-granice}). Porównujemy
+detektorów odniesienia w~sekcji~\ref{sec:k-stealth}, tab.~\ref{tab:k-baselines}). Porównujemy
 detektory o~rosnącej świadomości temporalnej:
 
 \begin{itemize}
@@ -489,7 +489,7 @@ $0{,}000$ (jedna wysyłka na kubełek opróżnia każde okno przyczynowe),
 a~model temporalny ma przy $K{=}1$ czułość $0{,}05$, ale przy AUC $0{,}52$, więc jest to
 ogon rozkładu wyników, a~nie użyteczny sygnał; w~rankingu przy $K{=}2$
 prowadzi kontekst ręczny (kolumna powyżej: $0{,}71$ wobec
-$0{,}63$), od $K{=}3$ model temporalny. Rhythm-only z~rytmem z~wyroczni oznacza atak na
+$0{,}63$), przy $K{=}3$ remis, od $K{=}5$ prowadzi model temporalny. Rhythm-only z~rytmem z~wyroczni oznacza atak na
 każdym poziomie ($0{,}77$--$0{,}79$), a~jego estymacja pozostaje
 nisko ($0{,}53$--$0{,}69$) jako marker nadawcy uśpionego
 (podsekcja powyżej).}
@@ -653,8 +653,8 @@ prowadzi na każdej skali (do testu trafia $1/3$ firm, niewidzianych w~treningu)
 $0{,}86$ wobec $0{,}83$ temporalnego i $0{,}77$ COMPA, a~ze skalą
 przewaga nie znika ($0{,}84$ przy 30 i $0{,}87$ przy 200 firmach
 wobec $0{,}79$--$0{,}81$ nauczonego modelu); jego punkt pracy rośnie
-ze skalą (r@1\% $0{,}12\to0{,}17$), gdy modelu nauczonego degraduje
-($0{,}11\to0{,}07$).
+ze skalą (r@1\% $0{,}12\to0{,}17$), gdy punkt pracy modelu nauczonego spada
+($0{,}11$, $0{,}05$ i~$0{,}07$ przy 19, 30 i~200 firmach).
 COMPA trzyma najlepszą czułość na każdej skali ($0{,}22$--$0{,}29$).
 Uczciwy wniosek indukcyjny: nauczona część sygnału jest
 najmniej przenośna --- w~rankingu tak samo jak w~punkcie pracy;
@@ -752,9 +752,10 @@ straconego punktu operacyjnego.
 Na \texttt{CollegeMsg} pod naiwnym blastem temporalny GNN jest
 jedynym detektorem, który pobija wolumetryczny na grafie realnym
 ($0{,}90{\pm}0{,}03$ wobec $0{,}87{\pm}0{,}01$) --- a~jego kontrola
-pełnej permutacji zapada się do $0{,}66{\pm}0{,}02$, więc ta
-przewaga jest autentycznie sygnałem porządku czasowego, nie
-ko-występowaniem; historia odbiorcza środowiska syntetycznego
+pełnej permutacji zapada się do $0{,}66{\pm}0{,}02$, co jest zgodne z~sygnałem porządku
+czasowego, z~zastrzeżeniem reguły remisów zależnej od etykiety, którą ten protokół narusza
+(sekcja~\ref{sec:k-ograniczenia}): część spadku może wynikać z~samego położenia ataków na końcu
+kubełka; historia odbiorcza środowiska syntetycznego
 replikuje się w~tym jednym reżimie. Na \texttt{email-Eu-core}
 w~reżimie adaptacyjnym nieograniczonym wariant permutowany wypada nawet nieco lepiej od
 uporządkowanego ($0{,}68$ wobec $0{,}64$; \texttt{exp\_cascade\_realgraphs\_temporal.csv}) ---
@@ -796,8 +797,8 @@ w~którym atakujący musi się ukrywać; atakujący adaptacyjny
 ścina jego AUC o ${\approx}0{,}13$ i~punkt operacyjny prawie czterokrotnie,
 pozostając wykrywalnym, nie niewidzialnym; a~wyuczone cechy
 temporalne są odporne, lecz dalekie od maksimum, czytają w~dużej części sygnał niezależny od
-czasu i~wygrywają reżim realny tylko tam, gdzie czas
-ataku jest autentycznie uporządkowany (blast \texttt{CollegeMsg}).
+czasu i~wygrywają reżim realny tylko w~blaście \texttt{CollegeMsg}, gdzie wynik jest zgodny
+z~sygnałem porządku (z~zastrzeżeniem reguły remisów).
 
 \begin{table}[htbp]\centering\small
 \begin{tabular}{llcc}
@@ -865,7 +866,8 @@ wersja pierwszego pliku zawiera już tylko reżimy adaptacyjne. Kontrola permuta
 blastu \texttt{CollegeMsg} ($0{,}66$) jest zapisana wyłącznie we wcześniejszej wersji
 \texttt{exp\_cascade\_realgraphs\_temporal.csv} (commit \texttt{dea37f4}). Wolumetryczny wygrywa wszystkie bloki oprócz blastu
 \texttt{CollegeMsg}, gdzie temporalny GNN prowadzi
-($0{,}90$, kontrola permutacji $0{,}66$ --- sygnał porządku);
+($0{,}90$, kontrola permutacji $0{,}66$ --- wynik zgodny z~sygnałem porządku, z~zastrzeżeniem
+reguły remisów z~sekcji~\ref{sec:k-ograniczenia});
 reżim adaptacyjny ścina przewagę wolumetrycznego na obu grafach, a~wariant ograniczony (najbliższe aktywne kubełki, $H\le7$ dni) jeszcze
 głębiej ($0{,}78$/$0{,}75$). Audyt sondy czasu: mediana opóźnienia iniekcji
 to zaledwie $1{,}2$--$1{,}4$ dnia (wobec $14$--$51$ dni w~wariancie
@@ -967,7 +969,7 @@ $\alpha/(r\cdot\pi)$ przy prewalencji $\pi$). W~reżimie skrytym przy $K\le2$ na
 wynosi $0{,}05$--$0{,}06$ (tab.~\ref{tab:k-stealth}), więc na każde wykrycie przypada
 ${\sim}1{,}7$--$2{,}0\cdot10^3$ fałszywych alarmów. Nasz punkt pracy ($\alpha=10^{-2}$) jest przy tym
 \emph{liberalny} wobec progu operacyjnego realnej poczty
-($<\!4$ FP na milion, \citealp{ho2019detecting}; różnica trzech
+($<\!4$ FP na milion \citep{ho2019detecting}; różnica trzech
 rzędów wielkości). Konsekwencją jest, że przy realnej prewalencji detektory
 tej klasy --- i~każdy detektor o~podobnej krzywej ROC --- są
 instrumentem triażu i~rankingu dla analityków SOC, nie autonomiczną
@@ -1061,14 +1063,14 @@ drugie, w~\texttt{exp\_cascade\_realtime\_enron\_full.py} zdarzenia ataku są do
 strumienia, a~porządek w~kubełku wyznacza stabilne sortowanie po (kubełek, indeks). Każde
 zdarzenie ataku następuje więc w~swoim kubełku po wszystkich zdarzeniach legalnych i~widzi
 cały kubełek jako przeszłość, a~zdarzenia legalne nigdy nie widzą ataku z~własnego kubełka.
-Definicja strumienia (def.~\ref{def:stream}) zamraża regułę remisów $\rho$, ale nie wymaga jej
-niezależności od etykiety, a~stw.~\ref{prop:withinbucket} pokazuje, że od tej reguły zależy, ile
-burstu widzi detektor; tu reguła zależy od etykiety. W~protokole syntetycznym
+Definicja strumienia (def.~\ref{def:stream}) zamraża regułę remisów $\rho$, a~stw.~\ref{prop:withinbucket} pokazuje, że od tej reguły zależy, ile
+burstu widzi detektor; tu reguła zależy od etykiety, co narusza wymóg niezależności $\rho$ od
+etykiety sformułowany po def.~\ref{def:stream}. W~protokole syntetycznym
 zdarzenia są losowo permutowane, więc problem dotyczy protokołów realnych: pełnej gęstości
 Enronu i~grafów SNAP z~prawdziwym zegarem (\texttt{exp\_cascade\_realgraphs\_temporal.py} buduje
 strumień tak samo; tab.~\ref{tab:k-enron} i~\ref{tab:k-snap}). Kierunku
-i~wielkości obu efektów nie zmierzono; wyniki tab.~\ref{tab:k-enron} dla reżimów naiwnego
-i~skrytego należy do tego czasu traktować jako górne oszacowanie przewagi wolumetrycznej.
+i~wielkości obu efektów nie zmierzono; oczekiwany kierunek to zawyżenie przewagi wolumetrycznej
+w~tab.~\ref{tab:k-enron} dla reżimów naiwnego i~skrytego.
 
 \paragraph{Punkt pracy.} Nawet najlepszy punkt pracy detektorów rozdziału leży rzędy wielkości od
 progu produkcyjnego wyznaczonego przez \citet{ho2019detecting} (mniej niż 4 fałszywe alarmy na
@@ -1120,8 +1122,8 @@ wprost. Dla RQ1: (i) sygnał odbiorczy jest realny, ale jego
 przewaga nad detekcją wolumetryczną jest \emph{warunkowana tłem} ---
 na strumieniu pełnej gęstości (Enron) hierarchia się odwraca
 i~wolumetria dominuje wszystkie reżimy zwykłego atakującego,
-a~sygnał odbiorczy wygrywa reżim realny tylko tam, gdzie czas
-ataku jest autentycznie uporządkowany (blast \texttt{CollegeMsg});
+a~sygnał odbiorczy wygrywa reżim realny tylko w~blaście \texttt{CollegeMsg} (wynik zgodny
+z~sygnałem porządku, z~zastrzeżeniem reguły remisów);
 (ii) znaczna część tego, co czyta wyuczona pamięć, to
 sygnał niezależny od czasu, nie porządek --- autentyczny komponent porządku
 jest mierzalny kontrolą permutacji, lecz mniejszy, niż sugerowało

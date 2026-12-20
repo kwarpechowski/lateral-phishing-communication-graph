@@ -31,8 +31,8 @@ sekcja~\ref{sec:m-studium} opisuje organizację studyjną i~jej warstwy;
 wyniki zajmują sekcje
 \ref{sec:m-mechanizm}--\ref{sec:m-tresc}; sekcja
 \ref{sec:m-podsumowanie} podsumowuje odpowiedzi na RQ3--RQ4. Zakres
-jest wyznaczony z~góry. Warstwy OSINT są syntetyczne (także na
-realnym grafie), więc rozdział --- w~całości --- dowodzi
+jest wyznaczony z~góry. Warstwy OSINT są syntetyczne i~występują tylko na grafie studyjnym
+(multipleks Enronu jest strukturalno-czasowy, bez OSINT), więc rozdział --- w~całości --- dowodzi
 mechanizmu i~praktyki ewaluacyjnej, nie detekcji realnych intruzji.
 Komplementarny kanał (przejęte konto wewnętrzne propagujące kaskadę)
 używa wyłącznie warstwy kontaktów i~rytmu i~był przedmiotem
@@ -85,8 +85,8 @@ pozostałe przeczą. Detektor działa na wektorze przynależności
 warstwowych i~jego (nie)spójności, pomijając treść. Niezmiennik jest
 testowalny ablacją. Tasowanie przynależności warstwowych i~rytmu
 niszczy strukturę, na której polega (kontrola tasuje też kontakty
-i~rytm, więc \emph{ogranicza}, a~nie izoluje wkład międzywarstwowy
---- stw.~\ref{prop:shuffle}).
+i~rytm, więc \emph{ogranicza}, a~nie izoluje wkład międzywarstwowy, analogicznie do
+obs.~\ref{prop:shuffle}).
 
 \section{Metoda: detektory, kontrola, narażenie}
 \label{sec:m-metoda}
@@ -97,9 +97,9 @@ zestawy cech o~rosnącej strukturze, zawsze z~gradient boostingiem:
 statyczny} (dodane warstwy OSINT) oraz \emph{multipleks + rytm}
 (dodana cecha $tc$). Cechy kodują przynależność warstwową i~czas,
 nigdy tożsamość, więc każdy detektor jest indukcyjny. Kontrola
-tasowania permutuje przynależności warstwowe i~rytm. Jeśli sygnał
-jest rzeczywistą spójnością międzywarstwową, kontrola musi cofnąć
-przewagę do losowej. Kontrolę stosujemy w~dwóch wariantach ---
+tasowania permutuje przynależności warstwowe i~rytm. Pełna kontrola sprawdza, że model korzysta
+z~cech, a~nie z~pojemności estymatora; o~strukturze warstw świadczy dopiero kontrola
+tylko-OSINT (sekcja~\ref{sec:m-osint}). Kontrolę stosujemy w~dwóch wariantach ---
 pełnym (tasowane wszystkie cechy) i~\emph{tylko-OSINT} (kontakty
 i~rytm nietknięte) --- bo pełna kontrola miesza sygnał warstwowy
 z~sygnałem kontaktów i~rytmu.
@@ -151,9 +151,9 @@ progu skalibrowanego na jej własnych zdarzeniach.
 \label{sec:m-dane}
 
 Rozdział korzysta z~tej samej organizacji studyjnej co rozdział~\ref{rozd:kaskada}, rozszerzonej
-o~warstwy wiedzy domenowej, oraz z~grafu Enronu z~dołożonymi warstwami syntetycznymi
-(tab.~\ref{tab:m-dane}). Warstwy OSINT są syntetyczne w~obu zbiorach: na Enronie ruch
-pocztowy jest prawdziwy, ale publiczny ślad jego nadawców --- nie.
+o~warstwy wiedzy domenowej, oraz z~grafu Enronu, na którym multipleks budujemy wyłącznie
+z~nagłówków --- bez warstw OSINT (tab.~\ref{tab:m-dane}). Warstwy OSINT są więc syntetyczne
+i~występują tylko na grafie studyjnym.
 
 \begin{table}[htbp]
 \centering
@@ -171,7 +171,7 @@ i~osiem kategorii OSINT; mieszanka legalna $40/30/30$ (znani / nowi z~OSINT / zi
 zdarzenia na ofiarę, $15\%$ poczty poza rytmem & impersonacja zewnętrzna (zimna i~z~częściowym
 śladem OSINT), przejęte konto; $25\%$ ataków w~mimikrii rytmu; przegląd fabrykacji śladów
 $10$--$100\%$ & mechanizm niespójności międzywarstwowej, narażenie, granica graf--treść \\
-Enron \citep{klimt2004enron} & prawdziwy ruch pocztowy; warstwy OSINT syntetyczne & wstrzyknięte
+Enron \citep{klimt2004enron} & prawdziwy ruch pocztowy; multipleks z~nagłówków, bez OSINT & wstrzyknięte
 & audyt wycieku rytmu, przeniesienie na realny graf \\
 \bottomrule
 \end{tabular}
@@ -282,7 +282,7 @@ wszystkich warstw, więc likwidacja fałszywych alarmów
 kontaktowym są skutkiem definicji, nie odkryciem: detektor
 kontaktowy nie może tej warstwy zobaczyć, a~multipleks może.
 Reszta dowodu jest
-nietautologiczna i~opiera się na trzech elementach. Kontrola
+nietautologiczna i~opiera się na czterech elementach. Kontrola
 tasowania spada do losowego
 ($0{,}51$, \emph{poniżej} samych kontaktów) --- pokazuje, że model
 korzysta z~cech warstw, a~nie z~ich samych brzegów; ten sam wynik
@@ -624,7 +624,7 @@ obciążeniem look-ahead wzmocnionym mechanizmem definicyjnym
 że taki rozjazd jest możliwy, nie jego wielkość). Skoro rytm
 nadawcy był liczony również z~okresu testowego, legalna poczta
 testowa \emph{z konstrukcji} mieści się w~wygładzonym profilu,
-a~atak, który generator umieszcza poza rytmem, --- nie. Implikacja dla oceny detektorów jest
+a~atak, który generator umieszcza poza rytmem --- nie. Implikacja dla oceny detektorów jest
 wprost operacyjna. Czułość detektora behawioralnego bez jawnego
 podziału czasowego na etapie estymacji profilu jest niemiarodajna
 nawet wtedy, gdy ablacje, bootstrap i~rozłączne podziały po
@@ -683,8 +683,7 @@ Tabela~\ref{tab:m-susc} rozkłada chybienia detektora fuzji
 cross-fitting: grupowany podział trójkowy po ofiarach, próg
 z~wyników poza własnym \emph{foldem}, budżet oczekiwany) osobno dla każdego kanału
 ataku i~starszeństwa ofiar, pod rytmem estymowanym z~wcześniejszych
-tygodni. \emph{Kanał, nie ranga, napędza
-narażenie}. Zimna impersonacja zewnętrzna przy progu $1\%$
+tygodni. \emph{Ranga nie chroni, a~różnica między kanałami zależy od budżetu}. Zimna impersonacja zewnętrzna przy progu $1\%$
 w~cross-fittingu nie jest wykrywana --- $\mathrm{Susc}=1{,}00$
 [$1{,}00$, $1{,}00$] na \emph{każdym} poziomie --- i~jest to
 własność progu, nie kanału: pomiar biegnie na mieszance ablacyjnej
@@ -787,8 +786,8 @@ Próg & Grupa & cz.@1\% & $\mathrm{Susc}$ & rz.~FPR \\
 \caption[Narażenie detektorowo-relatywne detektora fuzji]{Narażenie detektorowo-relatywne detektora fuzji
 (\texttt{exp\_susceptibility\_cf\_agg.csv}; 20 ziaren, FPR $=1\%$;
 cross-fitting --- grupowany podział trójkowy po ofiarach, próg
-z~wyników poza własnym \emph{foldem}; 95\% bootstrap CI): kanał ataku,
-nie ranga ofiar, napędza narażenie; zimna impersonacja przy progu
+z~wyników poza własnym \emph{foldem}; 95\% bootstrap CI): ranga ofiar nie chroni przed
+narażeniem; zimna impersonacja przy progu
 cross-fittingu nie jest wykrywana ($\mathrm{Susc}=1{,}00$ na
 każdym stanowisku; $0{,}06$@1\% w~mieszance domyślnej); pozorna hierarchia
 starszeństwa pod progiem globalnym (efekt globalnego progu: rzeczywisty FPR
@@ -890,7 +889,7 @@ powtarzane.
 \label{sec:m-ograniczenia}
 
 \paragraph{Syntetyczne warstwy wiedzy.} Najpoważniejsze ograniczenie rozdziału dotyczy samych
-warstw OSINT: są syntetyczne także na grafie Enronu, a~sprzężenie między warstwami jest
+warstw OSINT: są syntetyczne, występują tylko na grafie studyjnym (Enron ich nie ma), a~sprzężenie między warstwami jest
 kalibrowane parametrami generatora, nie porównaniem z~profilem publicznym rzeczywistej
 organizacji. Rozkład pokrycia publicznego prawdziwych nadawców może się więc różnić od
 założonego. Wynik należy czytać jako pomiar mechanizmu niespójności międzywarstwowej, nie jako
@@ -969,8 +968,8 @@ hierarchia i~domena niemal pokrywają się, multipleks wyciąga
 wiedzę, która faktycznie jest, a~nie tę, którą nazwa sugeruje.
 
 \paragraph{RQ4 (narażenie i~granice).} Miara narażenia
-detektorowo-relatywnego pokazuje, że narażenie napędza kanał ataku,
-nie ranga ofiar (zimna impersonacja: nie wykrywana przy progu
+detektorowo-relatywnego pokazuje, że ranga ofiar nie chroni przed narażeniem, a~różnica między
+kanałami ataku zależy od mieszanki i~budżetu (zimna impersonacja: nie wykrywana przy progu
 $1\%$ w~cross-fittingu, $\mathrm{Susc}=1{,}00$ na każdym
 stanowisku --- w~mieszance domyślnej czułość tego kanału to
 $0{,}06$@1\% ($0{,}26$@5\%); w~kanale wewnętrznym pozornie słabsza ochrona

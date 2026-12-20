@@ -14,7 +14,7 @@ mapowanie; tu zbieramy jego wnioski po obu stronach.
 
 \paragraph{Warunek (a): przyczynowość zdarzeniowa cech.} Usunięcie
 wycieków (momentum liczone z~przeszłych okien, liczniki wolumetryczne
-tylko z~kubełków przeszłych, cechy stopni GNN ze splitu
+wyłącznie ze zdarzeń o~ściśle wcześniejszym $t(e)$ zamiast z~całego strumienia, cechy stopni GNN ze splitu
 treningowego) poprzedziło przeliczenie wszystkich wyników --- i~jest
 operacyjnie testowalne (\texttt{tests/test\_causality.py}: cecha
 jest przyczynowa wtedy i~tylko wtedy, gdy usunięcie przyszłości nie
@@ -82,8 +82,8 @@ estymowany dokłada $0{,}02$) jest przede wszystkim \emph{filtrem fałszywych al
 legalnych nowych nadawcach z~pokryciem OSINT; nadawców bez pokrycia (zimnej impersonacji)
 praktycznie nie wykrywa (czułość $0{,}06$@$1\%$).
 \item \textbf{RQ4 (narażenie i~granice;
-rozdz.~\ref{rozd:multipleks})} --- narażenie napędza kanał ataku,
-nie ranga ofiar (przy progu $1\%$ w~protokole cross-fittingu zimna
+rozdz.~\ref{rozd:multipleks})} --- ranga ofiar nie chroni przed narażeniem, a~różnica między
+kanałami zależy od mieszanki i~budżetu (przy progu $1\%$ w~protokole cross-fittingu zimna
 impersonacja nie jest wykrywana, $\mathrm{Susc}=1{,}00$ na każdym
 stanowisku --- konsekwencja budżetu; w~mieszance domyślnej czułość
 tego kanału to $0{,}06$@$1\%$ ($0{,}26$@$5\%$); w~kanale wewnętrznym
@@ -119,12 +119,11 @@ najbardziej operacyjnym wkładem.
 \section{Sygnał w~jednym zdaniu}
 \label{sec:s-sygnal}
 
-Po odjęciu wszystkiego, co wycieka, sygnał, który zostaje,
-jest jednego rodzaju. Jest nim \emph{sprzężenie czasu ze strukturą
-grafu}
---- fala po stronie odbiorców kaskady (rozdz.~\ref{rozd:kaskada})
-i~spójność międzywarstwowa wobec prawdziwego pokrycia nadawcy
-(rozdz.~\ref{rozd:multipleks}). Sam brzeg czasowy jest
+Po odjęciu wszystkiego, co wycieka, zostaje sygnał \emph{strukturalny}: struktura otoczenia
+odbiorcy kaskady (rozdz.~\ref{rozd:kaskada}) i~spójność międzywarstwowa wobec prawdziwego
+pokrycia nadawcy (rozdz.~\ref{rozd:multipleks}). Składowa ściśle porządkowa przeżywa kontrolę
+permutacji tylko w~nielicznych reżimach (blast \texttt{CollegeMsg}, z~zastrzeżeniem reguły
+remisów z~sekcji~\ref{sec:k-ograniczenia}). Sam brzeg czasowy jest
 silny pod wyrocznią (rhythm-only $0{,}77$ po
 naprawie generatora, tab.~\ref{tab:k-detektory}; etykietowo-ślepa estymacja rytmu daje
 $0{,}70$, bo jest głodzona przez nadawców bez historii). GNN statyczny rankinguje blisko
@@ -430,16 +429,16 @@ i~punkcie pracy (czułość \TabKCompaSens; FPR $1\%$) każde wykrycie niesie
 ${\sim}4{,}2\cdot10^2$ fałszywych alarmów, w~reżimie skrytym
 ${\sim}1{,}7$--$2{,}0\cdot10^3$;
 punkt pracy jest trzy rzędy wielkości od progu produkcyjnego
-($4\cdot10^{-6}$, \citealp{ho2019detecting}). Detektory tej klasy
+($4\cdot10^{-6}$; \citet{ho2019detecting}). Detektory tej klasy
 są narzędziem rankingu dla analityków. Ich wartość operacyjna
 mierzy się redukcją obciążenia analityka przy stałym budżecie
 alertów, nie samą czułością.
 
 \paragraph{Narażenie jako wielkość projektowa.} Miara
 $\mathrm{Susc}$ pozwala rozmawiać o~narażeniu bez odwołań
-do psychologii. Kanał dominuje rangę, a~bogactwo osadzenia
+do psychologii. Ranga nie chroni, a~bogactwo osadzenia
 w~grafie \emph{nie} kupuje ochrony: pozornie słabsza ochrona kadry
 kierowniczej najwyższego szczebla w~kanale wewnętrznym (detekcja $0{,}026$ wobec
 $0{,}056$--$0{,}068$ pod progiem globalnym) jest artefaktem tego progu --- po kalibracji progu osobno dla każdej grupy hierarchia znika (zarząd $0{,}066$ [$0{,}050$; $0{,}082$];
 sekcja~\ref{sec:m-susc}). Dla planujących kontrole oznacza
-to twardą hierarchię. Najpierw kanał ataku, potem rola.
+to, że kontrole należy dobierać według kanału ataku i~budżetu alarmów, a~nie według rangi.
