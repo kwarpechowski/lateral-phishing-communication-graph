@@ -44,14 +44,66 @@ kontroluje. Atak ukierunkowany jest z~definicji spersonalizowany: respektuje wsz
 oczekuje. Lateral phishing idzie krok dalej: przejęte konto przechodzi \emph{każdą} kontrolę
 tożsamości, reputacji i~relacji, bo wszystkie one są prawdziwe.
 
-Dlatego część badaczy odeszła od treści. Profile behawioralne nadawcy --- COMPA dla kont w~sieciach
-społecznościowych \citep{egele2013compa} albo statystyki ,,to nie ty'' dla poczty
-\citep{stringhini2015thataint} --- oflagowują wysyłki odbiegające od zwykłej aktywności. Inne prace
-modelują rytm pisania \citep{gascon2018reading}, łączą nagłówki ze stylometrią
-\citep{duman2016emailprofiler} albo analizują infrastrukturę przekazywania poczty
-\citep{luo2024characterizing}. Ho i~in. wykrywali w~środowisku korporacyjnym spear phishing
-wyłudzający dane logowania na podstawie reputacji nadawcy i~kliknięć w~link, porządkując alerty w~stałym budżecie analityka \citep{ho2017detecting}. Hopper wykrywa ruch boczny w~grafach logowań,
-szukając ścieżki przyczynowej do rzadkiego celu \citep{ho2021hopper}.
+Dlatego część badaczy odeszła od treści. Warto przyjrzeć się tym pracom bliżej, bo każda z~nich
+przesuwa sygnał w~inne miejsce --- i~każda ma granicę, którą łatwo przeoczyć, czytając tylko wynik.
+
+\begin{description}
+\item[Profil konta w~sieci społecznościowej (COMPA).] Egele i~in. budują dla każdego konta
+\emph{profil behawioralny}: zbiór modeli statystycznych opisujących zwykłe cechy jego wiadomości, np.
+porę dnia wysyłki czy język \citep{egele2013compa}. Pojedyncza wiadomość niezgodna z~profilem niczego
+nie przesądza --- użytkownik mógł po prostu zmienić aplikację. Dlatego COMPA ogłasza przejęcie dopiero
+wtedy, gdy w~krótkim czasie pojawia się \emph{grupa podobnych wiadomości}, które łamią profile wielu
+nadawców naraz. System uruchomiono na ponad 1,4~mld publicznych wiadomości z~Twittera i~106~mln
+z~Facebooka, a~autorzy raportują wysoką precyzję. Granicę nazywają sami: metoda z~konstrukcji nie
+wykryje pojedynczej złośliwej wiadomości wysłanej z~jednego przejętego konta.
+
+\item[Profil nadawcy poczty (,,That Ain't You'').] Stringhini i~Thonnard przenoszą ten pomysł na pocztę
+elektroniczną: modelują, jak dany użytkownik \emph{wysyła} pocztę w~czasie, i~porównują z~tym modelem
+każdą kolejną wiadomość wychodzącą z~jego konta \citep{stringhini2015thataint}. Celem jest wiadomość,
+która podaje się za znaną osobę, ale nie pasuje do jej nawyków --- także wtedy, gdy wyszła z~jej
+prawdziwego, przejętego konta. Metoda z~definicji potrzebuje historii wysyłek danego nadawcy.
+
+\item[Struktura wiadomości zamiast treści.] Gascon i~in. pokazują, że nadawca zostawia ślad
+\emph{w~budowie} e-maila, niezależny od jego tekstu \citep{gascon2018reading}. Wyróżniają trzy grupy
+cech: \emph{zachowanie} nadawcy (np. typ i~kolejność załączników, odpowiadanie z~cytatem, używanie pola
+DW), \emph{kompozycję} nadaną przez program pocztowy i~jego konfigurację oraz \emph{transport}, czyli
+ślady infrastruktury nadawczej i~odbiorczej. Na 92 skrzynkach z~12 domen (ponad 700 tys. wiadomości od
+16 tys. nadawców) wykrywali podszyte wiadomości z~czułością 90\% przy mniej niż jednym fałszywym alarmie
+na 10 tys. e-maili. Ograniczenie: podszycie się udaje, jeśli atakujący zna całe wiadomości nadawcy w~tej
+postaci, w~jakiej docierają do odbiorcy --- na przykład ze skrzynki, do której już się włamał.
+
+\item[Nagłówki i~stylometria (EmailProfiler).] Duman i~in. budują po stronie odbiorcy probabilistyczne
+modele każdego nadawcy z~dwóch źródeł: metadanych z~nagłówków oraz stylometrii treści, czyli
+statystycznego ,,odcisku'' sposobu pisania \citep{duman2016emailprofiler}. Z~każdej wiadomości wyciągają 23
+cechy, a~do tego 199 cech stylometrycznych. Ocenę przeprowadzono na danych 20 użytkowników poczty ---
+to mała próba, więc wynik należy traktować jako dowód wykonalności, nie oszacowanie skuteczności
+w~organizacji.
+
+\item[Sieci, z~których przychodzi phishing.] Luo i~in. przeanalizowali rok poczty tysięcy firm:
+miliardy wiadomości i~ponad 800 tys. ataków phishingowych, które \emph{dotarły} do skrzynek
+\citep{luo2024characterizing}. Ponad jedna trzecia z~nich wyszła z~sieci o~wysokiej reputacji, m.in.
+Amazona i~Microsoftu --- reputacja infrastruktury sama w~sobie niewiele więc mówi. Klasyfikator oparty na
+dynamicznie aktualizowanych cechach sieci, uruchomiony produkcyjnie na 4,5 miesiąca, wykrył o~3--5\%
+więcej ataków niż klasyfikatory, którymi firma już dysponowała. To uczciwa skala zysku z~nowego sygnału
+w~dojrzałym systemie: kilka procent, nie rewolucja.
+
+\item[Wyłudzanie haseł w~firmie.] Ho i~in. przeanalizowali ponad 370~mln
+e-maili z~kilku lat działania dużej organizacji z~tysiącami pracowników \citep{ho2017detecting}. Cechy
+opierają na podstawowych właściwościach takich ataków --- kto wysyła i~dokąd prowadzi link, w~który
+kliknięto --- a~alerty porządkują nową, nieparametryczną metodą punktowania anomalii. Wykryli 6 znanych,
+udanych kampanii (pomijając jeden przypadek), 9 nieudanych oraz 2 udane ataki, o~których organizacja
+wcześniej nie wiedziała. Najważniejszy jest jednak budżet: analityk przegląda alerty z~całego miesiąca
+w~mniej niż 15 minut, a~standardowe techniki potrzebowałyby co najmniej dziewięć razy więcej alertów.
+
+\item[Ruch boczny w~grafie logowań (Hopper).] Ten sam zespół przeniósł podejście z~poczty na logowania
+wewnątrz sieci \citep{ho2021hopper}. Hopper buduje graf logowań między maszynami, odtwarza ścieżki ruchu
+i~ustala, który użytkownik faktycznie je spowodował, a~potem stosuje reguły detekcji i~punktowanie
+anomalii. Na 15 miesiącach danych z~firmy (ponad 780~mln logowań wewnętrznych) wykrył 94,5\% z~ponad 300
+realistycznych scenariuszy ataku, w~tym atak zespołu red team, generując średnio mniej niż 9 alertów
+dziennie. Według autorów wcześniejsze detektory ruchu bocznego generowały niemal ośmiokrotnie więcej
+fałszywych alarmów. Dla tej książki Hopper jest ważny z~jeszcze jednego powodu: to przykład detekcji
+\emph{na grafie} i~\emph{w~czasie}, w~stałym budżecie analityka.
+\end{description}
 
 Wspólna cecha tych metod: czytają głównie stronę \emph{nadawcy} --- czyli to, co atakujący kontroluje
 i~może świadomie rozłożyć w~czasie. Rozdział~\ref{ch:kaskada} pokaże, co daje spojrzenie od strony
