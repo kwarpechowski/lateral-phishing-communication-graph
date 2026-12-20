@@ -13,7 +13,7 @@ się rozdziały \ref{rozd:kaskada}--\ref{rozd:kg}; wszystkie definicje są falsy
 Intuicja: strumień zdarzeń to uporządkowany w~czasie dziennik komunikacji
 --- kolejka wiadomości opatrzonych nadawcą, odbiorcą i~stemplem czasowym.
 Istotne jest nie to, że zdarzeń jest wiele, lecz to, że przybywają one w~określonym porządku, którego detektor nie może cofnąć, gdyż pytając o~zdarzenie $\event$, model zna wyłącznie to, co już się wydarzyło.
-Kubełek czasowy zgrubia zegar do rozdzielczości, w~której porządek
+Kubełek czasowy obniża rozdzielczość zegara do poziomu, na którym porządek
 doręczeń jest wiarygodny, a~pozycja $\rho$ rozstrzyga remisy wewnątrz
 kubełka, tak aby porządek był totalny także przy zdarzeniach
 jednoczesnych.
@@ -40,7 +40,9 @@ uporządkowane przez zamrożony porządek strumienia. W~realnym logu
 pocztowym porządek wewnątrz kubełka to porządek doręczeń; w~strumieniu
 eksperymentalnym jest ustalany raz na przebieg. Zamrożenie $\rho$
 \emph{przed} liczeniem cech sprawia, że jednoczesność jest dobrze
-zdefiniowana (sekcja~\ref{sec:withinbucket}).
+zdefiniowana (sekcja~\ref{sec:withinbucket}). W~ewaluacji $\rho$ musi być ponadto niezależne
+od etykiety: gdyby zdarzenia ataku trafiały zawsze na koniec kubełka, każde z~nich widziałoby
+cały kubełek jako przeszłość, a~zdarzenia legalne --- tylko jego prefiks.
 
 Intuicja: pamięć modelu to wszystko, co detektor „widział” do danej
 chwili. Definicja historii właściwej czyni tę metaforę precyzyjną.
@@ -71,7 +73,7 @@ $S'$ zgadzającego się z $S$ na $H_{\strict\event}\cup\{\event\}$ zachodzi
 Niezmienniczość wobec usunięcia przyszłości to operacyjny test z~paczki
 reprodukcyjnej (\texttt{tests/test\_causality.py}), w~którym cecha jest
 przyczynowa wtedy i~tylko wtedy, gdy usunięcie wszystkich zdarzeń o
-$t\ge t(\event)$ nie zmienia jej wartości na $\event$.
+$t> t(\event)$ nie zmienia jej wartości na $\event$.
 
 \begin{definition}[Detektor przyczynowy]
 \label{def:causal-detector}
@@ -152,9 +154,8 @@ oraz od obserwowalnych atrybutów $\event$: etykiety są i.i.d.,
 odpowiedzi obecne w~historii zależą od etykiet \emph{wcześniejszych}
 zdarzeń, a~brzegi są identyczne w~klasach. Rozkład wyniku każdego
 detektora zdarzeniowo-przyczynowego jest więc taki sam w~obu klasach,
-a~jego AUC populacyjny równa się $\tfrac12$ dokładnie; odchylenie
-empiryczne przy dostatecznej liczbie zdarzeń mieści się w
-$\varepsilon$.
+a~jego AUC populacyjny równa się $\tfrac12$ dokładnie; dla ustalonego detektora odchylenie
+empiryczne przy dostatecznej liczbie zdarzeń mieści się w~$\varepsilon$.
 
 (b) Odpowiedź na $\event$ istnieje wtedy i~tylko wtedy, gdy $\event$
 jest legalne, więc
@@ -180,7 +181,7 @@ je osobno. \emph{Look-ahead}: cecha czyta strumień okresu
 ewaluacji, więc częściowo jest policzona ze zdarzeń, które ocenia.
 \emph{Cecha definiująca etykietę}: z~konstrukcji cecha równa się
 etykiecie, więc jej moc jest z~definicji, nie z~sygnału.
-Rozdz.~\ref{sec:injection} pokazuje czysty przypadek brzegowy
+Sekcja~\ref{sec:injection} pokazuje czysty przypadek brzegowy
 (sygnatura iniekcji), w~którym wystarczy dopasować brzeg, by część
 luki znikła.
 \end{remark}
@@ -275,16 +276,15 @@ definicji~\ref{def:causal-feature}---widzą burst narastający.
 \end{proposition}
 
 \begin{remark}
-Zmierzone w~reżimach blast na realnych grafach: odsetek zdarzeń ataku,
-których fala otoczenia przypada \emph{ściśle w~przeszłych kubełkach},
-wynosi $0{,}21$--$0{,}25$ (Enron; \texttt{exp\_blast\_inversion.csv}),
-podczas gdy $0{,}58$--$0{,}64$ ofiar ataku jest trafionych wielokrotnie
-\emph{w tym samym kubełku}. Przy przyczynowości zdarzeniowej ta
-asymetria jest mechanizmem inwersji blast. Detektory odbiorcze przegrywają
-($\mathrm{AUC}\approx0{,}62$) dokładnie tam, gdzie wewnątrzkubełkowe
-liczniki wolumetryczne wygrywają ($\mathrm{AUC}\approx0{,}83$). Żaden
-szczegół implementacyjny nie jest potrzebny, gdy reguła
-remisów $\rho$ jest jawna.
+Zmierzone w~reżimach blast na realnych grafach (\texttt{exp\_blast\_inversion.csv}): odsetek
+zdarzeń ataku, których fala otoczenia przypada \emph{ściśle w~przeszłych kubełkach}, wynosi
+$0{,}48$--$0{,}58$ na grafach SNAP i~$0{,}21$--$0{,}25$ na Enronie, a~odsetek ofiar trafionych
+wielokrotnie \emph{w tym samym kubełku} --- odpowiednio $0{,}81$--$0{,}91$ i~$0{,}58$--$0{,}64$.
+Na grafach SNAP w~protokole rzadkiego tła detektory odbiorcze przegrywają tam z~licznikami
+wolumetrycznymi ($\mathrm{AUC}$ $0{,}62$--$0{,}63$ wobec $0{,}83$), co jest zgodne
+z~mechanizmem stwierdzenia: liczniki widzą narastający burst w~kubełku. Na Enronie, mimo
+podobnej asymetrii, kontekst ręczny w~tym samym protokole wygrywa ($0{,}99$ wobec $0{,}87$),
+więc sama asymetria nie przesądza o~inwersji.
 \end{remark}
 
 % =====================================================================
@@ -338,9 +338,9 @@ Mała $D_{KS}$ \emph{nie} oznacza, że żaden detektor czasowy nie
 wykorzysta brzegu --- może istnieć detektor niemonotoniczny w~odstępie, wykorzystujący kształt dystrybuant o~dużej odległości
 $\mathrm{TV}$ przy małej $D_{KS}$ (dystrybuanty szybko
 przecinające się) --- tylko że nie wykorzysta go \emph{detektor
-monotoniczny w~odstępie}; w~naszych reżimach $D_{KS}$ małej
-odległości odpowiada brzegowi praktycznie niedźwigniętemu przez
-sondę czasową rozdziału~\ref{sec:injection}.
+monotoniczny w~odstępie}; w~naszych reżimach mała odległość $D_{KS}$ oznacza brzeg, którego praktycznie nie
+wykorzystuje
+sondę czasową z~sekcji~\ref{sec:injection}.
 \end{remark}
 
 \begin{theorem}[Usunięcie sygnatury odstępów]
@@ -352,8 +352,8 @@ próbkowania, w~zakresie detektorów monotonicznych w~odstępie
 (lemat~\ref{lem:probe}):
 \[
 \E\big[\mathrm{AUC}_{\mathrm{probe}}\big] \;\le\; \tfrac12 +
-D_{KS}(\widehat P, P),
-\qquad D_{KS}(\widehat P,P)\to 0 \text{ gdy } n\to\infty.
+\E\big[D_{KS}(\widehat P, P)\big],
+\qquad \E\big[D_{KS}(\widehat P,P)\big]\to 0 \text{ gdy } n\to\infty.
 \]
 Zastrzeżenia są dwojakie. Po pierwsze, zastąpienie usuwa wyłącznie
 brzegowy rozkład \emph{odstępów}; inne brzegi --- pora dnia, rozmiar
@@ -402,8 +402,9 @@ kontrastu w~obu reżimach czasowania, nie jako pogorszenie.
 \label{prop:shuffle}
 Niech tasowanie przydziela każdemu zdarzeniu tygodnia ataku
 \emph{niezależnie} losowy kubełek (nadawca, odbiorca i~etykieta bez
-zmian) --- tak działa implementacja (\texttt{exp\_cascade.py}):
-brzegowe liczności kubełkowe \emph{nie} są zachowane, a~ko-występowanie zdarzeń jest niszczone zarówno między kubełkami,
+zmian) --- tak działa implementacja (\texttt{exp\_cascade.py}). Tasowana jest kolejność
+aktualizacji pamięci modelu; cechy krawędzi (w~tym bit rytmu) liczone są z~nietasowanego czasu.
+Brzegowe liczności kubełkowe \emph{nie} są zachowane, a~ko-występowanie zdarzeń jest niszczone zarówno między kubełkami,
 jak i~wewnątrz jednego kubełka. Niech $D^{\sigma}$ oznacza detektor
 \emph{przetrenowany na tasowanym strumieniu} i~oceniony na tym samym
 rozkładzie co $D$. Różnica
@@ -419,9 +420,9 @@ $\Delta_{\mathrm{porz}}$ jest ograniczeniem z~góry czystego wkładu
 porządku; gdy założenie zawodzi
 ($\Delta_{\mathrm{porz}}<0$, por. Enron w~uwadze poniżej),
 ograniczenie jest puste i~o~wkładzie porządku tasowanie nic nie mówi.
-Detektor z $\Delta_{\mathrm{porz}}\approx0$ może być nadal czasowy, jeśli
-jego sygnał tkwi we współwystępowaniu; detektor z
-$\Delta_{\mathrm{porz}}>0$ jest wrażliwy na porządek.
+Detektor z $\Delta_{\mathrm{porz}}\approx0$ czyta sygnał, który tasowanie zostawia: cechy
+krawędzi policzone z~prawdziwego czasu oraz informację niezależną od czasu (stopnie,
+struktura kontaktów, aktywność); detektor z~$\Delta_{\mathrm{porz}}>0$ jest wrażliwy na porządek.
 \end{observation}
 
 \begin{remark}
@@ -435,7 +436,8 @@ opisana w~dodatku~\ref{dod:ocena}. Na Enronie w~reżimie odstępów
 empirycznych wariant
 tasowany osiąga wynik \emph{wyższy} niż uporządkowany ($0{,}80$ wobec
 $0{,}77$). Jest to ostrzeżenie, że część przewagi na realnym grafie to
-ko-występowanie lub brzeg stopnia, a~nie porządek---uczciwa teza brzmi
+sygnał niezależny od porządku (stopnie, struktura kontaktów, aktywność), a~nie
+porządek---uczciwa teza brzmi
 „przeżywa kontrolę sygnatury”, nie „wymaga porządku”.
 \end{remark}
 
@@ -486,8 +488,8 @@ pokrycia.
 
 \begin{remark}
 Przy dawnym fabrykatorze (dowolna warstwa, traktowana jak prawdziwa w~każdym zdarzeniu osobno)
-kontrola tasowania rosła z~tempem fabrykacji ($0{,}51\to0{,}86$ przy
-$100\%$)---artefakt naruszenia (ii). Przy realistycznym fabrykatorze ze
+kontrola tasowania była wysoka już bez fabrykacji ($0{,}72$) i~rosła z~jej tempem ($0{,}73$
+przy $50\%$; \texttt{exp\_sweep\_fab.csv})---artefakt naruszenia (ii). Przy realistycznym fabrykatorze ze
 stwierdzenia~\ref{prop:fab} kontrola tasowania jest blisko podłogi
 ($0{,}51$ przy zerowej fabrykacji, $0{,}52$--$0{,}53$ powyżej $50\%$)
 w~całym zakresie $0$--$100\%$, a~AUC multipleksu spada
@@ -585,10 +587,11 @@ opisanych w~tym rozdziale, gdy (a) cechy przechodzą test usuwania
 prawdziwych śladów (stw.~\ref{prop:fab}). We wcześniejszych wersjach
 naszych eksperymentów każdy z~tych warunków był domyślnie naruszany,
 a~mechanizmy takich naruszeń są opisane w~literaturze
-(tab.~\ref{tab:mech-lit}); każde naruszenie zawyżało raportowane
-liczby. Uczciwe
-twierdzenia detekcyjne rozprawy to dokładnie te, które zostają po
-(a)--(d).
+(tab.~\ref{tab:mech-lit}); naruszenia (a) i~(c) zawyżały raportowane liczby w~zmierzony
+sposób, a~naruszenia (b) nie mierzono. Lista nie jest wyczerpująca: reguła remisów $\rho$
+zależna od etykiety (ataki zawsze na końcu kubełka) jest piątym mechanizmem, którego
+warunki (a)--(d) nie wykluczają; w~protokole Enronu przy pełnej gęstości ta reguła jest
+naruszona (sekcja~\ref{sec:k-ograniczenia}).
 
 \paragraph{Czego rozdział nie twierdzi.} Wyniki tego rozdziału są matematycznie elementarne
 i~nie aspirują do nowości w~sensie teorii. Lemat o~sondzie brzegowej to znana relacja między
@@ -597,7 +600,7 @@ częstości bazowej opisany przez \citet{axelsson2000base}; look-ahead i~cecha d
 to szczególne przypadki wycieków z~typologii \citet{kaufman2012leakage}. Wkładem jest
 przeniesienie tych mechanizmów na strumienie zdarzeń w~grafie komunikacji: jawna reguła
 porządku w~kubełku, definicja cechy zdarzeniowo-przyczynowej sprawdzana testem w~kodzie,
-konstrukcyjne kontrprzykłady pokazujące, że każde naruszenie może zawyżyć wynik, oraz
+konstrukcyjne kontrprzykłady dla look-ahead i~sygnatury iniekcji, oraz
 zestaw kontroli, który da się uruchomić na każdym takim protokole.
 
 \paragraph{Mapa pojęcie--rozdział.}

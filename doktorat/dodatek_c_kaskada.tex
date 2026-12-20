@@ -22,7 +22,7 @@ też wynik kontroli, czy wniosek zależy od architektury pamięci modelu tempora
 
 \begin{table}[htbp]\centering\small
 \caption[Hiperparametry detektorów]{Hiperparametry detektorów, ustalone jednolicie dla wszystkich
-modeli danej rodziny (wartości domyślne bibliotek albo dobrane wstępnie), bez przeszukiwania
+modeli danej rodziny (wartości domyślne bibliotek albo ustalone raz przed eksperymentami), bez przeszukiwania
 siatki. Kontrola architektury ($5$~ziaren, AUC / czułość przy FPR~$1\%$,
 \texttt{exp\_cascade\_arch.csv}, protokół trzytygodniowy): GNN z~pamięcią GRU (TGN-lite)
 $0{,}818/0{,}078$, z~pamięcią uwagową (TGAT-lite) $0{,}817/0{,}085$, kontekst ręczny
@@ -55,7 +55,8 @@ komunikacji, $\mathrm{recv}(b)$ i~$\mathrm{sent}(b)$ --- zbiory kont, które w~k
 odpowiednio odebrały i~wysłały pocztę, a~$\mathrm{rhythm}(s,b)$ --- bit spójności czasowej $tc$.
 Dwa zestawy eksperymentów paczki (\texttt{experiments/} dla tabel kaskady, skrytości, skali
 i~grafów realnych; \texttt{cascadebench/} dla tabel detektorów odniesienia, szumu etykiet
-i~kontrastów głównych) implementują identyczne definicje cech.
+i~kontrastów głównych) implementują te same definicje cech, z~dwoma wyjątkami: środowisko
+\texttt{cascadebench} oraz protokół pełnej gęstości Enronu nie używają bitu rytmu.
 
 \begin{itemize}
 \item \textbf{1-hop (tabelaryczny).} Dla zdarzenia $s\!\to\!v$ w~kubełku $b$:
@@ -69,7 +70,7 @@ innych kontaktów ofiary dostało pocztę wcześniej w~oknie); \emph{świeżoś�
 $=\mathbf{1}[s\in\mathrm{recv}(<t(e))]$ (nadawca sam chwilę wcześniej dostał pocztę);
 \emph{propagacja} $=|(\mathcal{N}(v)\setminus\{s\})\cap\mathrm{sent}(<t(e))|/|\mathcal{N}(v)|$
 (ilu innych kontaktów ofiary samo wysyła). Test jednostkowy przeciw wyciekom sprawdza, że każda
-cecha $e$ pozostaje niezmieniona po usunięciu wszystkich zdarzeń z~$t\ge t(e)$
+cecha $e$ pozostaje niezmieniona po usunięciu wszystkich zdarzeń z~$t> t(e)$
 (\texttt{tests/test\_causality.py}).
 \item \textbf{Detektor wolumetryczny (inspirowany COMPA).} Trzy odchylenia nadawcy od własnego
 profilu, liczone zdarzeniowo-przyczynowo: nowość odbiorcy $1/(1+\#\{s\!\to\!v \text{
@@ -112,14 +113,16 @@ liczba epok zależna od eksperymentu (tab.~\ref{tab:d-epoki}), binarna entropia 
 
 \begin{table}[htbp]\centering\small
 \caption[Liczba epok treningu GNN w~eksperymentach]{Liczba epok treningu modeli grafowych
-w~poszczególnych eksperymentach (stała \texttt{EPOCHS} w~kodzie paczki reprodukcyjnej). Pozostałe
+w~poszczególnych eksperymentach (stała \texttt{EPOCHS} w~kodzie paczki reprodukcyjnej).
+W~\texttt{exp\_cascade.py} GNN statyczny ma $200$ epok, a~GNN temporalny $120$ ($80$
+w~wariantach skali). Pozostałe
 hiperparametry są wspólne (tab.~\ref{tab:d-hiperparametry}).}
 \label{tab:d-epoki}
 \begin{tabular}{@{}p{0.36\textwidth}p{0.36\textwidth}c@{}}
 \toprule
 Skrypt & Wyniki & Epoki \\
 \midrule
-\texttt{exp\_cascade.py} & hierarchia detektorów, podział po organizacjach, skala (tab.~\ref{tab:k-detektory}, \ref{tab:d-skala}) & $200$ \\
+\texttt{exp\_cascade.py} & hierarchia detektorów, podział po organizacjach, skala (tab.~\ref{tab:k-detektory}, \ref{tab:d-skala}) & $200$ / $120$ \\
 \texttt{exp\_cascade\_stealth.py} & atakujący skryty (tab.~\ref{tab:k-stealth}) & $100$ \\
 \texttt{exp\_cascade\_sweep.py} & przegląd modelu kaskady (tab.~\ref{tab:d-sweep}) & $100$ \\
 \texttt{exp\_cascade\_fpr.py} & krzywa czułości wobec FPR (rys.~\ref{fig:d-fpr}) & $100$ \\
@@ -215,8 +218,10 @@ Detektor wolumetryczny prowadzi przy każdej skali, kontekst ręczny rośnie ze 
 Rozdział~\ref{rozd:kaskada} raportuje wyniki na grafach realnych przy pełnej gęstości tła
 (tab.~\ref{tab:k-snap}). Poniżej zachowano protokół \emph{rzadkiego tła} (matched-core, około
 $3$ wiadomości tła na kubełek; Enron z~obciętego rdzenia, SNAP z~czasem syntetycznym) jako
-kontrast gęstości. Ten kontrast jest źródłem obserwacji, że o~kolejności detektorów decyduje
-gęstość tła, a~nie konstrukcja detektora.
+kontrast gęstości. Odwrócenie kolejności detektorów między tymi protokołami współwystępuje ze
+zmianą gęstości tła, ale protokoły różnią się też innymi elementami (zegar SNAP, generator
+adresatów, odsetek uśpionych nosicieli, reguła remisów), więc gęstość nie jest jedynym
+możliwym wyjaśnieniem.
 
 \begin{table}[htbp]\centering\small
 \caption[Grafy realne przy rzadkim tle]{Protokół rzadkiego tła (matched-core) jako kontrast do
@@ -251,8 +256,8 @@ skrytego z~odstępami losowanymi z~tła. Tam prowadzi GNN temporalny, ale na nis
 \includegraphics[width=\linewidth]{rc_enron.pdf}
 \caption[Niezmiennik kaskady na Enronie przy rzadkim tle]{Enron przy rzadkim tle, trzy warianty
 ataku (wartości jak w~bloku~(a) tab.~\ref{tab:d-rzadkie-tlo},
-\texttt{exp\_cascade\_realtime\_enron.csv}). Przy naiwnym blaście kontekst ręczny jest na suficie
-($0{,}99$), przed GNN temporalnym ($0{,}93$) i~detektorem wolumetrycznym ($0{,}87$). Wobec
+\texttt{exp\_cascade\_realtime\_enron.csv}). Przy naiwnym blaście kontekst ręczny jest bliski
+maksimum ($0{,}99$), przed GNN temporalnym ($0{,}93$) i~detektorem wolumetrycznym ($0{,}87$). Wobec
 atakującego skrytego z~iniekcją deterministyczną nadal prowadzi kontekst ręczny ($0{,}87$); przy
 odstępach losowanych z~tła kontekst ręczny spada do $0{,}73$, prowadzi GNN temporalny ($0{,}79$),
 ale jego kontrola z~permutacją czasu daje tyle samo ($0{,}79$). Wolumen zostaje na
@@ -270,9 +275,8 @@ Tab.~\ref{tab:d-szum} pokazuje, jak detektory znoszą błędne etykiety treningo
 \caption[Szum etykiet treningowych: pełny audyt]{Audyt zaszumionych etykiet treningowych (AUC
 z~95\% przedziałem; atak skryty przy $K{=}3$ w~drugim zestawie eksperymentów
 \texttt{cascadebench}, organizacja $600$ kont; $20$~ziaren). Wyuczony model temporalny traci
-najszybciej, więc jego przewaga maleje przy realistycznym szumie etykiet. Wartości różnią się od
-tab.~\ref{tab:k-noise} o~co najwyżej $0{,}02$ AUC z~powodu niedeterminizmu treningu modelu
-temporalnego (kolejność wątków w~kroku GNN); jakościowa kolejność detektorów jest ta sama.}
+najszybciej, więc jego przewaga maleje przy realistycznym szumie etykiet. Wartości są te same
+co w~tab.~\ref{tab:k-noise}, rozszerzone o~detektor ścieżkowy.}
 \label{tab:d-szum}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
@@ -340,15 +344,15 @@ Hierarchia detektorów (studium) & tab.~\ref{tab:k-detektory}, rys.~\ref{fig:d-d
 Biblioteczny TGN (wiersz dodatkowy) & tab.~\ref{tab:k-detektory} & $3$ \\
 Odporność architektury (TGN-lite / TGAT-lite) & tab.~\ref{tab:d-hiperparametry} & $5$ \\
 Przegląd atakującego skrytego & tab.~\ref{tab:k-stealth}, rys.~\ref{fig:k-stealth} & $20$ \\
-Detektory odniesienia: skrytość / atak chirurgiczny & tab.~\ref{tab:k-baselines} & $20$ \\
-Legalne fale rozsyłkowe & sekcja~\ref{sec:k-stealth} & $20$ \\
+Detektory odniesienia: skrytość / atak chirurgiczny & tab.~\ref{tab:k-baselines}, \ref{tab:k-fanout} & $20$ \\
+Legalne fale rozsyłkowe & sekcja~\ref{sec:k-fuzja} & $20$ \\
 Kontrasty główne (Wilcoxon, $\delta$ Cliffa) & sekcja~\ref{sec:k-stealth} & $20$ \\
 Kontrola sygnatury iniekcji & sekcja~\ref{sec:k-realne} & $8$ / $10$ \\
 Audyt szumu etykiet & tab.~\ref{tab:d-szum} & $20$ \\
 Przegląd modelu kaskady & tab.~\ref{tab:d-sweep} & $8$ \\
 Walidacja indukcyjna ($19$ / $30$ / $200$ org.) & tab.~\ref{tab:d-skala}, rys.~\ref{fig:d-skala} & $5$ / $3$ / $3$ \\
 Krzywa czułości wobec FPR & rys.~\ref{fig:d-fpr} & $10$ \\
-Kaskada na Enronie & tab.~\ref{tab:k-enron}, rys.~\ref{fig:d-enron} & $8$ \\
+Kaskada na Enronie & tab.~\ref{tab:k-enron}, rys.~\ref{fig:d-enron} & $8$ (adaptacyjny: $6$) \\
 Grafy SNAP & tab.~\ref{tab:k-snap} & $10$ \\
 \bottomrule
 \end{tabular}
