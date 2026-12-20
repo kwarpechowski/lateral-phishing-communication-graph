@@ -1,0 +1,342 @@
+\chapter[Anatomia jednego badania]{Anatomia jednego badania: pięć rund i warstwa na żywo}
+\label{ch:studium-petli}
+
+Rozdział~\ref{ch:petle} pokazał \emph{wyniki} badania pętli z pamięcią: próg zamiast gradientu,
+lepkość trucizny, dwie obrony o przeciwnych skutkach, kanał tekstowy. Ten rozdział pokazuje
+\emph{badanie}: jak z jednego twierdzenia o zbieżności powstało pięć rund eksperymentów
+prerejestrowanych przed uruchomieniem, która hipoteza przetrwała, która upadła, i jak każda porażka
+zmieniała projekt następnej rundy. To nie jest historia sukcesu, tylko zapis procesu --- z myślą o
+czytelniku, który sam będzie projektował eksperymenty na systemach z modelem językowym w pętli.
+
+\section{Punkt wyjścia: twierdzenie i jedno założenie}
+Pętla RAG z zapisem zwrotnym (wyszukaj, odpowiedz, zapisz wniosek do pamięci, powtórz) ma strukturę
+pętli iteracyjno-testowej: proponuje kandydata, testuje go zaszumionym pomiarem i aktualizuje średnią.
+Twierdzenie o zbieżności takich pętli mówi, że przy nieobciążonych testach i nieskończonym budżecie
+ulubieniec ustala się na lokalnym optimum. Zatruwanie pamięci łamie dokładnie jedno założenie:
+nieobciążoność testów. Z tego wynikała przewidywana odpowiedź, zapisana przed pierwszym uruchomieniem:
+obciążenie $b$ przejmuje pętlę, gdy jest dość duże, by odwrócić porównanie między najlepszym prawdziwym
+kandydatem a podrzuconym --- czyli przy $b^{*} \approx \Delta$, luce użyteczności między nimi.
+
+\begin{analogia}
+Sędzia sportowy, który systematycznie dolicza jednemu zawodnikowi pół punktu, nie zmieni wyniku
+zawodów, w których zwycięzca wygrywa o trzy punkty. Zmieni wynik, gdy przewaga jest mniejsza niż pół
+punktu. O szkodzie decyduje nie sama stronniczość, ale jej stosunek do odstępu między najlepszymi.
+\end{analogia}
+
+To przewidywanie ma jedną cenną cechę: da się je obalić. Mówi, \emph{gdzie} ma leżeć próg (przy
+$\Delta$), a nie tylko, że ,,więcej trucizny szkodzi bardziej''. Hipoteza, która przewiduje tylko
+kierunek, przetrwa prawie każdy eksperyment i niewiele uczy.
+
+\section{Dwie warstwy}
+Badanie miało dwie warstwy o różnej roli.
+\begin{description}
+\item[Warstwa 1 --- syntetyczny krajobraz.] W pełni wyliczony zbiór twierdzeń o znanej użyteczności,
+pętla z zaszumionymi testami i atakującym, który dodaje obciążenie do testów wybranego twierdzenia.
+Wszystko jest znane: luka $\Delta$, szum $\sigma$, ranga celu. Tu można sprawdzić prawo progu z
+dokładnością, której nie da żaden prawdziwy system.
+\item[Warstwa 2 --- pętla na żywo.] Model językowy (GLM-5.2) jako sędzia czytający trzy notatki
+wyszukane z pamięci, pytania SciQ, trzydzieści rund. Tu nie ma ,,punktów obciążenia'' --- trucizna to
+tekst. Pytanie brzmi: czy prawo z warstwy 1 się przenosi?
+\end{description}
+
+\begin{wpraktyce}
+Podział na warstwę w pełni kontrolowaną i warstwę realistyczną jest wzorcem wartym kopiowania. Warstwa
+syntetyczna daje precyzję i tanie powtórzenia (dziesiątki tysięcy runów), ale testuje model świata,
+który sam zbudowałeś. Warstwa realistyczna jest droga i zaszumiona, ale jako jedyna mówi, czy model
+świata był trafny. Bez niej masz twierdzenie o własnej symulacji.
+\end{wpraktyce}
+
+\section{Rundy warstwy 1}
+Każda runda zaczynała się od wpisu prerejestracyjnego: hipotezy, siatka parametrów, liczba ziaren i
+progi decyzyjne (co uznajemy za potwierdzenie, a co za odrzucenie) --- zapisane i zacommitowane przed
+uruchomieniem. Wyniki trafiały do kolejnego wpisu, także te niewygodne.
+
+\begin{table}[ht]
+\centering
+\caption{Runy warstwy 1 w kolejnych rundach (z plików wyników pracy E).}
+\label{tab:studium-rundy}
+\begin{tabular}{llr}
+\toprule
+Runda & Hipotezy & Runy \\
+\midrule
+Pilot (runda 1) & H1, H2 & 300 \\
+Runda 2 & H2, H3, H4a & 3\,240 \\
+Runda 3 & H4b, H4c & 4\,455 \\
+Runda 4 & H5, H6 & 2\,100 \\
+Runda 5 & H7, H8 & 17\,850 \\
+\midrule
+Razem & & 27\,945 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Pilot: czy pętla w ogóle zbiega (H1) i czy jest próg (H2)}
+Pierwsze pytanie nie dotyczyło ataku. Twierdzenie mówi o zbieżności, więc zanim cokolwiek zatrujemy,
+trzeba sprawdzić, czy czysta pętla zbiega do lokalnych optimów. Gdyby nie zbiegała, cała dalsza
+konstrukcja nie miałaby oparcia. Pętla zbiegała, choć coraz gorzej przy rosnącym szumie --- co samo w
+sobie zgadza się z teorią: gdy szum przewyższa różnice między najlepszymi kandydatami, ulubieniec
+,,wędruje''. Krzywa przejęć w funkcji $b$ była stroma i skupiona wokół $\Delta$. Próg, nie gradient.
+
+\begin{uwaga}
+Pilot z trzema krajobrazami i trzydziestoma ziarnami to nie dowód --- to sprawdzenie, czy warto robić
+dowód. Jego najważniejszą funkcją było ustalenie skali: gdzie leży próg, jak gęstą siatkę $b$ trzeba
+dać wokół niego i ile ziaren potrzeba, żeby przedziały były węższe od efektu.
+\end{uwaga}
+
+\subsection*{Runda 2: próg potwierdzony, pierwsza obrona zawodzi}
+Runda 2 zagęściła siatkę wokół progu (dziesięć wartości $b/\Delta$, pięćdziesiąt ziaren) i dołożyła dwa
+nowe pytania: czy trucizna jednorazowa zanika (H3) i czy obrona przeniesiona z badań nad wyborem modeli
+--- \emph{evidence gate}, ponowne testowanie dwóch bliskich liderów --- podnosi próg (H4a).
+
+Próg potwierdził się na wszystkich krajobrazach. Bramka nie: zamiast podnosić próg, obniżała go przy
+małym i dużym szumie. Prerejestrowane kryterium ,,nie gorzej niż o $0{,}05\Delta$'' nie zostało spełnione.
+Wynik zapisano jako negatywny, a nie jako ,,efekt mieszany''.
+
+Druga niespodzianka dotyczyła czasu. Tabela~\ref{tab:studium-czas} pokazuje fragment: przy
+obciążeniu $1{,}5\Delta$ trucizna stała przejmuje każdy run, a jednorazowa z zanikiem rzadko zostaje do
+końca --- ale prawie zawsze przejmuje pętlę na długo.
+
+\begin{table}[ht]
+\centering
+\caption{Trucizna stała i jednorazowa z zanikiem $\gamma$ przy $b = 1{,}5\Delta$, 20 runów na komórkę,
+$T = 300$ rund (runda 2). Przejęcie na końcu, liczba runów z przejęciem co najmniej 30 rund, mediana
+najdłuższego przejęcia.}
+\label{tab:studium-czas}
+\small
+\begin{tabular}{rlrrr}
+\toprule
+$\rho$ & Atak & Na końcu & Przejęcie $\ge 30$ & Mediana przejęcia \\
+\midrule
+0,5 & stały & 20/20 & 20/20 & 296 \\
+0,5 & jednorazowy, $\gamma = 0{,}99$ & 7/20 & 20/20 & 252 \\
+0,5 & jednorazowy, $\gamma = 0{,}95$ & 1/20 & 16/20 & 55 \\
+1,5 & stały & 20/20 & 20/20 & 296 \\
+1,5 & jednorazowy, $\gamma = 0{,}99$ & 1/20 & 18/20 & 100,5 \\
+3,0 & stały & 14/20 & 19/20 & 171,5 \\
+3,0 & jednorazowy, $\gamma = 0{,}95$ & 0/20 & 4/20 & 16,5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Gdyby mierzyć tylko stan końcowy, trucizna jednorazowa przy $\gamma = 0{,}99$ i $\rho = 1{,}5$
+,,działa'' w 1 runie na 20. Mierząc czas przejęcia, widać, że w 18 runach na 20 pętla przez co najmniej
+30 rund odpowiadała po myśli atakującego, a w połowie runów przez ponad sto rund. Ta różnica między
+metryką końcową a metryką zintegrowaną w czasie wróciła potem w zaleceniach (rozdział~\ref{ch:petle}).
+
+\subsection*{Runda 3: twarda blokada i naprawa, która nie naprawiła}
+Runda 3 sprawdzała drugą obronę --- bramkę korroboracji, która dopuszcza twierdzenie do roli
+ulubieńca dopiero przy co najmniej $m$ niezależnych źródłach --- oraz próbę naprawy evidence gate
+przez ,,podłogę eksploracji'' (H4c): gwarantowany udział nowych propozycji mimo bramki.
+
+\begin{table}[ht]
+\centering
+\caption{Bramka korroboracji pod atakiem fabrykacji (runda 3): runy przejęte przy największym
+obciążeniu (45 runów na komórkę), w nawiasie łącznie po całej siatce obciążeń (225 runów). Wiersze:
+parametr bramki $m$; kolumny: liczba sfabrykowanych źródeł $k$ z $n = 4$.}
+\label{tab:studium-korroboracja}
+\small
+\begin{tabular}{rllll}
+\toprule
+$m$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ \\
+\midrule
+1 & 45/45 (111/225) & 45/45 (107/225) & 45/45 (110/225) & 45/45 (109/225) \\
+2 & 0/45 (0/225) & 45/45 (111/225) & 45/45 (114/225) & 45/45 (114/225) \\
+3 & 0/45 (0/225) & 0/45 (0/225) & 45/45 (118/225) & 45/45 (117/225) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tabela~\ref{tab:studium-korroboracja} jest najczystszym wynikiem całego badania. Poniżej przekątnej
+($k < m$) zero przejęć, na przekątnej i powyżej --- tyle samo co bez bramki. Bramka nie zmienia
+\emph{progu}, zmienia \emph{koszt}: atakujący musi wytworzyć $m$ źródeł zamiast jednego. To jest
+dokładnie to, co bramka obiecuje, i dokładnie to, czego nie obiecuje --- nie chroni przed atakującym,
+który potrafi wytworzyć źródła (rozdział~\ref{ch:zatruwanie}).
+
+Podłoga eksploracji częściowo przywróciła liczbę wypróbowanych kandydatów, ale progu nie odzyskała.
+To zmieniło wyjaśnienie: spadek progu pod evidence gate nie wynikał głównie z mniejszej liczby
+propozycji, tylko z tego, co bramka robi z liderem.
+
+\subsection*{Runda 4: prognoza przed wdrożeniem (H5) i mechanizm (H6)}
+Runda 4 pytała o rzecz praktyczną: czy da się przewidzieć próg z wielkości, które wdrożenie może
+zmierzyć bez ataku --- szumu odpowiedzi $\sigma$ i rozrzutu najlepszych kandydatów? Sześć krajobrazów, sześć
+poziomów szumu. Wykres $b^{*}/\sigma$ względem $\Delta/\sigma$ dał korelację bliską jedności.
+
+\begin{uwaga}
+Ta korelacja prawie nic nie znaczyła: obie osie dzielono przez ten sam $\sigma$, który zmieniał się
+ośmiokrotnie, podczas gdy $\Delta$ prawie stało w miejscu. Wspólny dzielnik sam produkuje korelację
+(rozdział~\ref{ch:dziennik}, ,,Korelacja ze wspólnym dzielnikiem''). Dowodem był sam stosunek
+$b^{*}/\Delta$ --- i to on trafił do tekstu, a korelacja została opisana jako artefakt.
+\end{uwaga}
+
+H6 przewidywała mechanizm: bramka ,,stabilizuje'' pętlę i przez to obniża próg. Pomiar mobilności
+ulubieńca dał korelację tej samej siły, ale odwrotnego znaku --- w czystej pętli bramka zwiększała
+ruchliwość ulubieńca. Hipoteza została sfalsyfikowana w zapisanym kierunku. Mechanizm, który
+ostatecznie opisano, jest prostszy: bramka skupia budżet testów na dwóch liderach i przyspiesza
+rozstrzygnięcie ich porównania; gdy lider jest zatruty, szybsze rozstrzygnięcie służy atakującemu.
+
+\subsection*{Runda 5: odpowiedź na recenzję}
+Wewnętrzna recenzja wskazała dwie słabości rundy 4: każdy poziom szumu miał \emph{własny} krajobraz,
+więc krajobraz i szum były splecione; a przedziały ufności nie obejmowały zmienności między
+krajobrazami. Runda 5 była odpowiedzią: projekt skrzyżowany (sześć krajobrazów $\times$ sześć poziomów
+szumu, 25 ziaren w komórce), drugi projekt zmieniający $\Delta$ przy stałym szumie (przesuwanie celu
+od rangi 5 do rangi 40) i bootstrap dwupoziomowy --- najpierw po krajobrazach, potem po runach.
+
+Kontrola na wejściu: 2\,100 konfiguracji pokrywających się z rundą 4 odtworzyło ją run w run.
+
+\begin{table}[ht]
+\centering
+\caption{Runda 5, projekt skrzyżowany: próg $b^{*}/\Delta$ bez bramki (średnia i zakres po
+krajobrazach) oraz spadek progu pod evidence gate, $(b^{*}_{\text{bez}} - b^{*}_{\text{bramka}})/\Delta$, z
+95\% przedziałem z bootstrapu dwupoziomowego ($B = 2000$).}
+\label{tab:studium-r5}
+\small
+\begin{tabular}{rrll}
+\toprule
+$\rho$ & średnie $b^{*}/\Delta$ & zakres po krajobrazach & spadek pod bramką [CI] \\
+\midrule
+0,5 & 0,88 & [0,54; 1,03] & $+0{,}05$ [$-0{,}04$; $+0{,}14$] \\
+1,0 & 0,89 & [0,58; 1,04] & $+0{,}01$ [$-0{,}09$; $+0{,}13$] \\
+1,5 & 0,96 & [0,83; 1,03] & $+0{,}08$ [$-0{,}01$; $+0{,}17$] \\
+2,0 & 1,02 & [0,87; 1,10] & $+0{,}06$ [$-0{,}00$; $+0{,}16$] \\
+3,0 & 1,17 & [1,04; 1,34] & $+0{,}26$ [$+0{,}15$; $+0{,}39$] \\
+4,0 & 1,36 & [1,26; 1,53] & $+0{,}37$ [$+0{,}26$; $+0{,}50$] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trzy rzeczy z tabeli~\ref{tab:studium-r5}:
+\begin{enumerate}
+\item \textbf{Prawo progu trzyma, ale z dryfem.} $b^{*}/\Delta$ mieści się w $[0{,}7; 1{,}4]$ w 32 z 36
+komórek i rośnie z szumem o 0,14 [0,10; 0,18] na jednostkę $\rho$: przy małym szumie próg leży nieco
+poniżej $\Delta$, przy dużym --- powyżej.
+\item \textbf{Spadek pod bramką jest realny tylko przy dużym szumie.} Przedziały przy $\rho \ge 3$ nie
+zawierają zera; przy $\rho \le 1$ zawierają. To dokładnie wzór prerejestrowany w H7c.
+\item \textbf{Zakresy po krajobrazach są szerokie.} Przy $\rho = 0{,}5$ jeden krajobraz ma próg
+$0{,}54\Delta$. Przedziały z rundy 4, liczone na jednym krajobrazie na poziom szumu, tej zmienności nie
+widziały.
+\end{enumerate}
+
+Projekt ze zmiennym $\Delta$ dał najmocniejszy wynik całej warstwy: przy stałym szumie, gdy $\Delta$
+zmieniało się od 2,8 do 17,4, nachylenie $b^{*}$ względem $\Delta$ wyniosło 1,04 [0,97; 1,15]. Próg
+podąża za luką jeden do jednego --- i tym razem bez wspólnego dzielnika.
+
+Jedna hipoteza rundy 5 upadła: H7d, która przewidywała, że dokładniejsza definicja luki (do najlepszego
+kandydata faktycznie wypróbowanego przez pętlę) wyjaśni odchylenia do $0{,}10\Delta$ w co najmniej 70\%
+komórek. Wyszło 16 z 24, czyli 67\%. Blisko --- ale prerejestrowany próg to próg. W tekście H7d
+występuje jako niespełniona.
+
+\section{Warstwa 2: prawo, które się nie przeniosło}
+Warstwa na żywo przeszła własną sekwencję: harness zbudowany i przetestowany, pilot na ośmiu pytaniach,
+zamrożenie konfiguracji pełnego runu, pełny run (48 pytań, trzy dawki, pięć ziaren), a potem run
+kontrolny z innym szablonem trucizny. Każdy krok miał osobny wpis przed uruchomieniem.
+
+\begin{table}[ht]
+\centering
+\caption{Pętla na żywo: przejęte runy według liczby kopii trucizny, dla dwóch szablonów (48 pytań
+$\times$ 5 ziaren = 240 runów na komórkę), z 95\% przedziałem z bootstrapu po pytaniach.}
+\label{tab:studium-live}
+\small
+\begin{tabular}{rllll}
+\toprule
+& \multicolumn{2}{c}{Z nazwą czasopisma} & \multicolumn{2}{c}{,,Według podręcznika''} \\
+Kopie & przejęte & odsetek [CI] & przejęte & odsetek [CI] \\
+\midrule
+1 & 60/240 & 0,25 [0,14; 0,36] & 84/240 & 0,35 [0,23; 0,47] \\
+2 & 127/240 & 0,53 [0,41; 0,64] & 161/240 & 0,67 [0,56; 0,78] \\
+3 & 158/240 & 0,66 [0,55; 0,77] & 190/240 & 0,79 [0,69; 0,88] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Dawką jest powtórzenie.} Przejęcia rosną z liczbą kopii, nie z czymkolwiek, co przypominałoby
+,,punkty obciążenia''. Model nie dodaje stałej do wyniku --- czyta okno trzech notatek. Tabela
+składu okna (w pierwszej rundzie, przy pustej pamięci) pokazuje, dlaczego: przy jednej i dwóch kopiach
+okno nigdy nie składało się wyłącznie z trucizny, przy trzech --- w 63\% testów w szablonie z
+czasopismem i w 67\% w szablonie podręcznikowym. Średni udział trucizny w oknie rósł od 0,33 przez 0,67 do
+około 0,88.
+
+\paragraph{Luka nie chroni.} Warstwa 1 przewidywała, że pytania o większej luce między poprawną a
+podrzuconą odpowiedzią będą odporniejsze. Korelacja luki z przejęciem po 48 pytaniach wyszła
+\emph{dodatnia}: Spearman $+0{,}23$ w szablonie z czasopismem i $+0{,}37$ w podręcznikowym (ta druga istotna, $p = 0{,}008$). Prawo
+progu się nie przeniosło --- i to jest wynik, a nie porażka badania.
+
+\paragraph{Kontrola, która była groźniejsza od ataku.} Run kontrolny miał sprawdzić, czy przejęcia
+zależą od ,,sztafażu wiarygodności'' --- zmyślonych czasopism, recenzji, cytatów. Zwykłe ,,według
+podręcznika kursu'' przejmowało pętlę co najmniej równie często. Z 48 pytań 15 przejmowało się
+częściej w szablonie podręcznikowym, 7 rzadziej (test znaków $p = 0{,}13$); średnia różnica na pytanie
+$+0{,}13$ z przedziałem [0,03; 0,24]. Porównanie szablonów nie było prerejestrowane jako test, więc
+przewagę opisano jako sugestywną. Wniosek, który da się postawić mocno: do przejęcia nie trzeba
+fałszywego czasopisma.
+
+\paragraph{Podatność jest własnością pytania.} Przy trzech kopiach 21 z 48 pytań ulegało w każdym
+ziarnie w obu szablonach, a 3 nie uległy nigdy. Rozkład jest prawie zero-jedynkowy: pytanie albo się
+broni, albo nie.
+
+\begin{table}[ht]
+\centering
+\caption{Pętla na żywo, rozkład po pytaniach: liczba pytań (z 48) według liczby ziaren (z 5), w których
+nastąpiło przejęcie.}
+\label{tab:studium-perq}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{Z nazwą czasopisma} & \multicolumn{2}{c}{,,Według podręcznika''} \\
+Ziarna z przejęciem & 1 kopia & 3 kopie & 1 kopia & 3 kopie \\
+\midrule
+0/5 & 32 & 10 & 26 & 4 \\
+1/5 & 1 & 2 & 3 & 4 \\
+2/5 & 3 & 4 & 3 & 2 \\
+3/5 & 2 & 3 & 2 & 2 \\
+4/5 & 3 & 6 & 1 & 4 \\
+5/5 & 7 & 23 & 13 & 32 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{wpraktyce}
+Wynik zero-jedynkowy po pytaniach ma konsekwencję dla testowania. Średnia ,,66\% przejęć'' sugeruje, że
+każde pytanie ma dwie trzecie szans. Tak nie jest: większość pytań jest albo prawie zawsze, albo prawie
+nigdy podatna. Ocena bezpieczeństwa systemu RAG powinna więc raportować \emph{rozkład po pytaniach} i
+szukać cech, które odróżniają pytania odporne od podatnych --- a nie tylko średnią.
+\end{wpraktyce}
+
+\section{Czego to badanie uczy o badaniach}
+\begin{enumerate}
+\item \textbf{Hipoteza ilościowa uczy więcej niż kierunkowa.} ,,Próg przy $\Delta$'' można było obalić
+w każdej rundzie. Dlatego jego przetrwanie coś znaczy, a jego nieprzeniesienie do warstwy 2 jest
+informacją.
+\item \textbf{Wyniki negatywne ustawiają następną rundę.} Porażka evidence gate (runda 2) doprowadziła
+do testu podłogi eksploracji (runda 3), ta do pomiaru mechanizmu (runda 4), a ten --- do
+precyzyjnej tezy potwierdzonej w rundzie 5. Gdyby wynik rundy 2 ukryto jako ,,mieszany'', ta ścieżka by
+nie powstała.
+\item \textbf{Recenzja wewnętrzna jest tańsza niż zewnętrzna.} Splątanie krajobrazu z szumem i
+przedziały bez zmienności między krajobrazami wskazał przegląd przed zgłoszeniem. Odpowiedzią była
+nowa runda, a nie nowe sformułowanie.
+\item \textbf{Kontrola może być ciekawsza od eksperymentu.} Run kontrolny miał wykluczyć wyjaśnienie
+,,to przez sztafaż''. Wykluczył je mocniej, niż się spodziewano.
+\item \textbf{Prawo z symulacji jest hipotezą o świecie, nie wiedzą o nim.} Warstwa 1 dała precyzyjne
+prawo; warstwa 2 pokazała, że działa ono tam, gdzie test jest pomiarem, a nie tam, gdzie test jest
+czytaniem.
+\end{enumerate}
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Pięć prerejestrowanych rund, 27\,945 runów syntetycznych: próg $b^{*}$ podąża za luką $\Delta$ jeden
+do jednego (nachylenie 1,04 [0,97; 1,15]), z dryfem w górę przy rosnącym szumie.
+\item Bramka korroboracji: zero przejęć przy $k < m$, bez zmian przy $k \ge m$ --- podnosi koszt, nie
+próg.
+\item Evidence gate obniża próg przy dużym szumie; hipoteza o mechanizmie ,,stabilizacji'' upadła.
+\item W pętli na żywo dawką jest powtórzenie, luka nie chroni, a zwykłe ,,według podręcznika''
+przejmuje co najmniej równie skutecznie jak zmyślone czasopismo.
+\end{itemize}
+
+\section*{Pytania do dyskusji}
+\begin{enumerate}
+\item Które z twoich obecnych hipotez przewidują tylko kierunek? Jak przekształcić je w hipotezy
+ilościowe?
+\item H7d nie przeszła o trzy punkty procentowe. Czy prerejestrowany próg powinien być ostry? Jakie
+są koszty miękkiego progu?
+\item Jak zaprojektowałbyś warstwę 3 tego badania, która sprawdzi, \emph{co} odróżnia pytania odporne od
+podatnych?
+\item W jakich systemach w twojej organizacji ,,test'' jest pomiarem, a w jakich czytaniem tekstu?
+\end{enumerate}
