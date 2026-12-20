@@ -1,0 +1,121 @@
+\chapter{Uczenie na grafach w pigułce}
+\label{ch:gnn}
+
+Kolejne rozdziały porównują ręcznie zaprojektowane cechy grafowe z sieciami neuronowymi na grafach.
+Ten rozdział wyjaśnia, jak te sieci działają, w stopniu wystarczającym, żeby rozumieć ich mocne strony,
+ograniczenia i pułapki w ocenie.
+
+\section{Przekazywanie wiadomości}
+Większość sieci grafowych realizuje ten sam schemat: każdy węzeł zbiera ,,wiadomości'' od sąsiadów,
+agreguje je (suma, średnia, maksimum, ważona uwaga) i aktualizuje swoją reprezentację:
+\[
+h_v^{(l+1)} = \phi\Bigl(h_v^{(l)},\ \bigoplus_{u \in N(v)} \psi\bigl(h_u^{(l)}, h_v^{(l)}, e_{uv}\bigr)\Bigr).
+\]
+Po $L$ warstwach reprezentacja węzła zależy od jego otoczenia w promieniu $L$ krawędzi. To jest cała idea;
+architektury różnią się wyborem $\psi$, $\bigoplus$ i $\phi$.
+
+\section{Najważniejsze architektury}
+\begin{description}[style=nextline,leftmargin=1.2em]
+\item[GCN \citep{kipf2017semisupervised}] Średnia sąsiadów z normalizacją stopniami:
+$H^{(l+1)} = \sigma\bigl(\hat D^{-1/2}(A + I)\hat D^{-1/2} H^{(l)} W^{(l)}\bigr)$. Prosta i szybka; działa
+transdukcyjnie (na grafie widzianym w treningu).
+\item[GraphSAGE \citep{hamilton2017inductive}] Próbkuje sąsiadów i uczy funkcji agregacji, więc działa
+\emph{indukcyjnie} --- także na nowych węzłach. Dla poczty to kluczowe: nowe konta pojawiają się codziennie.
+\item[GAT \citep{velickovic2018graph}] Uwaga: wagi sąsiadów są uczone, więc ważny sąsiad może liczyć się
+bardziej niż przypadkowy.
+\item[GIN \citep{xu2019how}] Agregacja sumą z perceptronem; tak silna w rozróżnianiu struktur jak test
+Weisfeilera--Lehmana. Wynika z tego też granica: sieci tej klasy nie rozróżnią grafów, których ten test
+nie rozróżnia.
+\item[Grafy wielorelacyjne (R-GCN, HAN)] \citep{schlichtkrull2018modeling,wang2019heterogeneous} Osobne
+wagi lub uwaga per typ relacji --- naturalny kandydat do multipleksu.
+\end{description}
+
+\section{Wygładzanie, czyli dlaczego głęboko nie znaczy lepiej}
+Każda warstwa uśrednia węzeł z sąsiadami. Po wielu warstwach reprezentacje wszystkich węzłów zbiegają do
+podobnych wartości --- sieć ,,zapomina'', czym węzły się różniły.
+
+\kod{gnn.py}
+\begin{wynik}
+\begin{verbatim}
+GCN layers= 0: community gap = 3.90, node spread = 1.29
+GCN layers= 1: community gap = 3.70, node spread = 0.90
+GCN layers= 2: community gap = 3.48, node spread = 0.85
+GCN layers= 8: community gap = 2.42, node spread = 0.59
+GCN layers=32: community gap = 0.57, node spread = 0.14
+bucket 0: score(0->1) uses memory sender=0.00 recipient=0.00
+bucket 0: score(2->3) uses memory sender=0.00 recipient=0.00
+bucket 1: score(1->2) uses memory sender=0.50 recipient=0.00
+bucket 1: score(1->3) uses memory sender=0.50 recipient=0.50
+bucket 1: score(1->4) uses memory sender=0.50 recipient=0.00
+bucket 2: score(5->6) uses memory sender=0.00 recipient=0.00
+bucket 2: score(2->4) uses memory sender=0.75 recipient=0.75
+\end{verbatim}
+\end{wynik}
+Pierwsza część wyniku pokazuje wygładzanie: dwie społeczności z wyraźnie różnymi cechami po 32 krokach
+propagacji są prawie nieodróżnialne (różnica 3,90 $\to$ 0,57). W praktyce wystarczają dwie--trzy warstwy;
+głębsze sieci wymagają specjalnych zabiegów.
+
+\section{Grafy, które zmieniają się w czasie}
+Poczta to nie graf, tylko strumień krawędzi ze znacznikami czasu. Są dwa podejścia:
+\begin{itemize}
+\item \textbf{migawki} --- dzielimy czas na okna, budujemy graf na każde okno i uczymy sieci ewoluującej
+między oknami (DySAT \citep{sankar2020dysat}, EvolveGCN \citep{pareja2020evolvegcn});
+\item \textbf{czas ciągły} --- przetwarzamy zdarzenia po kolei i aktualizujemy stan węzłów (JODIE
+\citep{kumar2019predicting}, TGAT \citep{xu2020inductive}, TGN \citep{rossi2020temporal}).
+\end{itemize}
+
+\subsection*{Pamięć węzłów i przyczynowość}
+TGN trzyma dla każdego węzła wektor pamięci, aktualizowany po każdym zdarzeniu (np. komórką GRU) na
+podstawie wiadomości od drugiego końca krawędzi. Druga część przykładu pokazuje najważniejszy szczegół
+implementacyjny: \textbf{ocena zdarzenia czyta pamięć sprzed aktualizacji}. Zdarzenia z kubełka 1 widzą
+stan z kubełka 0, nie własny. Gdyby kolejność była odwrotna, pamięć zawierałaby informację z ocenianego
+zdarzenia --- klasyczny wyciek.
+
+Dla wykrywania kaskady ta konstrukcja ma sens: gdy wiele kont w otoczeniu odbiorcy dostało niedawno pocztę
+od nadawców, którzy sami przed chwilą ją dostali, pamięci tych węzłów to ,,pamiętają'' --- niezależnie od
+tego, jak rzadko piszą poszczególni nadawcy.
+
+\section{Pułapki oceny sieci grafowych}
+\begin{itemize}
+\item \textbf{Prosty punkt odniesienia.} W predykcji krawędzi grafów dynamicznych model zapamiętujący
+widziane krawędzie (EdgeBank) bywa trudny do pobicia, a losowe negatywy zawyżają wyniki
+\citep{poursafaei2022towards}. Benchmarki takie jak TGB \citep{huang2023tgb} wprowadzają trudniejsze
+protokoły.
+\item \textbf{Prosta architektura.} Cong i in. pokazali, że model z ustalonym kodowaniem czasu i
+najnowszymi sąsiadami dorównuje skomplikowanym architekturom temporalnym albo je przewyższa
+\citep{cong2023graphmixer}.
+\item \textbf{Cechy węzłów ze zbioru testowego.} Stopnie, centralności czy osadzenia policzone na całym
+grafie --- także na testowej części --- to wyciek (rozdział~\ref{ch:dziennik}).
+\item \textbf{Transdukcja udająca indukcję.} Model widzi w treningu węzły testowe (choć nie ich etykiety) ---
+wynik nie mówi nic o nowych kontach.
+\end{itemize}
+
+\begin{przypadek}
+W badaniu kaskad nauczona sieć z pamięcią węzłów nie biła ręcznych cech kontekstu (AUC 0,81 wobec 0,85),
+najszybciej traciła na szumie etykiet (0,70 $\to$ 0,58 przy 20\%) i najgorzej przenosiła się na nowe
+organizacje. Biblioteczna implementacja TGN wylądowała na tym samym poziomie (0,83). Jedyny realny graf,
+na którym sieć wyraźnie wygrała, to kaskada masowa na CollegeMsg (0,90 wobec 0,87 detektora
+wolumetrycznego), gdzie kontrola permutacji potwierdziła prawdziwy sygnał porządku. W tym samym badaniu
+po usunięciu bitu rytmu z cech prowadziła nawet statyczna sieć grafowa --- przewaga konkretnego modelu
+okazała się własnością środowiska, nie prawem.
+\end{przypadek}
+
+\section{Kiedy sieć grafowa ma sens}
+\begin{itemize}
+\item gdy sygnał to interakcja wielu cech struktury i czasu, której nie umiesz zapisać ręcznie;
+\item gdy masz dużo czystych etykiet (sieci są wrażliwe na szum etykiet);
+\item gdy porównujesz z mocnymi punktami odniesienia: cechy ręczne, prosty licznik, model zapamiętujący;
+\item gdy oceniasz indukcyjnie (nowe konta, nowe organizacje), bo tego wymaga produkcja.
+\end{itemize}
+Jeśli ręczne cechy dają ten sam wynik, wybierz je: są wyjaśnialne, tańsze i odporniejsze na szum. W
+badaniu multipleksu regresja logistyczna na cechach dorównywała gradient boostingowi, a niestrojona
+multipleksowa sieć grafowa była słabsza od jawnych cech (0,72 wobec 0,78) --- na małym grafie dobrze
+zdefiniowane cechy już łapały sygnał.
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Sieć grafowa = przekazywanie wiadomości; architektury różnią się agregacją i aktualizacją.
+\item Głębiej nie znaczy lepiej --- wygładzanie zaciera różnice między węzłami.
+\item Pamięć węzłów czytaj sprzed aktualizacji, inaczej masz wyciek.
+\item Zawsze porównuj z prostym punktem odniesienia; sieć bywa niepotrzebna.
+\end{itemize}

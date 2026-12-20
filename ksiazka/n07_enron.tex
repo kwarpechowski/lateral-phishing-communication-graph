@@ -1,0 +1,124 @@
+\chapter{Studium: Enron krok po kroku}
+\label{ch:enron}
+
+Korpus Enron \citep{klimt2004enron} to najbardziej znany publiczny zbiór poczty firmowej. Nie zawiera
+oznaczonych przejęć kont, ale ma prawdziwy ruch, prawdziwe rytmy i prawdziwą strukturę organizacji. Ten
+rozdział przechodzi przez dwa eksperymenty na Enronie --- kaskadę i multipleks --- tak, jak wyglądają od
+środka: jakie decyzje trzeba podjąć i jak każda z nich zmienia wynik.
+
+\section{Decyzja 1: jaki fragment korpusu}
+Korpus zawiera wiadomości z wielu lat, ale gęsto pokrywa tylko część okresu. W eksperymencie z kaskadą
+użyto okna 1998--2002: około 1,67 mln wiadomości i grafu kontaktów z około 1975 kontami. W eksperymencie
+z multipleksem --- 818 nadawców i około 170 tys. zdarzeń. Każda taka decyzja powinna być zapisana z
+uzasadnieniem, bo zmienia gęstość tła, a gęstość tła zmienia ranking detektorów
+(rozdział~\ref{ch:kaskada}).
+
+\section{Decyzja 2: z czego budować graf}
+Wszystko z nagłówków: \texttt{From}, \texttt{To}, \texttt{Cc}, \texttt{Date}. Z nich:
+\begin{itemize}
+\item \textbf{kontakty} --- kto do kogo pisał;
+\item \textbf{współodbiorcy} --- konta adresowane razem w jednej wiadomości (warstwa, której nie było w
+danych syntetycznych);
+\item \textbf{domena} --- ta sama domena pocztowa;
+\item \textbf{rytm nadawcy} --- aktywne kubełki tygodnia.
+\end{itemize}
+Świadomie bez warstw OSINT: Enron ich nie ma, a dosztukowanie syntetycznych warstw do realnego grafu
+,,zabrudziłoby'' wynik realny. Cena tej decyzji: mechanizm multipleksu z warstwami publicznymi pozostaje
+zwalidowany tylko na danych syntetycznych --- i trzeba to napisać.
+
+\section{Decyzja 3: jak wstrzyknąć atak}
+Trzy zasady uczciwości (rozdział~\ref{ch:syntetyka}):
+\begin{enumerate}
+\item \textbf{pełna gęstość tła} --- każda prawdziwa wiadomość z okna wchodzi do historii każdego detektora
+(około 228 wiadomości tła na sześciogodzinny kubełek);
+\item \textbf{adresaci przyczynowi} --- przejęte konto pisze tylko do osób, do których pisało ściśle wcześniej;
+\item \textbf{reżimy}: kaskada masowa, atak skryty z deterministycznymi odstępami, atak skryty z odstępami
+losowanymi z tła, atakujący adaptacyjny (tylko własne aktywne kubełki, tylko dawni adresaci).
+\end{enumerate}
+
+\section{Wynik kaskady}
+\begin{center}
+\small
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Reżim & Detektor & AUC & czułość@1\% \\
+\midrule
+kaskada masowa & ręczny kontekst & 0,94 & 0,23 \\
+ & kontekst (pełna permutacja czasu) & 0,88 & 0,12 \\
+ & wolumetryczny & 0,98 & 0,52 \\
+ & sieć z pamięcią & 0,84 & 0,08 \\
+ & sieć z pamięcią (permutacja) & 0,77 & 0,05 \\
+\addlinespace
+skryty, odstępy deterministyczne & ręczny kontekst & 0,79 & 0,16 \\
+ & wolumetryczny & 0,98 & 0,85 \\
+ & sieć z pamięcią & 0,82 & 0,05 \\
+\addlinespace
+skryty, odstępy z tła & ręczny kontekst & 0,79 & 0,24 \\
+ & wolumetryczny & 0,99 & 0,81 \\
+ & sieć z pamięcią & 0,79 & 0,05 \\
+\addlinespace
+adaptacyjny & ręczny kontekst & 0,75 & 0,11 \\
+ & wolumetryczny & 0,86 & 0,22 \\
+ & sieć z pamięcią & 0,71 & 0,08 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Na pełnej gęstości detektor wolumetryczny jest na suficie przeciw każdemu ,,zwykłemu'' atakującemu. Sygnał
+odbiorczy jest obecny, ale w dystansie. Kontrole permutacji pokazują, ile z tego, co czytają cechy
+odbiorcze i pamięć, to prawdziwy porządek (kontekst: 0,94 $\to$ 0,88), a ile współwystępowanie.
+Atakujący adaptacyjny ścina wolumetrię do 0,86 i czułość prawie czterokrotnie.
+
+\section{Wynik multipleksu i pułapka rytmu}
+\begin{center}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Profil rytmu liczony z & \multicolumn{2}{c}{sama warstwa czasowa} & \multicolumn{2}{c}{pełny multipleks} \\
+ & AUC & cz.@1\% & AUC & cz.@1\% \\
+\midrule
+pełnej historii (wyciek) & 0,86 & 0,73 & 0,94 & 0,88 \\
+wczesnych 60\% okresu & 0,75 & 0,03 & 0,82 & 0,17 \\
+wczesnych 60\% + ruch poza godzinami & 0,68 & 0,02 & 0,77 & 0,10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Ta tabela jest najkrótszym możliwym argumentem za rozdziałem~\ref{ch:wycieki}. Ten sam detektor, ten sam
+korpus, ta sama metryka --- i dwa zupełnie różne wnioski zależnie od jednego parametru: okna profilu.
+Przewaga pełnego multipleksu nad samą warstwą czasową rośnie, gdy rośnie odsetek legalnej poczty poza
+godzinami pracy --- warstwy strukturalne pomagają tam, gdzie rytm przestaje być wiarygodny.
+
+\section{Czego Enron nie pokaże}
+\begin{itemize}
+\item \textbf{Realnych przejęć.} Ataki są wstrzyknięte; dane są półsyntetyczne.
+\item \textbf{Warstw publicznych.} Brak OSINT; mechanizm multipleksu z warstwami publicznymi wymaga innych
+danych.
+\item \textbf{Współczesnej poczty.} Korpus pochodzi z okresu sprzed powszechnych chmurowych skrzynek,
+uwierzytelniania wieloskładnikowego i reguł przekazywania; organizacja i jej rytm są historyczne.
+\item \textbf{Pełnego usunięcia podpisu iniekcji.} W reżimie adaptacyjnym na grafach realnych sam czas
+wstrzyknięcia rozdzielał strumienie z AUC 0,73--0,86.
+\end{itemize}
+
+\section{Szkic pipeline'u}
+Poniższy szkic (nieuruchamiany, z pominięciem szczegółów) pokazuje kolejność kroków, która zabezpiecza
+przed wyciekami opisanymi w tej książce.
+\begin{lstlisting}
+events = parse_headers(corpus)                 # (time, sender, recipient), only headers
+events = freeze_order(events)                  # time, then a fixed tie rule
+history, evaluation = split_by_time(events, 0.6)
+profiles = estimate_profiles(history)          # rhythm, contacts: past only
+attacks = inject(evaluation, regime,           # causal recipients, matched timing
+                 background=history)
+stream = merge(evaluation, attacks)
+for detector in panel:
+    scores = detector.score_causally(stream, profiles)   # reads only the proper history
+    report(scores, controls=["bucket_only", "time_shuffle"],
+           metrics=["auc", "sens@0.5%", "sens@1%", "sens@5%"], seeds=8)
+\end{lstlisting}
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Każda decyzja o fragmencie korpusu zmienia gęstość tła, a ta zmienia ranking detektorów.
+\item Na pełnej gęstości Enronu wolumetria jest na suficie; atakujący adaptacyjny to uczciwa granica.
+\item Pułapka rytmu na realnych danych: 0,73 albo 0,03 --- zależnie od okna profilu.
+\item Enron waliduje mechanizm na prawdziwym ruchu, ale nie realne przejęcia i nie warstwy publiczne.
+\end{itemize}

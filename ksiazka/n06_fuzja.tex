@@ -1,0 +1,93 @@
+\chapter{Fuzja detektorów}
+\label{ch:fuzja}
+
+Rozdziały o kaskadzie i multipleksie pokazały, że detektory czytają różne sygnały i zawodzą na różnych
+atakach: wolumetria łapie burst, kontekst odbiorczy --- falę, multipleks --- nowych nadawców, treść ---
+błędy w tekście. Naturalny pomysł: połączyć je. Ten rozdział pokazuje, jak to zrobić, żeby fuzja nie
+okazała się gorsza od swojego najlepszego składnika ani nie oszukiwała samej siebie.
+
+\section{Trzy poziomy fuzji}
+\begin{itemize}
+\item \textbf{wczesna} --- sklejamy cechy wszystkich detektorów w jeden wektor i uczymy jeden model;
+\item \textbf{późna} --- każdy detektor daje wynik, a fuzja łączy wyniki;
+\item \textbf{na poziomie decyzji} --- łączymy alarmy (np. ,,alarm, gdy co najmniej dwa detektory
+alarmują'').
+\end{itemize}
+Fuzja wczesna jest kusząca, ale wrażliwa na proporcje: gdy jeden blok cech ma tysiące wymiarów (TF-IDF
+treści), a drugi kilka (cechy grafu), ten mały blok ginie. W badaniu z rozdziału~\ref{ch:multipleks}
+fuzja wczesna traciła w reżimie mimikrii 0,03 AUC względem samego multipleksu, a fuzja późna trzymała
+się lepszej modalności w każdym reżimie.
+
+\section{Rangi zamiast wyników}
+Detektory zwracają wyniki w różnych skalach: liczniki, prawdopodobieństwa, odległości. Przed łączeniem
+warto zamienić każdy wynik na \textbf{rangę percentylową} (jaki odsetek zdarzeń ma wynik niższy). Rangi są
+odporne na skalę, na wartości odstające i na szerokie bloki remisów.
+
+\section{Średnia rang i stacking}
+\paragraph{Średnia rang} nie wymaga etykiet. Działa dobrze, gdy detektory są komplementarne i podobnie
+silne. Zawodzi, gdy jeden detektor dominuje --- słabe detektory ,,rozwadniają'' jego wynik.
+
+\paragraph{Stacking} uczy modelu (np. regresji logistycznej) na rangach. Model sam ustala, któremu
+detektorowi ufać w danym reżimie. Warunek: uczy się na wynikach \emph{out-of-fold} --- dla każdego zdarzenia
+treningowego wynik pochodzi z modelu, który tego zdarzenia nie widział --- a podział na foldy jest
+grupowany po ofiarach.
+
+\kod{fuzja.py}
+\begin{wynik}
+\begin{verbatim}
+complementary best single = 0.697  mean-rank = 0.785  stacked OOF = 0.787  stacked in-sample = 0.788
+dominant      best single = 0.965  mean-rank = 0.832  stacked OOF = 0.966  stacked in-sample = 0.966
+\end{verbatim}
+\end{wynik}
+W reżimie komplementarnym obie fuzje biją najlepszy pojedynczy detektor (0,79 wobec 0,70). W reżimie z
+dominującym detektorem średnia rang jest \emph{gorsza} od najlepszego składnika (0,83 wobec 0,97), a
+stacking go dorównuje.
+
+\begin{uwaga}
+W tym przykładzie wersja ,,in-sample'' (fuzja uczona i oceniana na tych samych zdarzeniach) prawie nie
+odbiega od out-of-fold --- regresja logistyczna na trzech rangach ma za mało swobody, żeby się
+przeuczyć. Problem staje się poważny, gdy fuzja jest elastyczna (np. gradient boosting) albo gdy
+detektory bazowe są oceniane na zdarzeniach, na których same się uczyły: ich wyniki treningowe są
+optymistyczne, a fuzja uczy się im ufać ponad miarę. Out-of-fold to tania polisa.
+\end{uwaga}
+
+\section{Studium: fuzja trzech detektorów kaskady}
+\begin{przypadek}
+Fuzja wolumetrii, kontekstu odbiorczego i sieci z pamięcią była testowana w 26 reżimach (grafy
+syntetyczne i realne, różne poziomy skrytości, reżimy z legalnymi kaskadami --- newsletterami,
+ogłoszeniami kadrowymi). Stacking na rangach out-of-fold był najlepszy albo statystycznie równy
+najlepszemu detektorowi w 23 z 26 reżimów; średnia rang --- w 15 z 26. Wyjątki: przy atakującym
+ekstremalnie skrytym fuzja była gorsza od kontekstu o 0,06 AUC, a na Enronie w reżimie skrytym --- o 0,01
+od wolumetrii, która miała tam 0,99. Jednocześnie średnia rang dawała najsilniejszy punkt pracy
+incydentowy: 94\% kampanii przy budżecie jednego fałszywego alarmu na tysiąc legalnych wiadomości.
+\end{przypadek}
+
+Dwie lekcje. Po pierwsze, metryka per zdarzenie i metryka per kampania mogą wskazać różnych zwycięzców ---
+trzeba wybrać, którą optymalizujemy. Po drugie, ,,fuzja zawsze pomaga'' to hipoteza, a nie prawo:
+prerejestrowane brzmienie ,,najlepsza albo nieistotnie gorsza w każdym reżimie'' nie przeszło.
+
+\section{Fuzja z kontekstem spoza kanału}
+Najwięcej zyskuje się, łącząc detektor z sygnałem, do którego atakujący nie ma dostępu: urządzenie i
+lokalizacja logowania, nietypowa sesja, zmiana reguł przekazywania poczty, rejestracja nowego
+uwierzytelniania. To są kanały spoza treści i spoza harmonogramu wysyłek (rozdział~\ref{ch:kanal}).
+W praktyce SOC najlepiej robić to na etapie wzbogacania alarmu: wynik detektora porządkuje kolejkę, a
+kontekst decyduje, czy analityk zajmie się alarmem od razu.
+
+\section{Przepis}
+\begin{enumerate}
+\item Zamień wyniki na rangi percentylowe liczone na danych referencyjnych (legalny ruch z przeszłości).
+\item Policz wyniki out-of-fold z podziałem grupowanym po ofiarach (albo organizacjach).
+\item Naucz prostego fusera (regresja logistyczna) i porównaj go z najlepszym pojedynczym detektorem w
+każdym reżimie osobno --- sparowanym bootstrapem po ziarnach.
+\item Raportuj, gdzie fuzja przegrywa, i z jakim detektorem.
+\item Dla metryk incydentowych sprawdź osobno średnią rang --- bywa lepsza tam, gdzie liczy się choć jedno
+trafienie w kampanii.
+\end{enumerate}
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Łącz rangi, nie surowe wyniki; łącz późno, nie przez sklejanie cech.
+\item Średnia rang zawodzi przy dominującym detektorze; stacking out-of-fold go dorównuje.
+\item ,,Fuzja zawsze pomaga'' to hipoteza do sprawdzenia w każdym reżimie osobno.
+\item Największy zysk daje fuzja z sygnałem spoza kanału zapisu atakującego.
+\end{itemize}

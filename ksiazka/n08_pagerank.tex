@@ -1,0 +1,101 @@
+\chapter{Personalized PageRank i wyszukiwanie po grafie}
+\label{ch:ppr}
+
+Personalized PageRank (PPR) pojawił się w rozdziale~\ref{ch:rag} jako silnik wyszukiwania po grafie
+fragmentów. Ten rozdział rozbiera go na części: skąd się bierze, jak szybko zbiega, co robi parametr
+tłumienia, jak traktować węzły bez krawędzi wychodzących i jak dodać warstwy multipleksu.
+
+\section{Błądzenie losowe z powrotem do domu}
+Wyobraź sobie wędrowca na grafie. W każdym kroku z prawdopodobieństwem $d$ (tłumienie, typowo 0,85) idzie
+do losowego sąsiada (proporcjonalnie do wag krawędzi), a z prawdopodobieństwem $1 - d$ wraca do jednego z
+węzłów startowych (rozkład $t$). PPR to rozkład stacjonarny tego procesu:
+\[
+s = (1 - d)\, t + d\, s P,
+\]
+gdzie $P$ jest macierzą przejść (wiersze sumują się do 1). Węzły blisko startu, połączone z nim wieloma
+silnymi ścieżkami, dostają dużo masy. W klasycznym PageRanku $t$ jest jednostajny; w wersji
+personalizowanej $t$ skupia się na kilku węzłach --- np. fragmentach najbardziej podobnych do pytania.
+
+\section{Iteracja potęgowa i jej zbieżność}
+Równanie rozwiązuje się iteracyjnie: zaczynamy od $s_0 = t$ i powtarzamy
+$s_{k+1} = (1 - d)\, t + d\, s_k P$. Błąd maleje geometrycznie: po $k$ krokach jest rzędu $d^k$.
+
+\kod{ppr2.py}
+\begin{wynik}
+\begin{verbatim}
+d=0.85,  5 iterations: L1 error = 0.4297  (0.85^5 = 0.4437)
+d=0.85, 10 iterations: L1 error = 0.1809  (0.85^10 = 0.1969)
+d=0.85, 20 iterations: L1 error = 0.0356  (0.85^20 = 0.0388)
+d=0.85, 50 iterations: L1 error = 0.0003  (0.85^50 = 0.0003)
+d=0.5: mass within 2 hops of the seed = 0.96, rank of chunk 9 (shortcut) = 4
+d=0.85: mass within 2 hops of the seed = 0.72, rank of chunk 9 (shortcut) = 4
+d=0.95: mass within 2 hops of the seed = 0.53, rank of chunk 9 (shortcut) = 4
+\end{verbatim}
+\end{wynik}
+Błąd po $k$ iteracjach rzeczywiście śledzi $d^k$. Przy $d = 0{,}85$ pięćdziesiąt iteracji daje dokładność
+rzędu $10^{-4}$ --- dla rankingu w zupełności wystarczy. Dla grafu z dziesięcioma tysiącami fragmentów i
+kilkoma krawędziami na fragment to milisekundy; w eksperymentach z grafem bez modelu językowego sam PPR
+na zapytanie był pomijalnym kosztem w porównaniu z budową grafu.
+
+\section{Tłumienie jako pokrętło lokalności}
+Parametr $d$ decyduje, jak daleko od startu sięga wynik. Przy $d = 0{,}5$ 96\% masy zostaje w promieniu
+dwóch krawędzi od startu; przy $d = 0{,}95$ --- tylko 53\%. W wyszukiwaniu oznacza to kompromis:
+\begin{itemize}
+\item \textbf{małe $d$} --- wynik bliski samemu wyszukiwaniu gęstemu (ziarnom); graf niewiele dodaje;
+\item \textbf{duże $d$} --- wynik sięga daleko, ,,przeskakuje'' na odległe fragmenty przez skróty; to
+pomaga w pytaniach wieloetapowych, ale grozi dryfem tematycznym.
+\end{itemize}
+W przykładzie skrót (krawędź 2--9) sprawia, że odległy fragment 9 trafia na czwarte miejsce rankingu
+niezależnie od $d$ --- ścieżki przez skrót są krótkie.
+
+\section{Węzły bez wyjścia}
+Węzeł bez krawędzi wychodzących ,,połyka'' masę. Trzeba zdecydować, co z nią zrobić; najczęstszy wybór w
+wersji personalizowanej to oddać ją do rozkładu startowego (tak robi przykład dla fragmentu 11). Inne
+wybory (rozłożyć jednostajnie, dodać pętlę własną) zmieniają ranking --- warto je zapisać jako część
+konfiguracji.
+
+\section{Multipleks: wagi warstw}
+Gdy krawędzie mają typy (podobieństwo osadzeń, wspólne terminy, wspólny dokument), macierz przejść
+budujemy z wag krawędzi pomnożonych przez wagę warstwy:
+\[
+P_{uv} = \frac{\sum_\ell \lambda_\ell\, w^{(\ell)}_{uv}}{\sum_{v'} \sum_\ell \lambda_\ell\, w^{(\ell)}_{uv'}}.
+\]
+Wagi $\lambda_\ell$ są hiperparametrami: wyzerowanie warstwy wyłącza ją z błądzenia (przykład w
+rozdziale~\ref{ch:rag}). Ich dobór to strojenie i podlega tym samym regułom co każde inne: budżet
+konfiguracji na zbiorze walidacyjnym, wybór zamrożony przed testem.
+
+\section{Ziarna i normalizacja}
+Wyniki PPR zależą od tego, jak wybieramy ziarna i z jakimi wagami. Typowo: kilka fragmentów o najwyższym
+podobieństwie do pytania, z wagami proporcjonalnymi do podobieństwa. Dwie pułapki:
+\begin{itemize}
+\item \textbf{węzły o dużym stopniu} przyciągają masę niezależnie od pytania --- warto porównać ranking z
+PageRankiem nieuspersonalizowanym i odjąć ,,popularność'';
+\item \textbf{bardzo gęsta warstwa} (np. $k$-NN z dużym $k$) zamienia błądzenie w szum; w planie badań nad
+grafem bez modelu językowego przyjęto $k \in \{8, 16\}$ i próg podobieństwa jako parametry do walidacji.
+\end{itemize}
+
+\section{Ekspansja zamiast błądzenia}
+Prostszą alternatywą jest ekspansja o jeden krok: do ziaren dodajemy ich sąsiadów z wagą proporcjonalną
+do wagi krawędzi. Porównanie PPR z taką ekspansją na tym samym grafie odpowiada na pytanie, ile daje sam
+algorytm chodzenia, a ile sama struktura --- w planie badań było to osobną ablacją.
+
+\section{PPR w systemach RAG}
+HippoRAG~2 używa PPR jako mechanizmu ,,pamięci'' po grafie wyekstrahowanym przez model językowy
+\citep{gutierrez2025hipporag2}. Graf bez modelu językowego używa PPR po grafie zbudowanym z osadzeń,
+terminów i pochodzenia. Algorytm jest ten sam; różni się tylko to, skąd pochodzą krawędzie --- i ile
+kosztowało ich zbudowanie.
+
+\begin{uwaga}
+PPR jest równie podatny na zatrucie co graf, po którym chodzi. Jeśli atakujący wstawi kilka dokumentów
+ściśle powiązanych z pytaniem i ze sobą nawzajem (receptura wielotekstowa), tworzy gęsty podgraf, który
+przyciąga masę błądzenia. To ten sam mechanizm, który pokonuje bramkę korroboracji
+(rozdział~\ref{ch:zatruwanie}).
+\end{uwaga}
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item PPR = rozkład stacjonarny błądzenia z powrotem do ziaren; liczy się go iteracją potęgową.
+\item Błąd maleje jak $d^k$; kilkadziesiąt iteracji wystarcza.
+\item Tłumienie $d$ to pokrętło lokalności; wagi warstw --- hiperparametry podlegające walidacji.
+\item Gęsto powiązane zatrute dokumenty przyciągają masę błądzenia.
+\end{itemize}
