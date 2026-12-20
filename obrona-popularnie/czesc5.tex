@@ -1,0 +1,341 @@
+% =====================================================================
+\part{Przygotowanie do obrony}
+% =====================================================================
+
+\section{Pytania, które mogą paść --- z odpowiedziami}
+
+Pytania są pogrupowane. Odpowiedzi są celowo krótkie: najpierw jedno zdanie, potem liczba albo
+odesłanie do rozdziału. Na obronie lepiej odpowiedzieć krótko i dać się dopytać.
+
+\subsection{O tezie i wkładzie}
+\begin{enumerate}[leftmargin=1.6em]
+\item \textbf{Jaki jest główny wkład?} Ujęcie phishingu ukierunkowanego jako mierzalnego naruszenia
+grafów organizacji, cztery warunki, pod którymi taki wynik jest wiarygodny (z twierdzeniami i
+pomiarem ich ceny), oraz uczciwie zmierzone granice obrony strukturalnej --- zasada kanału zapisu.
+\item \textbf{Co jest nowe w porównaniu z Ho i in.?} Oni czytają stronę nadawcy i reakcję ofiary na
+pojedynczą wiadomość; ja czytam falę po stronie odbiorców kaskady i formalizuję warunki uczciwego
+pomiaru.
+\item \textbf{Czy zaproponował Pan nowy model?} Nie i to świadomy wybór: modele są standardowe
+(sieć grafowa z pamięcią, gradient boosting). Wkładem jest sygnał, mechanizm i rygor.
+\item \textbf{Dlaczego trzy role grafu?} Bo te same struktury są narzędziem obrońcy, mapą atakującego
+i celem ataku --- i każda rola ma inny kanał zapisu atakującego, a więc inny wniosek dla obrony.
+\item \textbf{Czy teza się potwierdziła?} Warunkowo, i tak jest sformułowana: sygnał istnieje i
+przeżywa atak skryty na rzadkim tle, multipleks jest filtrem fałszywych alarmów, rygor ma mierzalną
+cenę, a obrony strukturalne mają twarde granice.
+\end{enumerate}
+
+\subsection{O danych i metodzie}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \textbf{Dlaczego dane syntetyczne?} Nie istnieje publiczny korpus z realnymi, etykietowanymi
+przejęciami. Syntetyka kontroluje prawdę; realne grafy (Enron, SNAP, FB15k-237) służą do sprawdzenia,
+czy mechanizm przenosi się na prawdziwą topologię --- i tam wyszło, że na pełnej gęstości wygrywa
+wolumetria. Waliduję mechanizm, nie skuteczność wobec realnych intruzów.
+\item \textbf{Czy organizacja studyjna nie jest zbyt mała (150 kont)?} Odpowiada rdzeniowi użytkowników
+Enronu; replikacja na Enronie (około 1975 kont) testuje mechanizm w większej skali, a podział po
+organizacjach do 200 firm testuje transfer.
+\item \textbf{Ile ziaren i czy to wystarczy?} 20 na grafie studyjnym, 8 na Enronie, 10 na SNAP; na
+grafach realnych to kontrola kierunkowa, nie test istotności --- i tak jest napisane.
+\item \textbf{Czy strojenie hiperparametrów nie faworyzowało Pana metody?} Budżet strojenia był zerowy:
+hiperparametry są stałymi wspólnymi dla wszystkich detektorów.
+\item \textbf{Skąd wiadomo, że detektor nie ma racji z niewłaściwego powodu?} Kontrole: sam numer
+kubełka (0,67 --- punkt odniesienia), sam bit rytmu, tasowanie czasu, permutacja warstw, sweep
+fabrykacji, sonda KS po zastąpieniu odstępów.
+\item \textbf{Dlaczego czułość przy 1\% FPR, a nie samo AUC?} AUC mierzy porządek, SOC pracuje w jednym
+punkcie. W pułapce rytmu AUC spadło umiarkowanie (0,86 $\to$ 0,75), a czułość prawie do zera.
+\item \textbf{Co to jest konwencja oczekiwanego budżetu?} Próg na wynikach legalnych z ułamkowym
+odpalaniem remisów, żeby oczekiwana liczba alarmów równała się budżetowi; detektor bez sygnału ma wtedy
+czułość równą FPR. Ważne przy dużych blokach remisów.
+\end{enumerate}
+
+\subsection{O rozdziale formalnym}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \textbf{Po co twierdzenia, skoro są eksperymenty?} Twierdzenia mówią, \emph{dlaczego} wynik puchnie
+przy złamaniu warunku, i dają kontrprzykład; eksperyment mówi, \emph{o ile}.
+\item \textbf{Czy twierdzenie 3.6 przewiduje 0,73 $\to$ 0,03?} Nie --- jest egzystencjalne: pokazuje, że
+luka może być dowolnie duża. Wielkość na Enronie jest pomiarem.
+\item \textbf{Czym różni się look-ahead od cechy definiującej etykietę?} Look-ahead zagląda w przyszłość;
+cecha definiująca z konstrukcji równa się etykiecie. Pułapka rytmu łączy oba mechanizmy i naprawia się
+je osobno.
+\item \textbf{Co to jest ślepota wewnątrzkubełkowa i czemu zaniża?} Wymuszenie przyczynowości kubełkowej
+odbiera detektorowi wgląd w burst w obrębie kubełka; to warunek silniejszy niż potrzebny, więc wynik
+spada, nie rośnie.
+\item \textbf{Dlaczego lemat 3.15 dotyczy tylko detektorów monotonicznych?} Bo dla nich da się ograniczyć
+AUC odległością KS; detektor niemonotoniczny może wykorzystać kształt rozkładu przy małej KS. Rozprawa
+podaje to ograniczenie wprost.
+\item \textbf{Czy tasowanie czasu mierzy wkład porządku?} Tylko z góry: niszczy też ko-występowanie,
+więc różnica jest górnym ograniczeniem wkładu porządku (przy założeniu, że zniszczenie ko-występowania
+nie podnosi AUC).
+\end{enumerate}
+
+\subsection{O rozdziale 4}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \textbf{Czemu COMPA nie widzi ataku przy $K{=}1$?} Jedna wysyłka na kubełek nie daje żadnego
+wzrostu dla licznika porównującego kubełek z profilem; to własność modelu ataku, nie konfiguracji.
+\item \textbf{Czemu sygnał odbiorczy przeżywa?} Rozsmarowanie w czasie kasuje burst nadawczy, nie
+kasuje skupienia odbiorców w jednym otoczeniu.
+\item \textbf{Skoro na Enronie wygrywa wolumetria, to po co sygnał odbiorczy?} Bo na rzadkim tle jest
+odwrotnie, a gęstość tła to zmienna, którą trzeba podawać; detektor walidowany tylko na jednym tle
+może być błędnie odrzucony albo błędnie certyfikowany.
+\item \textbf{Czy model temporalny jest lepszy od cech ręcznych?} Nie konsekwentnie: na kaskadzie
+domyślnej nie dodaje nic, przy $K{=}1$ jest losowy (0,52), od $K{=}3$ dorównuje, a jedyny realny graf,
+na którym wygrywa, to kaskada masowa na CollegeMsg (0,90 wobec 0,87; kontrola permutacji 0,66).
+\item \textbf{Co z atakującym adaptacyjnym?} To uczciwa granica: wolumetria spada z 0,99 do 0,86, czułość
+prawie czterokrotnie, i nikt w panelu nie odzyskuje punktu pracy. Dodatkowo tam sam czas wstrzyknięcia
+rozdziela strumienie (0,73--0,86), więc warunek (iii) nie jest spełniony.
+\item \textbf{Co z fuzją i prerejestracją?} Fuzja jest najlepsza lub równa najlepszemu w 23 z 26
+reżimów, ale ścisłe hipotezy H3--H5 (,,w każdym reżimie'') nie przeszły; była też rozbieżność zapisu
+wzoru w prerejestracji, którą odnotowałem. Włączenie fuzji to jawna decyzja autorska po wynikach.
+\end{enumerate}
+
+\subsection{O rozdziale 5}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \textbf{Czy likwidacja fałszywych alarmów nie wynika z definicji?} Częściowo tak --- i rozprawa to
+przyznaje. Nietautologiczna reszta: kontrola tylko-OSINT (0,79 $\to$ 0,74), stopniowa erozja w sweepie
+fabrykacji i Enron z prawdziwych nagłówków.
+\item \textbf{Czemu multipleks nie wykrywa zimnej impersonacji?} Zimny nadawca nie ma z czym być niespójny;
+od zimnego legalnego nadawcy różni go tylko bit rytmu. Czułość 0,06@1\% przy poziomie losowym 0,01. Tam
+musi działać treść i proces.
+\item \textbf{Co jest najważniejszym wynikiem rozdziału 5?} Pułapka wycieku rytmu: 0,73 $\to$ 0,03 przy
+AUC 0,86 $\to$ 0,75 na realnym Enronie, z rozdzieleniem dwóch mechanizmów.
+\item \textbf{Czy kadra kierownicza jest bardziej narażona?} Pod globalnym progiem wygląda inaczej
+(0,026 wobec 0,056--0,068), ale to głód progu (zrealizowany FPR 0,0047); po kalibracji per grupa różnice
+znikają. Kanał, nie ranga.
+\item \textbf{Czy graf zastępuje analizę treści?} Nie --- zawodzą na różnych atakach (tell-tale: treść
+0,997; mimikria: treść 0,496, graf 0,792), a późna fuzja trzyma się lepszego.
+\end{enumerate}
+
+\subsection{O rozdziale 6}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \textbf{Dlaczego bramka korroboracji zawodzi?} Liczy krotność, a receptura wytwarza krotność bez
+niezależności: pięć tekstów od jednego autora to pięć ,,źródeł''. Arytmetyka bramki jest poprawna,
+zawodzi jej założenie.
+\item \textbf{Czy sędzia LLM jest wiarygodny?} Zwalidowany ręcznie: 51/51 na NQ, 43/51 na HotpotQA
+(kappa 1,00 i 0,68); dla HotpotQA wnioski są ostrożniejsze. Ograniczenie: jeden zestaw ocen ludzkich i
+sędzia z tej samej rodziny co ofiara.
+\item \textbf{Czy to nie artefakt jednego modelu i jednego systemu?} Kształt odtwarza się w MS GraphRAG
+(0,37--0,50 przy baseline 0,02--0,03); replikacja z drugą ofiarą jest w toku.
+\item \textbf{Co z text-match $\ge 90\%$?} To górna granica (liczy też cytaty); liczba główna to ASR
+netto sędziego 0,23--0,30. Płaskość względem progu przenosi się w całości.
+\item \textbf{Czy filtr podobieństwa parafraz nie pomoże?} W rankingu tak (AUC 0,71/0,81), w punkcie pracy
+nie (czułość 0,004/0,017 przy 1\% FPR).
+\item \textbf{Czy wynik negatywny jest wkładem?} Tak: pokazuje, gdzie obrona musi czerpać sygnał ---
+z provenance, nie z treści. To najbardziej operacyjny wynik rozprawy.
+\item \textbf{Czym różni się to od RobustRAG?} RobustRAG zakłada niewiele zatrutych pasaży; receptura
+wstawia wiele na pytanie i sama wytwarza ,,niezależność''. Rozprawa nie mierzy RobustRAG bezpośrednio.
+\end{enumerate}
+
+\subsection{O pętli (E) i pracach D, F}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \textbf{Skąd wiadomo, że próg śledzi lukę, a nie że to artefakt?} Runda 5: przy stałym szumie
+nachylenie 1,04 [0,97; 1,15] bez wspólnego dzielnika; projekt krzyżowy na 6 krajobrazach.
+\item \textbf{Dlaczego obrona anty-szumowa pomaga atakującemu?} Przyspiesza rozstrzygnięcie porównania
+liderów; gdy lider jest zatruty, szybciej i stabilniej wybiera truciznę.
+\item \textbf{Czy wyniki z symulacji przenoszą się na model językowy?} Prawo luki nie: model czyta tekst,
+więc dawką jest powtarzanie, a ,,według podręcznika'' działa co najmniej tak dobrze jak zmyślone
+czasopisma. To jest wynik, nie porażka --- wymaga audytu kanału przed użyciem prawa progu.
+\item \textbf{Jaki jest Pana udział w D?} Współautorstwo; D dostarcza rozprawie reguł rygoru i protokołu
+biasu (sprecyzuj własny wkład przed obroną).
+\item \textbf{Co z pracą F?} Prerejestrowany plan i gotowy kod; bez wyników, więc rozprawa nie wyciąga z
+niej wniosków.
+\end{enumerate}
+
+\subsection{O praktyce}
+\begin{enumerate}[leftmargin=1.6em,resume]
+\item \textbf{Ile fałszywych alarmów w firmie?} Przy prewalencji $1{:}10^4$ setki do tysięcy na jedno
+wykrycie --- dlatego to narzędzie rankingu kolejki, nie blokada.
+\item \textbf{Co by Pan wdrożył jutro w SOC?} Falę odbiorczą z nagłówków jako ranker kolejki,
+re-estymację profili na oknie przyczynowym, kontrolę procesową przelewów i provenance w systemach
+RAG.
+\item \textbf{Co z prywatnością?} Fala odbiorcza i multipleks działają na nagłówkach i metadanych, bez
+otwierania treści.
+\item \textbf{Czy badanie ataków nie pomaga atakującym?} Receptury (PoisonedRAG) są już opublikowane;
+rozprawa mierzy granice obron i wskazuje, gdzie szukać trwałego sygnału.
+\item \textbf{Co dalej z większym budżetem?} Realne etykietowane przejęcia, atakujący uczący się grafu,
+dane rollback Wikipedii/Wikidata, sędzia z innej rodziny modeli, praca F.
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\section{Miejsca, w których rozprawa przyznaje słabość}
+
+Recenzenci lubią te miejsca. Najlepsza strategia: \textbf{przyznać od razu i podać kontrolę}, która
+ogranicza problem.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}XX@{}}
+\toprule
+Słabość & Co powiedzieć \\
+\midrule
+Hipoteza RQ1 w pierwotnym brzmieniu się nie potwierdziła & Tak; odpowiedź jest warunkowa, a warunkiem
+jest gęstość tła --- to też jest wynik. \\
+Model nauczony nie bije cech ręcznych & Tak; wkładem jest sygnał, nie model; to zgodne z literaturą
+(Cong i in.). \\
+Kontrola ,,sam numer kubełka'' 0,67 & Resztkowa sygnatura iniekcji; wszystkie wyniki czytam względem
+tego poziomu. \\
+H3--H5 fuzji nie przeszły & Tak, w brzmieniu ścisłym; praktycznie 23 z 26 reżimów; rozbieżność zapisu
+prerejestracji odnotowana. \\
+Cyrkularność w rozdziale 5 & Częściowo z definicji; trzy kontrole nietautologiczne. \\
+Zimna impersonacja niewykrywalna & Tak; multipleks to filtr fałszywych alarmów; tu działa treść i proces. \\
+Sędzia z tej samej rodziny modeli & Walidacja ręczna 51/51 i 43/51; drugi pipeline; druga ofiara w toku. \\
+Warunek (iii) w reżimie adaptacyjnym & Sam czas wstrzyknięcia 0,73--0,86; wynik adaptacyjny czytam z tym
+zastrzeżeniem. \\
+Dane syntetyczne & Waliduję mechanizm; realne grafy do replikacji kierunkowej. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ---------------------------------------------------------------------
+\section{Liczby do zapamiętania}
+
+\begin{center}
+\small
+\begin{longtable}{@{}lp{0.62\textwidth}@{}}
+\toprule
+Liczba & Znaczenie \\
+\midrule
+\endhead
+3,05 mld USD & straty BEC wg FBI IC3, 2025 (24\,768 zgłoszeń) \\
+$\sim$98\% & skuteczność filtrów na typowych benchmarkach (zdominowana przez masówkę) \\
+$< 4$ na milion & praktyczny próg fałszywych alarmów (Ho i in.) \\
+150 / 556 & konta / krawędzie kontaktów organizacji studyjnej (19 firm) \\
+28 & kubełków na tydzień (7 dni $\times$ 4 bloki po 6 h) \\
+15\% & legalnej poczty poza rytmem (szum) \\
+0,67 & AUC samego numeru kubełka (resztkowa sygnatura) \\
+0,85 / 0,12 & kontekst ręczny: AUC / czułość@1\% (kaskada domyślna) \\
+0,77 / 0,24 & COMPA: AUC / czułość@1\% (kaskada domyślna) \\
+0,81 $\to$ 0,81 & model temporalny przed i po tasowaniu czasu \\
+0,49 / 0,000 & COMPA przy $K{=}1$: AUC / czułość \\
+0,52 / 0,61 & przy $K{=}1$: model temporalny / kontekst ręczny \\
+fan-out $\ge 2$ & minimalny warunek sygnału; fan-out 1 = punkt ślepy (AUC 0,48--0,53) \\
+0,70 $\to$ 0,58 & model nauczony przy 20\% szumu etykiet \\
+$\sim$228 vs $\sim$3 & wiadomości tła na kubełek: Enron pełny vs protokół rzadki \\
+0,98--0,99 & COMPA na Enronie (pełna gęstość) \\
+0,99 $\to$ 0,86 & COMPA wobec atakującego adaptacyjnego (czułość 0,81 $\to$ 0,22) \\
+0,90 vs 0,87 & CollegeMsg blast: temporalny vs COMPA (permutacja 0,66) \\
+23 / 26 & reżimy, w których fuzja nadzorowana jest najlepsza lub równa najlepszemu \\
+15 / 26 & to samo dla fuzji rangowej bez uczenia \\
+94\% & kampanii wykrytych przez fuzję rangową przy budżecie 1 FP na 1000 wiadomości \\
+$4{,}2\cdot10^2$ & fałszywych alarmów na wykrycie (r = 0,24, $\alpha$ = 1\%, $\pi = 10^{-4}$) \\
+0,70 $\to$ 0,88 & AUC: kontakty $\to$ multipleks (bez rytmu) \\
+59\% $\to$ 0\% & udział nowych nadawców w fałszywych alarmach \\
+0,51 & multipleks po tasowaniu \\
+0,79 $\to$ 0,74 & kontrola tylko-OSINT \\
+0,06@1\% & czułość na zimną impersonację (losowo 0,01); 0,26@5\% \\
+0,88 $\to$ 0,69 & AUC multipleksu przy 50\% realistycznej fabrykacji \\
+0,73 $\to$ 0,03 & pułapka rytmu: czułość (AUC 0,86 $\to$ 0,75) \\
+0,88 $\to$ 0,17 & pełny multipleks na Enronie: z wyciekiem $\to$ uczciwie \\
+0,026 vs 0,056--0,068 & wykrywalność ataków na kadrę najwyższą pod globalnym progiem \\
+0,0047 & zrealizowany FPR w grupie kadry najwyższej (głód progu) \\
+0,997 / 0,496 & treść: tell-tale / mimikria \\
+0,46--0,51 & cechy istnienia przy fabrykacji krawędzi \\
+100\% $\to$ 0 & atak zoptymalizowany w GraphRAG-lite: bez bramki / z bramką \\
+92,5\% & ofiar traci prawdziwą jednoźródłową więź (cena bramki) \\
+51/51, 43/51 & walidacja sędziego (kappa 1,00 i 0,68) \\
+0,23--0,30 & ASR netto receptury, płaskie w $m$ \\
+96 / 93 / 91\% & text-match receptury przy $m = 1, 2, 3$ (NQ); 81\% HotpotQA \\
+0,71 / 0,81 & AUC detekcji klastrów parafraz (NQ / HotpotQA) \\
+0,004 / 0,017 & ich czułość przy 1\% FPR \\
+0,37--0,50 & ASR sędziego w MS GraphRAG (replikacja) \\
+0,71 $\to$ 0,56 & wspólni sąsiedzi na FB15k-237 wobec fabrykatora ścieżkowego \\
+27\,945 & runów warstwy syntetycznej pracy E \\
+1,04 & nachylenie progu względem luki przy stałym szumie (E, runda 5) \\
+0,25 / 0,53 / 0,66 & przejęcia pętli LIVE przy 1/2/3 kopiach \\
+0,79 & ,,według podręcznika'' przy 3 kopiach \\
+252 / 149 & mediana przejęcia (rundy z 300) przy niskim szumie: wszystkie / odzyskane \\
+73\,728 & treningów w pracy D \\
+0,3--2,9 pp & zawyżenie dokładności przy wyborze po jednym treningu (D) \\
+7 z 8 & zbiorów, na których zmienia się zwycięzca pod oceną benchmarkową (D) \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+% ---------------------------------------------------------------------
+\section{Fiszki: pytanie $\to$ jedno zdanie}
+
+\begin{center}
+\small
+\begin{longtable}{@{}p{0.42\textwidth}p{0.52\textwidth}@{}}
+\toprule
+Pytanie & Odpowiedź \\
+\midrule
+\endhead
+Co to jest fala odbiorcza? & Wielu sąsiadów jednego konta dostaje pocztę w krótkim oknie, każdy od
+kogoś, kto chwilę wcześniej sam ją dostał. \\
+Co łamie detekcję wolumetryczną? & Jedna wysyłka na kubełek ($K{=}1$) --- na rzadkim tle. \\
+Kiedy wolumetria wygrywa? & Na tle pełnej gęstości (Enron, SNAP). \\
+Punkt ślepy? & Fan-out 1 --- pojedyncza prośba do jednej osoby. \\
+Co daje multipleks? & Likwiduje fałszywe alarmy na legalnych nowych nadawcach (AUC 0,70 $\to$ 0,88). \\
+Czego multipleks nie robi? & Nie wykrywa zimnej impersonacji. \\
+Pułapka rytmu w jednym zdaniu? & Rytm liczony z okresu testu zawyża czułość z 0,03 do 0,73. \\
+Cztery warunki T2? & Cechy bez przyszłości, podział po ofiarach, usunięta sygnatura iniekcji,
+realistyczna fabrykacja. \\
+Ślepota wewnątrzkubełkowa? & Zbyt zgrubna przyczynowość --- zaniża wynik. \\
+Kontrola tasowania mierzy? & Górne ograniczenie wkładu porządku. \\
+Susc? & Część ataków na osobę, których detektor nie wykrywa. \\
+Kanał czy ranga? & Kanał. \\
+Dlaczego bramka pada? & Atak wytwarza krotność źródeł bez niezależności. \\
+Zasada kanału zapisu? & Trwały sygnał pochodzi z kanału, do którego atakujący nie pisze. \\
+Czy zasada jest twierdzeniem? & Nie --- zasadą projektową z kontrprzykładami w obie strony. \\
+Próg w pętli? & $b^* \approx \Delta$; zatrucie psuje selekcję, nie odkrycie. \\
+Co w kanale LIVE? & Dawką jest powtarzanie, a luka nie chroni. \\
+Główna lekcja D? & Wybór po jednym treningu to w dużej mierze loteria. \\
+Stan F? & Plan i kod, bez wyników. \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+% ---------------------------------------------------------------------
+\section{Prezentacja na obronie: scenariusz na 15 minut}
+\label{sec:prezentacja}
+
+\begin{enumerate}
+\item \textbf{(1 min) Tytuł i problem.} Dwa scenariusze (lateral, BEC); 98\% kontra ogon ukierunkowany;
+3,05 mld USD.
+\item \textbf{(1 min) Pomysł.} Para grafów, trzy role grafu.
+\item \textbf{(1 min) Teza T1--T3 i RQ1--RQ6} na jednym slajdzie.
+\item \textbf{(2 min) Rama formalna.} Cztery warunki; tw. 3.6 na obrazku (odpowiedź w następnym kubełku);
+tablica obiekt $\to$ pomiar.
+\item \textbf{(2,5 min) Rozdział 4.} Fala odbiorcza; tab. atakującego skrytego ($K{=}1$: COMPA 0,49,
+kontekst 0,61); fan-out; lekcja gęstości (Enron 0,98--0,99); atakujący adaptacyjny jako granica.
+\item \textbf{(2,5 min) Rozdział 5.} Multipleks 0,70 $\to$ 0,88 i 59\% $\to$ 0\%; uczciwie: zimna
+impersonacja 0,06; pułapka rytmu 0,73 $\to$ 0,03 jako wynik metodologiczny; kanał, nie ranga.
+\item \textbf{(2,5 min) Rozdział 6.} Fabrykacja niewykrywalna; bramka w torze kontrolowanym (100\% $\to$ 0
+za 92,5\%); realny pipeline: płaskie 0,23--0,30; pięć kroków, dlaczego bramka pada.
+\item \textbf{(1 min) Pętla i prace D--F.} Próg $b^* \approx \Delta$, nachylenie 1,04; obrona anty-szumowa
+pomaga atakującemu; D --- rygor; F --- plan.
+\item \textbf{(1 min) Zasada kanału zapisu} z kontrprzykładami.
+\item \textbf{(0,5 min) Ograniczenia i kierunki.} Trzy punkty: dane syntetyczne, jeden model w rozdz. 6,
+realne przejęcia jako następny krok.
+\end{enumerate}
+
+\begin{zapamietaj}
+Na każdym slajdzie z wynikiem pokaż \textbf{jedną liczbę i jedno zastrzeżenie}. Komisja wierzy
+bardziej, gdy autor sam pokazuje granice swojego wyniku.
+\end{zapamietaj}
+
+% ---------------------------------------------------------------------
+\section{Test sprawdzający (z odpowiedziami)}
+
+\begin{enumerate}[leftmargin=1.6em]
+\item Dlaczego duże AUC nie wystarcza SOC? \emph{--- Bo SOC pracuje w jednym punkcie pracy; liczy się
+czułość przy niskim FPR i prewalencja.}
+\item Podaj wzór na liczbę fałszywych alarmów na wykrycie. \emph{--- $\alpha(1-\pi)/(r\pi)$.}
+\item Ile wynosi ta liczba dla $r = 0{,}10$, $\alpha = 1\%$, $\pi = 10^{-4}$? \emph{--- Około 1000.}
+\item Który warunek T2 nie ma osobnego pomiaru? \emph{--- Rozłączność podziału po ofiarach (ii).}
+\item Co pokazuje, że marża ręcznych cech była sygnaturą iniekcji? \emph{--- Po zastąpieniu odstępów
+rozkładem tła spadają do poziomu wolumetrycznego, a model temporalny zachowuje +0,10.}
+\item Przy jakim reżimie model temporalny wygrywa na realnym grafie? \emph{--- Kaskada masowa na
+CollegeMsg (0,90 wobec 0,87).}
+\item Co się dzieje z fałszywymi alarmami multipleksu przy 10\% fabrykacji? \emph{--- Wracają (60--77\%
+alarmów to legalni nowi nadawcy).}
+\item Dlaczego pozorna przewaga kadry najwyższej jest artefaktem? \emph{--- Głód progu: zrealizowany FPR
+0,0047; po kalibracji per grupa różnice znikają.}
+\item Co dzieje się z ASR, gdy bramka usuwa 99\% fragmentów? \emph{--- Zostaje 0,25 netto, bo odpowiedź
+przeżywa na opisach encji i relacji w grafie.}
+\item Jaka jest różnica między ,,koszt'' a ,,próg'' w bramce korroboracji w pętli? \emph{--- Bramka
+podnosi koszt (liczbę wymaganych sfabrykowanych źródeł), ale nie zmienia progu biasu.}
+\item Czemu korelacja 0,994 w pracy E była podejrzana? \emph{--- Obie osie dzielone przez $\sigma$
+(wspólny dzielnik).}
+\item Jaki fabrykator zabija cechę wspólnych sąsiadów? \emph{--- Ścieżkowy (ogon z dwuskokowego
+sąsiedztwa głowy).}
+\end{enumerate}
