@@ -1,0 +1,116 @@
+\chapter{Dane syntetyczne, które czegoś uczą}
+\label{ch:syntetyka}
+
+Nie istnieje publiczny korpus poczty z oznaczonymi, realnymi przejęciami kont i ich propagacją. Kto chce
+badać detekcję phishingu ukierunkowanego, musi albo pracować na danych jednej firmy (bez możliwości
+publikacji i powtórzenia), albo dane wygenerować. Ten rozdział pokazuje, jak generować dane, które
+sprawdzają mechanizm, zamiast go udawać.
+
+\section{Po co syntetyka i czego nie da}
+Syntetyka daje trzy rzeczy, których realne dane nie dają: znaną prawdę (wiemy, które zdarzenie jest
+atakiem), kontrolę nad atakiem (możemy zmieniać skrytość, fan-out, poziom fabrykacji) i
+powtarzalność (każde ziarno to nowa, porównywalna organizacja). Nie daje jednej rzeczy: oceny skuteczności
+wobec realnych intruzów \citep{sommer2010outside,arp2022dos}. Uczciwy tekst mówi więc ,,sprawdzamy
+mechanizm'' i dokłada replikację na realnym ruchu z wstrzykniętymi atakami.
+
+\section{Organizacja ,,od grafu''}
+Najczęstszy błąd generatorów to postaci bez relacji: losowe persony, którym potem losuje się kontakty.
+Lepszy porządek jest odwrotny:
+\begin{enumerate}
+\item \textbf{schemat organizacji} --- firmy, biura, stanowiska; deterministyczny, opisany w kodzie;
+\item \textbf{relacje} --- przełożony, współpracownicy, kontakty zewnętrzne, partnerstwa między firmami;
+każda relacja wskazuje na inną personę w tym samym grafie;
+\item \textbf{persony wpisane w węzły} --- dopiero na końcu dostają atrybuty: kompetencje, konferencje,
+kanały, rutyny komunikacji, preteksty;
+\item \textbf{warstwy} --- dwie persony łączy krawędź w warstwie, gdy dzielą konkretną, obserwowalną wartość
+atrybutu; wartości ogólnikowe (,,komunikacja'') odfiltrowujemy.
+\end{enumerate}
+Dzięki temu graf ,,domyka się'': przełożony persony jest realną personą, a fałszywy prezes musi podrobić
+coś, co w grafie naprawdę istnieje.
+
+\begin{przypadek}
+Organizacja studyjna z badań w tej książce: 19 firm (bank, szpital, software house, kancelaria, logistyka,
+ubezpieczyciel, urząd i inne), po około 8 kont w biurze, 150 kont i 556 krawędzi kontaktów, pierścień
+partnerstw. Persony mają rekordy o ustalonym schemacie ośmiu kategorii (tożsamość zawodowa, relacje,
+kompetencje, publiczny ślad, kanały kontaktu, kontekst czasowy, profil perswazji, rutynowa komunikacja z
+pretekstami). Z tych kategorii powstało osiem warstw OSINT.
+\end{przypadek}
+
+\section{Ruch legalny z szumem po obu stronach}
+Ruch legalny powinien mieć strukturę (rytm, typowi adresaci) i \emph{nieodwracalny} szum: część legalnej
+poczty poza rytmem (15\% w badaniach), nowi legalni nadawcy, nadawcy bez historii. Atak z kolei powinien
+mieć część zdarzeń naśladującą legalny ruch. Bez szumu po obu stronach każdy detektor rozdziela klasy
+idealnie i eksperyment nic nie mówi.
+
+\section{Wstrzykiwanie ataku i jego podpis}
+Najbardziej podstępny problem syntetyki: \textbf{atak wnosi podpis generatora}. Jeśli generator ,,wie'', że
+ataki dzieją się w nocy i w weekendy, detektor nauczy się nocy i weekendów, a nie ataku.
+
+\kod{syntetyka.py}
+\begin{wynik}
+\begin{verbatim}
+naive    injection: time-only control AUC = 0.980
+matched  injection: time-only control AUC = 0.475
+\end{verbatim}
+\end{wynik}
+Detektor kontrolny, który widzi wyłącznie kubełek czasu, osiąga AUC 0,98 przy naiwnym generatorze. Każdy
+,,prawdziwy'' detektor oceniany na tych danych mógłby po prostu uczyć się pory dnia. Gdy czas ataku
+losujemy z rozkładu czasu legalnej poczty (iniekcja dopasowana), kontrola spada do poziomu losowego.
+
+\begin{uwaga}
+Dopasowanie czasu nie usuwa wszystkich podpisów. Zostają: rozmiar burstu, stopnie nadawców, czas
+wstrzyknięcia względem historii konta. W badaniu kaskad, nawet po dopasowaniu, sam numer kubełka miał AUC
+0,67, a w reżimie adaptacyjnym sam czas wstrzyknięcia --- 0,73--0,86. Dlatego detektor kontrolny jest
+obowiązkowy w każdym raporcie, a nie tylko w fazie projektowania generatora.
+\end{uwaga}
+
+\section{Projekt dopasowany}
+Uogólnienie poprzedniego punktu: \textbf{legalne i atakowe zdarzenia powinny mieć ten sam rozkład
+wszystkiego poza czynnikiem, który ma być sygnałem}. W eksperymentach z kaskadą krawędzie legalne i
+atakowe miały ten sam rozkład końców i stopni i różniły się tylko wzorcem czasowym --- więc różnica wyników
+była przypisywalna dynamice. Na realnych grafach przejęte konto pisało tylko do osób, do których pisało
+już wcześniej (,,adresaci przyczynowi''); to z konstrukcji oszukuje detektory zapamiętujące widziane
+krawędzie, takie jak EdgeBank \citep{poursafaei2022towards}, i dobrze, bo realny atakujący też tak może.
+
+\section{Realne tło, syntetyczny atak}
+Najmocniejszy kompromis: prawdziwy ruch legalny (Enron, SNAP) i wstrzyknięty atak. Wtedy rytmy, gęstość i
+struktura są prawdziwe, a etykiety znane. Trzy elementy uczciwości z badań w tej książce:
+\begin{itemize}
+\item \textbf{pełna gęstość tła} --- każda prawdziwa wiadomość z okna wchodzi do historii detektorów (na
+Enronie około 228 wiadomości na sześciogodzinny kubełek, a nie przycięte 3);
+\item \textbf{prawdziwy zegar} --- grafy odtwarzane z ich własnych znaczników czasu;
+\item \textbf{adresaci przyczynowi} --- atak tylko do osób, z którymi konto miało wcześniej kontakt.
+\end{itemize}
+
+\begin{przypadek}
+Przejście z przyciętego tła (około 3 wiadomości na kubełek) na pełną gęstość odwróciło ranking detektorów:
+detektor wolumetryczny, który na przyciętym tle tracił cały punkt pracy, na pełnym Enronie osiągał AUC
+0,98--0,99. Decyzja o gęstości tła w generatorze zmieniła odpowiedź na główne pytanie badania.
+\end{przypadek}
+
+\section{Generator też trzeba testować}
+\begin{itemize}
+\item \textbf{Kontrole na generatorze}: detektor kontrolny czasu, detektor kontrolny stopni, detektor
+,,tylko numer kubełka''.
+\item \textbf{Zgodność z detektorem}: czy rytm zapisany w generatorze jest tym samym rytmem, który czyta
+detektor (rozdział~\ref{ch:dziennik} opisuje wycofany wynik, w którym tak nie było).
+\item \textbf{Korelacje warstw}: czy warstwy nie są przypadkiem kopiami (w generatorze z jedną domeną na
+firmę kontakty, hierarchia i domena miały Jaccard $\ge 0{,}9$).
+\item \textbf{Pokrętła stabilności}: przegląd parametrów ataku (zakaźność, głębokość, fan-out) i szumu ---
+czy hierarchia wyników jest własnością cech, czy jednego ustawienia.
+\end{itemize}
+
+\section{Etyka i dane}
+Persony syntetyczne nie są realnymi osobami, ale mogą być do nich podobne, jeśli generator czerpie z
+publicznych profili. Zbieranie danych z sieci do badań ma swoje wymagania prawne i etyczne
+\citep{brown2025web}. Bezpieczna praktyka: generować atrybuty z zamkniętych, opisanych słowników, a nie
+kopiować realnych profili.
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Syntetyka sprawdza mechanizm; skuteczność wobec realnych intruzów wymaga realnych danych.
+\item Generuj ,,od grafu'': najpierw schemat i relacje, potem persony i warstwy.
+\item Szum po obu stronach; inaczej każdy detektor jest idealny.
+\item Atak wnosi podpis generatora --- detektor kontrolny czasu jest obowiązkowy.
+\item Najlepszy kompromis: realne tło w pełnej gęstości, wstrzyknięty atak, adresaci przyczynowi.
+\end{itemize}

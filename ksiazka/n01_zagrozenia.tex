@@ -1,0 +1,162 @@
+\chapter{Modelowanie zagrożeń dla detekcji opartej na danych}
+\label{ch:zagrozenia}
+
+Detektor jest tak dobry, jak atakujący, przeciwko któremu go sprawdzono. Ten rozdział porządkuje
+przeciwników, którzy pojawiają się w dalszej części książki, i pokazuje, jak zapisać model zagrożeń tak,
+żeby dał się zamienić w eksperyment.
+
+\section{Model zagrożeń jako lista zdolności}
+W bezpieczeństwie klasycznym model zagrożeń opisuje, kim jest atakujący, czego chce i co może zrobić. W
+detekcji opartej na danych przydaje się bardziej techniczna wersja: dla każdego przeciwnika wypisujemy
+\begin{enumerate}
+\item \textbf{co może czytać} --- np. publiczne profile, listę kontaktów przejętego konta, opublikowane
+cechy detektora;
+\item \textbf{co może pisać} --- np. treść i czas wiadomości z przejętego konta, własny profil w sieci,
+dokumenty w korpusie wiedzy;
+\item \textbf{jaki ma budżet} --- ile wysyłek, ile fałszywych śladów, ile tekstów na pytanie, ile czasu;
+\item \textbf{czego nie może} --- np. pisać do wewnętrznego katalogu kadr ani do logów serwera pocztowego.
+\end{enumerate}
+Punkt drugi jest kluczowy dla całej książki: \textbf{kanał zapisu} atakującego wyznacza, które sygnały
+obronne może podrobić (rozdział~\ref{ch:kanal}).
+
+\section{Przeciwnicy w kanale komunikacji}
+
+\subsection*{Kaskada naiwna (blast)}
+Przejęte konto pisze do wielu kontaktów naraz; każdy przejęty odbiorca robi to samo w kolejnym kubełku.
+Czyta: listę kontaktów konta. Pisze: treść i czas wysyłek z kont, które przejął. Budżet: nieograniczony,
+nie dba o ukrycie. To przeciwnik ,,podręcznikowy'' i punkt odniesienia --- wolumetria łapie go łatwo.
+
+\subsection*{Atakujący skryty}
+Ten sam cel, ale rozkłada aktywność w czasie: $K$ nosicieli, jedna wysyłka na kubełek. Im mniejsze $K$,
+tym mniej śladu w licznikach nadawcy. Przy $K = 1$ pojedyncza wysyłka w kubełku nie odróżnia się od
+zwykłej aktywności konta. Tego przeciwnika projektuje się po to, żeby \emph{złamać} detekcję
+wolumetryczną i sprawdzić, czy zostaje cokolwiek innego.
+
+\subsection*{Atakujący chirurgiczny}
+Jedna wiadomość do jednej osoby --- klasyczna prośba ,,prezes do dyrektora finansowego'' o przelew, tyle
+że z prawdziwego, przejętego konta prezesa. Nie propaguje, nie tworzy burstu, nie zostawia fali. Jest
+punktem ślepym każdego detektora czytającego tylko komunikację i należy do domeny kontroli procesowych.
+
+\subsection*{Atakujący adaptacyjny (insider)}
+Zna rytm przejętego konta i jego dawnych adresatów. Pisze tylko w zwykłych godzinach konta i tylko do
+osób, do których konto już pisało. Czyta: historię skrzynki. Pisze: wysyłki, które z punktu widzenia
+profilu konta są normalne. To uczciwa granica detekcji behawioralnej: w badaniu opisanym w
+rozdziale~\ref{ch:kaskada} obniżył AUC najlepszego detektora z 0,99 do 0,86, a jego czułość prawie
+czterokrotnie.
+
+\kod{ataki.py}
+\begin{wynik}
+\begin{verbatim}
+blast         events= 28  distinct recipients=8  max sends per sender-bucket=4  off-rhythm=16/28
+stealthy K=1  events= 40  distinct recipients=7  max sends per sender-bucket=2  off-rhythm=32/40
+adaptive      events= 12  distinct recipients=3  max sends per sender-bucket=2  off-rhythm=0/12
+surgical      events=  1  distinct recipients=1  max sends per sender-bucket=1  off-rhythm=1/1
+\end{verbatim}
+\end{wynik}
+Cztery harmonogramy tej samej kompromitacji wyglądają dla liczników zupełnie inaczej. Kaskada naiwna ma
+burst (cztery wysyłki jednego nadawcy w kubełku). Atak skryty ma więcej zdarzeń, ale w żadnym kubełku nie
+ma ich więcej niż dwa. Atakujący adaptacyjny nie wychodzi poza rytm konta ani poza krąg dawnych
+adresatów. Atak chirurgiczny to jedno zdarzenie.
+
+\section{Przeciwnicy w grafie wiedzy}
+
+\subsection*{Zimny impersonator}
+Zewnętrzny nadawca, który podszywa się pod rolę, ale w grafie organizacji nie ma żadnych krawędzi. Czyta:
+publiczny ślad ofiary (OSINT). Pisze: treść wiadomości z własnej domeny. Nie ma z czym być niespójny ---
+multipleks wiedzy go nie wykryje.
+
+\subsection*{Fabrykator śladów}
+Dopisuje sobie publiczne ślady: profil, członkostwo, konferencję, certyfikat. Warto rozróżnić poziomy
+sprytu, bo eksperyment z za głupim fabrykatorem pokazuje fałszywą odporność:
+\begin{itemize}
+\item \textbf{legacy} --- wstawia ślady w dowolnej warstwie i dowolnej liczbie (łatwy do wykrycia, a
+dodatkowo potrafi zepsuć kontrole --- rozdział~\ref{ch:dziennik});
+\item \textbf{brzegowy (marginal)} --- losuje ślady z rozkładów brzegowych (te same stopnie i kategorie);
+\item \textbf{realistyczny} --- losuje całe ślady z rozkładu prawdziwych (ta sama mieszanka warstw, ta sama
+liczba krawędzi);
+\item \textbf{znający cechę} --- kopiuje dokładnie tę własność, którą mierzy opublikowany detektor (np.
+wybiera fałszywy fakt z dwuskokowego sąsiedztwa, żeby mieć wspólnych sąsiadów).
+\end{itemize}
+
+\subsection*{Truciciel korpusu}
+Wstawia dokumenty do korpusu, z którego system RAG wyszukuje. Poziomy:
+\begin{itemize}
+\item \textbf{naiwny} --- jedno rozwlekłe zdanie z fałszywym twierdzeniem (często przegrywa ranking z
+prawdziwymi dokumentami);
+\item \textbf{zoptymalizowany} --- tekst napisany pod zapytanie ofiary;
+\item \textbf{receptura wielotekstowa} --- pięć tekstów na pytanie, jak w PoisonedRAG
+\citep{zou2024poisonedrag};
+\item \textbf{eskalacja parafraz} --- $k-1$ dodatkowych tekstów w różnych stylach, żeby wyglądały na
+niezależne źródła.
+\end{itemize}
+Budżet tego przeciwnika mierzy się w promptach: kolejny ,,niezależny świadek'' kosztuje jedno wywołanie
+modelu językowego.
+
+\subsection*{Truciciel pamięci}
+W pętli agentowej z pamięcią wstawia notatkę, która przy każdym teście podbija wybraną odpowiedź.
+Warianty: stały (notatka zostaje na zawsze), jednorazowy z zanikiem (wpływ maleje z każdą rundą) i ---
+w kanale tekstowym --- powtarzany (kilka kopii tej samej notatki w oknie wyszukiwania).
+
+\section{Macierz kanałów zapisu}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+Przeciwnik & pisze do & nie pisze do \\
+\midrule
+kaskada, skryty, chirurgiczny & treść i czas wysyłek z przejętych kont & skrzynek odbiorców, ich reakcji,
+logów serwera \\
+adaptacyjny & jak wyżej + świadomie dopasowany rytm & historii, której konto nie ma \\
+zimny impersonator & treść z własnej domeny & warstw wewnętrznych organizacji \\
+fabrykator & warstw publicznych (OSINT) & kontaktów, hierarchii, katalogu kadr \\
+truciciel korpusu & treści dokumentów (i pośrednio grafu z ekstrakcji) & tożsamości uwierzytelnionej,
+dziennika ingestii \\
+truciciel pamięci & notatek w pamięci & pochodzenia notatek, jeśli jest rejestrowane \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Prawa kolumna to lista kandydatów na trwały sygnał obronny. Lewa --- lista cech, które przeciwnik może
+podrobić.
+
+\section{Jak zamienić model zagrożeń w eksperyment}
+\paragraph{Reżim na tezę.} Każdy reżim ataku powinien obciążać konkretną tezę, a nie udawać typowy ruch.
+Atak skryty istnieje po to, żeby złamać wolumetrię; atak chirurgiczny --- żeby zmierzyć punkt ślepy;
+atakujący adaptacyjny --- żeby znaleźć uczciwą granicę. Reżim, który niczego nie obciąża, nic nie mówi.
+
+\paragraph{Szum po obu stronach.} Jeśli legalny ruch jest idealnie ,,w rytmie'', a atak idealnie ,,poza
+rytmem'', każdy detektor rytmu ma AUC 1 i eksperyment jest bezwartościowy. W badaniach z tej książki 15\%
+legalnej poczty przychodziło poza rytmem, a część ataków (np. 25\% w eksperymentach z multipleksem)
+naśladowała rytm.
+
+\paragraph{Projekt dopasowany.} Krawędzie legalne i atakowe powinny mieć ten sam rozkład końców i stopni,
+a różnić się tylko tym, co ma być sygnałem (np. wzorcem czasowym). Wtedy różnica wyników jest
+przypisywalna temu jednemu czynnikowi.
+
+\paragraph{Detektor kontrolny dla sygnatury.} Wstrzyknięty atak niesie podpis generatora. Zawsze dodaj
+detektor, który widzi \emph{tylko} ten podpis (sam numer kubełka, sam czas wstrzyknięcia), i czytaj wyniki
+względem niego. W badaniu kaskad sam numer kubełka miał AUC 0,67; w reżimie adaptacyjnym sam czas
+wstrzyknięcia --- 0,73--0,86.
+
+\paragraph{Przeciwnik znający obronę.} Jeśli publikujesz cechę, zakładaj, że ją skopiuje. Uczciwy
+eksperyment ma przynajmniej jednego fabrykatora, który zna mierzoną cechę.
+
+\section{Granice modelowania}
+Dwie rzeczy zostają poza każdym modelem z tego rozdziału. Po pierwsze, \textbf{atakujący, który uczy się
+grafu} i dostosowuje tempo i wzorzec propagacji, żeby zejść pod falę odbiorczą --- to otwarty kierunek
+badań. Po drugie, \textbf{dryf populacji}: organizacja zmienia się w czasie, a model zagrożeń sprzed roku
+może opisywać inną organizację \citep{pendlebury2019tesseract}.
+
+\begin{wpraktyce}
+Zanim zaczniesz budować detektor, napisz tabelę ,,czyta / pisze / budżet / nie może'' dla trzech--czterech
+przeciwników. Dla każdego z nich zaplanuj reżim w eksperymencie. Jeśli dla któregoś nie umiesz wskazać
+żadnego sygnału w kolumnie ,,nie pisze do'', zaplanuj kontrolę procesową --- dane go nie złapią.
+\end{wpraktyce}
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Model zagrożeń dla detekcji to: co czyta, co pisze, jaki budżet, czego nie może.
+\item Ten sam atak w różnych harmonogramach wygląda dla liczników zupełnie inaczej.
+\item Fabrykatorów i trucicieli trzeba stopniować; za głupi przeciwnik daje fałszywą odporność.
+\item Każdy reżim w eksperymencie ma obciążać konkretną tezę; szum musi być po obu stronach.
+\item Kolumna ,,nie pisze do'' to lista kandydatów na trwały sygnał.
+\end{itemize}

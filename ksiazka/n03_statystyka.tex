@@ -1,0 +1,115 @@
+\chapter{Statystyka dla praktyka}
+\label{ch:statystyka}
+
+Ten rozdział zbiera narzędzia statystyczne, których używa reszta książki, i pokazuje każde w
+działaniu. Nie zastępuje podręcznika statystyki; odpowiada na pytania, które realnie padają przy ocenie
+detektorów: jak szeroki jest przedział, czy różnica jest prawdziwa, ile powtórzeń potrzebuję.
+
+\kod{statystyka2.py}
+\begin{wynik}
+\begin{verbatim}
+1) 2/60: normal [-0.012, 0.079]  Wilson [0.009, 0.114]
+2) permutation test: diff = 0.038, p = 0.0015
+3) Holm: raw [0.001, 0.004, 0.012, 0.03, 0.04, 0.2] -> adjusted [0.006, 0.02, 0.048, 0.09, 0.09, 0.2]
+4) sigma/Delta = 0.5: 4 repetitions per candidate
+4) sigma/Delta = 1.0: 16 repetitions per candidate
+4) sigma/Delta = 2.0: 63 repetitions per candidate
+5) rate = 0.525; naive 95% CI width = 0.125, cluster CI width = 0.250
+\end{verbatim}
+\end{wynik}
+
+\section{Przedziały dla proporcji}
+Czułość, odsetek przejęć, zgodność sędziego --- to proporcje. Najprostszy przedział ,,$p \pm 1{,}96\sqrt{p(1-p)/n}$''
+zawodzi właśnie tam, gdzie w bezpieczeństwie najczęściej jesteśmy: przy proporcjach bliskich zera. W
+przykładzie (punkt 1) dwa wykrycia na sześćdziesiąt ataków dają przedział sięgający poniżej zera.
+Przedział Wilsona odwraca test zamiast przybliżać rozkład estymatora i zawsze mieści się w $[0, 1]$:
+\[
+\frac{\hat p + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat p(1-\hat p)}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}.
+\]
+
+\section{Bootstrap}
+Bootstrap szacuje niepewność statystyki przez losowanie ze zwracaniem z próby i przeliczanie statystyki
+wiele razy (typowo 2000). Percentyle 2,5 i 97,5 rozkładu dają przedział 95\%. Działa dla statystyk, dla
+których nie ma wygodnego wzoru: AUC, czułości przy FPR, ilorazu odzysku przewagi.
+
+Trzy warianty, które trzeba umieć rozróżnić:
+\begin{itemize}
+\item \textbf{po obserwacjach} --- gdy obserwacje są niezależne;
+\item \textbf{sparowany} --- gdy porównujemy dwie metody na tych samych ziarnach lub pytaniach: losujemy
+indeksy i bierzemy różnice (rozdział~\ref{ch:rygor});
+\item \textbf{po klastrach} --- gdy obserwacje są pogrupowane; losujemy całe grupy.
+\end{itemize}
+Punkt 5 przykładu pokazuje, ile to zmienia: 48 pytań po 5 powtórzeń, gdzie sukces zależy głównie od
+pytania. Przedział po obserwacjach ma szerokość 0,125, po klastrach --- 0,25. Ten pierwszy obiecuje dwa
+razy większą precyzję, niż mamy.
+
+\section{Testy}
+\paragraph{Test permutacyjny.} Jeśli dwie metody nie różnią się naprawdę, etykiety ,,A'' i ,,B'' są
+wymienne. Permutujemy je wiele razy i sprawdzamy, jak często różnica jest co najmniej tak duża jak
+zaobserwowana (punkt 2). Brak założeń o rozkładzie, łatwy do zrozumienia, łatwy do zaimplementowania.
+
+\paragraph{Wilcoxon.} Sparowany test rang ze znakiem: czy różnice są systematycznie dodatnie. Odporny
+na wartości odstające; dobry domyślny wybór dla porównań po ziarnach.
+
+\paragraph{Test znaków.} Najprostszy: ile razy A wygrało, ile razy B. Mało mocy, ale czytelny. W badaniu
+pętli z modelem językowym dwa szablony trucizny porównano po pytaniach: 15 wygranych wobec 7, $p = 0{,}13$
+--- ,,sugestywne, nie wykazane''.
+
+\paragraph{Wielkość efektu.} Wartość $p$ mówi, czy różnica jest prawdopodobnie niezerowa, a nie czy jest
+duża. Zawsze podawaj różnicę z przedziałem i miarę efektu ($\delta$ Cliffa \citep{cliff1993dominance}).
+
+\section{Wiele porównań}
+Panel sześciu detektorów i pięciu reżimów to trzydzieści porównań; przy progu 0,05 półtora z nich
+,,wyjdzie istotne'' przypadkiem. Korekta Holma (punkt 3) jest prosta i zawsze ważna: sortujemy wartości
+$p$ rosnąco, mnożymy $i$-tą przez $(m - i + 1)$ i wymuszamy monotoniczność. W przykładzie trzy z sześciu
+porównań przestają być istotne.
+
+\begin{uwaga}
+Dobrą praktyką jest rozdzielić hipotezy \emph{konfirmacyjne} (kilka, prerejestrowanych, z korektą) od
+porównań \emph{eksploracyjnych} (reszta panelu, opisana jako eksploracja, bez udawania testu). W badaniu
+fuzji detektorów konfirmacyjne były tylko trzy prerejestrowane hipotezy; pozostałe porównania panelu
+opisano jako eksploracyjne.
+\end{uwaga}
+
+\section{Ile powtórzeń potrzebuję}
+Jeśli dwie konfiguracje różnią się o $\Delta$, a pojedynczy pomiar ma szum $\sigma$, liczba powtórzeń na
+kandydata potrzebna, żeby różnicę rozstrzygnąć (poziom 5\%, moc 80\%), wynosi w przybliżeniu
+\[
+n \approx 2\,(z_{1-\alpha/2} + z_{1-\beta})^2\,\frac{\sigma^2}{\Delta^2} \approx 15{,}7\,\frac{\sigma^2}{\Delta^2}.
+\]
+To jest reguła $\sigma^2/\Delta^2$ z pracy o wyborze modeli \citep{kuras2026seed}. Punkt 4 przykładu
+pokazuje jej skalę: gdy szum jest równy różnicy, trzeba 16 powtórzeń; gdy dwa razy większy --- 63.
+
+\begin{przypadek}
+W wyborze sieci neuronowych blisko optimum konfiguracje różniły się o mniej niż jedno odchylenie szumu
+treningu. Reguła mówi wtedy: kilkanaście treningów na kandydata. Standardowe wyszukiwanie trenuje każdego
+kandydata raz --- stąd większość żalu to błąd selekcji, a nie odkrycia.
+\end{przypadek}
+
+\section{Przedziały dla ilorazów i progów}
+Niektóre wielkości w tej książce są ilorazami (odzysk przewagi: $(A - B_0)/(B - B_0)$) albo punktami
+przecięcia krzywych (próg $b^*$, przy którym odsetek przejęć przekracza 0,5). Dla nich bootstrap jest
+naturalny: losujemy dane, liczymy statystykę od nowa. Dwie pułapki: iloraz z mianownikiem bliskim zera
+ma rozkład z grubymi ogonami (raportuj medianę i percentyle, nie średnią), a punkt przecięcia może nie
+istnieć w niektórych próbach (raportuj odsetek takich ,,ocenzurowanych'' prób).
+
+\section{Bootstrap dwupoziomowy}
+Gdy eksperyment ma dwa źródła zmienności --- np. krajobrazy i powtórzenia w obrębie krajobrazu --- przedział
+musi uwzględnić oba. Bootstrap dwupoziomowy losuje najpierw krajobrazy ze zwracaniem, a potem w każdym
+krajobrazie powtórzenia. Bez pierwszego poziomu przedział mówi tylko o tych konkretnych krajobrazach.
+
+\begin{przypadek}
+W badaniu pętli z pamięcią pierwsza wersja liczyła przedziały tylko po powtórzeniach, a każdy poziom szumu
+miał jeden krajobraz. Recenzja wewnętrzna wskazała, że przedziały nie zawierają zmienności między
+krajobrazami. Kolejna runda użyła projektu krzyżowego i bootstrapu dwupoziomowego; spadek progu pod
+obroną anty-szumową przy dużym szumie potwierdził się na sześciu krajobrazach.
+\end{przypadek}
+
+\section*{Do zapamiętania}
+\begin{itemize}
+\item Dla proporcji używaj przedziału Wilsona, zwłaszcza blisko 0 i 1.
+\item Bootstrap: po obserwacjach, sparowany albo po klastrach --- wybór zmienia szerokość nawet dwukrotnie.
+\item Wartość $p$ obok różnicy z przedziałem i wielkości efektu; przy wielu porównaniach --- Holm.
+\item Reguła $15{,}7\,\sigma^2/\Delta^2$ mówi, ile powtórzeń potrzeba do rozstrzygnięcia różnicy.
+\item Przy dwóch źródłach zmienności losuj na obu poziomach.
+\end{itemize}
