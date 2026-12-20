@@ -88,3 +88,34 @@ Terminy statystyczne (przedział Wilsona, test znaków, efektywna liczebność, 
 4. Pozostałe B i ujednolicenie „sygnatury iniekcji” z części C.
 5. D według uznania.
 6. Przebudowa i kontrola, że wydruki programów (`verbatim`) zostały nietknięte, bo są dosłownym wyjściem skryptów.
+
+---
+
+## Runda 2 (książka i rozprawa)
+
+Szersze wyszukiwanie angielskich słów (końcówki *-ing/-tion*, litery *q, x, v*, dwuznaki *th, sh, ck*)
+oraz zaległe pozycje C i D z rundy 1.
+
+**Oba dokumenty**
+- „ulubieniec” → **„faworyt”** (wszystkie formy).
+
+**Książka (pozycje C i D z rundy 1)**
+- „ma sens” → „jest uzasadniona”, „coś znaczy”; tytuł sekcji „Kiedy warto użyć sieci grafowej”.
+- „Dokładnie to…” → „Właśnie to…”; „rozjazd” → „rozbieżność”.
+- „Lista kontrolna ewaluacji” → „Lista kontrolna oceny detektora”.
+- „prompt” z glosą przy pierwszym użyciu („polecenie dla modelu”).
+
+**Rozprawa**
+- „retrieval, retrievalu, retrievalem, retrieve'uje” → „wyszukiwanie” (z odmianą); „retrievery, chunking” → „mechanizmy wyszukiwania, podział na fragmenty”.
+- „chunk, chunki, chunków” → „fragment”.
+- „sweep (fabrykacji, parametrów)” → „przegląd (poziomów fabrykacji, parametrów)”.
+- „exposure” → „ekspozycja” (nie „narażenie”, które w rozprawie oznacza Susc); „append-only” → „tylko do dopisywania”; „warstwa LIVE” → „warstwa na żywo”.
+- „multiplex” → „multipleks”, „sieci multipleksowe” (bez etykiet `\label`/`\ref` i nazw plików `exp_multiplex.csv`).
+- „score” w tekście ciągłym → „wynik”; „lookup” → „tablica przeglądowa”; „snapshot” → „migawka”; „rozkład deploymentowy” → „wdrożeniowy”; „deployowalna” → „możliwa do wdrożenia”.
+- Pojedyncze słowa: „vendorzy” → „dostawcy”; „demotion” → „obniżenie wagi”; „wrapper” → „nakładka”; „floor” → „podłoga”; „lock-in” → „utrwalenie przejęcia”; „adversarialny” → „z przeciwnikiem / white-box”; „sanity-check” → „kontrola poprawności”; „time-shuffle” → „tasowanie czasu”; „off-rhythm” → „poza rytmem”; „timing” → „odstępy czasowe”; „pacing” → „tempo wysyłek”; „single-recipient” → „na jednego odbiorcę”; „rollback” z glosą; „provenance” → „proweniencja”.
+- Tabela narażenia w rozdz. 5: Executive / Senior manager / Mid-level / Junior → Zarząd / Wyższa kadra / Średni szczebel / Młodszy personel.
+
+**Zostawione świadomie** (nazwy kodów, metod i warunków z tabel albo terminy z polską glosą): rhythm-only,
+hr-/path-preserving, matched-core, stealthy det/emp, recipe-5 (naive), clean/naive/esc4ms, text-match,
+meaningful, planted-in-context, top-5, fold, insider, burst, triaż, temporal snooping, snowballing,
+freshness, undershoot (w nawiasie jako glosa), repetycja, proweniencja.
