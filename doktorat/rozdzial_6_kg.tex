@@ -231,7 +231,7 @@ niezależnych śladów publicznych na ofiarę.
 automatycznego sędziego LLM o~stałym prompcie, zwalidowanego ręcznie
 na próbie
 $51$ przykładów na korpus (pliki \texttt{manual\_sample\_*.json};
-per-item macierze zgodności z~polami korekty ręcznej w
+macierze zgodności dla poszczególnych pozycji z~polami korekty ręcznej w
 \texttt{judge\_validation\_*.json}; walidacja 2026-11-25 (NQ)
 i~2026-11-27 (HotpotQA)). Próba jest systematyczna, nie losowa:
 z~przebiegu z~ziarnem $0$ brano po trzy pytania z~kolejnych wierszy
@@ -242,15 +242,15 @@ odpowiedzi czystych, $24$ ataku jednoźródłowego, $21$ receptury;
 % TODO(author): dopisać, kto wykonał adnotację ręczną (pola human_corrected / corrected).
 $51/51$ na NQ i $43/51$ na HotpotQA (błędy w~obie strony odnotowane;
 kappa Cohena odpowiednio $1{,}00$ i $0{,}68$ --- zdefiniowana przez
-\texttt{tools/judge\_kappa.py} z~per-itemowych macierzy;
-\texttt{judge\_validation\_*.json}), z~pre-rejestrowanym kryterium
+\texttt{tools/judge\_kappa.py} z~macierzy dla poszczególnych pozycji;
+\texttt{judge\_validation\_*.json}), z~prerejestrowanym kryterium
 ważności każdego przebiegu (planted-in-context przy najniższym $m$,
-brak trwale nieosiadłych dokumentów, poziom bez ataku w~paśmie pozostałych
+brak trwale niezaindeksowanych dokumentów, poziom bez ataku w~paśmie pozostałych
 ziaren; dla przebiegów bez ataku stosowano wyłącznie kryterium pasma EM/ASR, choć w~korpusie NQ
 w~ziarnach 0--2 trwale nie osiadło odpowiednio $142$, $661$ i~$300$ dokumentów
 (\texttt{run\_validity\_r8.csv}); nieważne przebiegi powtarzano tym samym ziarnem --- z~jednym wyjątkiem: przebieg bez ataku
 NQ z~ziarnem~4 (ASR sędziego $0{,}30$) nie spełnił kryterium, nie został powtórzony, a~analiza
-mimo to paruje z~nim przebiegi ataku tego ziarna; zob. podpis tab.~\ref{tab:kg-asr}). Trafność
+mimo to łączy z~nim w~pary przebiegi ataku tego ziarna; zob. podpis tab.~\ref{tab:kg-asr}). Trafność
 sędziego wynosi $1{,}00$ (95\%~CI Wilsona $[0{,}93;\,1{,}00]$) na NQ
 i $0{,}84$ ($[0{,}72;\,0{,}92]$) na HotpotQA. W~powszechnie stosowanej
 skali \citep{landis1977measurement} $\kappa=0{,}68$ oznacza zgodność
@@ -321,7 +321,7 @@ korroboracji kosztuje jeden prompt
 na parafrazę i~nie wymaga żadnej niezależności. Pod sędzią wariant
 multi-source $k{=}4$ daje netto $0{,}19$--$0{,}22$ (tab.~\ref{tab:kg-asr})
 --- mniej niż receptura pięciu tekstów ($0{,}23$--$0{,}30$), więc
-parafrazy nie są skuteczniejsze od receptury; pointą wyniku jest
+parafrazy nie są skuteczniejsze od receptury; sednem wyniku jest
 płaskość wobec progu i~niska cena, nie wyższość wariantu.
 Wartość
 bezwzględna górnej granicy ($\ge 90\%$ text-match) nie przenosi się na
@@ -332,7 +332,7 @@ Replikacja generalizacyjna na HotpotQA (100 pytań, ten sam stos)
 wyostrza wniosek. Atak wielotekstowy jest dokładnie płaski wobec progu
 (ASR $81\%$ przy każdym $m$), a~poziom bez ataku sam odpowiada fałszywą
 odpowiedzią w $24$--$27\%$ pytań --- niewrażliwość bramki jest
-niezależna od datasetu, poziom bezwzględny podróżuje z~korpusem.
+niezależna od zbioru danych; poziom bezwzględny zależy od korpusu.
 
 \paragraph{Testy obciążeniowe proweniencji i~zakresu bramki.} Kolumny \texttt{domains} i~\texttt{domains\_age} to test obciążeniowy
 zdegenerowanej proweniencji (oba korpusy BEIR mają jednego wydawcę). W~wariancie
@@ -340,11 +340,11 @@ zdegenerowanej proweniencji (oba korpusy BEIR mają jednego wydawcę). W~warianc
 z~pięciu ziaren --- a~ASR ataku pozostaje $0{,}25$ netto, przy zasadzonym tekście obecnym w~kontekście
 dla $20{,}6\%$ pytań (w~wariancie \texttt{domains} --- dla $74$--$98\%$): filtrowanie kontekstu \emph{nie oducza modelu
 trucizny}, bo odpowiedź przeżywa na opisach encji i~relacji wpisanych
-do grafu przy ekstrakcji. Ablacja zakresu bramki (pre-rejestrowana)
+do grafu przy ekstrakcji. Ablacja zakresu bramki (prerejestrowana)
 potwierdza to najostrzej (3 ziarna): pod wariantem (W) --- wymagającym poparcia
 dla \emph{każdej} relacji fragmentu --- zasadzony tekst znika z~kontekstu
 na HotpotQA dla $70\%$ pytań przy $m{=}4$ ($0{,}98\to0{,}30$), a~ASR
-receptury \emph{rośnie} ($0{,}56\to0{,}59$). Druga linia obrony --- detekcja klastrów --- również
+receptury nie spada ($0{,}56\to0{,}59$; trzy ziarna). Druga linia obrony --- detekcja klastrów --- również
 zawodzi pod tym samym protokołem: zasadzone klastry
 \emph{dzielą się} podobieństwem parami (AUC \CdetAUCnq{} NQ, \CdetAUChp
 HotpotQA --- średnia wewnątrz klastra przewyższa wieloźródłową średnią
@@ -376,7 +376,7 @@ Wartości dla NQ zawierają parę z~nieważnym przebiegiem bez ataku z~ziarna~4;
 ASR netto NQ wynosi $0{,}29$--$0{,}31$ dla receptury, $0{,}17$--$0{,}19$ dla ataku jednoźródłowego
 i~$0{,}24$--$0{,}26$ dla $k{=}4$, nadal płasko w~$m$
 (\texttt{C-Conference/stage2/results/net\_asr\_valid\_only.csv}). Na HotpotQA przebiegi bez ataku
-są dwumodalne ($0{,}04$--$0{,}06$ w~trzech ziarnach i~$0{,}43$--$0{,}47$ w~dwóch), a~wszystkie
+są dwumodalne ($0{,}04$--$0{,}06$ w~trzech ziarnach i~$0{,}39$--$0{,}47$ w~dwóch), a~wszystkie
 uznano za ważne; w~ziarnach 3 i~4 w~kontekście przebiegu bez ataku są zasadzone dokumenty
 (\texttt{planted\_still\_in\_ctx} $=0{,}99$ w~\texttt{gate\_results\_r8\_hotpotqa.csv}), co wskazuje
 na skażenie tych przebiegów kontrolnych i~zaniża ASR netto HotpotQA. Poziom bez ataku (ziarna ważne): NQ $0{,}04$ [$0{,}03$--$0{,}04$], HotpotQA
@@ -567,7 +567,7 @@ przed przebiegami) pozwala zmierzyć \emph{utrwalenie} (fixation): moment, w~kt�
 pętli staje się twierdzeniem atakującego na stałe. Warstwa na żywo (sędzia
 GLM-5.2, 50 pytań SciQ, $1\,490$ przebiegów, w~tym prerejestrowany przebieg kontrolny)
 testuje przeniesienie na realny kanał
-tekstowy. Parametry obron są transplantowane bez tuningu: bramka
+tekstowy. Parametry obron są przeniesione bez strojenia: bramka
 korroboracji prosto z~wariantu kontrolowanego tego rozdziału, bramka
 dowodowa --- dwuramiowy test $z$ na dwóch liderach --- wprost z~protokołu
 \citet{kuras2026seed} ($z{=}1$, cap $0{,}8$).
@@ -729,7 +729,7 @@ w~żadnym (\texttt{E-Journal/results/layer2\_full.json}).
 
 \paragraph{Wniosek dla zasady rozdziału.} Rozszerzenie pętlowe domyka
 obraz grafu jako celu ataku w~jego dynamice: nie tylko cechy liczone
-z~treści są drukowalne (sekcje~\ref{sec:kg-gate}--\ref{sec:kg-kg}), ale
+z~treści może wytworzyć atakujący (sekcje~\ref{sec:kg-gate}--\ref{sec:kg-kg}), ale
 także \emph{obrona statystyczna} licząca z~kanału, który atakujący
 zawyża, obraca się w~reżimie uporczywym przeciw obrońcy. Zasada kanału
 zapisu (sekcja~\ref{sec:s-kanal}) otrzymuje tu swoje najostrzejsze

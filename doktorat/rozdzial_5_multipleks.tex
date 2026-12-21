@@ -116,9 +116,9 @@ treningowych (stw.~\ref{prop:split}); liczby głównie uśrednione
 po 20 ziarnach; metryka główna to czułość@FPR$1\%$ z~AUC obok.
 Wszystkie czułości liczone są w~jednej konwencji
 \emph{oczekiwanego budżetu}: próg kalibrujemy wyłącznie na wynikach
-legalnych, a~zdarzenia dzielące wartość progu odpalają frakcyjnie,
+legalnych, a~zdarzenia dzielące wartość progu wywołują alarm z~prawdopodobieństwem ułamkowym,
 więc oczekiwana liczba alarmów równa się budżetowi dokładnie.
-Pod tą konwencją detektor \emph{bez} sygnału czyta czułość równą
+Pod tą konwencją detektor \emph{bez} sygnału osiąga czułość równą
 FPR ($0{,}005/0{,}01/0{,}05$) --- ten poziom losowy zaznaczamy
 we wszystkich tabelach.
 
@@ -245,8 +245,9 @@ pominięte.}
 
 Warto najpierw doprecyzować, co dokładnie mierzy niezmiennik w~obu kanałach ataku. Zimne BEC to nadawca \emph{bez pokrycia} ---
 nie występuje w~żadnej warstwie (kontakty, hierarchia, OSINT),
-więc multipleks wykrywa go przez brak pokrycia warstwami, nie
-przez ich wzajemną sprzeczność. Niespójność w~ścisłym sensie ---
+więc multipleks może go odróżnić jedynie przez brak pokrycia warstwami, nie
+przez ich wzajemną sprzeczność --- a~to w~praktyce nie wystarcza, bo ten sam brak
+pokrycia ma zimny legalny nadawca (czułość $0{,}06$@$1\%$, tab.~\ref{tab:m-susc}). Niespójność w~ścisłym sensie ---
 obecność w~jednej warstwie, której przeczą pozostałe --- jest
 testowana w~przeglądzie poziomów fabrykacji
 (sekcja~\ref{sec:m-fabrykacja}, tab.~\ref{tab:m-fab}), gdzie
@@ -518,9 +519,11 @@ $50\%$: skradziony profil pokrywa wiele ofiar, więc nawet błędnie
 zmapowane zdarzenie może trafić w~zasadzoną krawędź) --- zgodnie
 z~częścią (ii) stwierdzenia. Dla kontrastu, fabrykator \emph{legacy}
 (dowolna warstwa, traktowana jak prawdziwa w~każdym zdarzeniu osobno) ma kontrolę tasowania
-wysoko już bez fabrykacji ($0{,}72$) i~podnosi ją nieznacznie z~tempem fabrykacji
-($0{,}72\to0{,}73$ przy $50\%$; \texttt{exp\_sweep\_fab.csv}) --- kontrola nie spada do poziomu
-losowego, co jest artefaktem naruszenia (ii).
+wysoko niezależnie od tempa fabrykacji ($0{,}72$ już bez fabrykacji, $0{,}73$ przy $50\%$;
+\texttt{exp\_sweep\_fab.csv}). Ten przegląd liczono jednak w~mieszance ablacyjnej, w~której
+pełne tasowanie daje $0{,}71$ także bez fabrykatora (\texttt{exp\_osint\_shuffle.csv}), więc wysoka
+kontrola wynika z~mieszanki zdarzeń, a~nie z~naruszenia (ii), i~nie jest porównywalna z~tabelą
+poniżej.
 
 \begin{table}[htbp]\centering
 \begin{tabular}{lcccccc}
@@ -595,11 +598,12 @@ być liczony z~okresu oceny, przy ataku, który z~założenia łamie rytm.
 Sam odczyt $0{,}03$@1\% trzeba przy tym czytać jako częściowo
 artefakt
 konwencji budżetu: w~bloku zdarzeń ataku bez własnej historii
-próg odpalający ułamkową część listy bierze tę samą część
+próg uruchamiający alarm dla ułamkowej części listy bierze tę samą część
 bloku legalnej poczty poza uczciwie estymowanym rytmem
 ($3\times$FPR), podczas gdy AUC warstwy czasowej pozostaje
-$0{,}75$ --- \emph{ranking} nie znika, znika tylko punkt
-pracy odczytany z~zawyżonej krzywej. To ostrzeżenie
+$0{,}75$ --- \emph{ranking} zostaje zachowany, choć osłabiony
+(AUC $0{,}86\to0{,}75$), a~zawyżenie dotyczy głównie punktu
+pracy odczytanego z~zawyżonej krzywej. To ostrzeżenie
 dla całej klasy detektorów behawioralnych, będące jednocześnie
 realizacją pułapki \emph{temporal snooping} znanej z~metodyki
 uczenia maszynowego \citep{arp2022dos}: \emph{każdy} rytm,
@@ -756,7 +760,7 @@ tak czy inaczej ten sam. Mechanizm hierarchii jest przy tym
 kalibracyjny, nie psychologiczny: legalna poczta kadry
 kierowniczej najwyższego szczebla
 jest w~rankingu niżej niż poczta pozostałych rang, więc
-\emph{globalny} próg, skalibrowany na całej populacji, wypala
+\emph{globalny} próg, skalibrowany na całej populacji, wykorzystuje
 w~ich otoczeniu mniej niż połowę swojego budżetu --- i~proporcjonalnie
 mniej ataków (detekcja $0{,}026$ wobec $0{,}056$--$0{,}068$,
 Holm $p<0{,}002$). Gdy każda grupa dostaje własny próg,
