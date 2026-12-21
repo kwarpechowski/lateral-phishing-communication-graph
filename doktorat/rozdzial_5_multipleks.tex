@@ -247,7 +247,8 @@ Warto najpierw doprecyzować, co dokładnie mierzy niezmiennik w~obu kanałach a
 nie występuje w~żadnej warstwie (kontakty, hierarchia, OSINT),
 więc multipleks może go odróżnić jedynie przez brak pokrycia warstwami, nie
 przez ich wzajemną sprzeczność --- a~to w~praktyce nie wystarcza, bo ten sam brak
-pokrycia ma zimny legalny nadawca (czułość $0{,}06$@$1\%$, tab.~\ref{tab:m-susc}). Niespójność w~ścisłym sensie ---
+pokrycia ma zimny legalny nadawca, więc czułość na zimne BEC wynosi tylko $0{,}06$@$1\%$
+(tab.~\ref{tab:m-susc}). Niespójność w~ścisłym sensie ---
 obecność w~jednej warstwie, której przeczą pozostałe --- jest
 testowana w~przeglądzie poziomów fabrykacji
 (sekcja~\ref{sec:m-fabrykacja}, tab.~\ref{tab:m-fab}), gdzie
@@ -267,11 +268,11 @@ tygodni --- patrz sekcja~\ref{sec:m-osint}) pełny
 model pod rytmem estymowanym sięga $0{,}79$, przy czym skok od
 multipleksu statycznego ($0{,}65\to0{,}79$) jest największym
 pojedynczym zyskiem całej ablacji --- uczciwy rytm, nie wyrocznia,
-niesie kanał przejętych kont --- podczas gdy kontrola tasowania wszystkich cech spada do
-$0{,}71$, poniżej kontaktów z~rytmem ($0{,}74$; \texttt{exp\_osint\_shuffle.csv}; w~mieszance
+niesie kanał przejętych kont --- podczas gdy kontrola tasowania cech warstw (rytm nietasowany) spada do
+$0{,}71$, czyli praktycznie do poziomu samego rytmu, poniżej kontaktów z~rytmem ($0{,}74$; \texttt{exp\_osint\_shuffle.csv}; w~mieszance
 domyślnej tasowanie daje $0{,}51$): model korzysta z~cech warstw, a~nie z~samej pojemności estymatora; o~\emph{strukturze} warstw świadczy
 kontrola permutacji OSINT (sekcja~\ref{sec:m-osint}), nie tasowanie
-wszystkich cech.
+cech warstw.
 Najbardziej uderzająca jest strona fałszywych alarmów. Detektor
 kontaktowy flaguje \emph{każdego} legalnego nowego nadawcę
 (FP $1{,}00$), multipleks --- \emph{żadnego} ($0{,}00$). Pokrycie
@@ -380,9 +381,9 @@ w~przód rytm wchodzi pierwszy ($0{,}74$ na pary kontakty+rytm),
 a~w~selekcji wstecz jego usunięcie kosztuje $0{,}14$
 $[0{,}14,0{,}15]$ --- pod rytmem \emph{prawdziwym} z~generatora
 ta sama krzywa kończyła się na $0{,}86$ (sam rytm $0{,}80$,
-wyrocznia jako dominant). Różnica to udział wyroczni, a~liczba
+z~dominującym udziałem wyroczni). Różnica to udział wyroczni, a~liczba
 uczciwa dla wdrożenia to ta pierwsza.
-Analiza per zagrożenie
+Analiza według zagrożenia
 (\texttt{exp\_layer\_by\_threat.csv};
 rysunek~\ref{fig:m-bythreat}; przeliczone pod rytmem estymowanym
 z~wcześniejszych tygodni) potwierdza rozdział ról. Dla nowych
@@ -411,7 +412,7 @@ $0{,}86$ (sam rytm $0{,}80$) --- udział wyroczni.}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.9\textwidth]{fig_layer_by_threat.pdf}
-\caption[Ablacja grupowa per zagrożenie]{Ablacja grupowa per zagrożenie: dla nowych nadawców
+\caption[Ablacja grupowa według zagrożenia]{Ablacja grupowa według zagrożenia: dla nowych nadawców
 krytyczny jest OSINT, czas bezużyteczny; dla przejęć --- odwrotnie
 (\texttt{exp\_layer\_by\_threat.csv}).}
 \label{fig:m-bythreat}
@@ -420,7 +421,7 @@ krytyczny jest OSINT, czas bezużyteczny; dla przejęć --- odwrotnie
 \section{Uczciwa kontrola OSINT i~tc-split}
 \label{sec:m-osint}
 
-Kontrola tasująca \emph{wszystkie} cechy nie izoluje wkładu samych
+Kontrola tasująca \emph{wszystkie} cechy warstw (rytm nietasowany) nie izoluje wkładu samych
 warstw OSINT; dlatego stosujemy kontrolę tasującą \emph{tylko}
 warstwy OSINT (kontakty i~rytm nietknięte) oraz nowy podział
 \emph{tc-split}, który lokalizuje margines OSINT na podzbiorach
@@ -470,7 +471,7 @@ Konwencja oczekiwanego budżetu ma tu znaczenie merytoryczne:
 cechy, nie estymator, tworzą bloki remisów --- około $60\%$ legalnych
 zdarzeń dzieli najwyższy wynik detektora kontaktowego, więc próg
 deterministyczny flaguje albo cały blok (FPR $60\%$), albo nic;
-próg oczekiwany rozwiązuje blok frakcyjnie i~bit kontaktów czyta
+próg oczekiwany rozdziela blok proporcjonalnie i~bit kontaktów osiąga
 uczciwe $0{,}017$@1\%. Po drugie, dryf rytmu: gdy połowa nadawców
 przesuwa swoje aktywne kubełki, pełny model spada $0{,}79\to0{,}71$,
 a~sam rytm $0{,}71\to0{,}60$ (\texttt{exp\_rhythm\_drift.csv}) ---
@@ -519,10 +520,11 @@ $50\%$: skradziony profil pokrywa wiele ofiar, więc nawet błędnie
 zmapowane zdarzenie może trafić w~zasadzoną krawędź) --- zgodnie
 z~częścią (ii) stwierdzenia. Dla kontrastu, fabrykator \emph{legacy}
 (dowolna warstwa, traktowana jak prawdziwa w~każdym zdarzeniu osobno) ma kontrolę tasowania
-wysoko niezależnie od tempa fabrykacji ($0{,}72$ już bez fabrykacji, $0{,}73$ przy $50\%$;
-\texttt{exp\_sweep\_fab.csv}). Ten przegląd liczono jednak w~mieszance ablacyjnej, w~której
-pełne tasowanie daje $0{,}71$ także bez fabrykatora (\texttt{exp\_osint\_shuffle.csv}), więc wysoka
-kontrola wynika z~mieszanki zdarzeń, a~nie z~naruszenia (ii), i~nie jest porównywalna z~tabelą
+wysoko już bez fabrykacji ($0{,}72$; \texttt{exp\_sweep\_fab.csv}). Tamta kontrola permutuje
+jednak tylko cechy warstw, a~kolumnę rytmu zostawia nietkniętą, a~sam rytm ma w~tym przebiegu
+AUC ${\approx}0{,}71$ (\texttt{exp\_rhythm\_drift.csv}) --- stąd poziom kontroli, niezależny od
+fabrykacji. Dopiero niewielki wzrost do $0{,}73$ przy $50\%$ jest zgodny z~naruszeniem (ii), bo
+ślad dawnego fabrykatora przeżywa permutację. Ta kontrola nie jest więc porównywalna z~tabelą
 poniżej.
 
 \begin{table}[htbp]\centering
@@ -701,7 +703,7 @@ własność progu, nie kanału: pomiar biegnie na mieszance ablacyjnej
 (jedynej z~kanałem przejęcia), gdzie także protokół błędów
 (sekcja~\ref{sec:m-osint}) daje temu kanałowi $0{,}00$@1\% i
 $0{,}10$@5\%, bo znane kontakty poza rytmem zabierają budżet; bez
-nich, w~mieszance nowych nadawców, ten sam kanał czyta $0{,}06$@1\%
+nich, w~mieszance nowych nadawców, ten sam kanał osiąga $0{,}06$@1\%
 ($0{,}26$@5\%), bo zimnego atakującego i~zimnego legalnego
 różni wyłącznie bit rytmu;
 przejęte konto jest mniej groźne
@@ -711,7 +713,7 @@ ostre, nisko-FP sprzężenie.
 
 W~kanale wewnętrznym porządek starszeństwa pod \emph{globalnym}
 progiem biegnie wbrew intuicji, że bogatsze osadzenie w~grafie
-chroni: detekcja ataków na kadrę kierowniczą najwyższego szczebla czyta $0{,}026$
+chroni: detekcja ataków na kadrę kierowniczą najwyższego szczebla osiąga $0{,}026$
 [$0{,}019$, $0{,}033$] wobec $0{,}056$--$0{,}068$ dla pozostałych
 rang (poprawka Holma na $6$ parach: $p<0{,}002$). To jednak nie
 ślepota detektora, lecz \emph{efekt globalnego progu}: rzeczywisty FPR

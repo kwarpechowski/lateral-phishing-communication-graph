@@ -10,7 +10,8 @@ jezeli spadnie do poziomu contacts+rhythm, wkad spójnosci OSINT jest realny.
 Konfiguracje:
   * full       — pelny multiplex + rytm (baseline, porownywalny z exp_ablation "full")
   * osint_shuf — warstwy OSINT permutowane per-warstwa; kontakty i rytm nietkniete
-  * all_shuf   — stara kontrola (remap nadawcy+ofiary; niszczy wszystko)
+  * all_shuf   — stara kontrola (remap ofiary w cechach warstw; kolumna rytmu estymowanego
+                 zostaje nietknieta, wiec kontrola schodzi do poziomu samego rytmu, ok. 0,71)
   * no_osint   — tylko kontakty + rytm (bez cech OSINT)
 
 Model zdarzen IDENTYCZNY jak exp_extended (benign known 40/new_osint 30/new_cold 30;
