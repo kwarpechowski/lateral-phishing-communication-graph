@@ -165,8 +165,8 @@ $200$; tab.~\ref{tab:d-epoki} w~dodatku~\ref{dod:kaskada}); w~eksperymencie gł�
 \label{sec:k-protokol}
 
 Grafowe detektory łatwo zawyżyć, dlatego protokół stosuje pięć
-zabezpieczeń, z~których każde jest realizacją warunku z~rozdziału
-formalnego:
+zabezpieczeń, z~których trzy realizują warunki rozdziału formalnego, a~dwa pozostałe --- arytmetykę
+bazy i~sondę przenoszenia:
 \begin{enumerate}
 \item \emph{projekt dopasowany} (matched design): atak pisze wyłącznie do istniejących
 kontaktów, więc legalne i~atakowe krawędzie pochodzą z~tego samego zbioru par kont, co ogranicza czynnik zakłócający tożsamości
@@ -191,7 +191,9 @@ rozdz.~\ref{rozd:formalny}), zamiast samego nagłówkowego AUC;
 \item \emph{sonda predyktywności}: hierarchia jakościowa detektorów
 i~kierunek kontrastu głównego (sygnał odbiorczy wobec wolumetrycznego)
 muszą przenieść się na realne topologie; przy kilku ziarnach na graf
-to kontrola kierunkowa, nie test istotności.
+to kontrola kierunkowa, nie test istotności. Zabezpieczenie to jest spełnione tylko w~protokole
+matched-core; przy pełnej gęstości kierunek kontrastu się odwraca (wyjątek: blast
+\texttt{CollegeMsg}).
 \end{enumerate}
 Liczba ziaren jest podana przy każdej tabeli; wartości dla poszczególnych ziaren
 każdej tabeli są dostępne w~paczce reprodukcyjnej. Ziarno losuje
@@ -470,11 +472,10 @@ $m_v^{(b)}$ (równ.~\eqref{eq:k-tempmem}) jest aktualizowana
 porcja po porcji i~odczytywana \emph{sprzed} aktualizacji
 (równ.~\eqref{eq:k-tempscore}), więc świeżość trafień sąsiadów
 i~nadawców jest w~niej zakodowana niezależnie od tego, jak
-rzadko nadawcy piszą. Fala odbiorcza jest więc strukturą
-relacyjno-czasową, a~nie wolumetryczną. Nie zależy od liczby
-wysyłek na kubełek, tylko od zsynchronizowania trafień
-w~otoczeniu ofiary --- dlatego rozsmarowanie wysyłek jej
-nie likwiduje.
+rzadko nadawcy piszą. Jest to jednak hipoteza: w~reżimie skrytym nie mierzono kontroli
+permutacji, a~tam, gdzie ją mierzono (tab.~\ref{tab:k-detektory}, tab.~\ref{tab:d-permutacje}),
+przewaga GNN nie zależy od porządku; od $K{=}3$ część zysku pochodzi przy tym z~bitu rytmu i~cech
+1-hop.
 
 \begin{table}[htbp]\centering
 \resizebox{\textwidth}{!}{%
@@ -609,7 +610,8 @@ przez wolumetryczny ($0{,}69$--$0{,}83$), jak i~temporalny
 nadawczy. Ręczne cechy odbiorcze (burst w~otoczeniu, świeżość, propagacja) pozostają przy tym
 na poziomie losowym ($0{,}52$--$0{,}53$), a~ścieżkowy hopper również. Model temporalny czyta
 więc w~tym reżimie najpewniej burst nadawcy widziany przez pamięć węzła, a~nie falę po stronie
-odbiorców. Sygnał wymaga fan-outu, nie kaskady; kaskada jest ważna,
+odbiorców. Przy $p_{\mathrm{inf}}=0$ sygnał wymaga fan-outu; przy fan-oucie $1$ sygnał daje dopiero
+propagacja ($K{=}1$, harmonogram deterministyczny: kontekst $0{,}72$ wobec kontroli $0{,}52$). Kaskada jest ważna,
 bo to ona pozwala atakującemu skrytemu dotrzeć do wielu ofiar
 \emph{bez} takiego burstu. Wynik pochodzi ze środowiska \texttt{cb} (${\approx}600$ kont).
 
@@ -1028,7 +1030,7 @@ pracy $\alpha{=}1\%$ jest punktem \emph{rankingowym}. Definiuje,
 która część kolejki jest obsłużona pierwsza, a~nie próg decyzji.
 
 \paragraph{Operacyjna definicja skuteczności.} Metoda operacyjna
-spełnia standard rozdziału formalnego. Kontrola tasowania czasu nie
+stosuje standard rozdziału formalnego z~zastrzeżeniami opisanymi niżej. Kontrola tasowania czasu nie
 porusza głównego modelu na grafie studyjnym ($0{,}81\to0{,}81$ ---
 model nie ma przewagi do zniszczenia, obs.~\ref{prop:shuffle}), a~na
 realnych grafach oddziela sygnał niezależny od czasu od autentycznego
@@ -1037,7 +1039,7 @@ się do $0{,}66$ --- wynik zgodny z~sygnałem porządku, z~zastrzeżeniem reguł
 reżimie (kaskada masowa na \texttt{CollegeMsg}), a~w~pozostałych przegrywa; w~protokole matched-core
 (tab.~\ref{tab:d-rzadkie-tlo}) wygrywa w~reżimie skrytym. Skuteczność metody jest mierzona w~niskim FPR
 z~jawną prewalencją, a~jej granice --- martwe pole fan-out 1, szum
-etykiet, degradacja indukcyjna sygnału odbiorczego --- są
+etykiet, degradacja indukcyjna punktu pracy modelu nauczonego --- są
 wypowiedziane. Przy tym standardzie „98\% na benchmarku masowym” nie mówi nic
 o~lateral phishingu; liczy się czułość na ogon ukierunkowany,
 z~wyznaczoną podłogą i~progiem jeszcze rzędy wielkości odległym.
@@ -1125,8 +1127,8 @@ trafień wcześniejszych wobec $0{,}58$--$0{,}64$ wielokrotnych wewnątrzkubełk
 sygnału byłoby niewidocznego dla detektora kubełkowego (stw.~\ref{prop:withinbucket}); detektory
 rozdziału są zdarzeniowe i~widzą prefiks własnego kubełka.
 
-\paragraph{RQ2 (granice).} Sygnał wymaga fan-outu $\ge2$; atak
-chirurgiczny na jednego odbiorcę jest martwym polem każdego
+\paragraph{RQ2 (granice).} Bez propagacji sygnał wymaga fan-outu $\ge2$; atak
+chirurgiczny na jednego odbiorcę bez propagacji jest martwym polem każdego
 detektora. Przewaga kontekstu ręcznego nie degraduje ze skalą (spada punkt pracy modelu
 nauczonego). Pod szumem etykiet przewaga modelu nauczonego znika najszybciej ($0{,}70\to0{,}58$
 przy $20\%$; \texttt{cb\_labelnoise.csv}), a~kontekst ręczny spada do poziomu COMPA ($0{,}56$
