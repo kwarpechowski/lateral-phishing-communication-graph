@@ -168,8 +168,8 @@ a~nie jedynym. W~rozdziale~\ref{rozd:multipleks} ten sam mechanizm
 odczytujemy w~osi pokrycia. Spójność międzywarstwowa ma się czym
 sprzęgać tylko wtedy, gdy nadawca ma prawdziwe pokrycie w~warstwach;
 na podzbiorze legalnych nowych nadawców margines rośnie
-($0{,}72\to0{,}86$), a~nadawca zimny warstwy wewnętrzne omija, więc milczą (czułość $0{,}06$@1\% w~mieszance
-domyślnej; pełna podłoga narażenia przy progu $1\%$ w~cross-fittingu jest efektem budżetu
+($0{,}72\to0{,}86$), a~nadawca zimny warstwy wewnętrzne omija, więc milczą (cała czułość $0{,}06$@1\% w~mieszance
+domyślnej pochodzi z~bitu rytmu; pełna podłoga narażenia przy progu $1\%$ w~cross-fittingu jest efektem budżetu
 w~mieszance ablacyjnej). Protokół (gęstość tła, pokrycie nadawcy, sposób iniekcji)
 nie jest więc \emph{szumem} w~tle pomiaru --- jest zmienną pierwszej kolejności,
 która przesuwa ranking detektorów, a~bywa, że go odwraca.
@@ -208,7 +208,9 @@ w~czasie \emph{nie uruchamia} struktury, którą detektor liczy
 (stealth $K{=}1$ likwiduje sygnał wolumetryczny na grafie studyjnym i~przy rzadkim tle; przy
 pełnej gęstości liczniki wygrywają, sekcja~\ref{sec:s-kanal}), (b)~zimny start
 \emph{nie ma z~czym być niespójny} --- atakujący omija strukturę, podobnie jak w~(a) (czułość
-na zimną impersonację $0{,}06$@1\% w~mieszance domyślnej przy poziomie losowym $0{,}01$), (c)~trucie wielotekstowe \emph{wytwarza}
+na zimną impersonację $0{,}06$@1\% w~mieszance domyślnej przy poziomie losowym $0{,}01$, niesiona
+przez bit rytmu; bramki liczącej źródła zimny start nie omija --- wobec niej atakujący musi
+przejść do syntezy), (c)~trucie wielotekstowe \emph{wytwarza}
 strukturę (synteza, w~odróżnieniu od unikania w~(a) i~(b)), którą obrona liczy (w~badanej implementacji; mechanizm nierozstrzygnięty,
 sekcja~\ref{sec:kg-ograniczenia}) (pięć tekstów na pytanie to już
 korroboracja; text-match $96\%$, $93\%$, $91\%$ ($m{=}1,2,3$) na NQ
@@ -226,10 +228,13 @@ prowadzą do jednej reguły, \emph{zasady projektowej},
 nie twierdzenia: sygnał obronny zachowuje moc, gdy jest ugruntowany
 w~kanale, do którego atakujący nie ma dostępu zapisu i~którego nie może ominąć. \emph{Ominięcie}
 rozumiemy operacyjnie: atakujący osiąga cel, nie wywołując w~danym kanale zdarzeń, które obrona
-sprawdza. Tak definiowana zasada jest falsyfikowalna: jej kontrprzykładem byłaby porażka kanału
-bez dostępu zapisu, przez który atak przechodzi. Przypadki ominięcia zmierzone w~rozprawie leżą
-poza jej zakresem: bez propagacji fala odbiorcza nie powstaje (przy fan-oucie $\ge2$ wykrywalność
-daje burst nadawcy, a~fan-out $1$ bez propagacji to martwe pole detektorów fali i~wolumetrii),
+sprawdza. Zdarzenia sprawdzane ustala się a~priori dla kanału, nie ex post z~wyniku detektora. Kontrprzykładem
+zasady byłby kanał bez dostępu zapisu, w~którym atak wywołuje sprawdzane zdarzenia, a~sygnał mimo to
+go nie odróżnia; rozprawa takiego testu nie przeprowadza, bo żaden zmierzony kanał nie spełnia obu
+warunków. Przypadki ominięcia zmierzone w~rozprawie leżą
+poza jej zakresem: bez propagacji fala odbiorcza nie powstaje (falę omija każdy atak bez propagacji; przy fan-oucie $\ge2$ wykrywalność daje burst nadawcy,
+a~przy fan-oucie $1$ bez propagacji także burst znika --- martwe pole detektorów fali
+i~wolumetrii),
 a~warstwy wewnętrzne multipleksu, choć poza zasięgiem OSINT, milczą dla nadawców zimnych, którzy
 je omijają. W~rozprawie żaden zmierzony kanał nie spełnia obu warunków bez wyjątku (fala da się
 ominąć przy fan-oucie 1, warstwy wewnętrzne przy zimnym starcie, proweniencji nie zmierzono).
@@ -245,9 +250,9 @@ bo nie mają czym być niespójne: to nie kontrprzykład, lecz przypadek, który
 warunek zasady (sam brak dostępu zapisu nie wystarcza, gdy kanał da się ominąć). Zasada mówi więc, \emph{gdzie
 szukać} trwałego sygnału, nie gwarantuje go. Struktura jest
 realnym nośnikiem sygnału --- ale każdy
-sygnał, który jest \emph{treścią}, atakujący może wytworzyć:
-liczniki (treść: liczba wysyłek), spójność (treść: zgoda warstw),
-korroboracja (treść: liczba źródeł). Obrona grafowa jest więc
+sygnał, który jest \emph{treścią} leżącą w~jego kanale zapisu, atakujący może wytworzyć (korroboracja: liczba
+źródeł; spójność w~obrębie OSINT), a~sygnał, którego wytworzyć nie może, może ominąć (liczniki pod
+atakiem skrytym, spójność międzywarstwowa wobec zimnego startu). Obrona grafowa jest więc
 zawsze obroną \emph{na granicy systemu}, czyli wyborem kanałów, z~których
 sygnał pochodzi, a~nie własnością samego grafu.
 
@@ -302,19 +307,20 @@ proweniencyjne w~rozdziale~\ref{rozd:kg} nie obniżyły ASR.
 Trzy wnioski łączą się w~jedną procedurę projektową. Dla każdego
 detektora należy ustalić, \emph{co} czyta, i~zapytać, czy atakujący
 w~tym modelu zagrożeń ma dostęp zapisu do tego kanału, a~jeśli nie --- czy może go ominąć (osiągnąć cel bez zdarzeń
-w~tym kanale); jeśli ma zapis albo może ominąć ---
-cecha jest sterowalna przez atakującego i~jej moc zależy od jego budżetu, a~nie od struktury,
-więc trwałego sygnału należy szukać w~kanale sąsiednim,
-dostępnym obrońcy, a~niedostępnym atakującemu. Zasadę można czytać
+w~tym kanale); jeśli ma zapis ---
+cecha jest sterowalna i~jej moc zależy od budżetu atakującego (por. kontrprzykład (i)); jeśli może
+ominąć --- cecha milczy dla tej klasy ataków niezależnie od budżetu. W~obu przypadkach trwałego
+sygnału należy szukać w~kanale, do którego atakujący nie ma zapisu i~którego nie może ominąć,
+a~gdy takiego brak --- w~procesie. Zasadę można czytać
 także od drugiej strony. Warstwy, do których atakujący nie ma zapisu, a~które
 \emph{milczą} w~danym reżimie (wewnętrzne wobec nadawcy zimnego),
 wskazują nie tyle słabość cech, co istnienie klasy ataków,
-dla których obrona grafowa nie ma nic do powiedzenia --- tam
+dla których obrona grafowa ma niewiele do powiedzenia ($0{,}06$@1\% w~mieszance domyślnej) --- tam
 musi działać proces (kontrole prowadzone innym kanałem), a~treść tylko wtedy, gdy atak
 zostawia w~niej ślad.
 
-\paragraph{Czwarte potwierdzenie --- najostrzejsze: obrona statystyczna
-wewnątrz kanału ataku.} Rozszerzenie pętlowe rozdziału~\ref{rozd:kg}
+\paragraph{Czwarty upadek --- obrona statystyczna wewnątrz kanału ataku (ilustracja
+pierwszego warunku).} Rozszerzenie pętlowe rozdziału~\ref{rozd:kg}
 (sekcja~\ref{sec:kg-loop}) pokazuje, że zasada sięga głębiej niż cechy
 liczone z~treści. Bramka dowodowa --- dwuramiowy test $z$ na dwóch
 liderach, czysto \emph{statystyczna} obrona anty-szumowa --- w~reżimie
