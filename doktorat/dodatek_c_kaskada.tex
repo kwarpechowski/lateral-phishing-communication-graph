@@ -226,7 +226,7 @@ Detektor wolumetryczny prowadzi przy każdej skali, kontekst ręczny rośnie ze 
 \label{sec:d-rzadkie-tlo}
 
 Rozdział~\ref{rozd:kaskada} raportuje wyniki na grafach realnych przy pełnej gęstości tła
-(tab.~\ref{tab:k-enron} i~\ref{tab:k-snap}). Poniżej zachowano protokół \emph{rzadkiego tła} (matched-core: tło to próbka prawdziwych wiadomości w~proporcji $3{:}1$ do zdarzeń ataku i~jedyne źródło historii cech, więc jego gęstość rośnie z~liczbą ataków: w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości na kubełek osi na Enronie i~$19$--$42$ na grafach SNAP (oś $28$ kubełków), w~blaście SNAP $695$--$1185$, tab.~\ref{tab:d-r18-e}; Enron z~obciętego rdzenia, SNAP z~czasem syntetycznym) jako
+(tab.~\ref{tab:k-enron} i~\ref{tab:k-snap}). Poniżej zachowano protokół \emph{rzadkiego tła} (matched-core: tło to próbka prawdziwych wiadomości w~proporcji $3{:}1$ do zdarzeń ataku i~jedyne źródło historii cech, więc jego gęstość rośnie z~liczbą ataków: w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości na kubełek osi na Enronie i~$19$--$42$ na grafach SNAP (oś $28$ kubełków), w~blaście SNAP $695$--$1184$, tab.~\ref{tab:d-r18-e}; Enron z~obciętego rdzenia, SNAP z~czasem syntetycznym) jako
 kontrast gęstości. Odwrócenie kolejności detektorów między tymi protokołami współwystępuje ze
 zmianą gęstości tła, ale protokoły różnią się też innymi elementami (zegar SNAP, generator
 adresatów, odsetek uśpionych nosicieli, reguła remisów), więc gęstość nie jest jedynym
@@ -343,9 +343,13 @@ Protokół & Graf & Reżim (odstępy) & Detektor & $\Delta$AUC & 95\% CI \\
 \section{Przebiegi kontrolne R18}
 \label{sec:d-r18}
 
-Pięć bloków przebiegów kontrolnych usuwa słabości konstrukcji, które wcześniejsze wersje tekstu
-tylko ujawniały. Prerejestracja \texttt{code/experiments/R18\_PREREG.md} została zatwierdzona przed
-kodem i wynikami, a raport z~werdyktami jest w~\texttt{code/results/R18\_RESULTS.md} i~\texttt{r18\_verdicts.csv}.
+Pięć bloków przebiegów kontrolnych usuwa albo rozstrzyga słabości konstrukcji, które wcześniejsze
+wersje tekstu tylko ujawniały. Prerejestracja \texttt{code/experiments/R18\_PREREG.md} została
+zatwierdzona przed kodem i~wynikami; werdykty są w~\texttt{code/results/r18\_verdicts.csv}. Po
+zatwierdzeniu, a~przed wynikami, zmieniono dwie rzeczy (zapisane w~prerejestracji): kryterium
+R18-E (zgodność AUC z~dotychczasowymi plikami do 4 miejsc) zastąpiono samą instrumentacją gęstości,
+bo generatory matched-core zależą od \texttt{PYTHONHASHSEED} (dodatek~\ref{dod:paczki}), a~liczebność tła
+w~R18-A i~R18-B odniesiono do liczby zdarzeń ataku harmonogramu det.
 Statystyka: bootstrap po ziarnach ($5000$ losowań, $95\%$ CI), sparowany tam, gdzie ziarna są wspólne;
 Wilcoxon z~korektą Holma w~obrębie bloku. Wszystkie przebiegi R18 liczono na jednej maszynie,
 z~\texttt{PYTHONHASHSEED=0} i~jednym wątkiem na proces. Na tej maszynie detektory LightGBM odtwarzają
@@ -361,7 +365,8 @@ przy pozostałych $K$ (kryterium $\le0{,}10$ niespełnione). Przewaga GNN nad CO
 ($+0{,}21$ [$0{,}16$; $0{,}26$] przy $K{=}2$, $+0{,}22$ [$0{,}19$; $0{,}25$] przy $K{=}3$); przewaga
 kontekstu ręcznego --- nie ($+0{,}04$ [$-0{,}01$; $0{,}09$] i~$+0{,}03$ [$-0{,}00$; $0{,}07$], $p_{\mathrm{Holm}}=0{,}19$).
 Kontrola samego numeru kubełka pozostaje powyżej $0{,}55$ ($0{,}58$--$0{,}67$), podobnie jak
-w~harmonogramie det --- to skutek umieszczenia ataku w~tygodniu, nie samego harmonogramu.
+w~harmonogramie det od $K{=}2$ ($0{,}59$--$0{,}73$) --- przypuszczalnie skutek zakresu, w~jakim losowany
+jest początek ataku w~tygodniu, a~nie samego harmonogramu (tego R18 nie testował).
 emp2 odrzuca wiele wysyłek, więc atak jest mniejszy, a prewalencja w~tygodniu ataku niższa (tab.~\ref{tab:d-r18-a}).
 
 \begin{table}[htbp]\centering\small
@@ -382,7 +387,8 @@ Harmonogram & $K{=}1$ & $K{=}2$ & $K{=}3$ & $K{=}5$ & blast \\
 \caption[R18-A: warianty harmonogramu ataku skrytego]{Warianty harmonogramu ataku skrytego na grafie
 studyjnym (tło $3\times$ liczba zdarzeń ataku harmonogramu det, 20 ziaren, \texttt{r18\_stealth\_perseed.csv}
 i~\texttt{r18\_stealth\_diag.csv}). AUC detektorów, KS odstępów i~prewalencja liczone w~tygodniu ataku;
-ostatnia kolumna: średnia liczba wysyłek odrzuconych za końcem tygodnia.}
+ostatnia kolumna: średnia liczba wysyłek odrzuconych za końcem tygodnia. emp\_g0 --- pula odstępów
+z~tła tego przebiegu jak w~emp2, ale pierwsza wysyłka w~kubełku infekcji, bez zawijania.}
 \label{tab:d-r18-a}
 \begin{tabular}{llccccccc}
 \toprule
@@ -402,7 +408,7 @@ kontrast odbiorczy nie jest artefaktem gęstości tła rosnącej z~$K$.
 
 \begin{table}[htbp]\centering\small
 \caption[R18-B: gęstość tła w~uprzęży skrytej]{Gęstość tła w~uprzęży skrytej (AUC, 20 ziaren;
-\texttt{r18\_stealth\_perseed.csv}). Kolumna „tło” podaje średnią liczbę wiadomości tła na kubełek
+\texttt{r18\_stealth\_perseed.csv}). Kolumna „tło/kubełek” podaje średnią liczbę wiadomości tła na kubełek
 w~tygodniu ataku; „stałe” oznacza tło równe $3\times$ liczba zdarzeń blastu dla każdego $K$.}
 \label{tab:d-r18-b}
 \begin{tabular}{lllcccc}
@@ -440,7 +446,7 @@ Organizacje & AUC & cz.@1\% & AUC & cz.@1\% & AUC & AUC & cz.@1\% \\
 w~jednym kubełku (spread $0$, prawdziwy burst) i~rozłożonymi co $8$ kubełków (spread $8$, jak
 w~tab.~\ref{tab:k-fanout}); tab.~\ref{tab:d-r18-d}. Burst dodaje COMPA $+0{,}05$--$+0{,}08$ AUC przy fan-oucie
 $\ge2$ (dolne granice CI $>0$). Przy wysyłkach rozłożonych ręczne cechy odbiorcze są na poziomie
-losowym ($0{,}49$--$0{,}53$), a przy burście rosną do $0{,}71$--$0{,}84$: falę po stronie odbiorców
+losowym ($0{,}49$--$0{,}53$), a przy burście i~fan-oucie $\ge2$ rosną do $0{,}71$--$0{,}84$: falę po stronie odbiorców
 widać wtedy, gdy wysyłki skupiają się w~czasie.
 
 \begin{table}[htbp]\centering\small
@@ -458,17 +464,18 @@ Detektor & F$=1$ & F$=2$ & F$=3$ & F$=5$ \\
 
 \paragraph{R18-E: gęstość tła w~protokole matched-core.} Tło tego protokołu to próbka prawdziwych
 wiadomości w~proporcji $3{:}1$ do zdarzeń ataku (tab.~\ref{tab:d-r18-e}). Na Enronie oś ma $7304$
-kubełki, z~czego $3489$ z~ruchem. Kolumny gęstości nie zależą od \texttt{PYTHONHASHSEED}; AUC GNN
+kubełki. Kolumny gęstości nie zależą od \texttt{PYTHONHASHSEED}; AUC GNN
 z~tych przebiegów nie wchodzą do wyników (na tej architekturze GNN rozbiega się na grafach SNAP).
 
 \begin{table}[htbp]\centering\footnotesize
 \caption[R18-E: gęstość tła w~protokole matched-core]{Gęstość tła w~protokole matched-core
 (Enron: 8 ziaren, SNAP: 10; \texttt{r18\_matchedcore\_*\_density.csv}): liczba zdarzeń ataku oraz
-wiadomości tła na kubełek osi i~na kubełek z~ruchem (zakres po ziarnach).}
+wiadomości tła na kubełek osi i~na kubełek, w~którym jest co najmniej jedna wylosowana
+wiadomość tła tego przebiegu (zakres po ziarnach).}
 \label{tab:d-r18-e}
 \begin{tabular}{llccc}
 \toprule
-Graf & Reżim & Zdarzenia ataku & Tło / kubełek osi & Tło / kubełek z~ruchem \\
+Graf & Reżim & Zdarzenia ataku & Tło / kubełek osi & Tło / kubełek z~tłem \\
 \midrule
 \csname @@input\endcsname tables_a/tab_r18_e
 \bottomrule
@@ -506,6 +513,10 @@ Walidacja indukcyjna ($19$ / $30$ / $200$ org.) & tab.~\ref{tab:d-skala}, rys.~\
 Krzywa czułości wobec FPR & rys.~\ref{fig:d-fpr} & $10$ \\
 Kaskada na Enronie & tab.~\ref{tab:k-enron}, rys.~\ref{fig:d-enron} & $8$ (adaptacyjny: $6$) \\
 Grafy SNAP & tab.~\ref{tab:k-snap} & $10$ \\
+R18-A, R18-B (uprząż skryta) & tab.~\ref{tab:d-r18-shares}--\ref{tab:d-r18-b} & $20$ \\
+R18-C (skala przy równym budżecie) & tab.~\ref{tab:d-r18-c} & $10$ \\
+R18-D (burst) & tab.~\ref{tab:d-r18-d} & $20$ \\
+R18-E (Enron / SNAP) & tab.~\ref{tab:d-r18-e} & $8$ / $10$ \\
 \bottomrule
 \end{tabular}
 \end{table}
