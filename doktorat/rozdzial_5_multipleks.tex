@@ -106,13 +106,13 @@ i~rytm nietknięte) --- bo pełna kontrola miesza sygnał warstwowy
 z~sygnałem kontaktów i~rytmu.
 \paragraph{Zdarzenia i~podziały.} Zdarzenie to trójka (nadawca,
 ofiara, kubełek) z~etykietą i~szumem po obu stronach. Po stronie
-legalnej trzy rodzaje nadawców: znany kontakt piszący w~rytmie;
+legalnej trzy rodzaje nadawców: znany kontakt piszący zwykle w~rytmie ($85\%$);
 \emph{nowy-OSINT} --- poza kontaktami ofiary, ale współdzielący
 z~nią warstwę OSINT; oraz nadawca \emph{zimny} --- poza każdą
 warstwą, którego żaden detektor relacyjny nie może unieważnić
 (podłoga fałszywych alarmów). Po stronie ataku dwa kanały:
-zewnętrzne BEC (poza wszystkimi warstwami, poza rytmem) i~przejęty
-znany kontakt piszący poza rytmem. Ofiary testowe są rozłączne od
+zewnętrzne BEC (poza wszystkimi warstwami) i~przejęty
+znany kontakt, oba zwykle poza rytmem ($75\%$; $25\%$ w~mimikrii). Ofiary testowe są rozłączne od
 treningowych (stw.~\ref{prop:split}); liczby głównie uśrednione
 po 20 ziarnach; metryka główna to czułość@FPR$1\%$ z~AUC obok.
 Wszystkie czułości liczone są w~jednej konwencji
@@ -235,9 +235,10 @@ Czasowa        & ko-aktywność w~tych samych godzinach & $0{,}5$ & $2528$ \\
 \end{tabular}
 \caption[Warstwy multipleksu studyjnego]{Warstwy multipleksu studyjnego: semantyka krawędzi, waga
 ufności $w_L$ (równ.~\eqref{eq:m-coverage}), liczba krawędzi
-(paczka reprodukcyjna, dane warstw). Tabela pokazuje warstwy używane przez detektor; trzy
-warstwy obecne w~danych, ale nieużywane (projekty OSS, publikacje i~stos technologiczny), są
-pominięte.}
+(paczka reprodukcyjna, dane warstw). Detektor w~obu mieszankach zdarzeń używa kontaktów i~ośmiu warstw OSINT;
+hierarchia i~domena występują tylko w~eksperymentach dekorelacji topologii, selekcji warstw
+i~detekcji fabrykacji, a~warstwę czasową zastępuje bit rytmu $tc$. Trzy warstwy obecne w~danych,
+ale nieużywane (projekty OSS, publikacje i~stos technologiczny), są pominięte.}
 \label{tab:m-warstwy}
 \end{table}
 
@@ -332,7 +333,7 @@ Multipleks (tasowany)   & $0{,}51$ & --- \\
 \end{tabular}
 \caption[Niespójność międzywarstwowa na grafie studyjnym]{Niespójność międzywarstwowa na grafie studyjnym (20 ziaren;
 \texttt{exp\_multiplex.csv}: mieszanka domyślna, próg oczekiwanego
-budżetu). Warstwy strukturalne i~OSINT (bez rytmu) podnoszą AUC
+budżetu). Warstwy OSINT (bez rytmu) podnoszą AUC
 z $0{,}70$ do $0{,}88$; rytm estymowany dokłada $0{,}02$
 ($0{,}90$), a~rytm z~wyroczni --- kontrolnie --- $0{,}08$
 ($0{,}95$). Fuzja likwiduje każdy fałszywy alarm na legalnych
@@ -461,7 +462,7 @@ budżetu}, nie granica detektora: znane kontakty poza rytmem
 zabierają próg, zanim zimne ataki w~ogóle sięgną listy
 alarmów. Analiza błędów przy rzeczywistym FPR dokładnie
 $1{,}0\%$ potwierdza obraz: zimne BEC chybione w $1{,}00$
-(ablacja) i $0{,}94$ $[0{,}93;\,0{,}95]$ (nowi nadawcy) ---
+(ablacja) i $0{,}94$ $[0{,}93;\,0{,}95]$ (mieszanka domyślna) ---
 atak i~zimny legalny pochodzą z~tej samej puli i~różni ich
 tylko bit rytmu ($75\%$ wobec $15\%$ poza rytmem) --- przejęte
 konto chybiane w $0{,}93$ $[0{,}91;\,0{,}94]$ (protokół błędów; $\mathrm{Susc}=0{,}94$ w~tab.~\ref{tab:m-susc}
@@ -714,8 +715,9 @@ własność kanału: w~tej mieszance także protokół błędów
 (sekcja~\ref{sec:m-osint}) daje temu kanałowi $0{,}00$@1\% i
 $0{,}10$@5\%, bo znane kontakty poza rytmem zabierają budżet; bez
 kanału przejęć, w~mieszance domyślnej, ten sam kanał osiąga $0{,}06$@1\%
-($0{,}26$@5\%), bo zimnego atakującego i~zimnego legalnego
-różni wyłącznie bit rytmu;
+($0{,}26$@5\%): $0{,}04$ ($0{,}20$@5\%) daje sam brak pokrycia --- blok remisów zimnych nadawców,
+z~którego próg bierze ułamek odpowiadający budżetowi --- a~resztę bit rytmu, jedyna cecha różniąca
+zimnego atakującego od zimnego legalnego;
 przejęte konto jest mniej groźne
 (cz.@1\% $0{,}061$ [$0{,}053$; $0{,}070$],
 $\mathrm{Susc}=0{,}94$), bo znany kontakt poza rytmem to
