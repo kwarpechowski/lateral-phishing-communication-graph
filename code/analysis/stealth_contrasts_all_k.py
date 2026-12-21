@@ -48,6 +48,25 @@ def main():
     out.to_csv(RESULTS / "exp_cascade_stealth_weeks3_contrasts.csv", index=False)
     print(out.to_string())
 
+    # ten sam test wobec kontroli samego numeru kubełka (time_only), która mierzy
+    # resztkową sygnaturę iniekcji
+    rows = []
+    for timing in ("det", "emp"):
+        for k in sorted(d.K.unique()):
+            s = d[(d.timing == timing) & (d.K == k)].pivot(
+                index="seed", columns="model", values="auc"
+            )
+            for model in ("gnn_temporal", "tab_ctx"):
+                diff = s[model] - s["time_only"]
+                p = wilcoxon(s[model], s["time_only"]).pvalue
+                rows.append([timing, k, model, len(diff), round(s["time_only"].mean(), 4),
+                             round(s[model].mean(), 4), round(diff.mean(), 4), p])
+    out2 = pd.DataFrame(rows, columns=["timing", "K", "model", "n_seeds", "auc_time_only",
+                                       "auc_model", "diff_vs_time_only", "p_wilcoxon"])
+    out2["p_holm"] = holm(out2["p_wilcoxon"])
+    out2.to_csv(RESULTS / "exp_cascade_stealth_weeks3_vs_time_only.csv", index=False)
+    print(out2.to_string())
+
 
 if __name__ == "__main__":
     main()

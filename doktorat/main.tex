@@ -86,7 +86,7 @@ Katedra Cyberbezpieczeństwa
 {\Large\bfseries Warunki przyczynowości i~wycieki danych\\
 w~strumieniowej ewaluacji detektorów na grafach komunikacji\par}
 \vspace{2cm}
-{\large Kamil Warpechowski\par}
+{\large mgr inż.~Kamil Warpechowski\par}
 \vspace{1.5cm}
 {\large Promotor:\\
 dr hab. Bogdan Księżopolski, prof.\ ALK
@@ -106,7 +106,7 @@ trójczłonowa.
 Po pierwsze, sygnał detekcyjny dla ogona ukierunkowanego można
 odczytać z~relacji i~czasu tych grafów, nie z~treści
 pojedynczej wiadomości: odbiorcza fala kaskady utrzymuje się
-powyżej poziomu losowego pod atakiem skrytym na tle rzadkim
+powyżej poziomu losowego pod atakiem skrytym na grafie studyjnym i~przy rzadkim tle (matched-core)
 (na strumieniu o~pełnej gęstości wygrywa wolumetria), a~niespójność międzywarstwowa multipleksu (AUC $\MuxContactAUC\to\MuxFusionAUC$,
 likwidacja fałszywych alarmów na legalnych nowych nadawcach; obie liczby wynikają częściowo
 z~definicji legalnego nowego nadawcy, a~margines przypisywalny samej strukturze warstw to około
@@ -116,34 +116,33 @@ impersonacji. Po drugie, empiryczny wynik detektora strumieniowego może zostać
 cztery mechanizmy, którym zapobiegają cztery warunki: przyczynowość zdarzeniowa cech,
 rozłączność podziału po ofiarach, usunięcie brzegowej sygnatury czasu i~realistyczna
 fabrykacja śladów; rozprawa operacjonalizuje je formalnie
-(twierdzenia i~konstrukcyjne kontrprzykłady) i~pokazuje przykład zawyżenia
+(twierdzenia, a~dla look-ahead konstrukcyjny kontrprzykład) i~pokazuje przykład zawyżenia
 na podzbiorze korpusu Enron
 (pułapka wycieku rytmu: pozorna czułość 0,73 spada do 0,03 --- poziomu
 $3\times$FPR --- pod uczciwym
-podziałem czasowym, przy AUC $0{,}86\to0{,}75$ i~nienaruszonym
-rankingu), przy czym
+podziałem czasowym, przy zachowanym, choć osłabionym rankingu: AUC $0{,}86\to0{,}75$), przy czym
 rozłączność podziału po ofiarach pozostaje warunkiem protokołu,
 bez osobnego pomiaru. Odwrotnie, narzucenie
 przyczynowości kubełkowej zamiast zdarzeniowej (ślepota
 wewnątrzkubełkowa) jest źródłem zaniżenia, nie zawyżenia wyniku. Po trzecie, gdy graf wiedzy
 staje się narzędziem operacyjnym --- notatnikiem, pamięcią GraphRAG
---- naturalna obrona przed fabrykacją, korroboracja źródłowa, upada
-dokładnie tam, gdzie atakujący może zsyntetyzować strukturę, którą
-ona liczy: pod walidowanym sędzią LLM (pięć ziaren) standardowa
+--- naturalna obrona przed fabrykacją, korroboracja źródłowa, w~badanej implementacji nie obniża
+ASR ani receptury wielotekstowej, ani ataku jednoźródłowego, więc dane nie rozstrzygają, czy
+zawodzi zasada, czy implementacja: pod walidowanym sędzią LLM (pięć ziaren) standardowa
 receptura trucia utrzymuje ASR netto płaskie względem progu bramki
 na obu korpusach ($0{,}23$--$0{,}30$; górna granica metryki
-tekstowej z~pojedynczego przebiegu: $\ge90\%$), jej kształt
-replikuje się w~drugim potoku GraphRAG, a~klaster parafraz
+tekstowej z~pojedynczego przebiegu: $\ge90\%$ na NQ, $81\%$ na HotpotQA), w~drugim potoku
+GraphRAG (jedno ziarno) bramka również nie sprowadza ataku do poziomu bez ataku, a~klaster parafraz
 rozdziela się w~rankingu podobieństwa, lecz nie w~punkcie
-operacyjnym 1\% FPR --- trwały sygnał obronny szukać należy
+operacyjnym 1\% FPR --- trwałego sygnału obronnego należy szukać
 w~kanale, do którego atakujący nie ma dostępu zapisu: to zasada
 projektowa, nie gwarancja (rozdz.~\ref{rozd:synteza} podaje mierzalne
 kontrprzykłady w~obie strony). Wszystkie liczby pochodzą
-z~paczki reprodukcyjnej
-(code/results/*.csv); wyniki walidowano na realnych grafach komunikacji
+z~plików wynikowych paczek reprodukcyjnych
+(głównie code/results/*.csv; wyjątki wskazano przy tabelach); wyniki walidowano na realnych grafach komunikacji
 (Enron, email-Eu-core, CollegeMsg), publicznym grafie wiedzy FB15k-237
 oraz realnym potoku GraphRAG (LightRAG, protokół PoisonedRAG na
-Natural Questions).
+Natural Questions i~HotpotQA).
 
 \medskip
 \noindent\textbf{Słowa kluczowe:} phishing lateralny; graf komunikacji;
@@ -160,24 +159,24 @@ knowledge graph. The thesis of the dissertation has three parts.
 First, the detection signal for the targeted tail can be read
 from the relations and timing of these graphs, not from the content
 of a single message: the recipient-side cascade wave stays above
-chance level under a stealthy attack on a
-sparse background --- one that breaks volumetric detection (at full
-background density volumetrics win, so the detector ranking depends
-on background density), and
+chance level under a stealthy attack on the study graph and under the sparse matched-core
+protocol --- one that breaks volumetric detection (at full density on real graphs volumetrics
+win, so the detector ranking depends on the evaluation protocol, density being only one of its
+differences), and
 the multiplex (AUC
 0.70$\to$0.88, with false alarms on legitimate new senders eliminated; both figures partly
 follow from the definition of a legitimate new sender, and the margin attributable to the layer
 structure itself is about 0.05 AUC)
-detects senders without layer coverage and is above all a
+is above all a
 false-alarm filter --- it does not detect cold
 impersonation. Second, an empirical result of a streaming detector can be inflated by four
 mechanisms, which four conditions prevent: event-level causality of features, victim-disjoint
 splits, removal of the marginal time signature, and realistic trace
 fabrication; the dissertation operationalizes them formally
-(theorems with constructive counterexamples) and shows an example of the inflation on a subset
+(theorems, with a constructive counterexample for look-ahead) and shows an example of the inflation on a subset
 of the Enron corpus (the rhythm-leak trap: an apparent sensitivity of 0.73
 drops to 0.03 --- three times the chance level --- under an
-honest temporal split, with the ranking intact and AUC dropping
+honest temporal split, with the ranking preserved but weakened: AUC drops
 from 0.86 to 0.75), with
 victim-disjoint splits remaining a protocol condition, not a
 separate measurement. Conversely,
@@ -186,22 +185,23 @@ imposing bucket-level causality instead of event-level causality
 of the result. Third, once the
 knowledge graph becomes an operational tool --- a notepad, the memory
 of GraphRAG --- the natural defense against fabrication, source
-corroboration, fails exactly where the attacker can synthesize the
-structure it counts: under a validated LLM judge (five seeds) the
-standard poisoning recipe keeps its net ASR flat in the gate
-threshold on both corpora (0.23--0.30; the single-run text-match
-metric is an upper bound of $\ge$90\%), the headline replicates in a
-second GraphRAG pipeline, and its paraphrase cluster separates in
+corroboration, in the studied gate implementation lowers the ASR of neither the multi-text recipe
+nor the single-source attack, so the data do not tell whether the principle or the implementation
+fails: under a validated LLM judge (five seeds) the
+standard poisoning recipe keeps its net ASR flat across gate
+thresholds on both corpora (0.23--0.30; the single-run text-match
+metric is an upper bound of $\ge$90\% on NQ and 81\% on HotpotQA), in a second GraphRAG
+pipeline (one seed) the gate likewise fails to bring the attack down to the no-attack level, and its paraphrase cluster separates in
 the similarity ranking but not at the 1\% FPR operating point ---
 a lasting defensive signal is to be sought in a channel to which
 the attacker has no write access: a design principle, not a
 guarantee (Chapter 8 gives measurable counterexamples in both
 directions). All numbers come
-from the reproduction
-package (code/results/*.csv); results were validated on real
+from the result files of the reproduction
+packages (mainly code/results/*.csv; exceptions are noted at the tables); results were validated on real
 communication graphs (Enron, email-Eu-core, CollegeMsg), the public
 knowledge graph FB15k-237, and a real GraphRAG pipeline (LightRAG, the
-PoisonedRAG protocol on Natural Questions).
+PoisonedRAG protocol on Natural Questions and HotpotQA).
 
 \medskip
 {\interlinepenalty=10000\noindent\textbf{Keywords:} lateral phishing; communication graph;
@@ -311,18 +311,18 @@ termin jest wprowadzony.
 każdy nosiciel pisze do swoich kontaktów w~jednym kubełku
 (rozdz.~\ref{rozd:kaskada}, tab.~\ref{tab:k-stealth}).
 \item[stealthy det / stealthy emp] --- atakujący skryty: $K$
-nosicieli, po jednej wysyłce na kubełek; \emph{det} --- odstępy
+wysyłek na nosiciela, po jednej na kubełek; \emph{det} --- odstępy
 deterministyczne generatora, \emph{emp} --- odstępy próbkowane
 z~rozkładu tła (sekcja~\ref{sec:k-stealth}).
 \item[adaptive] --- insider adaptacyjny: własne aktywne kubełki,
-odbiorcy wyłącznie spoza dawnych kontaktów, warianty
+odbiorcy głównie spośród dawnych adresatów, warianty
 ograniczony/nieograniczony (sekcja~\ref{sec:k-realne}, tab.~\ref{tab:k-snap}).
 \item[matched-core] --- protokół rzadkiego tła: ${\sim}3$ wiadomości
 tła na kubełek, dopasowany rdzeń kontaktów (rozdz.~\ref{rozd:kaskada}).
 \item[środowisko cb] --- wariant środowiska kaskady bez bitu rytmu
 w~cechach (detektory odniesienia \texttt{cb\_*}; tab.~\ref{tab:k-baselines}).
 \item[fan-out] --- liczba odbiorców pojedynczej wysyłki; martwe
-pole detekcji fali to fan-out $1$ (tab.~\ref{tab:k-fanout}).
+pole detekcji to fan-out $1$ bez propagacji (atak chirurgiczny, tab.~\ref{tab:k-fanout}).
 \item[detektor odniesienia (\emph{baseline})] --- detektory, z~którymi porównujemy
 (COMPA, hopper, kontekst ręczny; sekcja~\ref{sec:k-hierarchia}, tab.~\ref{tab:k-baselines}).
 \item[text-match] --- metryka dopasowania tekstu (substring) z~pojedynczego przebiegu; górna granica ASR (sekcja~\ref{sec:kg-gate}).

@@ -39,12 +39,13 @@ personalizacji językowe modele obniżają z~każdym rokiem
 spear phishing w~reżimie BEC.
 
 Detekcja phishingu bywa przedstawiana jako problem niemal rozwiązany.
-Nowoczesne filtry, oparte na treści i~reputacji, klasyfikują kampanie
+Nowoczesne detektory phishingu (poczty i~stron), oparte na treści i~reputacji, klasyfikują kampanie
 masowe z~dokładnością $\sim$98\% na typowych benchmarkach
 \citep{birthriya2025detection,tan2020graph}. Liczba ta jest jednak
 myląca, ponieważ dokładność na benchmarkach jest zdominowana przez ogon masowy,
 podczas gdy rzadki ogon ukierunkowany --- spear phishing i~BEC ---
-napędza większość strat finansowych \citep{cidon2019high,ho2019detecting},
+odpowiada za znaczną część strat finansowych \citep{fbi2026ic3} i~jest przedmiotem
+osobnych metod detekcji \citep{cidon2019high,ho2019detecting},
 jednocześnie z~definicji omijając metody oparte na treści. Lateral phishing
 jest najtrudniejszym przypadkiem tego ogona. Przejęte konto przechodzi
 każdą kontrolę tożsamości, reputacji czy relacji, bo wszystkie one są
@@ -70,12 +71,12 @@ nadawcy, otoczenie odbiorcy, spójność między warstwami wiedzy --- są
 dla detektora kanałem sygnałowym. Obrońca nie musi czytać treści.
 Wystarczy, że czyta relacje i~czas grafu. Rozdział~\ref{rozd:kaskada}
 pokazuje, że fala po stronie odbiorców kaskady utrzymuje się powyżej
-poziomu losowego pod atakiem skrytym na tle rzadkim --- takim, który
+poziomu losowego pod atakiem skrytym na grafie studyjnym i~przy rzadkim tle (matched-core) --- takim, który
 łamie detekcję wolumetryczną --- natomiast na tle pełnej gęstości
 wygrywa wolumetria; rozdział~\ref{rozd:multipleks} pokazuje,
-że niespójność międzywarstwowa multipleksu wiedzy domenowej oddziela
-impersonację zewnętrzną od legalnych nowych nadawców tam, gdzie
-detektor oparty wyłącznie na kontaktach zawodzi całkowicie.
+że niespójność międzywarstwowa multipleksu wiedzy domenowej likwiduje fałszywe alarmy na legalnych
+nowych nadawcach z~pokryciem OSINT, na których alarmuje detektor oparty wyłącznie na kontaktach;
+zimnej impersonacji nie wykrywa.
 
 \emph{Po drugie, graf jako mapa atakującego.} Grafy organizacji nie są
 wyłączną własnością obrońcy. Dokładnie te same struktury --- lista
@@ -84,9 +85,9 @@ nawiguje, wybierając ofiary i~budując preteksty. Narażenie jest przy
 tym strukturą, nie osobowością. Rozdział~\ref{rozd:multipleks}
 mierzy je \emph{detektorowo-relatywnie} (jako narażenie, które
 detektor zostawia dla danej roli i~kanału ataku) i~pokazuje, że
-o~narażeniu decyduje kanał ataku, a~nie ranga w~organizacji ---
-zimna impersonacja zostawia strukturalną podłogę narażenia
-na każdym stanowisku. Mapa atakującego i~narzędzie obrońcy to więc
+ranga w~organizacji nie chroni przed narażeniem, a~różnica między kanałami ataku zależy od
+mieszanki zdarzeń i~budżetu fałszywych alarmów --- zimna impersonacja przy progu
+cross-fittingu nie jest wykrywana na żadnym stanowisku (efekt budżetu). Mapa atakującego i~narzędzie obrońcy to więc
 ten sam obiekt, odczytany z~dwóch stron.
 
 \emph{Po trzecie, graf jako cel ataku.} Gdy graf wiedzy staje się
@@ -100,7 +101,7 @@ przypadkiem ostrzegawczym dla dwóch pierwszych, bowiem każdy sygnał
 obronny oparty na grafie jest tak mocny, jak mocny jest kanał,
 w~którym atakujący nie ma dostępu zapisu. Ta trzecia rola zasługuje
 w~rozprawie na bramkę --- dosłownie: bramkę korroboracji --- i~na jej
-obalony rachunek kosztów. Jej dynamikę domyka rozszerzenie pętlowe:
+rachunek kosztów, którego badana implementacja nie realizuje w~realnym potoku. Jej dynamikę domyka rozszerzenie pętlowe:
 gdy system zamyka pętlę zapisem własnych odpowiedzi do pamięci,
 zatrucie staje się uporczywym obciążeniem w~testach pętli zbieżności ---
 z~mierzalnym progiem przejęcia, z~bramką korroboracji podnoszącą
@@ -123,28 +124,28 @@ detekcyjny dla ogona ukierunkowanego można odczytać z~relacji
 i~czasu tych grafów, a~nie z~treści pojedynczej wiadomości:
 (a)~odbiorcza fala kaskady utrzymuje się powyżej poziomu losowego
 pod atakiem skrytym, który rozkłada wysyłki w~czasie i~łamie
-detekcję wolumetryczną --- na tle o~rzadkiej gęstości; na tle
-o~pełnej gęstości wygrywa detektor wolumetryczny, więc ranking
-detektorów zależy od gęstości tła; (b)~multipleks wiedzy
-domenowej wykrywa nadawców bez pokrycia warstwami i~przede
-wszystkim likwiduje fałszywe alarmy na legalnych nowych
+detekcję wolumetryczną --- na grafie studyjnym i~przy rzadkim tle (matched-core); na realnych grafach przy pełnej
+gęstości wygrywa detektor wolumetryczny, więc ranking
+detektorów zależy od protokołu; (b)~multipleks wiedzy
+domenowej przede wszystkim likwiduje fałszywe alarmy na legalnych nowych
 nadawcach --- tam, gdzie detektor oparty wyłącznie na
 kontaktach zawodzi całkowicie. Likwidacja fałszywych alarmów wynika częściowo z~definicji
 legalnego nowego nadawcy jako konta obecnego na warstwie OSINT; margines przypisywalny samej
 strukturze warstw to około $0{,}05$ AUC (sekcja~\ref{sec:m-osint}).
 \item[T2 (ewaluacja).] Empiryczny wynik detektora strumieniowego --- AUC,
-czułość w~punkcie pracy --- może zostać dowolnie zawyżony przez cztery mechanizmy, którym
-zapobiegają cztery warunki: (i)~cechy są zdarzeniowo-przyczynowe (nie widzą
+czułość w~punkcie pracy --- może zostać zawyżony przez cztery mechanizmy, którym
+zapobiegają cztery warunki ewaluacji: (i)~cechy są zdarzeniowo-przyczynowe (nie widzą
 przyszłości), (ii)~podział ewaluacyjny jest rozłączny po ofiarach,
 (iii)~brzegowa sygnatura czasowa iniekcji jest zmierzona i~usunięta,
 (iv)~fabrykacja śladów jest losowana z~rozkładu śladów prawdziwych.
 Warunki te są wystarczające do wykluczenia opisanych mechanizmów, a~nie konieczne dla
-wiarygodności wyniku. Rozprawa pokazuje formalnie, że naruszenie każdego z~nich może zawyżyć
-wynik (twierdzenia z~konstrukcyjnymi kontrprzykładami, rozdz.~\ref{rozd:formalny}), i~podaje
-przykład empiryczny (pułapka wycieku rytmu na podzbiorze korpusu Enron:
+wiarygodności wyniku. Dla warunku (i) rozprawa podaje konstrukcyjny kontrprzykład, dla (iii)
+oszacowanie (lemat~\ref{lem:probe}), dla (ii) argument, a~dla (iv) stwierdzenie ze szkicem dowodu
+(stw.~\ref{prop:fab}) i~ilustrację empiryczną (rozdz.~\ref{rozd:formalny}); podaje też
+przykład empiryczny zawyżenia (pułapka wycieku rytmu na podzbiorze korpusu Enron:
 pozorna czułość \RhythmLeakySens spada do \RhythmSplitSens --- poziomu
 $3\times$FPR --- pod podziałem czasowym). Własne protokoły końcowe rozprawy spełniają warunki
-(i) i~(iv); rozłączność po ofiarach (ii) jest warunkiem protokołu bez osobnego pomiaru,
+(i) (z~wyjątkiem cech węzłów GNN) i~(iv); rozłączność po ofiarach (ii) jest warunkiem protokołu bez osobnego pomiaru,
 a~warunek (iii) jest spełniony tylko częściowo (rozdz.~\ref{rozd:zakonczenie}).
 \item[T3 (obrona i~jej granice).] Ochrona systemów opartych na grafach
 organizacji --- detekcja anomalii na grafie, wyszukiwanie GraphRAG nad
@@ -152,23 +153,24 @@ grafem --- zstępuje naturalnie do sygnałów \emph{strukturalnych}:
 liczników, spójności międzywarstwowej, korroboracji źródłowej.
 Te sygnały są realne, ale \emph{kruche}. Upadają dokładnie wtedy,
 gdy atakujący może zsyntetyzować strukturę, którą one sprawdzają ---
-temporalne rozłożenie wysyłek pokonuje liczniki wolumetryczne
-(rozdz.~\ref{rozd:kaskada}), zimny start pokonuje niespójność
-międzywarstwową (rozdz.~\ref{rozd:multipleks}), a~trucie
-wielotekstowe pokonuje korroborację źródłową. Pod walidowanym sędzią
+temporalne rozłożenie wysyłek pokonuje liczniki wolumetryczne na grafie studyjnym i~przy rzadkim
+tle, choć przy pełnej gęstości liczniki wygrywają (rozdz.~\ref{rozd:kaskada}), zimny start pokonuje niespójność
+międzywarstwową (rozdz.~\ref{rozd:multipleks}), a~trucia wielotekstowego nie zatrzymuje badana
+implementacja bramki korroboracji (ataku jednoźródłowego również, więc mechanizm pozostaje
+nierozstrzygnięty). Pod walidowanym sędzią
 LLM standardowa receptura pięciu tekstów na pytanie utrzymuje ASR
 netto płaskie względem progu bramki na obu korpusach
 ($0{,}23$--$0{,}30$; metryka tekstowa z~pojedynczego przebiegu daje
-górną granicę $\ge 90\%$), a~jej wytworzony klaster parafraz rozdziela
+górną granicę $\ge 90\%$ na NQ i~$81\%$ na HotpotQA), a~jej wytworzony klaster parafraz rozdziela
 się w~rankingu podobieństwa (AUC \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp)
-(rozdz.~\ref{rozd:kg}). Trwały sygnał obronny szukać należy w~kanale,
+(rozdz.~\ref{rozd:kg}). Trwałego sygnału obronnego należy szukać w~kanale,
 do którego atakujący nie ma dostępu zapisu --- to zasada projektowa,
 nie gwarancja: rozdz.~\ref{rozd:synteza} podaje mierzalne
 kontrprzykłady w~obie strony.
 \end{description}
 
 Wszystkie trzy części łączy wspólna metoda. Każda liczba w~rozprawie pochodzi
-z~paczki reprodukcyjnej (\texttt{code/results/*.csv}), każda przewaga
+z~plików wynikowych paczek reprodukcyjnych (głównie \texttt{code/results/*.csv}; wyjątki wskazano przy tabelach), każda przewaga
 detektora jest poddana ablacyjnej kontroli (tasowanie czasu, tasowanie
 warstw, przegląd poziomów fabrykacji), a~każde twierdzenie operacyjne jest
 wypowiedziane z~jawną arytmetyką bazy (prewalencją). Przy realnej
@@ -192,13 +194,13 @@ kontrolą tasowania czasu i~przenosi się kierunkowo na realne
 topologie. Hipoteza ta \emph{nie potwierdziła się}: tasowanie czasu
 nie porusza modelu temporalnego (nie ma przewagi do zniszczenia),
 na grafie studyjnym prowadzą cechy kontekstu ręcznego, a~pod
-atakiem skrytym sygnał utrzymuje się na tle rzadkim --- na tle
-pełnej gęstości wygrywa wolumetria
-(sekcja~\ref{sec:k-hierarchia}; rozdz.~\ref{rozd:kaskada}).
+atakiem skrytym sygnał utrzymuje się na grafie studyjnym i~przy rzadkim tle (matched-core) --- na
+realnych grafach przy pełnej gęstości wygrywa wolumetria
+(sekcje~\ref{sec:k-hierarchia} i~\ref{sec:k-realne}).
 \item[RQ2 (granice sygnału kaskadowego).] Jakie są operacyjne granice
-tego sygnału? Podteza: sygnał wymaga fan-outu $\ge2$ (atak chirurgiczny
+tego sygnału? Podteza: bez propagacji sygnał wymaga fan-outu $\ge2$ (atak chirurgiczny
 na jednego odbiorcę jest niewidoczny dla wszystkich detektorów),
-degraduje łagodnie pod szumem etykiet i~skalą, a~przy realnej
+kurczy się pod szumem etykiet (najszybciej w~modelu nauczonym), ze skalą spada punkt pracy modelu nauczonego, a~przy realnej
 prewalencji detektory służą jako instrument triażu (rozdz.~\ref{rozd:kaskada}).
 \item[RQ3 (sygnał międzywarstwowy).] Czy impersonacja zewnętrzna
 oddziela się od legalnych nowych nadawców przez \emph{niespójność
@@ -211,13 +213,13 @@ uczciwym podziałem czasowym
 (rozdz.~\ref{rozd:multipleks}).
 \item[RQ4 (narażenie i~granice).] Co graf wiedzy domenowej mówi o~tym,
 \emph{kto} jest najbardziej narażony, i~co się dzieje z~tą klasą
-detektorów, gdy ich ewaluacja przecieka? Podteza: kanał ataku, nie ranga
-ofiar w~organizacji, napędza narażenie (zimna impersonacja zostawia
-strukturalną podłogę narażenia na każdym stanowisku),
-a~wyciek rytmu zawyża raportowaną czułość detektorów
-behawioralnych wielokrotnie --- z~uczciwych \RhythmSplitSens{} do
+detektorów, gdy ich ewaluacja przecieka? Podteza: ranga ofiar w~organizacji nie chroni przed narażeniem, a~różnica między kanałami zależy
+od mieszanki i~budżetu (zimna impersonacja przy progu cross-fittingu nie jest wykrywana na
+żadnym stanowisku),
+a~wyciek rytmu zawyża raportowaną czułość jednobitowego detektora rytmu na podzbiorze Enronu
+wielokrotnie --- z~uczciwych \RhythmSplitSens{} do
 \RhythmLeakySens{}@1\%
-(AUC $\RhythmLeakyAUC\to\RhythmSplitAUC$), przy czym sam poziom
+(AUC: $\RhythmSplitAUC$ uczciwie wobec $\RhythmLeakyAUC$ z~wyciekiem), przy czym sam poziom
 \RhythmSplitSens{} częściowo
 wynika z~konwencji progu przy bloku remisów
 (rozdz.~\ref{rozd:multipleks}).
@@ -235,7 +237,7 @@ $\ge m$ niezależnych źródeł --- broni grafowego wyszukiwania przed
 truciem typu PoisonedRAG, i~ile kosztuje na ruchu legalnym? Podteza:
 w~wariancie kontrolowanym bramka podnosi koszt ataku do $\ge 2$
 niezależnych śladów publicznych, ale w~realnym potoku (LightRAG,
-protokół PoisonedRAG na NQ) receptura \emph{jak opublikowana} ---
+protokół PoisonedRAG na NQ i~HotpotQA) receptura \emph{jak opublikowana} ---
 pięć tekstów na pytanie --- utrzymuje ASR netto płaskie względem
 progu bramki na obu korpusach (metryka tekstowa z~pojedynczego
 przebiegu jest tylko górną granicą), a~jej klaster parafraz
@@ -261,7 +263,8 @@ rozdziały.
 operacyjna rama warunków ewaluacji strumieniowej --- klasa cech i~detektorów zdarzeniowo-przyczynowych, trzy mechanizmy wycieku
 (look-ahead, cechy definiujące etykietę, sygnatura iniekcji)
 i~jedno źródło zaniżenia (ślepota wewnątrzkubełkowa)
-jako twierdzenia z~konstrukcyjnymi kontrprzykładami,
+jako twierdzenia i~stwierdzenia (konstrukcyjny kontrprzykład dla look-ahead, oszacowanie dla
+sygnatury iniekcji),
 dekompozycja wyniku na składową czysto czasową (lemat o~sondzie
 brzegowej, lem.~\ref{lem:probe}) i~sprzęgającą czas z~grafem
 (twierdzenie o~usunięciu sygnatury, tw.~\ref{thm:injection}),
@@ -275,16 +278,14 @@ testów w~kodzie.
 with Applications}): lateral phishing jako temporalne
 naruszenie grafu komunikacji organizacji, z~modelem zagrożeń obejmującym
 kaskadę naiwną i~atakującego skrytego; pomiar granic sygnału
-odbiorczego fali kaskady --- na tle rzadkim sygnał utrzymuje się
+odbiorczego fali kaskady --- na grafie studyjnym i~przy rzadkim tle (matched-core) sygnał utrzymuje się
 powyżej losowego pod atakiem skrytym, który łamie detekcję
-wolumetryczną, a~na realnych grafach (Enron, \texttt{email-Eu-core},
-\texttt{CollegeMsg}) jest obecny w~dystansie, lecz wolumetria
+wolumetryczną, a~na realnych grafach przy pełnej gęstości tła (Enron, \texttt{email-Eu-core} i~\texttt{CollegeMsg} z~prawdziwym zegarem) jest obecny, lecz wyraźnie słabszy, a~wolumetria
 dominuje --- jedynym wygranym blokiem sygnału porządku jest
-kaskada masowa na \texttt{CollegeMsg};
+kaskada masowa na \texttt{CollegeMsg} (z~zastrzeżeniem reguły remisów);
 tasowanie czasu nie porusza modelu nauczonego; pomiar zależności
-rankingu detektorów od gęstości tła --- ewaluacja wyłącznie na rzadkim
-tle daje błędny ranking detektorów (na pełnej gęstości wygrywa
-wolumetria).
+rankingu detektorów od protokołu --- ranking z~rzadkiego tła odwraca się przy pełnej gęstości,
+gdzie wygrywa wolumetria (przy czym protokoły różnią się nie tylko gęstością).
 \item \textbf{Formalizacja i~pomiar naruszenia grafu wiedzy domenowej}
 (rozdz.~\ref{rozd:multipleks}, na bazie
 artykułu B, \emph{Journal of Information Security and
@@ -297,14 +298,14 @@ rytmu} --- wraz z~detektorowo-relatywną miarą narażenia
 (rozdz.~\ref{rozd:kg}, na bazie artykułu C, \emph{IEEE}):
 dwukierunkowy pomiar grafu wiedzy jako narzędzia operacyjnego ---
 mapy atakującego i~celu ataku --- z~bramką spójności i~jej
-\emph{obalonym rachunkiem kosztów}. Wariant kontrolowany (GraphRAG-lite)
+rachunkiem kosztów, którego badana implementacja nie realizuje w~realnym potoku. Wariant kontrolowany (GraphRAG-lite)
 pokazuje eskalację kosztu ataku do $\ge 2$ niezależnych śladów
 publicznych, a~wariant rzeczywisty (LightRAG + GLM, protokół PoisonedRAG
-na NQ) pokazuje, że receptura \emph{jako opublikowana} --- pięć
+na NQ i~HotpotQA) pokazuje, że receptura \emph{jako opublikowana} --- pięć
 tekstów na pytanie --- utrzymuje ASR netto płaskie względem progu
 bramki ($0{,}23$--$0{,}30$ na obu korpusach pod walidowanym sędzią;
 metryka tekstowa z~pojedynczego przebiegu daje górną granicę
-$\ge 90\%$), a~jej klaster parafraz rozdziela się w~rankingu
+$\ge 90\%$ na NQ i~$81\%$ na HotpotQA), a~jej klaster parafraz rozdziela się w~rankingu
 podobieństwa (AUC \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie
 operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp); walidacja
 na publicznym FB15k-237 domyka granice. Spójność rankinguje,
@@ -312,7 +313,7 @@ ale nie sięga punktu operacyjnego (czułość $\approx 0$ przy
 FPR $1\%$), a~fabrykator znający cechę ją neutralizuje. Rozszerzenie
 pętlowe (sekcja~\ref{sec:kg-loop}) domyka dynamikę: próg przejęcia
 $b^* \approx \Delta$ ataku uporczywego w~pętli z~pamięcią,
-przeniesienie bramki korroboracji (podnosi koszt, nie próg, gratis)
+przeniesienie bramki korroboracji (podnosi koszt ataku, nie próg, bez kosztu na ruchu czystym)
 oraz odwrócenie skutku bramki dowodowej --- pomiar pokazujący, że statystyczna
 obrona anty-szumowa działająca na kanale ataku służy w~tym reżimie
 atakującemu, co daje najostrzejsze sformułowanie zasady kanału zapisu.
@@ -323,16 +324,15 @@ realne topologie; sekcja~\ref{sec:k-protokol}), uzupełniony audytem szumu etyki
 zoperacjonalizowany w~rozdziale formalnym i~zastosowany w~rozdziałach
 empirycznych; operacyjna definicja tego, co znaczy „detektor
 tej klasy działa”, wraz z~jawnym wyznaczeniem granic (martwe pole
-fan-out 1, szum etykiet, skala, próg bazowy).
+fan-out 1 bez propagacji, szum etykiet, skala, próg bazowy).
 \end{enumerate}
 
 Modele uczone użyte w~rozprawie --- temporal graph network z~pamięcią
 węzłów i~gradient boosting --- to standardowe narzędzia; wkładem jest
 ujęcie phishingu ukierunkowanego jako mierzalnego naruszenia grafów
 organizacji oraz pomiar granic sygnału odbiorczego i~zależności
-rankingu detektorów od gęstości tła: na tle rzadkim sygnał utrzymuje
-się powyżej losowego pod atakiem skrytym, a~na tle pełnej gęstości
-i~na grafach SNAP dominuje wolumetria.
+rankingu detektorów od protokołu: na grafie studyjnym i~przy rzadkim tle (matched-core) sygnał utrzymuje
+się powyżej losowego pod atakiem skrytym, a~na realnych grafach przy pełnej gęstości tła (Enron, \texttt{email-Eu-core} i~\texttt{CollegeMsg} z~prawdziwym zegarem) dominuje wolumetria.
 
 \section{Powiązanie z~artykułami}
 \label{sec:w-artykuly}
@@ -357,7 +357,7 @@ Dependable and Secure Computing}, manuskrypt): graf wiedzy jako
 narzędzie operacyjne (note-grafy, CTI KG, GraphRAG) i~jako cel ataku ---
 realistyczna fabrykacja śladów OSINT, trucie korpusu GraphRAG-lite
 z~bramką spójności, bramka w~realnym potoku LightRAG (protokół
-PoisonedRAG, Natural Questions), fabrykacja trójek na publicznym
+PoisonedRAG, Natural Questions i~HotpotQA), fabrykacja trójek na publicznym
 FB15k-237 --- materiał rozdziału~\ref{rozd:kg};
 \item \textbf{Artykuł D} (czasopismo \emph{Neurocomputing}, zgłoszony; autorzy:
 P.~Kuraś, D.~Kleczyński, K.~Warpechowski; autor rozprawy jest współautorem):
@@ -370,7 +370,7 @@ użytego w~rozszerzeniu pętlowym rozdziału~\ref{rozd:kg};
 \item \textbf{Artykuł E} (czasopismo Information Sciences, manuskrypt
 przygotowany do zgłoszenia; autorzy: K.~Warpechowski, P.~Kuraś,
 D.~Kleczyński): pętla agentowa RAG z~pamięcią jako pętla iterate--test ---
-warunek przejęcia (propozycja z~dowodem) i~próg zatrucia
+warunek przejęcia (propozycja ze szkicem dowodu) i~próg zatrucia
 $b^* \approx \Delta$, zatrucie jako porażka selekcji, a~nie odkrycia,
 porównanie bramki korroboracji (koszt, nie próg) z~bramką dowodową
 (odwrócenie obrony anty-szumowej pod przeciwnikiem), lepkość pamięci
@@ -379,9 +379,9 @@ sama wskazówka co do pochodzenia jako dźwignia, potwierdzona prerejestrowanym 
 kontrolnym) ---
 materiał rozszerzenia pętlowego rozdziału~\ref{rozd:kg}
 (sekcja~\ref{sec:kg-loop}); twierdzenie zbieżności oraz protokoły obciążenia
-i~bramki dowodowej pochodzą z~towarzyszącego manuskryptu
-\citep{kuras2026convergence,kuras2026seed}, którego współautorem jest
-autor rozprawy;
+i~bramki dowodowej pochodzą z~prac towarzyszących
+\citep{kuras2026convergence,kuras2026seed}: twierdzenie zbieżności to praca P.~Kurasia i~in.
+\citep{kuras2026convergence}, a~współautorem \citet{kuras2026seed} jest autor rozprawy;
 \item \textbf{Praca F} (w~przygotowaniu: prerejestrowany plan i~kod, bez
 wyników; autorzy: K.~Warpechowski, P.~Kuraś): koszt grafu w~wyszukiwaniu ---
 benchmark koszt--jakość--utrzymanie rodziny GraphRAG (MS GraphRAG, LightRAG,
@@ -396,10 +396,11 @@ było przyciąć. F jest opisana w~rozdziale syntezy
 Każde twierdzenie rozdziału formalnego mapuje się na konkretny
 eksperyment z~paczki reprodukcyjnej (tab.~\ref{tab:mapping}
 w~rozdz.~\ref{rozd:formalny}); każda liczba w~rozdziałach empirycznych
-pochodzi wprost z~plików \texttt{code/results/*.csv}. Trzy wcześniejsze
+pochodzi wprost z~plików wynikowych paczek reprodukcyjnych. Trzy wcześniejsze
 usterki wycieku (momentum liczone z~przyszłych kubełków, liczniki
 wolumetryczne liczone na całym strumieniu, cechy stopni GNN ze splitu
-testowego) zostały usunięte przed przeliczeniem \emph{wszystkich}
+testowego) zostały usunięte (stopnie GNN liczone są jednak nadal z~całej treningowej części tygodnia
+ataku, więc nie są zdarzeniowo-przyczynowe) przed przeliczeniem \emph{wszystkich}
 wyników --- zgodnie z~regułą: każda cecha strumieniowa liczona
 wyłącznie z~przeszłości, \emph{zgodnie z~pamięcią modelu temporalnego}
 (rozdz.~\ref{rozd:formalny}, def.~\ref{def:causal-feature}).
@@ -438,8 +439,8 @@ wszystkie wyniki empiryczne: porządek totalny zdarzeń strumienia
 pocztowego, definicję cechy zdarzeniowo-przyczynowej, trzy mechanizmy
 wycieku (look-ahead, cechy definiujące etykietę, sygnatura iniekcji)
 oraz ślepotę wewnątrzkubełkową --- źródło zaniżenia, nie wycieku ---
-sformułowane jako twierdzenia
-z~konstrukcyjnymi kontrprzykładami, sondę czasową, kontrolę tasowania,
+sformułowane jako twierdzenia i~stwierdzenia (konstrukcyjny kontrprzykład dla look-ahead, oszacowanie dla
+sygnatury iniekcji), sondę czasową, kontrolę tasowania,
 realistyczną fabrykację śladów i~arytmetykę bazy. Kluczowe dla nawigacji
 po rozprawie jest mapowanie obiektów formalnych na zmierzone
 wielkości (tab.~\ref{tab:mapping} w~tym rozdziale).
@@ -448,7 +449,7 @@ Rozdział~\ref{rozd:kaskada} (na bazie artykułu A) rozwija lateral
 phishing jako naruszenie grafu komunikacji w~czasie: model zagrożeń
 kaskady, hierarchię detektorów rosnącej świadomości temporalnej,
 wyniki na grafie studyjnym, atakującego skrytego, który rozkłada
-wysyłki w~czasie, granice modelu zagrożeń (martwe pole fan-outu 1),
+wysyłki w~czasie, granice modelu zagrożeń (martwe pole fan-outu 1 bez propagacji),
 stabilność pod szumem etykiet i~skalą, walidację na trzech realnych
 grafach komunikacji (Enron, \texttt{email-Eu-core},
 \texttt{CollegeMsg}) oraz rygor ewaluacji z~jawną arytmetyką bazy.
@@ -464,13 +465,13 @@ Rozdział~\ref{rozd:kg} (na bazie artykułu C) odwraca perspektywę:
 organizacyjny graf wiedzy jako narzędzie operacyjne (note-grafy,
 CTI KG, GraphRAG) i~jako \emph{cel ataku} --- realistyczną fabrykację
 śladów OSINT, trucie korpusu GraphRAG z~bramką spójności i~jej
-obalaniem przez recepturę wielotekstową w~realnym potoku (LightRAG,
-protokół PoisonedRAG na Natural Questions), walidację fabrykacji
+brakiem obniżenia ASR receptury wielotekstowej w~realnym potoku (LightRAG,
+protokół PoisonedRAG na Natural Questions i~HotpotQA), walidację fabrykacji
 trójek na publicznym FB15k-237.
 
 Rozdział~\ref{rozd:synteza} syntetyzuje wyniki trzech rozdziałów
 empirycznych w~świetle twierdzeń formalnych. Zbiera, które przewagi
-detektorów przeżywają cztery warunki przyczynowości, i~wypowiada
+detektorów przeżywają cztery warunki ewaluacji, i~wypowiada
 implikacje operacyjne dla zespołów SOC --- w~tym arytmetykę triażu
 przy realnej prewalencji. Rozdział~\ref{rozd:zakonczenie} podsumowuje
 odpowiedzi na pytania badawcze RQ1--RQ6, ograniczenia rozprawy
@@ -480,9 +481,8 @@ Czytelnikowi nastawionemu na wyniki polecamy następującą ścieżkę
 skróconą: skrót tego rozdziału (sekcja~\ref{sec:w-tldr}), tezy i~twierdzenia oraz tablica mapowania
 rozdziału~\ref{rozd:formalny}, podsumowania RQ na końcach rozdziałów
 empirycznych oraz rozdział~\ref{rozd:synteza}; czytelnikowi
-nastawionemu na metodę --- kolejne rozdziały po kolei, ponieważ ramą
-formalną (rozdz.~\ref{rozd:formalny}) czyta się je najsprawniej
-całościowo.
+nastawionemu na metodę --- kolejne rozdziały po kolei, ponieważ wszystkie opierają się na ramie
+formalnej z~rozdz.~\ref{rozd:formalny}.
 
 \section{Skrót tego rozdziału}
 \label{sec:w-tldr}
@@ -492,8 +492,8 @@ dwóch grafów organizacji --- grafu komunikacji (rozdz.~\ref{rozd:kaskada})
 i~grafu wiedzy domenowej (rozdz.~\ref{rozd:multipleks},
 \ref{rozd:kg}). Teza ma trzy części (T1--T3, sekcja~\ref{sec:w-teza}):
 sygnał detekcyjny można odczytać z~relacji i~czasu grafów, nie z~treści pojedynczej
-wiadomości; wynik ewaluacji strumieniowej jest wiarygodny tylko pod
-czterema warunkami przyczynowości (rozdz.~\ref{rozd:formalny}); a~obrony strukturalne upadają tam, gdzie atakujący może zsyntetyzować
+wiadomości; wynik ewaluacji strumieniowej może zostać zawyżony przez cztery mechanizmy,
+którym zapobiegają cztery warunki ewaluacji (rozdz.~\ref{rozd:formalny}); a~obrony strukturalne upadają tam, gdzie atakujący może zsyntetyzować
 strukturę, którą sprawdzają. Teza jest testowalna przez sześć pytań
 badawczych (RQ1--RQ6, sekcja~\ref{sec:w-rq}); wkład rozprawy --- wraz
 z~trzema artykułami stanowiącymi jej podstawę --- zestawia

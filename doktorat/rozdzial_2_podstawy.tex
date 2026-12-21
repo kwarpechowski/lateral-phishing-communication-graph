@@ -65,8 +65,8 @@ w~całej rozprawie:
 \item \emph{stopień} --- liczba różnych kontaktów konta (wychodzących lub przychodzących);
 \item \emph{egonet} --- podgraf złożony z~wierzchołka, jego sąsiadów i~krawędzi między nimi
 \citep{akoglu2015graph};
-\item \emph{fan-out} wysyłki --- liczba odbiorców jednej wysyłki; atak o~fan-oucie 1 (jeden
-odbiorca) okaże się granicą wykrywalności wszystkich badanych detektorów;
+\item \emph{fan-out} wysyłki --- liczba odbiorców jednej wysyłki; atak o~fan-oucie 1 bez propagacji (jeden
+odbiorca, atak chirurgiczny) okaże się granicą wykrywalności wszystkich badanych detektorów;
 \item \emph{fala odbiorcza} --- sytuacja, w~której wiele kont z~jednego otoczenia dostaje w~krótkim
 oknie pocztę od kogoś, kto sam przed chwilą ją dostał; to ślad kaskady widoczny od strony
 odbiorców, a~nie nadawcy.
@@ -78,7 +78,8 @@ sąsiadów z~pewnym prawdopodobieństwem \citep{leskovec2007outbreak,cheng2014ca
 phishing ma tę samą strukturę: przejęte konto rozsyła wiadomości do kontaktów, część odbiorców
 ulega, a~ich konta stają się kolejnymi nosicielami. Rozprawa nie zakłada jednak, że kaskada
 musi mieć wiele pokoleń --- rozdział~\ref{rozd:kaskada} pokazuje, że do powstania wykrywalnego
-śladu wystarcza kilku odbiorców w~jednym otoczeniu, bez propagacji.
+śladu wystarcza kilku odbiorców w~jednym otoczeniu, bez propagacji --- choć wtedy detektory czytają
+burst nadawcy, a~nie falę po stronie odbiorców.
 
 % ---------------------------------------------------------------------
 \section{Uczenie maszynowe na grafach}
@@ -210,9 +211,9 @@ odpowiedziami systemu RAG. PoisonedRAG \citep{zou2024poisonedrag} pokazuje, że 
 tekstów na pytanie wystarcza, by model odpowiadał zgodnie z~celem atakującego, a~wcześniejsze
 prace optymalizowały fragmenty tak, by trafiały do wyników wyszukiwania \citep{zhong2023poisoning}.
 W~GraphRAG atak ma dodatkowy kanał: zatruty tekst trafia przy indeksowaniu do grafu jako encje
-i~relacje \citep{wen2025fewwords,liang2026graphrag}. Obrony działające na etapie wyszukiwania
-izolują fragmenty i~agregują odpowiedzi \citep{xiang2024robustrag} albo filtrują podejrzane
-fragmenty \citep{pathmanathan2025ragpart}; rozprawa bada obronę innego rodzaju ---
+i~relacje \citep{wen2025fewwords,liang2026graphrag}. Obrony izolują fragmenty i~agregują odpowiedzi
+modelu \citep{xiang2024robustrag} albo już na etapie wyszukiwania odfiltrowują podejrzane
+dokumenty \citep{pathmanathan2025ragpart}; rozprawa bada obronę innego rodzaju ---
 \emph{korroborację}, czyli wymóg potwierdzenia faktu przez kilka niezależnych źródeł
 (rozdział~\ref{rozd:kg}).
 
@@ -227,8 +228,8 @@ nie sprowadza się do dopasowania tekstu: odpowiedź może cytować fałszywą w
 zaprzeczyć. Dlatego stosuje się \emph{sędziego} --- model językowy z~ustalonym poleceniem
 oceniającym odpowiedź \citep{zheng2023judging}. Sędzia jest przyrządem pomiarowym i~wymaga walidacji
 na próbie ocenionej ręcznie; zgodność mierzy się współczynnikiem kappa Cohena
-\citep{mchugh2012interrater} interpretowanym według przyjętej skali \citep{landis1977measurement}.
-Sędzia może też faworyzować odpowiedzi modeli ze swojej rodziny \citep{panickssery2024llm}.
+(omówienie: \citet{mchugh2012interrater}) interpretowanym według przyjętej skali \citep{landis1977measurement}.
+Sędzia może też faworyzować własne odpowiedzi \citep{panickssery2024llm}.
 
 % ---------------------------------------------------------------------
 \section{Metryki detekcji przy niskiej prewalencji}
@@ -293,7 +294,8 @@ wyników w~nauce opartej na uczeniu maszynowym. W~detekcji zagrożeń najczęsts
 cechy liczone z~danych przyszłych (\emph{look-ahead}), losowy podział danych w~obecności dryfu
 \citep{pendlebury2019tesseract}, cechy, które z~konstrukcji danych równają się etykiecie, oraz
 artefakty sposobu wstrzykiwania ataków do danych. Rozdział~\ref{rozd:formalny} formalizuje te
-mechanizmy jako twierdzenia z~kontrprzykładami.
+mechanizmy jako twierdzenia i~stwierdzenia (konstrukcyjny kontrprzykład dla look-ahead, oszacowanie dla
+sygnatury iniekcji).
 
 \paragraph{Podział danych.} Sposób podziału na część uczącą i~testową decyduje o~tym, co mierzy
 wynik. Podział losowy po zdarzeniach pozwala modelowi zapamiętać ofiary i~nadawców obecnych
@@ -331,7 +333,9 @@ Holma \citep{holm1979simple} kontroluje je, zachowując więcej mocy niż korekt
 
 \paragraph{Prerejestracja.} Hipotezy, progi decyzyjne i~kryteria ważności przebiegu zapisane
 \emph{przed} uruchomieniem eksperymentu oddzielają przewidywanie od opisu wyniku. Rozprawa
-stosuje prerejestrację z~datowanymi wpisami w~repozytorium dla wszystkich nowych eksperymentów,
+stosuje prerejestrację z~datowanymi wpisami w~repozytorium dla eksperymentów dodanych po pierwszej
+wersji artykułów (fuzja detektorów, rozbudowa multipleksu, bramka korroboracji w~realnym potoku,
+drugi potok MS GraphRAG, rundy pętli),
 a~wyniki niespełniające prerejestrowanych progów raportuje jako niepotwierdzone.
 
 % ---------------------------------------------------------------------
@@ -351,7 +355,7 @@ atakujący może zmienić \citep{pierazzi2020intriguing}.
 \item \emph{skrytego}, który ogranicza liczbę wysyłek w~jednym oknie czasu, by nie wyróżnić się
 wolumenem;
 \item \emph{adaptacyjnego}, który zna mechanizm detekcji i~dopasowuje do niego zachowanie
-(np. wysyła w~porach aktywności przejętego konta, pisze tylko do nowych odbiorców);
+(np. wysyła w~porach aktywności przejętego konta, pisze tylko do dawnych adresatów);
 \item \emph{fabrykującego ślady}, który dopisuje fałszywe relacje do danych publicznych lub do
 korpusu dokumentów;
 \item \emph{zimnego}, który podszywa się z~zewnątrz bez żadnej historii w~grafie organizacji.
