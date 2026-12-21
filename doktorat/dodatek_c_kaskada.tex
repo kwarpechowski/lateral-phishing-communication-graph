@@ -374,12 +374,13 @@ w~kubełku infekcji i~zawijał kubełki modulo tydzień (tab.~\ref{tab:d-r18-sha
 odstępy z~tygodni historii tła tego samego przebiegu (pula nadawcy, gdy ma on co najmniej $5$ odstępów),
 pierwszą wysyłkę też losuje z~puli i~odrzuca wysyłki za końcem tygodnia ataku. Sygnatury odstępów
 nie usuwa: KS w~tygodniu ataku wynosi $0{,}19$ [$0{,}16$; $0{,}21$] przy $K{=}2$ i~$0{,}18$--$0{,}22$
-przy pozostałych $K$ (kryterium $\le0{,}10$ niespełnione). Przewaga GNN nad COMPA przeżywa emp2
+przy pozostałych $K$ (kryterium $\le0{,}10$ niespełnione). Przewaga GNN nad COMPA (przy podziale po ofiarach,
+który według R19 zawyża wyniki GNN, sekcja~\ref{sec:d-r19}) przeżywa emp2
 ($+0{,}21$ [$0{,}16$; $0{,}26$] przy $K{=}2$, $+0{,}22$ [$0{,}19$; $0{,}25$] przy $K{=}3$); przewaga
 kontekstu ręcznego --- nie ($+0{,}04$ [$-0{,}01$; $0{,}09$] i~$+0{,}03$ [$-0{,}00$; $0{,}07$], $p_{\mathrm{Holm}}=0{,}19$).
 Kontrola samego numeru kubełka pozostaje powyżej $0{,}55$ ($0{,}58$--$0{,}67$), podobnie jak
-w~harmonogramie det od $K{=}2$ ($0{,}59$--$0{,}73$) --- przypuszczalnie skutek zakresu, w~jakim losowany
-jest początek ataku w~tygodniu, a~nie samego harmonogramu (tego R18 nie testował).
+w~harmonogramie det od $K{=}2$ ($0{,}59$--$0{,}73$) --- według R19 skutek zapamiętywania kubełków kaskad
+wspólnych dla treningu i~testu (sekcja~\ref{sec:d-r19}).
 emp2 odrzuca wiele wysyłek, więc atak jest mniejszy, a prewalencja w~tygodniu ataku niższa (tab.~\ref{tab:d-r18-a}).
 
 \begin{table}[htbp]\centering\small
@@ -505,7 +506,8 @@ Graf & Reżim & Zdarzenia ataku & Tło / kubełek osi & Tło / kubełek z~tłem 
 {\sloppy Przebiegi R19 rozstrzygają słabości eksperymentów wskazane w krytycznych przeglądach rozprawy.
 Prerejestracja \texttt{code/experiments/R19\_PREREG.md} została zatwierdzona przed kodem i~wynikami;
 werdykty są w~\texttt{code/results/r19\_verdicts.csv}. Statystyka, maszyna i~ustawienia jak w~R18
-(sekcja~\ref{sec:d-r18}); czułość@1\% podajemy w~obu konwencjach progu. Blok R19-A (bramka
+(sekcja~\ref{sec:d-r18}); tabele R19-B i~R19-C podają AUC, R19-D czułość@1\% w~obu konwencjach progu,
+R19-E w~konwencji oczekiwanego budżetu (deterministyczna w~\texttt{r19\_enron\_channels.csv}). Blok R19-A (bramka
 korroboracji ze statystykami per stan) wymaga modelu językowego i~nie został jeszcze policzony.\par}
 
 \paragraph{R19-B: detektor wolumetryczny z~oknem.} Wariant COMPA z~licznikami okienkowymi
@@ -530,19 +532,25 @@ Harmonogram & $K$ & COMPA & COMPA z~oknem & kontekst & GNN & czas \\
 \end{table}
 
 \paragraph{R19-C: podział rozłączny po kaskadach.} Kaskady losowane do testu w~całości (1/3), ruch
-legalny po ofiarach, przy czym ofiary kaskad testowych należą do testu (tab.~\ref{tab:d-r19-c}).
+legalny po ofiarach, przy czym ofiary kaskad testowych należą do testu (tab.~\ref{tab:d-r19-c}). Ten podział
+\emph{nie jest} rozłączny po ofiarach: kaskady trafiają w~te same konta, więc $19$--$86\%$ testowych zdarzeń
+ataku (rośnie z~$K$) trafia w~ofiary atakowane także w~treningu, a~ruch legalny stanowi $42$--$75\%$ testu
+(\texttt{r19\_C\_split\_overlap.csv}). Kontrasty przy nim nie spełniają warunku (ii) i~mogą zawierać
+samo-wyciek przez ofiarę; rozstrzygnięcie wymaga podziału rozłącznego po obu.
 Kontrola samego numeru kubełka w~hierarchii detektorów spada z~$0{,}67$ do $0{,}51$ (różnica $-0{,}17$
 [$-0{,}20$; $-0{,}13$]): przy podziale po ofiarach była zawyżona przez zapamiętywanie kubełków kaskad wspólnych
-dla treningu i~testu. Przy podziale po kaskadach kontekst ręczny jest ponad tą kontrolą od $K{=}1$ w~obu
+dla treningu i~testu. Przy podziale po kaskadach (z~powyższym zastrzeżeniem) kontekst ręczny jest ponad tą kontrolą od $K{=}1$ w~obu
 harmonogramach: det $+0{,}21$ [$0{,}16$; $0{,}26$] przy $K{=}1$ i~$+0{,}24$ [$0{,}21$; $0{,}27$] przy $K{=}2$, emp $+0{,}12$
 [$0{,}05$; $0{,}20$] i~$+0{,}16$ [$0{,}12$; $0{,}19$]. Poza hipotezami: GNN temporalny traci przy tym podziale
-wyraźnie więcej niż kontekst ręczny (w~reżimie skrytym det z~$0{,}58$--$0{,}74$ do $0{,}49$--$0{,}65$), więc część
-jego wyników przy podziale po ofiarach pochodzi z~kaskad wspólnych dla treningu i~testu.
+wyraźnie więcej niż kontekst ręczny (w~reżimie skrytym det z~$0{,}58$--$0{,}74$ do $0{,}49$--$0{,}65$), przy $K\le2$ nie wychodzi
+ponad COMPA ani ponad kontrolę, więc jego przewaga przy podziale po ofiarach pochodzi z~kaskad wspólnych dla
+treningu i~testu.
 
 \begin{table}[htbp]\centering\small
 \caption[R19-C: podział po ofiarach wobec podziału po kaskadach]{AUC przy podziale po ofiarach / po
 kaskadach (20 ziaren; \texttt{r19\_C\_auc\_summary.csv}, \texttt{r19\_C\_hier\_summary.csv}). „Czas” to kontrola
-samego numeru kubełka.}
+samego numeru kubełka. Wiersze emp przy podziale po ofiarach odtwarzają tab.~\ref{tab:k-stealth} tylko
+statystycznie, jak w~sekcji~\ref{sec:d-r18}.}
 \label{tab:d-r19-c}
 \begin{tabular}{llcccc}
 \toprule
@@ -575,7 +583,7 @@ Fabrykator & CN & multi\_rel & stopnie & łączny & cz.\ det. & cz.\ ocz. \\
 
 \paragraph{R19-E: skład ataków na Enronie.} Atakujący spoza kontaktów pierwotnego nadawcy jest kontaktem
 ofiary w~$1{,}5\%$ przypadków (pełna historia) i~$1{,}2\%$ (wczesne $60\%$). Czułość pełnego multipleksu pod
-podziałem czasowym pochodzi głównie z~tego kanału (tab.~\ref{tab:d-r19-e}). Maildir odtworzony z~publicznej
+podziałem czasowym (na odtworzonym maildirze, ogółem $0{,}179$) pochodzi głównie z~tego kanału (tab.~\ref{tab:d-r19-e}). Maildir odtworzony z~publicznej
 kopii korpusu odtwarza tab.~\ref{tab:m-enronsplit} w~przybliżeniu (czułość $0{,}179$ wobec $0{,}168$).
 
 \begin{table}[htbp]\centering\small
@@ -630,6 +638,8 @@ R18-A, R18-B (uprząż skryta) & tab.~\ref{tab:d-r18-shares}--\ref{tab:d-r18-b} 
 R18-C (skala przy równym budżecie) & tab.~\ref{tab:d-r18-c} & $10$ \\
 R18-D (burst) & tab.~\ref{tab:d-r18-d} & $20$ \\
 R18-E (Enron / SNAP) & tab.~\ref{tab:d-r18-e} & $8$ / $10$ \\
+R19-B, C, E & sekcja~\ref{sec:d-r19} & $20$ \\
+R19-D & tab.~\ref{tab:d-r19-d} & $10$ \\
 \bottomrule
 \end{tabular}
 \end{table}
