@@ -245,3 +245,19 @@ tylko do sprawdzenia kodu i zostały usunięte.
    H18-A2 porównuje detektory w obrębie wariantu emp2, więc mniejszy atak jej nie unieważnia.
    W wynikach raportujemy liczbę odrzuconych wysyłek i prewalencję w tygodniu ataku
    (`n_dropped`, `prevalence_attack_week` w `r18_stealth_diag.csv`).
+
+## Pilot czasowy (21.12.2026, przed wynikami; pliki pilota usunięte)
+
+Środowisko `code/.venv-r18` (Python 3.13, wersje z `requirements.txt`), Mac 8 rdzeni, trzy procesy
+równolegle. Czas na ziarno: R18-A `emp2, K=2, ratio:3` ok. 18 s; R18-B `det, K=5, ratio:30` ok. 110 s;
+R18-C `scaleN=1600, 120 epok` ok. 12 min. Szacunek całości: ok. 8–10 h przy 5 procesach.
+
+GNN na tej maszynie jest powtarzalny bit w bit (dwa uruchomienia `det, K=2, legacy`, ziarno 0:
+0,6607 i 0,6607), ale różni się od pliku referencyjnego (0,6746) — wyniki referencyjne liczono na
+innej architekturze procesora. Detektory LightGBM odtwarzają tab. 5.3 co do cyfry. Wszystkie
+warianty R18 liczone są na tej samej maszynie, więc porównania wewnątrz R18 są spójne; zgodność
+wierszy `legacy` z tab. 5.3 dla GNN jest tylko statystyczna.
+
+Maildir Enronu (R18-E) odtworzony z `emails.csv` zbioru Kaggle `wcukierski/enron-email-dataset`
+(517 401 wiadomości, 150 skrzynek — liczebność wersji CMU z 7.05.2015); skrypt konwersji zapisuje
+każdą wiadomość pod ścieżką z kolumny `file`.
