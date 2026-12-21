@@ -112,8 +112,8 @@ detektory o~rosnącej świadomości temporalnej:
 \item \textbf{1-hop (tabular)}: lokalne cechy pojedynczego zdarzenia ---
 dolne ograniczenie;
 \item \textbf{ręczny kontekst kaskadowy}: cechy ręczne 1-hop plus
-gęstość fali (liczba kontaktów ofiary otrzymujących pocztę w~oknie),
-świeżość nadawcy (freshness) i~burst;
+trzy statystyki odbiorcze: burst (odsetek kontaktów ofiary, które dostały pocztę w~oknie),
+świeżość nadawcy (freshness) i~propagacja (odsetek kontaktów ofiary, które same wysyłają);
 \item \textbf{GNN statyczny}: topologia zagregowanego grafu, bez czasu;
 \item \textbf{GNN temporalny z~pamięcią węzłów}: pamięć aktualizowana
 porcjami zdarzeń, czytana \emph{przed} aktualizacją porcją, do której należy oceniane zdarzenie --- cechy krawędzi i~odczyt pamięci są przyczynowe (def.~\ref{def:causal-feature}), cechy węzłów (stopnie z~treningowej części tygodnia ataku) --- nie; warunku czasowego
@@ -208,9 +208,11 @@ matched-core i~tylko w~reżimie skrytym (w~blaście SNAP prowadzi tam COMPA); pr
 Liczba ziaren jest podana przy każdej tabeli; wartości dla poszczególnych ziaren
 każdej tabeli są dostępne w~paczce reprodukcyjnej. Ziarno losuje
 symulację strumienia (konta początkowe kaskad, propagację, ruch legalny
-i~rytm) oraz podział po ofiarach; inicjalizacja modeli w~hierarchii detektorów
-(\texttt{exp\_cascade.py}) nie jest losowana niezależnie (stałe ziarno biblioteki), więc rozrzut
-w~tab.~\ref{tab:k-detektory} mierzy zmienność danych i~podziału; w~pozostałych eksperymentach rozdziału
+i~rytm) oraz podział po ofiarach; w~hierarchii detektorów
+(\texttt{exp\_cascade.py}) inicjalizacja GNN nie jest ustawiana osobno dla każdego ziarna (jedno ziarno
+biblioteki na cały przebieg, ziarna liczone kolejno), więc zmienia się między ziarnami w~sposób zależny od
+kolejności --- rozrzut wierszy GNN w~tab.~\ref{tab:k-detektory} obejmuje także inicjalizację, a~wierszy
+LightGBM (stałe \texttt{random\_state}) tylko dane i~podział; w~pozostałych eksperymentach rozdziału
 (m.in.\ tab.~\ref{tab:k-stealth}, \ref{tab:k-baselines}, \ref{tab:k-enron}, \ref{tab:k-snap}) inicjalizacja GNN
 zmienia się z~ziarnem i~rozrzut obejmuje także ją. Zmienność danych i~podziału to źródło wariancji, które
 \citet{bouthillier2021accounting} wskazują jako największe.
@@ -261,9 +263,9 @@ jak wyżej & 10 & walidacja kierunkowa \\
 \end{table}
 
 \paragraph{Ziarno i~podział.} Ziarno losuje symulację strumienia (konta początkowe kaskad,
-propagację, ruch legalny i~rytm) oraz podział po ofiarach. W~hierarchii detektorów (tab.~\ref{tab:k-detektory}) inicjalizacja modeli nie jest
-losowana niezależnie, więc rozrzut mierzy tam zmienność danych i~podziału; w~pozostałych
-eksperymentach inicjalizacja GNN zmienia się z~ziarnem (sekcja~\ref{sec:k-protokol}). Główne wyniki dotyczą podziału po ofiarach, a~walidacja
+propagację, ruch legalny i~rytm) oraz podział po ofiarach. W~hierarchii detektorów (tab.~\ref{tab:k-detektory}) inicjalizacja GNN nie jest
+ustawiana osobno dla każdego ziarna, ale zmienia się między nimi w~sposób zależny od kolejności;
+w~pozostałych eksperymentach jest ustawiana z~ziarna (sekcja~\ref{sec:k-protokol}). Główne wyniki dotyczą podziału po ofiarach, a~walidacja
 indukcyjna --- podziału po organizacjach.
 
 \paragraph{Środowisko obliczeniowe.} Wszystkie eksperymenty uruchomiono w~Pythonie na CPU,
