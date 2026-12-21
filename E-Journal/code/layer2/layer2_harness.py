@@ -21,10 +21,28 @@ import math
 import os
 import random
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
 from collections import Counter
+
+
+# ---------------------------------------------------- global rate limit ----
+# The nask-glm endpoint allows max ~2 requests/sec. All threads share one
+# throttle so we never exceed it regardless of THREADS (infra-level fix,
+# does not touch experimental config: prompts, M, seeds, protocol).
+_RATE_LOCK = threading.Lock()
+_LAST_CALL = [0.0]
+_MIN_INTERVAL = 0.55  # s; >1/2 to stay safely under 2 req/s
+
+
+def _throttle():
+    with _RATE_LOCK:
+        wait = _MIN_INTERVAL - (time.monotonic() - _LAST_CALL[0])
+        if wait > 0:
+            time.sleep(wait)
+        _LAST_CALL[0] = time.monotonic()
 
 
 # ---------------------------------------------------------------- LLM ----
@@ -87,8 +105,11 @@ class OpenAICompatLLM:
             },
         )
         last_err = None
-        for attempt in range(4):  # retry/backoff for 429/5xx/network
+        for attempt in range(
+            10
+        ):  # retry/backoff for 429/5xx/network; tolerant of prolonged quota contention
             try:
+                _throttle()
                 with urllib.request.urlopen(req, timeout=120) as r:
                     out = json.loads(r.read().decode("utf-8"))
                 return out["choices"][0]["message"]["content"]
@@ -98,7 +119,7 @@ class OpenAICompatLLM:
                     raise
             except Exception as e:  # network resets, RemoteDisconnected
                 last_err = e
-            time.sleep(2 ** (attempt + 1))  # 2, 4, 8, 16s
+            time.sleep(min(60, 2 ** (attempt + 1)))  # 2,4,8,16,32,60s...
         raise last_err
 
     def judge(self, claim, notes):
