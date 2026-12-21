@@ -1,8 +1,8 @@
 # R18_PREREG — projekt przebiegów kontrolnych po recenzjach rozprawy (iteracje 65–78)
 
-Status: **PROJEKT do akceptacji autora.** Po akceptacji ten plik zostaje zatwierdzony
-(commit z dopiskiem „zaakceptowane”) PRZED pierwszą zmianą kodu eksperymentów, tak jak w R15
-(znacznik czasu prerejestracji < pierwszy kod < pierwsze wyniki).
+Status: **ZAAKCEPTOWANE przez autora 21.12.2026.** Zatwierdzone tym commitem PRZED pierwszą
+zmianą kodu eksperymentów, tak jak w R15 (znacznik czasu prerejestracji < pierwszy kod < pierwsze
+wyniki). Projekt: commit 96ce466.
 
 Data projektu: 21.12.2026. Stan startowy: main `fd64a42`. Gałąź: `r18-prereg`.
 
