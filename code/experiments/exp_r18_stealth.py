@@ -104,15 +104,19 @@ def _n_attack_det(seed, K):
     return sum(1 for e in ev if e[3] == 1)
 
 
-def simulate(seed, K, timing, bg_mode):
+def simulate(seed, K, timing, bg_mode, return_cids=False):
+    """R20: return_cids=True dodaje 4. element -- cascade_id (atak: 0..n-1, tlo: -1)."""
     if bg_mode == "legacy":
         assert timing in ("det", "emp"), "legacy tylko dla det/emp"
-        tw, nb, ev = ST._simulate_stealth(seed, K, timing)
+        if return_cids:
+            tw, nb, ev, cids = ST._simulate_stealth(seed, K, timing, return_cids=True)
+        else:
+            tw, nb, ev = ST._simulate_stealth(seed, K, timing)
         n_att = sum(1 for e in ev if e[3] == 1)
         DIAG.clear()
         DIAG.update(ST.GEN_DIAG)
         DIAG.update(n_benign=len(ev) - n_att, n_ref=n_att)
-        return tw, nb, ev
+        return (tw, nb, ev, cids) if return_cids else (tw, nb, ev)
     twins, nbr = _contact_graph()
     if bg_mode.startswith("ratio:"):
         n_ref = _n_attack_det(seed, K)
@@ -132,7 +136,8 @@ def simulate(seed, K, timing, bg_mode):
     att = []
     n_wrap = n_same = n_drop = 0
     seeds0 = [twins[i] for i in rng.permutation(len(twins))[: ST.N_CASCADES]]
-    for s0 in seeds0:
+    att_c = []
+    for ci, s0 in enumerate(seeds0):
         t0 = int(rng.integers(0, max(1, T_BUCKETS - ST.MAX_HOPS - K)))
         infected = {s0}
         frontier = [(s0, t0 + week_off)]
@@ -166,6 +171,7 @@ def simulate(seed, K, timing, bg_mode):
                     n_same += raw == rel
                     bucket = raw % T_BUCKETS + week_off
                     att.append((u, v, bucket, 1))
+                    att_c.append(ci)
                     sent += 1
                     if rng.random() < ST.P_INFECT:
                         infected.add(v)
@@ -174,8 +180,10 @@ def simulate(seed, K, timing, bg_mode):
             if not frontier:
                 break
     events = att + bg
+    cids_all = att_c + [-1] * len(bg)
     perm = rng.permutation(len(events))
     events = [events[i] for i in perm]
+    cids_all = [cids_all[i] for i in perm]
     n_att = len(att)
     DIAG.clear()
     DIAG.update(
@@ -186,7 +194,7 @@ def simulate(seed, K, timing, bg_mode):
         same_bucket_share=n_same / max(1, n_att),
         n_dropped=n_drop,
     )
-    return twins, nbr, events
+    return (twins, nbr, events, cids_all) if return_cids else (twins, nbr, events)
 
 
 def _week_stats(events):
