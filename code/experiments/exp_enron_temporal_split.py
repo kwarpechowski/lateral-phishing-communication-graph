@@ -82,8 +82,9 @@ def parse():
                 msg = email.message_from_bytes(f.read_bytes())
             except Exception:
                 continue
-            frm = (msg.get("From") or "").strip().lower()
-            to = (msg.get("To") or "") + "," + (msg.get("Cc") or "")
+            # R19-E: str() -- naglowek spoza ASCII parser zwraca jako Header (identyczne dla napisow)
+            frm = str(msg.get("From") or "").strip().lower()
+            to = str(msg.get("To") or "") + "," + str(msg.get("Cc") or "")
             date = msg.get("Date")
             if not frm or "@" not in frm or not date:
                 continue

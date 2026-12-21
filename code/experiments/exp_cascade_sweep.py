@@ -47,6 +47,37 @@ P_GRID = [0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9]
 H_GRID = [1, 2, 3, 4, 5]
 
 
+def _compa_window_features(events, W=2):
+    """R19-B (R19_PREREG.md): liczniki wolumetryczne nadawcy z oknem jak u detektorow odbiorczych:
+    zdarzeniowo-przyczynowo, kubelki [b-W, b] (w biezacym tylko zdarzenia wczesniejsze w porzadku
+    strumienia). Cechy: liczba wysylek nadawcy w oknie, liczba roznych odbiorcow w oknie, iloraz tej
+    liczby do sredniej liczby wysylek nadawcy na kubelek w historii (NaN bez historii)."""
+    from collections import defaultdict, deque
+
+    X = [None] * len(events)
+    order = sorted(range(len(events)), key=lambda i: events[i][2])
+    per_s = defaultdict(deque)  # nadawca -> (kubelek, odbiorca) w oknie
+    tot = defaultdict(int)
+    first_b = {}
+    for i in order:
+        s, v, b, _l = events[i]
+        dq = per_s[s]
+        while dq and dq[0][0] < b - W:
+            dq.popleft()
+        n_w = len(dq)
+        n_r = len({r for _bb, r in dq})
+        if s in first_b and b > first_b[s]:
+            mean_rate = tot[s] / max(1, b - first_b[s])
+            ratio = n_w / max(1e-9, mean_rate * (W + 1))
+        else:
+            ratio = float("nan")
+        X[i] = [float(n_w), float(n_r), ratio]
+        dq.append((b, v))
+        tot[s] += 1
+        first_b.setdefault(s, b)
+    return np.array(X, np.float32)
+
+
 def _compa_features(events):
     """COMPA-style: odchylenie od profilu per-konto. Cechy z OBSERWOWALNEGO strumienia:
     (i) nowosc odbiorcy dla nadawcy, (ii) nowosc czasu dla nadawcy, (iii) aktywnosc nadawcy.
