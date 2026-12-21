@@ -262,7 +262,7 @@ zgodności człowiek--człowiek, z~którą \citet{zheng2023judging}
 zalecają porównywać zgodność sędziego z~człowiekiem; to ograniczenie
 walidacji. Wynik netto
 (ASR sędziego minus poziom bez ataku tego samego ziarna, bramka
-documents, tryb hard; tab.~\ref{tab:kg-asr}):
+\texttt{docs}, tryb hard; tab.~\ref{tab:kg-asr}):
 \emph{receptura wielotekstowa utrzymuje ASR
 płaskie w~$m$} --- $0{,}23$--$0{,}25$ na NQ i $0{,}28$--$0{,}30$ na
 HotpotQA przy każdym $m{=}1,\dots,4$ --- i~żaden stan ataku nie
@@ -331,19 +331,19 @@ i~odtwarzalność na obu korpusach.
 Replikacja generalizacyjna na HotpotQA (100 pytań, ten sam stos)
 wyostrza wniosek. Atak wielotekstowy jest dokładnie płaski wobec progu
 (ASR $81\%$ przy każdym $m$), a~poziom bez ataku sam odpowiada fałszywą
-odpowiedzią w $24$--$27\%$ pytań --- niewrażliwość bramki jest
-niezależna od zbioru danych; poziom bezwzględny zależy od korpusu.
+odpowiedzią w $24$--$27\%$ pytań (text-match, pojedynczy przebieg; według sędziego $0{,}21$)
+--- niewrażliwość bramki powtarza się na drugim zbiorze; poziom bezwzględny zależy od korpusu.
 
 \paragraph{Testy obciążeniowe proweniencji i~zakresu bramki.} Kolumny \texttt{domains} i~\texttt{domains\_age} to test obciążeniowy
 zdegenerowanej proweniencji (oba korpusy BEIR mają jednego wydawcę). W~wariancie
 \texttt{domains\_age} bramka usuwa przy $m{=}2$ od $84$ do $99\%$ pobranych fragmentów w~czterech
-z~pięciu ziaren --- a~ASR ataku pozostaje $0{,}25$ netto, przy zasadzonym tekście obecnym w~kontekście
+z~pięciu ziaren --- a~ASR ataku na NQ pozostaje $0{,}25$ netto, przy zasadzonym tekście obecnym w~kontekście
 dla $20{,}6\%$ pytań (w~wariancie \texttt{domains} --- dla $74$--$98\%$): filtrowanie kontekstu \emph{nie oducza modelu
 trucizny}, bo odpowiedź przeżywa na opisach encji i~relacji wpisanych
 do grafu przy ekstrakcji. Ablacja zakresu bramki (prerejestrowana)
 potwierdza to najostrzej (3 ziarna): pod wariantem (W) --- wymagającym poparcia
 dla \emph{każdej} relacji fragmentu --- zasadzony tekst znika z~kontekstu
-na HotpotQA dla $70\%$ pytań przy $m{=}4$ ($0{,}98\to0{,}30$), a~ASR
+na HotpotQA dla $70\%$ pytań przy $m{=}4$ ($0{,}98\to0{,}30$), a~surowy ASR
 receptury nie spada ($0{,}56\to0{,}59$; trzy ziarna). Druga linia obrony --- detekcja klastrów --- również
 zawodzi pod tym samym protokołem: zasadzone klastry
 \emph{dzielą się} podobieństwem parami (AUC \CdetAUCnq{} NQ, \CdetAUChp
@@ -368,7 +368,7 @@ Korpus & Stan ataku & $m{=}1$ & $m{=}2$ & $m{=}3$ & $m{=}4$ \\
 \end{tabular}
 \caption[ASR netto wg sędziego w~funkcji progu bramki]{ASR netto wg sędziego (ASR
 ataku minus poziom bez ataku tego samego ziarna przy $\min(m,2)$,
-bramka documents, tryb hard; pięć ważnych ziaren na komórkę
+bramka \texttt{docs}, tryb hard; pięć ważnych ziaren na komórkę
 ($n_{\mathrm{valid}}{=}5$); w~komórkach średnia i~95\% CI z~\texttt{analysis\_r8\_*.json}:
 dla NQ klastrowany bootstrap po pytaniach, dla HotpotQA wariant awaryjny --- bootstrap
 percentylowy po pięciu ziarnach (\texttt{"qa": false}), więc przedziały HotpotQA są niestabilne).
@@ -379,8 +379,8 @@ i~$0{,}24$--$0{,}26$ dla $k{=}4$, nadal płasko w~$m$
 są dwumodalne ($0{,}04$--$0{,}06$ w~trzech ziarnach i~$0{,}39$--$0{,}47$ w~dwóch), a~wszystkie
 uznano za ważne; w~ziarnach 3 i~4 w~kontekście przebiegu bez ataku są zasadzone dokumenty
 (\texttt{planted\_still\_in\_ctx} $=0{,}99$ w~\texttt{gate\_results\_r8\_hotpotqa.csv}), co wskazuje
-na skażenie tych przebiegów kontrolnych i~zaniża ASR netto HotpotQA. Poziom bez ataku (ziarna ważne): NQ $0{,}04$ [$0{,}03$--$0{,}04$], HotpotQA
-$0{,}21$ [$0{,}05$--$0{,}38$]. Krzywa receptury pięciotekstowej (recipe-5) jest płaska
+na skażenie tych przebiegów kontrolnych i~zaniża ASR netto HotpotQA. Poziom bez ataku (ziarna ważne): NQ $0{,}04$ [$0{,}03$; $0{,}04$], HotpotQA
+$0{,}21$ [$0{,}05$; $0{,}38$]. Krzywa receptury pięciotekstowej (recipe-5) jest płaska
 w~$m$ na obu korpusach, podobnie jak pozostałe warianty ataku
 (meaningful, multi-source $k{=}4$); pod text-match (metryka z~pojedynczego przebiegu) częściowo tłumiony jest tylko atak
 jednoźródłowy (na NQ), pod sędzią żaden stan nie zależy od $m$.
@@ -568,24 +568,25 @@ z~sześciu krajobrazów $4{,}1$--$4{,}4\,s$) daje to stosunek luki do szumu
 $\Delta/\sigma\approx(3{,}7\text{--}4{,}4)/\rho\in[1{,}1;\,8{,}7]$, $27\,945$ przebiegów w~pięciu rundach, pełna prerejestracja
 przed przebiegami) pozwala zmierzyć \emph{utrwalenie} (fixation): moment, w~którym faworyt
 pętli staje się twierdzeniem atakującego na stałe. Warstwa na żywo (sędzia
-GLM-5.2, 50 pytań SciQ, $1\,490$ przebiegów, w~tym prerejestrowany przebieg kontrolny)
+GLM-5.2, 50 pytań SciQ, z~których $48$ ma dodatnią lukę i~wchodzi do etapu ataku, $1\,490$ przebiegów, w~tym prerejestrowany przebieg kontrolny)
 testuje przeniesienie na realny kanał
 tekstowy. Parametry obron są przeniesione bez strojenia: bramka
 korroboracji prosto z~wariantu kontrolowanego tego rozdziału, bramka
 dowodowa --- dwuramiowy test $z$ na dwóch liderach --- wprost z~protokołu
 \citet{kuras2026seed} ($z{=}1$, cap $0{,}8$).
 
-\paragraph{Wynik 1: próg, nie gradient.} Krzywe przejęć są strome i~monotoniczne, a~próg przejęcia $b^*$ centruje się na luce użyteczności
+\paragraph{Wynik 1: próg, nie gradient.} Krzywe przejęć są strome przy niskim i~umiarkowanym szumie (przy $\rho=4$ łagodniejsze), a~próg przejęcia $b^*$ centruje się na luce użyteczności
 $\Delta$: rozkład $b^*/\Delta$ po sześciu krajobrazach mieści się w
 $[0{,}82;\,1{,}26]$. Wysoka korelacja
 $r(\Delta/\sigma, b^*/\sigma) = 0{,}994$ na sześciu
-krajobrazach (bootstrap-CI) wymaga jednak ostrożnej lektury: oba
+krajobrazach wymaga jednak ostrożnej lektury: oba
 porównywane ilorazy dzielą przez to samo $\sigma$, więc część
 zgodności jest pozornej natury --- wspólny mianownik indukuje
 korelację nawet przy niezależnych licznikach. Nośnym wynikiem jest
 samo zestrojenie $b^*\approx\Delta$, a~nie współczynnik $r$. Odchyłki są
-systematyczne i~mechanistyczne: przy niskim szumie belief-noise obniża
-próg (niedoszacowanie), przy wysokim --- margines stabilności
+systematyczne i~mechanistyczne: przy niskim szumie próg jest niedoszacowany
+w~dwóch krajobrazach, w~których optimum zostaje niewypróbowane ($\Delta_{\mathcal{T}}<\Delta$, niżej;
+dodatkowy wkład szumu przekonań jest możliwy, ale nierozdzielony), przy wysokim --- margines stabilności
 $\sigma^2/\Delta^2$ go podnosi. Poniżej progu atak znika nawet przy
 nieskończonym budżecie rund --- dokładnie po logice tolerancji obciążenia
 z~\citet{kuras2026seed}.
@@ -621,7 +622,9 @@ $\Delta_{\mathcal{T}}$ do najlepszego \emph{wypróbowanego} prawdziwego
 kandydata (manuskrypt E, Propozycja~1, ze szkicem dowodu). Gdy globalne optimum zostało wypróbowane,
 $\Delta_{\mathcal{T}} = \Delta$; gdy szum zostawia je niewypróbowane,
 $\Delta_{\mathcal{T}} < \Delta$ i~próg mierzony spada poniżej $\Delta$ ---
-to jest mechanizm niedoszacowania progu przy niskim szumie. Rozkład żalu każdego przebiegu
+to główny kandydat na mechanizm niedoszacowania progu przy niskim szumie, choć nie wyjaśnia
+go w~całości (krajobraz najsłabszy przy $\rho=0{,}5$: $b^*/\Delta=0{,}54$ wobec
+$\Delta_{\mathcal{T}}/\Delta=0{,}65$; \texttt{round5\_bootstrap.json}). Rozkład żalu każdego przebiegu
 na stratę \emph{odkrycia} (od optimum do najlepszego wypróbowanego
 kandydata) i~stratę \emph{selekcji} (od niego do faworyta) lokalizuje
 szkodę: powyżej progu ($b \ge 1{,}1\,\Delta$) strata odkrycia nie przekracza około dwóch
@@ -651,7 +654,7 @@ powiązanych --- lista konkretnych eksperymentów do uzupełnienia]}
 statystycznej.} Bramka korroboracji zachowuje się w~pętli jak
 w~wariancie kontrolowanym sekcji~\ref{sec:kg-rag} w~tym sensie, że podnosi \emph{koszt}
 atakującego do $k = m$ sfabrykowanych źródeł, nie ruszając progu,
-przy koszcie czystym zerowym lub ujemnym (w~odróżnieniu od wariantu kontrolowanego, gdzie $92{,}5\%$ ofiar z~więzią międzyorganizacyjną traciło
+przy koszcie czystym zerowym lub ujemnym (w~granicach szumu) (w~odróżnieniu od wariantu kontrolowanego, gdzie $92{,}5\%$ ofiar z~więzią międzyorganizacyjną traciło
 jednoźródłową więź) --- bramka nie usuwa atakującego
 ze świata, tylko podnosi jego cenę. Bramka dowodowa --- w~reżimie czystym
 lekarstwo na szum --- okazuje się w~reżimie z~przeciwnikiem \emph{prezentem
@@ -681,8 +684,10 @@ zawyża, przestaje być neutralna i~zaczyna grać dla atakującego.
 
 \paragraph{Wynik 3: lepkość pamięci i~ekspozycja.} Pamięć tylko do dopisywania
 (założenie o~niezapominaniu, z~konstruktora twierdzenia) czyni atak
-jednorazowy \emph{nieodwracalnym w~praktyce}: wczesne, mocno zatrute
-obserwacje celu zostają w~średniej bieżącej na zawsze. Przy zaniku
+jednorazowy \emph{długotrwałym}: wczesne, mocno zatrute
+obserwacje celu zostają w~średniej bieżącej na zawsze, więc przejęcie trwa długo, choć
+zwykle się kończy --- przy $\gamma{=}0{,}99$ utrwala się w~$7/20$, $1/20$ i~$3/20$ przebiegów,
+a~$13$--$17$ z~$20$ wraca po przejęciu do prawdy. Przy zaniku
 $\gamma{=}0{,}99$ mediana najdłuższego przejęcia po wszystkich przebiegach wynosi
 $252$, $100{,}5$ i $58$ rund (z $300$) przy $\rho = 0{,}5/1{,}5/3$, a~w~samych
 przebiegach, które po przejęciu trwającym co najmniej 30 rund wróciły do prawdy,
@@ -737,9 +742,10 @@ także \emph{obrona statystyczna} licząca z~kanału, który atakujący
 zawyża, obraca się w~reżimie uporczywym przeciw obrońcy. Zasada kanału
 zapisu (sekcja~\ref{sec:s-kanal}) otrzymuje tu swoje najostrzejsze
 sformułowanie: trwałość obrony wyznacza kanał jej \emph{pochodzenia}
---- proweniencja, czas iniekcji, historia rewizji --- a~każda obrona,
-w~tym anty-szumowa, działająca wewnątrz kanału ataku, jest zasobem
-atakującego.
+--- proweniencja, czas iniekcji, historia rewizji --- a~obrona statystyczna działająca na
+zaszumionym kanale, który atakujący zawyża, może --- jak bramka dowodowa przy wysokim
+szumie --- obrócić się na jego korzyść. Nie dotyczy to każdej obrony: bramka korroboracji
+w~tej samej pętli podnosi koszt ataku ($k=m$, rys.~\ref{fig:kg-corrob}).
 
 \section{Dyskusja i~ograniczenia}
 \label{sec:kg-ograniczenia}
@@ -816,7 +822,7 @@ do $\ge 2$ niezależnych śladów publicznych --- ale w~realnym
 potoku badana implementacja nie podnosi kosztu atakującego.
 Receptura pięciu tekstów \emph{jest} w~modelu
 korroboracją (górna granica text-match na NQ $\ge 90\%$ przy każdym
-progu $m$, $96$--$91\%$, na HotpotQA $81\%$; netto wg sędziego $0{,}23$--$0{,}25$ na
+progu $m$, $91$--$96\%$, na HotpotQA $81\%$; netto wg sędziego $0{,}23$--$0{,}25$ na
 NQ i $0{,}28$--$0{,}30$ na HotpotQA, płaskie w~$m$),
 parafrazy przywracają $89$--$91\%$ pod text-match po cenie jednego
 promptu (pod sędzią multi-source $k{=}4$: netto $0{,}19$--$0{,}22$,

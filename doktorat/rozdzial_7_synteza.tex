@@ -45,7 +45,7 @@ sygnału zależny od czasu wysyłek; w~przebiegu matched-core Enronu zostaje ona
 na $0{,}71$, więc warunek (c) nie jest tam w~pełni spełniony. Po zastąpieniu odstępów iniekcji
 rozkładem tła detektor temporalny
 zachowuje przewagę $+0{,}10$ AUC nad wolumetrycznym (Enron
-$0{,}79$ wobec $0{,}69$, tab.~\ref{tab:d-rzadkie-tlo}), podczas gdy cechy ręczne spadają do
+$0{,}79$ wobec $0{,}69$, tab.~\ref{tab:d-rzadkie-tlo}), podczas gdy cechy ręczne spadają blisko
 poziomu wolumetrycznego. Jego własna kontrola z~pełną permutacją czasu daje jednak ten sam
 wynik ($0{,}79$), więc przewaga, która przeżywa, jest sygnałem niezależnym od porządku
 (stopnie --- w~GNN częściowo przeciek z~treningowej części tygodnia ataku --- i~struktura kontaktów),
@@ -114,7 +114,9 @@ w~jedną relację nie mierzono; mechanizm nierozstrzygnięty, sekcja~\ref{sec:kg
 ASR $\ge90\%$ na NQ i~$81\%$ na HotpotQA przy każdym progu (pod tą metryką częściowo tłumiony
 jest tylko atak jednoźródłowy, na NQ), a~pod walidowanym sędzią
 (netto, pięć ziaren) --- ASR $0{,}23$--$0{,}30$ płaskie w~$m$
-na obu korpusach i~żaden stan ataku nie zależy od progu; w~drugim potoku (MS GraphRAG, jedno
+na obu korpusach i~żaden stan ataku nie zależy od progu. Koszt na ruchu legalnym:
+w~wariancie kontrolowanym $92{,}5\%$ ofiar z~więzią międzyorganizacyjną traci jednoźródłową
+więź, a~w~czystym indeksie LightRAG $96\%$ relacji nie ma drugiego źródła; w~drugim potoku (MS GraphRAG, jedno
 ziarno) kształt odtwarza się częściowo.
 \end{enumerate}
 
@@ -280,11 +282,12 @@ publiczno-publiczną jako niewiarygodną z~konstrukcji.
 (rozdz.~\ref{rozd:kg}): kanałem zapisu atakującego jest treść
 wstawianych dokumentów --- zarówno w~korpusie, jak i~(poprzez
 ekstrakcję) w~grafie; krotność źródeł, na której polega
-bramka korroboracji, jest w~całości wytwarzalna. Wniosek:
-integralność wyszukiwania musi pochodzić z~\emph{proweniencji}
+bramka korroboracji, jest w~całości wytwarzalna. Wniosek
+(hipoteza projektowa): integralność wyszukiwania musi pochodzić z~\emph{proweniencji}
 --- czasu iniekcji, tożsamości wstawiającego, historii rewizji
 --- czyli z~metadanych kanału wstawiania, nie z~treści
-dokumentu.
+dokumentu. Rozprawa nie wykazuje pozytywnie skuteczności proweniencji: badane warianty
+proweniencyjne w~rozdziale~\ref{rozd:kg} nie obniżyły ASR.
 \end{itemize}
 
 Trzy wnioski łączą się w~jedną procedurę projektową. Dla każdego
@@ -310,12 +313,14 @@ $\rho{=}4$ w~rundzie~5; CI bez zera): przyspieszając statystyczną rezolucję
 porównania liderów, służy prawdzie przy testach bezstratnych
 i~atakującemu, gdy lider jest zatruty. Reguła zyskuje więc postać
 ogólniejszą: atakujący kontrolujący \emph{kanał zapisu} zawłaszcza
-nie tylko cechy obronne z~niego liczone, ale każdą decyzję obronną,
-która opiera się na tym kanale --- w~tym decyzje czysto statystyczne.
+nie tylko cechy obronne z~niego liczone, ale może też obrócić na swoją korzyść decyzję
+czysto statystyczną opartą na tym kanale, gdy szum jest wysoki --- nie każdą obronę jednak,
+bo bramka korroboracji w~tej samej pętli podnosi koszt ataku.
 Dopełnieniem jest wynik drugi: bramka korroboracji w~pętli podnosi
-koszt ataku ($k = m$), nie próg, kosztem czystym zerowym --- zgodnie
-z~kierunkiem z~wariantu kontrolowanego (gdzie koszt czysty był jednak wysoki), ale z~tą samą ogólną słabością
-możliwości wytworzenia treści przez atakującego, którą pokazał RQ6.
+koszt ataku ($k = m$), nie próg, kosztem czystym zerowym lub ujemnym (w~granicach szumu) --- zgodnie
+z~kierunkiem z~wariantu kontrolowanego (gdzie koszt czysty był jednak wysoki), ale z~otwartym pytaniem z~RQ6:
+czy porażka bramki w~potoku wynika z~wytwarzalności korroboracji, czy ze słabości badanej
+implementacji (sekcja~\ref{sec:kg-ograniczenia}).
 
 \paragraph{Pomiar po selekcji i~ekspozycja (postulat).} Rozszerzenie wnosi
 też wymóg metrologiczny spójny z~rygorem rozdziału~\ref{rozd:formalny}
@@ -323,8 +328,8 @@ też wymóg metrologiczny spójny z~rygorem rozdziału~\ref{rozd:formalny}
 dalszej pracy.
 Po pierwsze, metryka \emph{stanu końcowego} zaniża szkodę ataków
 przejściowych: mediana przejęcia $58$--$149$ rund w~przebiegach, które
-ostatecznie wróciły do prawdy, znaczy, że pętla „wróciła do prawdy” dopiero po tym, jak
-długość czasu służyła atakującemu --- właściwą miarą jest ekspozycja
+ostatecznie wróciły do prawdy, (przy $\gamma=0{,}99$) znaczy, że pętla „wróciła do prawdy” dopiero po tym, jak
+przez długi czas służyła atakującemu --- właściwą miarą jest ekspozycja
 zintegrowana w~czasie. Po drugie, w~duchu wyniku \citet{kuras2026seed}
 o~zawyżaniu raportowanej dokładności po selekcji na szczęśliwym
 przebiegu (0{,}3--2{,}9 pp w~wyszukiwaniu sieci) oraz o~ślepocie
@@ -344,7 +349,8 @@ wieloźródłowości, to integralność wyszukiwania musi pochodzić
 z~\emph{proweniencji} --- z~kanału poza zapisem atakującego
 (czas iniekcji, tożsamość wstawiającego, historia rewizji)
 --- a~nie z~treści wstawianych dokumentów, którą atakujący
-kontroluje w~całości.
+kontroluje w~całości. To hipoteza projektowa, nie wynik: warianty proweniencyjne
+z~rozdziału~\ref{rozd:kg} nie obniżyły ASR.
 
 \section{Prace towarzyszące: rygor (D), pętla (E) i~koszt (F)}
 \label{sec:s-towarzyszace}
@@ -429,8 +435,9 @@ okres oceny; rozszerzenie okna estymacji na okres oceny może wielokrotnie zawy�
 (sekcja~\ref{sec:m-enron}).
 
 \paragraph{Gdzie monitor zawodzi.} Martwe pole jest konkretne.
-Pojedyncza prośba o~przelew z~przejętego konta jest niewidoczna
-dla każdego badanego detektora --- kontrola procesowa prowadzona
+Pojedyncza prośba o~przelew z~przejętego konta, bez dalszej propagacji, jest niewidoczna
+dla każdego detektora kaskadowego (rozdz.~\ref{rozd:kaskada}), a~multipleks wychwytuje kanał
+przejęć tylko słabo ($0{,}061$@1\%, rozdz.~\ref{rozd:multipleks}) --- kontrola procesowa prowadzona
 innym kanałem pozostaje warunkiem koniecznym, a~detektor
 kaskadowy ma ją \emph{uzupełniać}, nie zastępować. Zimna
 impersonacja spoza każdej warstwy nie jest wykrywana przy progu
