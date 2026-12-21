@@ -1,7 +1,7 @@
 # R20_PREREG — podział rozłączny jednocześnie po ofiarach i po kaskadach
 
-Status: **PROJEKT do akceptacji autora.** Po akceptacji plik zostaje zatwierdzony commitem z dopiskiem
-„zaakceptowane” PRZED pierwszą zmianą kodu (jak w R15, R18, R19).
+Status: **ZAAKCEPTOWANE przez autora 22.12.2026.** Zatwierdzone tym commitem PRZED pierwszą zmianą
+kodu (jak w R15, R18, R19). Projekt: commit a27cde3.
 
 Data projektu: 22.12.2026. Stan startowy: `r19-code` 6b4fa16 (tekst rozprawy: `recenzja-13` a9a5256).
 Gałąź: `r20`.
