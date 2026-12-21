@@ -34,7 +34,7 @@ sekcja~\ref{sec:k-podsumowanie} podsumowuje odpowiedzi na RQ1--RQ2.
 Granica modelu zagrożeń jest ustalona jawnie. Pojedyncza, chirurgiczna
 wiadomość od przejętego konta do jednego odbiorcy --- klasyczna prośba
 „CEO do CFO” o~przelew --- nie propaguje i~nie zostawia fali; jest to
-martwe pole badanych detektorów ręcznych, ścieżkowych i~wolumetrycznych, a~GNN temporalny jest tam na granicy poziomu losowego (sekcja
+martwe pole badanych detektorów ręcznych, ścieżkowych i~wolumetrycznych, a~GNN temporalny jest tam niestabilny między przebiegami (sekcja
 \ref{sec:k-granice}) i~pozostaje domeną kontroli procesowych prowadzonych
 innym kanałem niż poczta.
 
@@ -646,7 +646,7 @@ Tabela~\ref{tab:k-fanout} wyznacza mierzalną dolną granicę tego, co
 detektory widzą (RQ2). W~reżimie chirurgicznym ($p_{\mathrm{inf}}=0$,
 bez jakiejkolwiek propagacji) atak na jednego odbiorcę jest
 niewidoczny dla detektorów ręcznych, ścieżkowych i~wolumetrycznych w~środowisku \texttt{cb} (bez bitu rytmu)
-(AUC $0{,}50$--$0{,}53$), a~GNN temporalny jest tam na granicy poziomu losowego ($0{,}48$ w~tab.~\ref{tab:k-fanout} i~$0{,}57$ [$0{,}51$; $0{,}61$] w~powtórzeniu R18, sekcja~\ref{sec:d-r18}; środowisko \texttt{cb} zależy od \texttt{PYTHONHASHSEED}, dodatek~\ref{dod:paczki}). Sygnał
+(AUC $0{,}50$--$0{,}53$), a~GNN temporalny jest tam niestabilny między przebiegami ($0{,}48$ w~tab.~\ref{tab:k-fanout} i~$0{,}57$ [$0{,}51$; $0{,}61$] w~powtórzeniu R18, sekcja~\ref{sec:d-r18}; przedziały ufności w~środowisku \texttt{cb} nie obejmują zmienności między uruchomieniami; środowisko \texttt{cb} zależy od \texttt{PYTHONHASHSEED}, dodatek~\ref{dod:paczki}). Sygnał
 wymaga fan-outu $\ge2$. Blok pokazuje też coś mniej oczywistego.
 \emph{Sama propagacja nie jest potrzebna} --- przy
 $p_{\mathrm{inf}}=0$ i~fan-oucie $\ge2$ atak jest wykrywany zarówno
@@ -676,7 +676,7 @@ $5$ & $\mathbf{0{,}83}$ & $0{,}49$ & $0{,}53$ & $\mathbf{0{,}93}$ \\
 \end{tabular}
 \caption[Atak chirurgiczny bez propagacji, po fan-oucie]{Atak chirurgiczny bez propagacji ($p_{\mathrm{inf}}=0$),
 po fan-oucie (AUC, 20 ziaren; \texttt{cb\_surgical\_fanout.csv}):
-atak na jednego odbiorcę jest martwym polem detektorów ręcznych, ścieżkowych i~wolumetrycznych (środowisko bez bitu rytmu; GNN temporalny na granicy poziomu losowego);
+atak na jednego odbiorcę jest martwym polem detektorów ręcznych, ścieżkowych i~wolumetrycznych (środowisko bez bitu rytmu; GNN temporalny niestabilny między przebiegami);
 sygnał wymaga fan-outu $\ge2$, a~nie propagacji.}
 \label{tab:k-fanout}
 \end{table}
@@ -686,7 +686,7 @@ sygnał wymaga fan-outu $\ge2$, a~nie propagacji.}
 \caption[AUC wobec fan-outu ataku chirurgicznego]{Atak chirurgiczny bez propagacji: AUC detektorów
 w~funkcji liczby odbiorców wysyłki (20 ziaren; \texttt{cb\_surgical\_fanout.csv}, wartości jak
 w~tab.~\ref{tab:k-fanout}). Przy jednym odbiorcy detektory ręczne, ścieżkowe i~wolumetryczne są na poziomie losowym, a~GNN temporalny
-na jego granicy;
+niestabilny między przebiegami;
 już dwóch--trzech odbiorców w~jednym otoczeniu daje wykrywalny ślad dla GNN temporalnego
 i~detektora wolumetrycznego, bez żadnej propagacji.}
 \label{fig:k-fanout}
@@ -839,7 +839,11 @@ zgodna z~porządkiem) tylko w~tym reżimie, a~zależność od porządku bez wygr
 w~reżimach adaptacyjnych \texttt{CollegeMsg} (tab.~\ref{tab:d-permutacje}). Na \texttt{email-Eu-core}
 w~reżimie adaptacyjnym nieograniczonym wariant permutowany wypada nawet nieco lepiej od
 uporządkowanego ($0{,}68$ wobec $0{,}64$; \texttt{exp\_cascade\_realgraphs\_temporal.csv}) ---
-tam pamięć nie czyta porządku. Przeciw zwykłemu atakującemu skrytemu
+tam pamięć nie czyta porządku. Wcześniejsza wersja tego pliku (commit \texttt{dea37f4}, średnie bez CI)
+pokazuje też, że na \texttt{email-Eu-core} wariant permutowany jest lepszy także w~blaście ($0{,}74$ wobec
+$0{,}71$) i~w~reżimie skrytym ($0{,}70$ wobec $0{,}67$ det, $0{,}72$ wobec $0{,}67$ emp), a~na \texttt{CollegeMsg}
+w~reżimie skrytym GNN silnie zależy od porządku ($0{,}79\to0{,}55$ det, $0{,}71\to0{,}56$ emp), choć
+z~wolumetrią tam nie wygrywa. Przeciw zwykłemu atakującemu skrytemu
 wolumetryczny wygrywa na obu grafach ($0{,}92{\pm}0{,}02$ i
 $0{,}92{\pm}0{,}02$; blast $0{,}87$ i $0{,}92{\pm}0{,}01$), ręczny
 kontekst jest najbliższym rywalem w~blast ($0{,}85$/$0{,}86$; na \texttt{CollegeMsg} wyprzedza go
@@ -850,7 +854,7 @@ spada do $0{,}68$--$0{,}72$ w~blokach skrytych.
 Pod protokołem matched-core (tło to próbka prawdziwych wiadomości w~proporcji $3{:}1$ do zdarzeń ataku i~jedyne źródło historii cech, więc jego gęstość rośnie z~liczbą ataków: w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości na kubełek osi na Enronie i~$19$--$42$ na grafach SNAP (oś $28$ kubełków), w~blaście SNAP $695$--$1184$, wobec $75$--$103$ przy pełnej gęstości SNAP i~${\approx}228$ na Enronie;
 tabele w~paczce reprodukcyjnej: \texttt{exp\_cascade\_realtime\_enron.csv},
 \texttt{exp\_cascade\_realgraphs.csv}) ten sam detektor wolumetryczny tracił cały punkt
-operacyjny w~reżimie skrytym (czułość $0{,}000$ na Enronie, $\le0{,}003$ na grafach SNAP) i~sygnał
+operacyjny w~reżimie skrytym (czułość $0{,}000$ na Enronie, $\le0{,}003$ na grafach SNAP; przy regule deterministycznej bez dzielenia remisów, ranking COMPA pozostaje: AUC $0{,}67$--$0{,}69$ na Enronie, $0{,}60$--$0{,}63$ na SNAP) i~sygnał
 odbiorczy wyglądał na jedynego ocalałego; pod pełną gęstością, jaką
 realny strumień faktycznie zapewnia, hierarchia się odwraca.
 Wolumetria dominuje wszystkie reżimy zwykłego atakującego z~wyjątkiem blastu \texttt{CollegeMsg}.
@@ -872,9 +876,9 @@ o~$0{,}06$--$0{,}07$, do $0{,}60$--$0{,}62$ przy $99$--$192$ wiadomościach tła
 sekcja~\ref{sec:d-r18}) --- daleko od $0{,}98$--$0{,}99$ przy pełnej gęstości. Sama gęstość nie tłumaczy więc
 całej inwersji.
 W~rozrzedzonym protokole matched-core (w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości tła na
-kubełek na Enronie, $19$--$42$ na SNAP) ten sam licznik jest zagłodzony. Profil jest tak cienki,
-że pojedyncza wysyłka ataku nie jest w~nim odchyłką żadnej
-mierzalnej wielkości. Protokół ewaluacji (gęstość tła, zegar, generator adresatów, uśpienie
+kubełek na Enronie, $19$--$42$ na SNAP) ten sam licznik traci punkt pracy przy regule
+deterministycznej, choć zachowuje część rankingu (AUC $0{,}60$--$0{,}69$): czułość $0{,}000$ oznacza tu brak
+punktu pracy przy regule bez dzielenia remisów, a~nie brak sygnału. Protokół ewaluacji (gęstość tła, zegar, generator adresatów, uśpienie
 nosicieli, reguła remisów) to wybór projektowy pierwszej kolejności --- detektor
 walidowany wyłącznie w~jednym protokole może zostać błędnie
 odrzucony albo błędnie certyfikowany. Praktyczny
@@ -1212,7 +1216,7 @@ tłumaczyć część inwersji w~blaście.
 
 \paragraph{RQ2 (granice).} Bez propagacji sygnał wymaga fan-outu $\ge2$; atak
 chirurgiczny na jednego odbiorcę bez propagacji jest martwym polem
-detektorów ręcznych, ścieżkowych i~wolumetrycznych (środowisko bez bitu rytmu; GNN temporalny na granicy poziomu losowego); przy fan-oucie $\ge2$ wykrywalność
+detektorów ręcznych, ścieżkowych i~wolumetrycznych (środowisko bez bitu rytmu; GNN temporalny niestabilny między przebiegami); przy fan-oucie $\ge2$ wykrywalność
 niesie łączna aktywność nadawcy przy wysyłkach rozłożonych co $8$ kubełków, a~przy prawdziwym burście także fala odbiorcza (sekcja~\ref{sec:d-r18}). Przewaga kontekstu ręcznego nie degraduje ze skalą (przy równym budżecie
 punkt pracy modelu nauczonego też nie słabnie istotnie ze skalą, sekcja~\ref{sec:d-r18}). Pod szumem etykiet przewaga modelu nauczonego znika najszybciej ($0{,}70\to0{,}58$
 przy $20\%$; \texttt{cb\_labelnoise.csv}), a~kontekst ręczny spada do poziomu COMPA ($0{,}56$

@@ -32,11 +32,11 @@ operacyjny, nie stając się niewidzialnym. Protokół ewaluacji (w~tym gęstoś
 wyborem projektowym pierwszej kolejności. Pod protokołem
 matched-core (w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości tła na kubełek na Enronie, $19$--$42$ na SNAP) ten sam detektor
 wolumetryczny tracił cały punkt operacyjny w~reżimie skrytym
-(czułość $0{,}000$ na Enronie, ${\le}0{,}003$ na SNAP) i~sygnał odbiorczy wyglądał na jedynego
+(czułość $0{,}000$ na Enronie, ${\le}0{,}003$ na SNAP; przy regule deterministycznej bez dzielenia remisów, ranking COMPA pozostaje: AUC $0{,}67$--$0{,}69$ na Enronie, $0{,}60$--$0{,}63$ na SNAP) i~sygnał odbiorczy wyglądał na jedynego
 ocalałego --- pod pełną gęstością hierarchia się odwraca.
 
 \paragraph{RQ2 (granice).} Bez propagacji sygnał wymaga fan-outu $\ge2$ (atak
-na jednego odbiorcę bez propagacji: AUC $\approx0{,}5$ dla detektorów ręcznych, ścieżkowych i~wolumetrycznych, GNN temporalny na granicy poziomu losowego,
+na jednego odbiorcę bez propagacji: AUC $\approx0{,}5$ dla detektorów ręcznych, ścieżkowych i~wolumetrycznych, GNN temporalny niestabilny między przebiegami,
 w~środowisku bez bitu rytmu; przy fan-oucie $1$
 z~propagacją sygnał istnieje, np.\ kontekst $0{,}72$ przy $K{=}1$ w~harmonogramie deterministycznym);
 propagacja nie jest konieczna (przy $p_{\mathrm{inf}}=0$ i~fan-oucie
@@ -53,7 +53,7 @@ detektory pozostają instrumentem triażu, generującym rzędu
 $10^2$--$10^3$ fałszywych alarmów na wykrycie.
 
 \paragraph{RQ3 (sygnał międzywarstwowy).} Tak, warunkowo: multipleks
-przede wszystkim likwiduje fałszywe alarmy na legalnych nowych nadawcach z~pokryciem OSINT,
+przede wszystkim likwiduje fałszywe alarmy na legalnych nowych nadawcach z~pokryciem OSINT (wielkość tego efektu wynika w~całości z~definicji legalnego nowego nadawcy jako konta obecnego na warstwie OSINT, sekcja~\ref{sec:m-osint}),
 a~nadawców bez pokrycia (zimnej impersonacji) praktycznie nie wykrywa --- warstwy
 OSINT same podnoszą
 AUC z $\MuxContactAUC$ na $\MuxFusionAUC$ i~likwidują
@@ -61,9 +61,9 @@ fałszywe alarmy na nowych nadawcach (przy FPR $1\%$ $59\%$ alarmów
 detektora kontaktowego, $0\%$ multipleksu); uczciwie estymowany rytm (z~historii nadawcy ---
 jedyny dostępny we wdrożeniu) dokłada w~tej mieszance $+0{,}02$
 ($0{,}90$), a~rytm z~generatora $+0{,}08$ ($0{,}95$) jedynie
-jako kontrola wyroczni. Kontrole lokalizują strukturę zysku:
-permutacja OSINT cofa pełny model $0{,}79\to0{,}74$ (margines
-$0{,}05$, CI bez zera), na podzbiorze nowych nadawców (legalni nowi nadawcy wobec ataków spoza kontaktów) multipleks podnosi AUC $0{,}72\to0{,}86$ (cz.@1\% $0{,}02\to0{,}05$), a~permutacja OSINT cofa go do $0{,}72$; heurystyki
+jako kontrola wyroczni. Kontrole lokalizują źródło zysku --- przynależność OSINT, która w~modelu zdarzeń definiuje klasę
+legalnych nowych nadawców, więc zysk jest definicyjny: permutacja OSINT cofa pełny model
+$0{,}79\to0{,}74$ (margines $0{,}05$, CI bez zera), na podzbiorze nowych nadawców (legalni nowi nadawcy wobec ataków spoza kontaktów) multipleks podnosi AUC $0{,}72\to0{,}86$ (cz.@1\% $0{,}02\to0{,}05$), a~permutacja OSINT cofa go do $0{,}72$; heurystyki
 wspólnych sąsiadów (bez uczenia) i~regresja logistyczna potwierdzają, że sygnał tkwi
 w~grafie, nie w~estymatorze (CN/Jaccard/AA deficyt $0{,}21$
 wobec multipleksu z~rytmem estymowanym; LR $=$ LightGBM w~mieszance domyślnej,
@@ -306,7 +306,7 @@ przypisywać automatycznej blokady (sekcje~\ref{sec:pd-metryki} i~\ref{sec:s-soc
 reżimów, ale nie przewyższa detektora dominującego; warto ją wdrożyć tam, gdzie typ ataku jest
 nieznany, i~monitorować reżimy, w~których jeden sygnał dominuje (sekcja~\ref{sec:k-fuzja}).
 \item \textbf{Przelewy weryfikuj innym kanałem.} Atak na jednego odbiorcę bez dalszej propagacji nie zostawia fali
-i~jest martwym polem detektorów ręcznych, ścieżkowych i~wolumetrycznych w~środowisku bez bitu rytmu (GNN temporalny na granicy poziomu losowego) (multipleks
+i~jest martwym polem detektorów ręcznych, ścieżkowych i~wolumetrycznych w~środowisku bez bitu rytmu (GNN temporalny niestabilny między przebiegami) (multipleks
 wychwytuje kanał przejęć tylko słabo, $0{,}061$@1\% w~mieszance ablacyjnej (multipleks z~rytmem estymowanym, próg cross-fittingu) --- inne ustawienie niż pojedynczy atak chirurgiczny z~rozdz.~\ref{rozd:kaskada}); prośby o~zmianę rachunku i~przelew wymagają
 kontroli procesowej poza pocztą (sekcja~\ref{sec:k-granice}).
 \item \textbf{Sprawdzaj spójność warstw dla nowych nadawców.} Multipleks unieważnia alarmy na
