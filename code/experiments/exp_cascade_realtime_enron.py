@@ -532,6 +532,9 @@ def _train_temporal(Xn, pb, n, ef, s_idx, v_idx, yt, tr_t, te_t, y, te, seed):
     m.eval()
     with torch.no_grad():
         s = torch.sigmoid(m(Xn, pb, n, ef, s_idx, v_idx))[te_t].numpy()
+    if R18 and not np.all(np.isfinite(s)):
+        # R18-E: wynikiem bloku sa kolumny gestosci; rozbiezny GNN zapisany jako NaN
+        return float("nan"), float("nan")
     return roc_auc_score(y[te], s), _recall_at_fpr(y[te], s)
 
 
