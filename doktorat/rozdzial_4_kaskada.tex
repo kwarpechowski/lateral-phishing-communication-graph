@@ -517,7 +517,7 @@ blast & $0{,}59$ & $0{,}03$ & $\mathbf{0{,}82}$ & $\mathbf{0{,}08}$ & $0{,}79$ &
 \caption[Atakujący skryty na grafie studyjnym]{Atakujący skryty na grafie studyjnym (najwyżej
 $K$ wysyłek na nosiciela; w~wariancie emp pierwsza w~kubełku infekcji, przy $K{=}1$ cała kaskada
 w~jednym kubełku; 20 ziaren; \texttt{exp\_cascade\_stealth\_weeks3.csv},
-odstępy ataku z~rozkładu tła --- wariant główny; kolumna
+odstępy ataku z~puli odstępów jednotygodniowego pilota tła --- wariant główny; kolumna
 rhythm-only: estymacja/wyrocznia). Detektor
 wolumetryczny nigdy nie prowadzi: przy $K{=}1$ jego czułość to
 $0{,}000$ (jedna wysyłka na kubełek nie tworzy burstu w~żadnym oknie przyczynowym),
@@ -573,7 +573,8 @@ blast (75\%)   & $0{,}69$ & $0{,}82$ & $0{,}78$ & $0{,}75$ & $\mathbf{0{,}85}$ \
 \end{tabular}
 \caption[Panel detektorów odniesienia w~reżimie skrytym]{Panel detektorów odniesienia w~reżimie skrytym (AUC, 20 ziaren,
 deterministyczne odstępy czasowe; \texttt{cb\_hopper\_stealth.csv}; środowisko bez
-bitu rytmu, $15\%$ legalnej poczty poza rytmem --- patrz tab.~\ref{tab:k-dane}). Hopper i~ręczny kontekst prowadzą przy
+bitu rytmu, parametr \texttt{off\_hours}${=}0{,}15$: kubełek legalnej wysyłki losowany jednostajnie, a~w~$15\%$
+zdarzeń wymuszony poza rytmem nadawcy, więc poza rytmem jest ponad $80\%$ ruchu legalnego). Hopper i~ręczny kontekst prowadzą przy
 $K{=}1$; hopper degraduje w~środkowym zakresie skrytości
 (prekursor niesie jego sygnał: $0{,}66\to0{,}51$ po ablacji),
 przy kaskadzie masowej wraca ($0{,}82$);
@@ -597,20 +598,20 @@ Sygnał odbiorczy bije detekcję wolumetryczną istotnie pod każdym
 protokołem: pod harmonogramem deterministycznym temporalny GNN
 $+0{,}175$ ($p<0{,}001$, $\delta=1{,}00$), a~\emph{kontekst ręczny}
 $+0{,}265$ ($\delta=1{,}00$); pod
-odstępami ataku z~rozkładu tła $+0{,}114$, odpowiednio
+odstępami ataku z~puli pilota tła $+0{,}114$, odpowiednio
 $+0{,}200$ ($p<0{,}001$, $\delta$ odpowiednio $0{,}89$ i $1{,}00$);
 w~środowisku \texttt{cb} (bez bitu rytmu; punkt kontrastu fan-out 2, harmonogram det, ruch
-legalny bez frakcji poza rytmem, \texttt{cb\_headline\_contrasts.csv}) $+0{,}072$
+legalny z~parametrem \texttt{off\_hours}${=}0$, czyli kubełki jednostajne i~ok.~$80\%$ poza rytmem, \texttt{cb\_headline\_contrasts.csv}) $+0{,}072$
 ($p=4{\cdot}10^{-4}$, $\delta=0{,}73$), kontekst $+0{,}046$
 ($p=0{,}001$, $\delta=0{,}62$). Temporalny GNN wobec
 kontekstu ręcznego: kontekst wyżej w~środowisku głównym
 ($-0{,}090$ det, $\delta=-0{,}92$; $-0{,}086$ emp,
 $\delta=-0{,}81$; oba $p<0{,}001$), remis w~środowisku \texttt{cb}
-($+0{,}026$, $p=0{,}20$); przy $15\%$ legalnej poczty poza rytmem, jak w~tab.~\ref{tab:k-baselines}
+($+0{,}026$, $p=0{,}20$); przy \texttt{off\_hours}${=}0{,}15$, jak w~tab.~\ref{tab:k-baselines}
 (\texttt{cb\_hopper\_stealth\_perseed.csv}, det, $K{=}2$), GNN wyprzedza kontekst ($+0{,}040$,
 $16/20$ ziaren, Wilcoxon $p=0{,}006$) ---
 oba czytniki sygnału odbiorczego są blisko równoważne, a~remis albo niewielka przewaga GNN
-zależy od ustawienia tła. W~środowisku
+zależy od przebiegu (oba ustawienia mają co najmniej ok.~$80\%$ ruchu legalnego poza rytmem, więc nie wynika to z~samego udziału tła poza rytmem). W~środowisku
 \texttt{cb} kontrast wnosi też statyczny GCN: po usunięciu bitu
 rytmu to on prowadzi reżim skryty ($0{,}79$ wobec $0{,}66$
 temporalnego; $+0{,}126$, $p<10^{-4}$, $\delta=0{,}92$) ---
@@ -721,7 +722,7 @@ $20\%$  & $0{,}57\pm0{,}03$ & $0{,}57\pm0{,}03$ & $0{,}56\pm0{,}03$ & $\mathbf{0
 \caption[Szum etykiet treningowych]{Szum etykiet treningowych (AUC, średnia $\pm$ odchylenie
 standardowe po 20 ziarnach;
 \texttt{cb\_labelnoise.csv} i \texttt{cb\_labelnoise\_perseed.csv},
-środowisko bez bitu rytmu, $15\%$ legalnej poczty poza rytmem, reżim skryty $K{=}3$, harmonogram deterministyczny): model nauczony degraduje
+środowisko bez bitu rytmu, \texttt{off\_hours}${=}0{,}15$, reżim skryty $K{=}3$, harmonogram deterministyczny): model nauczony degraduje
 najszybciej ($0{,}70\to0{,}58$ przy $20\%$), wolumetryczny i~ścieżkowy detektor odniesienia (praktycznie jednakowo)
 najwolniej.}
 \label{tab:k-noise}
@@ -769,7 +770,7 @@ widziane krawędzie, taki jak EdgeBank \citep{poursafaei2022towards}: w~reżimac
 i~skrytym niemal każda krawędź ataku była już widziana (nowi odbiorcy to ${\le}1{,}2\%$
 wysyłek; zmierzone na Enronie przy pełnej gęstości, na SNAP niezmierzone), w~reżimie adaptacyjnym
 nieograniczonym --- $4$--$13\%$ (w~ograniczonym $0$) (kolumna \texttt{new\_recipient\_share}): generator losuje
-adresatów spośród kontaktów sprzed wszystkich wylosowanych kubełków, a~wysyłkę przypisuje
+adresatów spośród sumy kontaktów sprzed każdego z~wylosowanych kubełków, a~wysyłkę przypisuje
 kolejnym z~nich, więc część wysyłek trafia do adresata poznanego dopiero w~późniejszym
 kubełku --- szczątkowy look-ahead generatora (na SNAP odsetek ten wynosi $0$). Reżim \emph{adaptacyjny} dodatkowo ogranicza
 nosiciela do jego własnych historycznie aktywnych kubełków.
