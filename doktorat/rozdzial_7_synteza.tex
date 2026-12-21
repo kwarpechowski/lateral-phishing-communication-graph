@@ -17,9 +17,9 @@ wycieków (momentum liczone z~przeszłych okien, liczniki wolumetryczne
 wyłącznie ze zdarzeń o~ściśle wcześniejszym $t(e)$ zamiast z~całego strumienia, cechy stopni GNN ze splitu
 treningowego, choć te ostatnie nadal obejmują zdarzenia późniejsze od ocenianego; na grafach
 realnych z~prawdziwym zegarem także zbiór kontaktów pochodzi z~całego korpusu) poprzedziło przeliczenie wszystkich wyników --- i~jest
-operacyjnie testowalne (\texttt{tests/test\_causality.py}: cecha
-jest przyczynowa wtedy i~tylko wtedy, gdy usunięcie przyszłości nie
-zmienia jej wartości --- przy ustalonym zbiorze kontaktów). Najwyraźniejszy przykład ceny naruszenia (a) daje pułapka rytmu
+operacyjnie testowalne (\texttt{tests/test\_causality.py}: test sprawdza,
+czy usunięcie przyszłości nie zmienia wartości cechy przy ustalonym zbiorze kontaktów,
+więc nie wykrywa look-aheadu strukturalnego). Najwyraźniejszy przykład ceny naruszenia (a) daje pułapka rytmu
 z~rozdz.~\ref{rozd:multipleks}: pozorna czułość rytmu \RhythmLeakySens{}@1\% okazała się wartością
 \RhythmSplitSens{} (poziom $3\times$FPR; częściowo artefakt konwencji progu)
 pod uczciwym podziałem
@@ -49,7 +49,8 @@ zachowuje przewagę $+0{,}10$ AUC nad wolumetrycznym (Enron
 $0{,}79$ wobec $0{,}69$, tab.~\ref{tab:d-rzadkie-tlo}), podczas gdy cechy ręczne spadają blisko
 poziomu wolumetrycznego. Jego własna kontrola z~pełną permutacją czasu daje jednak ten sam
 wynik ($0{,}79$), więc przewaga, która przeżywa, jest sygnałem niezależnym od porządku
-(stopnie --- w~GNN częściowo przeciek z~treningowej części tygodnia ataku --- i~struktura kontaktów),
+(stopnie --- w~GNN częściowo przeciek z~treningowej części tygodnia ataku --- i~struktura kontaktów,
+liczona z~całego korpusu, więc także look-ahead strukturalny),
 a~nie interakcyjnym (osłabione tw.~\ref{thm:injection}); to pomiar protokołu rzadkiego
 tła (${\approx}3$ wiadomości na kubełek) --- przy pełnej gęstości
 wolumetria osiąga $0{,}98$--$0{,}99$ (tab.~\ref{tab:k-enron}).
@@ -144,7 +145,7 @@ nadawcy bez historii, a~przy większym zasięgu ogranicza ją szum
 estymacji). GNN statyczny rankinguje blisko
 najlepszych detektorów (AUC $0{,}84$, czułość $0{,}12$; tab.~\ref{tab:k-detektory}), ale uczy
 się na cechach krawędzi z~bitem rytmu, więc rozprawa nie rozdziela wkładu samej topologii od
-wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji sygnał (burst nadawcy) wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
+wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji sygnału odbiorczego nie ma, a~burst nadawcy wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
 szum etykiet (nauczony model degraduje najszybciej), prewalencja
 (triaż, nie autonomiczna obrona).
 
@@ -223,8 +224,8 @@ Trzy upadki komponują się w~jedną regułę --- \emph{zasadę projektową},
 nie twierdzenie: sygnał obronny zachowuje moc, gdy jest ugruntowany
 w~kanale, do którego atakujący nie ma dostępu zapisu. Zasada ma
 mierzalne martwe pola także po swojej stronie
-(bez propagacji fala odbiorcza nie powstaje przy żadnym fan-oucie --- przy fan-oucie $\ge2$
-wykrywa burst nadawcy --- a~fan-out $1$ bez propagacji to martwe pole detektorów fali i~wolumetrii; warstwy wewnętrzne
+(bez propagacji fala odbiorcza nie powstaje; przy fan-oucie $\ge2$ wykrywalność daje burst
+nadawcy, a~fan-out $1$ bez propagacji to martwe pole detektorów fali i~wolumetrii; warstwy wewnętrzne
 multipleksu są poza zasięgiem OSINT, ale milczą dla nadawców
 zimnych), a~przeciwna nie jest automatyczna --- znane są
 kontrprzykłady w~obie strony: (i)~liczniki po stronie nadawcy
@@ -438,7 +439,7 @@ okres oceny; rozszerzenie okna estymacji na okres oceny może wielokrotnie zawy�
 
 \paragraph{Gdzie monitor zawodzi.} Martwe pole jest konkretne.
 Pojedyncza prośba o~przelew z~przejętego konta, bez dalszej propagacji, jest niewidoczna
-dla każdego detektora kaskadowego (rozdz.~\ref{rozd:kaskada}), a~multipleks wychwytuje kanał
+dla każdego detektora fali i~wolumetrii (środowisko bez bitu rytmu) (rozdz.~\ref{rozd:kaskada}), a~multipleks wychwytuje kanał
 przejęć tylko słabo ($0{,}061$@1\%, rozdz.~\ref{rozd:multipleks}) --- kontrola procesowa prowadzona
 innym kanałem pozostaje warunkiem koniecznym, a~detektor
 kaskadowy ma ją \emph{uzupełniać}, nie zastępować. Zimna
