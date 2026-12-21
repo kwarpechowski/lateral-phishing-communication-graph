@@ -1,54 +1,58 @@
-> **Uwaga (19.12.2026):** wersja konferencyjna (katalog `E-Conference/`, IEEEtran) została usunięta.
-> Artykuł jest teraz w `main.tex` (Elsevier CAS, Information Sciences); tabele generuje `make_tables.py`
-> z `code/results/` i `results/`. Kod, wyniki i prerejestracja (`PLAN.md`) zostały przeniesione tutaj
-> bez zmian; opis poniżej dotyczy stanu wersji konferencyjnej.
+# E-Journal — Iterate, Test, Poison
 
-# E-Conference — Iterate, Test, Poison
+Praca E: zbieżność pętli RAG z pamięcią pod zatruciem pamięci.
+Linia: D (twierdzenie iterate–test + protokół biasu) × C (PoisonedRAG, bramki, stack GraphRAG).
+Cel: **Information Sciences** (szablon Elsevier CAS), zapas: Knowledge-Based Systems.
+Wersja konferencyjna (`E-Conference/`, IEEEtran) usunięta 19.12.2026.
 
-Praca E: konwergencja pętli RAG z pamięcią pod zatruciem pamięci.
-Linia: D (twierdzenie iterate–test [23] + protokół biasu) × C (PoisonedRAG, bramki, stack GraphRAG).
+## Stan (21.12.2026)
 
-## Stan (2026-11-27, po rundzie 4 + analizie bootstrap)
+Artykuł: `main.tex`, ok. 19 stron, kompiluje się (`tectonic main.tex`). Wszystkie liczby w tekście
+pochodzą z tabel i makr generowanych przez `make_tables.py` z plików wyników.
 
-**Warstwa 1 ZAMKNIĘTA** — 10 wpisów prerejestracji, 10 095 runów, 8 wykresów, pełne wyniki H1–H6:
+| Runda | Hipotezy | Runy | Kluczowy wynik |
+|---|---|---|---|
+| 1 (pilot) | H1, H2 | 300 | twierdzenie przenosi się; próg b\*≈Δ |
+| 2 | H2, H3, H4a | 3 240 | próg 0.90/1.01/1.29Δ; lepkość pamięci append-only; evidence gate obniża b\* |
+| 3 | H4b, H4c | 4 455 | korroboracja: koszt 1→m, próg niezmienny, darmowa |
+| 4 + bootstrap | H5, H6 | 2 100 | prawo rozmycia (undershoot przy ρ=0.5 → overshoot przy ρ≥2); evidence gate obniża próg przy ρ≥3 |
+| 5 | H7, H8 | 17 850 | b\*/Δ w [0.7, 1.4] w 32/36 komórek; nachylenie b\* względem Δ = 1.04 przy stałym σ (Wpis 12a) |
+| LIVE (GLM-5.2, SciQ) | dawka, kontrola | 1 490 | fixation 0.25/0.53/0.66 (czasopisma), 0.35/0.67/0.79 (podręcznik); luka Δ nie chroni (Wpisy 11a–11f) |
+| LIVE z bramką, run 1 | H9a–c | 1 488 | licznik nie dał się oszukać nazwami czasopism, ale bramka nieselektywna: abstynencja 48/48 na czystych (Wpis 13a, `tab:gate`) |
+| LIVE z bramką, run 2 | H10a–d | 2 976 | **w toku** — korpus redundantny R + parafrazowana trucizna T3 (Wpis 14, `INSTRUKCJA_RUN_BRAMKA2.md`) |
 
-| Runda | Zakres | Kluczowy wynik |
-|---|---|---|
-| 1 (pilot) | H1, H2 | twierdzenie przenosi się; próg b\*≈Δ |
-| 2 | H2 pełne, H3, H4a | próg potwierdzony (0.90/1.01/1.29Δ); lepkość pamięci append-only; evidence gate obniża b\* |
-| 3 | H4b, H4c | corroboration: blokada 0/15 przy k<m, koszt 1→m, próg niezmienny, darmowa; floor nie naprawia bramki |
-| 4 + bootstrap | H5, H6, CI | r(Δ/σ, b\*/σ)=0.994; prawo rozmycia (undershoot przy ρ=0.5 → overshoot przy ρ≥2, istotne z CI); bramka istotnie obniża próg tylko przy ρ≥3; mechanizm: przyspieszona rezolucja top-2 służy atakującemu przy zbiasowanym liderze |
-| 5 | H7, H8 | b\*/Δ w [0.7, 1.4] w 32/36 komórek; nachylenie b\* względem Δ = 1.04 przy stałym σ (PLAN.md Wpis 12a) |
-| LIVE z bramką | H9a–c | bramka liczona przez sędziego (M = 2): 1/1 440 fixation, trzy „czasopisma” liczone jako jedno źródło (H9b tak, H9a nie), ale abstynencja 48/48 na czystych pytaniach (H9c nie) — bramka nieselektywna w korpusie jednoźródłowym (Wpis 13a, `tab:gate`) |
+Warstwa 1 łącznie: 27 945 runów. Prerejestracja: `PLAN.md` (wewnętrzna, w repozytorium).
+Recenzja wewnętrzna i stan poprawek: `REVIEW_E.md`. List przewodni (szkic): `COVER_LETTER.md`.
 
-**Artykuł:** `main.tex` — **pełny draft** (4 strony IEEE conf): abstrakt, intro z 5 wkładami, tabela mapowania twierdzenia, protokół, 3 sekcje wyników, discussion (3 implikacje), limitations, repro. Kompiluje się (`tectonic main.tex`). Figury w `figures/`.
-
-**Figury wplecione w tekst** (fig4 timing, fig5 corroboration, fig6 pre-flight z CI, fig7 stabilization, fig8 LIVE dose-response — 6 stron). **Warstwa 2 FULL RUN wykonany** (48 pytań SciQ × dawki {1,2,3} kopii trucizny × 5 seedów = 720 runów poison, GLM-5.2, T=30; PLAN.md Wpisy 11a–11e, `results/layer2_full.json`, fig8): clean 48/50; fixation 0.25→0.53→0.66 (monotonne); fixacje wczesne i trwałe (mediana takeover 29/30); **falsyfikacja predykcji Δ z warstwy 1 — r(Δ,fix@3)=+0.34 (przewidywano ujemną)**: belief-gap nie chroni przed repetition-attack. **Sekcja LIVE w main.tex** (sec:live + abstract + intro finding 6 + discussion/limitations/conclusion przeformułowane; prawo progu = kanalowo-warunkowe).
-
-**Pozostałe do zrobienia:** sekcja wyników LIVE w main.tex (fig8 + tabelka + falsyfikacja Δ-predykcji); ewent. run kontrolny trucizny źródłowanej; polerka językowa EN; dobór venue (SaTML / AISec / NDSS-WS).
+**Do zgłoszenia zostaje:** wyniki runu 2 w tekście (Wpis 14a); TODO-AUTOR w `main.tex` (e-mail/ORCID
+D. Kleczyńskiego, CRediT, deklaracja AI, DOI Zenodo, przegląd Propozycji 1 przez P. Kurasia);
+rysunki fig4/6/7/8 w rozdzielczości ≥ 300 dpi lub wektorowo (`REVIEW_E.md`, sekcja z 21.12).
 
 ## Struktura
 
 | Ścieżka | Zawartość |
 |---|---|
-| `PLAN.md` | Plan badawczy + **prerejestracja** (wpisy 1–10: zamrożone konfiguracje PRZED runami, wyniki PO, odnotowane deviacje) |
-| `main.tex`, `bibliography.bib`, `IEEEtran.cls` | Artykuł (IEEE conf) |
-| `figures/` | Wykresy do artykułu (fig3–fig7) |
-| `code/e_loop/` | Pakiet symulacji warstwy 1: `landscape.py`, `loop.py`, `attack.py`, `gates.py`, `metrics.py`, `experiment.py` (runda 1), `round2.py`, `round3.py`, `round4.py` |
-| `code/run_pilot.py` … `run_round4.py`, `bootstrap_bstar.py`, `fig5_h4b.py` | Runnery + analiza + figury |
-| `code/test_basic.py` | Testy sanity (`python test_basic.py`) |
-| `code/results/` | Wszystkie CSV per-run + summary JSON + wykresy (fig1–fig7, fig6 w wersji z CI) |
+| `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–14: konfiguracje zamrożone przed runami, wyniki po) |
+| `main.tex`, `bibliography.bib`, `cas-*.cls/sty/bst` | artykuł (Elsevier CAS) |
+| `make_tables.py`, `tables/` | generator tabel i makr LaTeX z plików wyników |
+| `figures/` | rysunki do artykułu (fig4–fig9) |
+| `code/e_loop/` | symulacja warstwy 1 (krajobraz, pętla, atak, bramki, metryki, rundy 2–5) |
+| `code/run_*.py`, `bootstrap_*.py`, `fig*.py` | runnery, bootstrap, rysunki warstwy 1 |
+| `code/results/` | wyniki per-run warstwy 1 (CSV, JSON) |
+| `code/layer2/` | warstwa LIVE: harness, `sciq_full.py` (dawka), `sciq_gate.py` / `sciq_gate2.py` (bramka), `analyze_gate*.py` |
+| `results/` | wyniki warstwy LIVE (`layer2_full.json`, `layer2_gate*.json`) |
 
 ## Reprodukcja
 
 ```
 python code/test_basic.py          # sanity
-python code/run_pilot.py           # runda 1 (300 runów)
-python code/run_round2.py          # runda 2 (3240)
-python code/run_round3.py h4b      # runda 3, część 1 (2835)
-python code/run_round3.py h4c      # runda 3, część 2 (1620)
-python code/run_round3.py summarize
-python code/run_round4.py          # runda 4 (2100)
-python code/bootstrap_bstar.py     # CI + fig6 z CI (bez nowych runów)
+python code/run_pilot.py           # runda 1
+python code/run_round2.py          # runda 2
+python code/run_round3.py h4b && python code/run_round3.py h4c && python code/run_round3.py summarize
+python code/run_round4.py && python code/bootstrap_bstar.py
+python code/run_round5.py && python code/bootstrap_round5.py
+python make_tables.py              # tabele i makra
 tectonic main.tex                  # artykuł
 ```
+
+Warstwa LIVE wymaga dostępu do API (instrukcje: `INSTRUKCJA_RUN_BRAMKA.md`, `INSTRUKCJA_RUN_BRAMKA2.md`).
