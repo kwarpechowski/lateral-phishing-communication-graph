@@ -1,8 +1,8 @@
 # R19_PREREG — przebiegi rozstrzygające słabości z krytycznych przeglądów (iteracje 83–88)
 
-Status: **PROJEKT do akceptacji autora.** Po akceptacji plik zostaje zatwierdzony commitem
-z dopiskiem „zaakceptowane” PRZED pierwszą zmianą kodu, jak w R15 i R18
-(znacznik czasu prerejestracji < pierwszy kod < pierwsze wyniki).
+Status: **ZAAKCEPTOWANE przez autora 21.12.2026.** Zatwierdzone tym commitem PRZED pierwszą
+zmianą kodu, jak w R15 i R18 (znacznik czasu prerejestracji < pierwszy kod < pierwsze wyniki).
+Projekt: commit 42bffc0.
 
 Data projektu: 21.12.2026. Stan startowy: main `34c73e7` (tekst rozprawy z ujawnieniami: gałąź
 `recenzja-13`, `93a826c`). Gałąź: `r19-prereg`.
