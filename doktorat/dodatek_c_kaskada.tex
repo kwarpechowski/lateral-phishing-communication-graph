@@ -499,6 +499,100 @@ Graf & Reżim & Zdarzenia ataku & Tło / kubełek osi & Tło / kubełek z~tłem 
 \end{tabular}
 \end{table}
 
+\section{Przebiegi kontrolne R19}
+\label{sec:d-r19}
+
+{\sloppy Przebiegi R19 rozstrzygają słabości eksperymentów wskazane w krytycznych przeglądach rozprawy.
+Prerejestracja \texttt{code/experiments/R19\_PREREG.md} została zatwierdzona przed kodem i~wynikami;
+werdykty są w~\texttt{code/results/r19\_verdicts.csv}. Statystyka, maszyna i~ustawienia jak w~R18
+(sekcja~\ref{sec:d-r18}); czułość@1\% podajemy w~obu konwencjach progu. Blok R19-A (bramka
+korroboracji ze statystykami per stan) wymaga modelu językowego i~nie został jeszcze policzony.\par}
+
+\paragraph{R19-B: detektor wolumetryczny z~oknem.} Wariant COMPA z~licznikami okienkowymi
+($W{=}2$, jak u~detektorów odbiorczych: liczba wysyłek nadawcy i~różnych odbiorców w~oknie oraz iloraz do
+średniej z~historii) obok dotychczasowych trzech cech (tab.~\ref{tab:d-r19-b}). Okno podnosi AUC COMPA
+przy $K{=}2$ o~$+0{,}12$ [$0{,}10$; $0{,}14$] i~przy $K{=}3$ o~$+0{,}13$ [$0{,}11$; $0{,}14$] (harmonogram det), więc
+brak okna odpowiadał za część załamania. Kontekst ręczny wygrywa jednak także z~licznikiem okienkowym:
+$+0{,}15$ [$0{,}12$; $0{,}17$] przy $K{=}2$ i~$+0{,}06$ [$0{,}04$; $0{,}07$] przy $K{=}3$. Pod generatorem emp2 okno
+niczego nie zmienia.
+
+\begin{table}[htbp]\centering\small
+\caption[R19-B: COMPA z~oknem w~uprzęży skrytej]{COMPA bez okna i~z~oknem $W{=}2$ w~uprzęży skrytej
+(AUC, 20 ziaren, podział po ofiarach; \texttt{r19\_B\_auc\_summary.csv}).}
+\label{tab:d-r19-b}
+\begin{tabular}{llccccc}
+\toprule
+Harmonogram & $K$ & COMPA & COMPA z~oknem & kontekst & GNN & czas \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r19_b
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{R19-C: podział rozłączny po kaskadach.} Kaskady losowane do testu w~całości (1/3), ruch
+legalny po ofiarach, przy czym ofiary kaskad testowych należą do testu (tab.~\ref{tab:d-r19-c}).
+Kontrola samego numeru kubełka w~hierarchii detektorów spada z~$0{,}67$ do $0{,}51$ (różnica $-0{,}17$
+[$-0{,}20$; $-0{,}13$]): przy podziale po ofiarach była zawyżona przez zapamiętywanie kubełków kaskad wspólnych
+dla treningu i~testu. Przy podziale po kaskadach kontekst ręczny jest ponad tą kontrolą od $K{=}1$ w~obu
+harmonogramach: det $+0{,}21$ [$0{,}16$; $0{,}26$] przy $K{=}1$ i~$+0{,}24$ [$0{,}21$; $0{,}27$] przy $K{=}2$, emp $+0{,}12$
+[$0{,}05$; $0{,}20$] i~$+0{,}16$ [$0{,}12$; $0{,}19$]. Poza hipotezami: GNN temporalny traci przy tym podziale
+wyraźnie więcej niż kontekst ręczny (w~reżimie skrytym det z~$0{,}58$--$0{,}74$ do $0{,}49$--$0{,}65$), więc część
+jego wyników przy podziale po ofiarach pochodzi z~kaskad wspólnych dla treningu i~testu.
+
+\begin{table}[htbp]\centering\small
+\caption[R19-C: podział po ofiarach wobec podziału po kaskadach]{AUC przy podziale po ofiarach / po
+kaskadach (20 ziaren; \texttt{r19\_C\_auc\_summary.csv}, \texttt{r19\_C\_hier\_summary.csv}). „Czas” to kontrola
+samego numeru kubełka.}
+\label{tab:d-r19-c}
+\begin{tabular}{llcccc}
+\toprule
+Uprząż & $K$ & czas & kontekst & GNN & COMPA \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r19_c
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{R19-D: FB15k-237 z~fabrykatami w~grafie.} Fabrykaty wstawione do grafu przed liczeniem cech,
+cechy obu klas bez własnej krawędzi trójki (tab.~\ref{tab:d-r19-d}). Suma stopni pod fabrykatorem
+zachowującym ścieżki ma nadal AUC $0{,}70$, więc jej przewaga nie była artefaktem asymetrii liczenia stopni.
+Czułość@1\% common-neighbour w~konwencji oczekiwanego budżetu wynosi $0{,}024$--$0{,}025$ (ok.~$2{,}4\times$FPR)
+pod fabrykatorami marginalnymi, przy $0$ w~regule deterministycznej.
+
+\begin{table}[htbp]\centering\small
+\caption[R19-D: FB15k-237 z~fabrykatami w~grafie]{FB15k-237 z~fabrykatami wstawionymi do grafu (AUC,
+10 ziaren; ostatnie dwie kolumny: czułość@1\% common-neighbour w~regule deterministycznej i~w~konwencji
+oczekiwanego budżetu; \texttt{r19\_D\_summary.csv}).}
+\label{tab:d-r19-d}
+\begin{tabular}{lcccccc}
+\toprule
+Fabrykator & CN & multi\_rel & stopnie & łączny & cz.\ det. & cz.\ ocz. \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r19_d
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{R19-E: skład ataków na Enronie.} Atakujący spoza kontaktów pierwotnego nadawcy jest kontaktem
+ofiary w~$1{,}5\%$ przypadków (pełna historia) i~$1{,}2\%$ (wczesne $60\%$). Czułość pełnego multipleksu pod
+podziałem czasowym pochodzi głównie z~tego kanału (tab.~\ref{tab:d-r19-e}). Maildir odtworzony z~publicznej
+kopii korpusu odtwarza tab.~\ref{tab:m-enronsplit} w~przybliżeniu (czułość $0{,}179$ wobec $0{,}168$).
+
+\begin{table}[htbp]\centering\small
+\caption[R19-E: czułość według kanału ataku na Enronie]{Enron, podział czasowy: AUC i~czułość@1\%
+(konwencja oczekiwanego budżetu) według kanału ataku (20 ziaren; \texttt{r19\_enron\_channels.csv}).}
+\label{tab:d-r19-e}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{warstwa czasowa} & \multicolumn{2}{c}{pełny multipleks} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Kanał & AUC & cz.@1\% & AUC & cz.@1\% \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r19_e
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Liczba ziaren w~eksperymentach}
 \label{sec:d-ziarna}
 

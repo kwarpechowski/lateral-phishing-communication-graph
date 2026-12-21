@@ -81,7 +81,7 @@ na nosiciela, po jednej na kubełek; kubełek wysyłki jest liczony modulo dług
 wypadająca za koniec tygodnia zawija się na jego początek, przed infekcję nosiciela --- przebieg kontrolny
 R18 zmierzył, że dotyczy to najwyżej $2{,}5\%$ wysyłek w~harmonogramie det i~$5{,}3\%$ w~emp,
 tab.~\ref{tab:d-r18-shares}). Burst nadawczy jest rozsmarowany w~czasie --- reżim,
-który \emph{łamie} detekcję wolumetryczną liczników bez okna czasowego i~izoluje sygnał
+który \emph{łamie} detekcję wolumetryczną liczników bez okna i~osłabia liczniki okienkowe i~izoluje sygnał
 odbiorczy; zgodnie ze stwierdzeniem~\ref{prop:withinbucket} liczniki
 wolumetryczne --- przyczynowe zdarzeniowo --- widzą rozwijający się
 burst w~prefiksie tego samego kubełka, a~atak skryty (jedna wysyłka nosiciela na kubełek) ten
@@ -356,7 +356,9 @@ kubełka w~tygodniu ataku nadal częściowo oddziela atak od tła.
 To może być resztkowa sygnatura iniekcji w~rozumieniu
 tw.~\ref{thm:injection}, ale także zapamiętanie kubełków kaskad danego ziarna: podział idzie po ofiarach,
 nie po kaskadach, więc kubełki tej samej kaskady są i~w~treningu, i~w~teście, a~tablica „odsetek ataku
-w~kubełku” przenosi się na test. Kontrolę nazywamy więc kontrolą samego numeru kubełka; brzeg czasowy nie został usunięty
+w~kubełku” przenosi się na test. Kontrolę nazywamy więc kontrolą samego numeru kubełka. Przebieg kontrolny R19 rozstrzyga to na korzyść
+zapamiętywania: przy podziale rozłącznym po kaskadach kontrola spada z~$0{,}67$ do $0{,}51$ (sekcja~\ref{sec:d-r19}). Przy
+podziale po ofiarach brzeg czasowy nie został więc usunięty
 w~całości, a~wszystkie detektory w~tab.~\ref{tab:k-detektory} należy czytać względem tego poziomu
 $0{,}67$. Wybór architektury znaczy mniej niż
 paradygmat: biblioteczny TGN \citep{rossi2020temporal} plasuje się na poziomie
@@ -413,14 +415,18 @@ a~przy tle stałym, równym dla każdego $K$, kontekst ręczny nadal wyprzedza C
 o~$0{,}18$ [$0{,}16$; $0{,}20$] --- kontrast odbiorczy nie jest więc artefaktem zmiennej gęstości tła.
 
 Tabela~\ref{tab:k-stealth} jest testem głównym T1: atakujący skryty
-łamie detekcję wolumetryczną liczników bez okna czasowego, a~sygnał utrzymuje się powyżej
+łamie detekcję wolumetryczną liczników bez okna i~osłabia liczniki okienkowe, a~sygnał utrzymuje się powyżej
 poziomu losowego --- przy najściślejszym wariancie ($K{=}1$)
 utrzymuje się już tylko kontekst ręczny, model nauczony jest
 wtedy na poziomie losowym. Względem kontroli samego numeru kubełka (resztkowa sygnatura iniekcji albo zapamiętane kubełki kaskad)
 obraz jest ostrzejszy: w~wariancie głównym (odstępy z~tła) kontekst ręczny przy $K{=}1$ się od niej
 nie odróżnia ($0{,}61$ wobec $0{,}60$, $p=0{,}53$) i~wychodzi ponad nią dopiero od $K{=}2$
 ($+0{,}09$), a~model temporalny od $K{=}3$; w~harmonogramie deterministycznym kontekst jest ponad
-kontrolą już przy $K{=}1$ ($+0{,}21$; Wilcoxon po 20 ziarnach, \texttt{exp\_cascade\_stealth\_weeks3\_vs\_time\_only.csv}). Generator wariantu emp
+kontrolą już przy $K{=}1$ ($+0{,}21$; Wilcoxon po 20 ziarnach, \texttt{exp\_cascade\_stealth\_weeks3\_vs\_time\_only.csv}).
+Przy podziale rozłącznym po kaskadach kontrola spada do poziomu losowego, a~kontekst ręczny jest ponad
+nią od $K{=}1$ w~obu harmonogramach (det $+0{,}21$, emp $+0{,}12$ [$0{,}05$; $0{,}20$]; sekcja~\ref{sec:d-r19}); model temporalny
+traci przy tym podziale wyraźnie więcej (det: $0{,}58$--$0{,}74\to0{,}49$--$0{,}65$), więc część jego wyników przy
+podziale po ofiarach pochodzi z~kaskad wspólnych dla treningu i~testu. Generator wariantu emp
 umieszcza pierwszą wysyłkę nosiciela w~kubełku jego infekcji (opóźnienie $0$, spoza rozkładu tła),
 a~kolejne po odstępach z~tła; przy $K{=}1$ cała kaskada mieści się więc w~jednym kubełku,
 a~udział wysyłek w~kubełku infekcji maleje z~$K$. Wariant emp przy $K{=}1$ nie rozkłada zatem
@@ -487,8 +493,9 @@ przy $K{=}2$--$3$ o~$0{,}06$--$0{,}07$ (sekcja~\ref{sec:d-r18}), a~przy pełnej 
  mechanizm, który panel detektorów odniesienia potwierdza niezależnie
 (tab.~\ref{tab:k-baselines}). COMPA nie ma okna ani progu
 do strojenia, ale nie ma też okna wielokubełkowego (detektory odbiorcze mają $W{=}2$), więc załamanie
-jest własnością pary atak $\times$ uprząż i~konstrukcji liczników: licznik okienkowy z~$W{=}2$ widziałby
-kolejne wysyłki nosiciela w~harmonogramie det od $K{=}2$.
+jest własnością pary atak $\times$ uprząż i~konstrukcji liczników: wariant z~licznikami okienkowymi
+($W{=}2$, przebieg kontrolny R19) podnosi AUC COMPA przy $K{=}2$--$3$ o~$0{,}12$--$0{,}13$ (do $0{,}66$--$0{,}69$), ale
+kontekst ręczny wygrywa także z~nim ($+0{,}15$ i~$+0{,}06$; sekcja~\ref{sec:d-r19}).
 
 \paragraph{Skąd ten wynik: czemu sygnał odbiorczy przeżywa.}
 Symetryczne pytanie dotyczy drugiej strony kontrastu, czyli czemu model
@@ -1205,7 +1212,8 @@ ponad kontrolę samego numeru kubełka ($0{,}60$); ponad tę kontrolę kontekst 
 det i~od $K{=}2$ pod dotychczasowym generatorem emp. Pod generatorem emp2 z~przebiegu kontrolnego R18 przewaga
 kontekstu nad COMPA nie jest istotna przy tle trzykrotności ataku det, a~przy $K{=}2$--$3$ kontekst jest poniżej
 kontroli numeru kubełka; przewagę nad COMPA utrzymuje tam GNN temporalny ($+0{,}21$--$0{,}22$,
-sekcja~\ref{sec:d-r18}). Przewaga nad
+sekcja~\ref{sec:d-r18}), z~tym że kontrolę i~oba kontrasty liczono przy podziale po ofiarach, przy którym
+kontrola jest zawyżona, a~GNN korzysta z~kaskad wspólnych dla treningu i~testu (sekcja~\ref{sec:d-r19}). Przewaga nad
 detekcją wolumetryczną \emph{zależy od protokołu} --- na grafie studyjnym i~w~protokole
 matched-core utrzymuje się pod atakiem skrytym, a~w~protokole pełnej gęstości (Enron i~grafy SNAP z~prawdziwym zegarem) hierarchia
 się odwraca i~wygrywa wolumetria
