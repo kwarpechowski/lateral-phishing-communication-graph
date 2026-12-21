@@ -26,7 +26,7 @@ tasowania (dawniej losowy kubełek z~pierwszego tygodnia dla zdarzeń całego st
 w~obrębie tygodnia ataku), usunęła imputację $0{,}5$ brakującego rytmu w~detektorach tabelarycznych (LightGBM; ścieżka
 GNN nadal imputuje $0{,}5$) i~ustawiła rytm generatora osobno dla każdego ziarna, więc różnicy nie
 można przypisać wyłącznie zakresowi oceny. Ten sam commit poprawił generator uprzęży skrytej:
-slot jest losowany raz, a~kubełek to tydzień$\cdot T$+slot (wcześniej kubełek losowano niezależnie
+rytm z~ziarna bieżącego zamiast ziarna $0$ (zgodny z~wyrocznią) oraz slot losowany raz, a~kubełek to tydzień$\cdot T$+slot (wcześniej kubełek losowano niezależnie
 od slotu, przez co w~rytmie było tylko $28$--$30\%$ legalnej poczty). Dlatego wycofano twierdzenie
 o~nieodróżnialności slotów czasowych ($0{,}50$) uzyskane w~poprzedniej wersji; w~protokole końcowym
 etykietowo-ślepa estymacja rytmu pozostaje daleko pod wyrocznią (sekcja~\ref{sec:k-stealth}). Po korekcie
@@ -41,12 +41,13 @@ z~odesłaniem do tego dodatku.
 \section{Naprawa generatora ataku: adresaci przyczynowi}
 \label{dod:generator}
 
-Pierwotny generator ataku w~uprzężach grafów realnych (Enron, SNAP; naprawa w~commicie
-\texttt{90a2188}) wybierał adresatów także spoza kontaktów
+Pierwotny generator ataku w~uprzężach Enronu (matched-core i~pełna gęstość) oraz SNAP z~prawdziwym
+zegarem (naprawa w~commicie \texttt{90a2188}; SNAP z~czasem syntetycznym, \texttt{exp\_cascade\_realgraphs.py},
+i~\texttt{exp\_cascade\_enron.py} nadal losują adresatów spośród sąsiadów w~całym grafie kontaktów) wybierał adresatów także spoza kontaktów
 sprzed kubełka wysyłki: $58$--$64\%$ wysyłek ataku trafiało do
 odbiorców niebędących dawnymi adresatami --- były to relacje z~przyszłości względem momentu
 wysyłki, które same w~sobie rozdzielały klasy. Po naprawie (adresaci wyłącznie przyczynowi: kontakty sprzed kubełka wysyłki,
-z~wyjątkiem reżimu adaptacyjnego Enronu opisanego w~sekcji~\ref{sec:k-realne}) protokół spełnia przyczynowość zdarzeniową cech
+z~wyjątkiem reżimu adaptacyjnego Enronu ($4$--$13\%$, sekcja~\ref{sec:k-realne}) i~skrytego Enronu ($\le1{,}2\%$: kontakty z~kubełka infekcji, w~którym pada pierwsza wysyłka)) protokół spełnia przyczynowość zdarzeniową cech
 (def.~\ref{def:causal-feature}) z~wyjątkiem cech węzłów GNN (sekcja~\ref{sec:k-detektory}) oraz zbioru kontaktów
 na grafach realnych z~prawdziwym zegarem (sekcja~\ref{sec:k-model}). Naprawa nie usuwa uśpienia nosicieli w~skali tygodnia: na
 Enronie przy pełnej gęstości $51$--$74\%$ wysyłek ataku w~reżimach naiwnym i~skrytym nadal
@@ -166,7 +167,7 @@ audyt off-hours (Enron) & grid $0$--$0{,}3$; punkt $0{,}175$ & \texttt{exp\_enro
 \addlinespace
 \multicolumn{3}{@{}l}{\emph{fabrykacja śladów (rozdz.~\ref{rozd:multipleks}--\ref{rozd:kg})}} \\
 przegląd poziomów fabrykacji & udział śladów fabrykowanych $10$--$100\%$ & \texttt{exp\_multiplex.csv}, kolumna \texttt{fabrication} \\
-odbiorcy ataku & grafy realne: kontakty sprzed kubełka wysyłki (wyjątek: reżim adaptacyjny Enronu, sekcja~\ref{sec:k-realne}); graf studyjny: kontakty grafu strukturalnego (struktura generująca) & \texttt{exp\_cascade\_realtime\_enron*.py}, \texttt{exp\_cascade\_realgraphs\_temporal.py}; \texttt{exp\_cascade.py} (dod.~\ref{dod:generator}) \\
+odbiorcy ataku & Enron i~SNAP z~prawdziwym zegarem: kontakty sprzed kubełka wysyłki (wyjątki: reżim adaptacyjny Enronu, sekcja~\ref{sec:k-realne}, i~skryty Enron, $\le1{,}2\%$); graf studyjny: kontakty grafu strukturalnego (struktura generująca) & \texttt{exp\_cascade\_realtime\_enron*.py}, \texttt{exp\_cascade\_realgraphs\_temporal.py}; \texttt{exp\_cascade.py} (dod.~\ref{dod:generator}) \\
 \bottomrule
 \end{tabular}
 \caption[Parametry generatorów syntetycznych]{Parametry generatorów
