@@ -7,11 +7,35 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
+from matplotlib.ticker import FuncFormatter
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "code" / "results"
 OUT = ROOT / "doktorat" / "figures"
 plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False})
+
+SYN = {("cascade", "default"): "kaskada domyślna",
+       ("legal", "baseline"): "ruch legalny: bazowy",
+       ("legal", "legal-easy"): "ruch legalny: łatwy",
+       ("legal", "legal-hard"): "ruch legalny: trudny",
+       ("legal", "stealth"): "ruch legalny: atak skryty",
+       ("legal", "stealth+legal-hard"): "ruch legalny: skryty + trudny",
+       ("stealth", "1"): "atak skryty, K=1",
+       ("stealth", "2"): "atak skryty, K=2",
+       ("stealth", "3"): "atak skryty, K=3",
+       ("stealth", "5"): "atak skryty, K=5",
+       ("stealth", "blast(K=999)"): "blast (wszyscy odbiorcy)"}
+DS = {"enron": "Enron", "college": "CollegeMsg", "eu_temporal": "email-Eu-core"}
+REG = {"adaptive_bounded": "adaptacyjny ograniczony", "adaptive_unbounded": "adaptacyjny nieograniczony",
+       "blast": "blast", "stealthy": "skryty"}
+
+
+def comma_axis(ax, axis="y", nd=2):
+    """Przecinek dziesiętny na osi (polska konwencja)."""
+    def f(v, _):
+        t = f"{v:.{max(nd, 3)}f}".rstrip("0").rstrip(".")
+        return t.replace(".", ",").replace("-", "−")
+    (ax.yaxis if axis == "y" else ax.xaxis).set_major_formatter(FuncFormatter(f))
 
 
 def fanout():
@@ -28,6 +52,7 @@ def fanout():
     ax.set_ylabel("AUC")
     ax.set_xticks(d["fanout"])
     ax.set_ylim(0.4, 1.0)
+    comma_axis(ax, "y")
     ax.legend(frameon=False, fontsize=8, loc="upper left")
     fig.tight_layout()
     fig.savefig(OUT / "r_fanout.pdf")
@@ -35,9 +60,9 @@ def fanout():
 
 def fusion():
     syn = pd.read_csv(RES / "r15_summary_auc.csv")
-    syn["label"] = "symulacja: " + syn["mode"] + "/" + syn["regime"].astype(str)
+    syn["label"] = ["symulacja: " + SYN[(m, str(g))] for m, g in zip(syn["mode"], syn["regime"])]
     real = pd.read_csv(RES / "r15_real_summary_auc.csv")
-    real["label"] = real["dataset"] + ": " + real["rezym"] + " (" + real["timing"] + ")"
+    real["label"] = [f"{DS[a]}: {REG[b]} ({c})" for a, b, c in zip(real["dataset"], real["rezym"], real["timing"])]
     d = pd.concat([syn[["label", "compa", "ctx", "gnn", "fusion_oof", "rank_fusion"]],
                    real[["label", "compa", "ctx", "gnn", "fusion_oof", "rank_fusion"]]], ignore_index=True)
     best = d[["compa", "ctx", "gnn"]].max(axis=1)
@@ -51,7 +76,8 @@ def fusion():
     ax.scatter(d["rank"], y, color="#ff7f0e", marker="x", label="średnia rang", zorder=3)
     ax.set_yticks(list(y))
     ax.set_yticklabels(d["label"], fontsize=7)
-    ax.set_xlabel("AUC fuzji minus AUC najlepszego pojedynczego detektora")
+    ax.set_xlabel("AUC fuzji − AUC najlepszego pojedynczego detektora", fontsize=9)
+    comma_axis(ax, "x")
     ax.legend(frameon=False, fontsize=8, loc="lower right")
     fig.tight_layout()
     fig.savefig(OUT / "r_fusion_regimes.pdf")
@@ -75,6 +101,7 @@ def exposure():
     ax.set_xticks(range(len(groups)))
     ax.set_xticklabels([g[1] for g in groups])
     ax.set_ylabel("czułość przy FPR 1%")
+    comma_axis(ax, "y")
     ax.legend(frameon=False, fontsize=8)
     fig.tight_layout()
     fig.savefig(OUT / "r_exposure_threshold.pdf")
