@@ -168,7 +168,7 @@ w~argumentacji. Parametry generatorów: dodatek~\ref{dodatek:b}.}
 Zbiór & Ruch legalny i~warstwy & Ataki & Rola \\
 \midrule
 Organizacja studyjna & $19$ firm, $N{=}150$ kont; warstwy kontaktów, hierarchii, domeny
-i~osiem kategorii OSINT; dwie mieszanki zdarzeń: \emph{domyślna} (\texttt{exp\_multiplex.py}:
+i~osiem warstw OSINT; dwie mieszanki zdarzeń: \emph{domyślna} (\texttt{exp\_multiplex.py}:
 legalni znani / nowi z~OSINT / zimni $40/35/25$, $14$~zdarzeń na ofiarę, wyłącznie ataki BEC)
 i~\emph{ablacyjna} (\texttt{exp\_extended.py}: $40/30/30$, $24$~zdarzenia na ofiarę, BEC i~przejęcia
 po połowie), $15\%$ poczty poza rytmem & impersonacja zewnętrzna (zimna i~z~częściowym
@@ -208,7 +208,7 @@ ataków w~mimikrii rytmu.
 pierścieniu partnerstw, $150$ kont kolorowanych po starszeństwie,
 warstwa kontaktów ($556$ krawędzi). Nałożone dwa przypadki, które
 detektor musi rozdzielić: impersonacja zewnętrzna spoza każdej
-warstwy ($C(s,v){=}0$) oraz legalny nowy nadawca podłączony wyłącznie
+warstwy detektora ($C(s,v){=}0$ po kontaktach i~warstwach OSINT) oraz legalny nowy nadawca podłączony wyłącznie
 przez współdzieloną warstwę OSINT (ta sama konferencja) --- który
 nie może zostać oflagowany.}
 \label{fig:m-casestudy}
@@ -235,10 +235,12 @@ Czasowa        & ko-aktywność w~tych samych godzinach & $0{,}5$ & $2528$ \\
 \end{tabular}
 \caption[Warstwy multipleksu studyjnego]{Warstwy multipleksu studyjnego: semantyka krawędzi, waga
 ufności $w_L$ (równ.~\eqref{eq:m-coverage}), liczba krawędzi
-(paczka reprodukcyjna, dane warstw). Detektor w~obu mieszankach zdarzeń używa kontaktów i~ośmiu warstw OSINT;
-hierarchia i~domena występują tylko w~eksperymentach dekorelacji topologii, selekcji warstw
-i~detekcji fabrykacji, a~warstwę czasową zastępuje bit rytmu $tc$. Trzy warstwy obecne w~danych,
-ale nieużywane (projekty OSS, publikacje i~stos technologiczny), są pominięte.}
+(paczka reprodukcyjna, dane warstw). Detektor wyniku głównego (obie mieszanki zdarzeń) używa kontaktów i~ośmiu warstw OSINT, a~warstwę
+czasową zastępuje w~nim bit rytmu $tc$. Hierarchia, domena i~ko-aktywność występują w~bramce
+GraphRAG-lite (rozdz.~\ref{rozd:kg}), detekcji fabrykacji, selekcji warstw i~(bez ko-aktywności)
+dekorelacji topologii; ko-aktywność także w~porównaniu z~GNN. Przegląd fabrykacji i~$p_{\mathrm{cross}}$
+używa syntetycznej nakładki (tab.~\ref{tab:m-fab}). Trzy warstwy obecne w~danych, ale nieużywane
+w~wyniku głównym (projekty OSS, publikacje i~stos technologiczny), są pominięte.}
 \label{tab:m-warstwy}
 \end{table}
 
@@ -246,7 +248,7 @@ ale nieużywane (projekty OSS, publikacje i~stos technologiczny), są pominięte
 \label{sec:m-mechanizm}
 
 Warto najpierw doprecyzować, co dokładnie mierzy niezmiennik w~obu kanałach ataku. Zimne BEC to nadawca \emph{bez pokrycia} ---
-nie występuje w~żadnej warstwie (kontakty, hierarchia, OSINT),
+nie występuje ani w~kontaktach, ani w~żadnej z~ośmiu warstw OSINT, czyli w~żadnej warstwie detektora,
 więc multipleks może go odróżnić jedynie przez brak pokrycia warstwami, nie
 przez ich wzajemną sprzeczność --- a~to w~praktyce nie wystarcza, bo ten sam brak
 pokrycia ma zimny legalny nadawca, więc czułość na zimne BEC wynosi tylko $0{,}06$@$1\%$
@@ -386,7 +388,8 @@ jest uczciwy rdzeń sprawdzania mechanizmu. Pod rytmem
 OSINT dokłada ponad kontakty ($0{,}57\to0{,}65$), a~cecha spójności
 czasowej dokłada \emph{największy pojedynczy zysk} ablacji
 ($\to0{,}79$; \texttt{exp\_ablation.csv}) --- w~selekcji
-w~przód rytm wchodzi pierwszy ($0{,}74$ na pary kontakty+rytm),
+(\texttt{exp\_layer\_selection.csv}, \texttt{exp\_layer\_selection\_loo\_ci.csv}; pula kandydatów
+obejmuje też hierarchię, domenę i~ko-aktywność) w~przód rytm wchodzi pierwszy ($0{,}74$ na pary kontakty+rytm),
 a~w~selekcji wstecz jego usunięcie kosztuje $0{,}14$
 $[0{,}14;\,0{,}15]$ --- pod rytmem \emph{prawdziwym} z~generatora
 ta sama krzywa kończyła się na $0{,}86$ (sam rytm $0{,}80$,
@@ -497,11 +500,11 @@ jest artefaktem generatora, który przypisuje jedną domenę na firmę.
 Pokrętło dekorelacji $\rho$ przestraja kontakty między firmami
 (\texttt{exp\_topology\_correlation.csv}). Przy $\rho=0{,}8$
 Jaccard spada do $0{,}39$, a~niezależny wkład warstw strukturalnych
-rośnie z $0{,}02$ do $0{,}25$ AUC (pełny multipleks ma tu AUC $1{,}0$ przy każdym $\rho$ z~konstrukcji
+rośnie z $0{,}02$ do $0{,}25$ AUC (multipleks strukturalny --- kontakty, hierarchia, domena --- ma
+w~tym eksperymencie AUC $1{,}0$ przy każdym $\rho$ z~konstrukcji
 generatora, w~którym atak nie ma pokrycia w~żadnej warstwie, więc „wkład” to w~praktyce
 $1-\mathrm{AUC}$ samych kontaktów; wynik ilustruje redundancję warstw, a~nie mierzy ich wkładu)
---- znalezisko „efektywnie 3--4
-niezależne warstwy” jest więc własnością zwartej populacji, nie
+--- redundancja warstw strukturalnych jest więc własnością zwartej populacji, nie
 metody multipleks.
 
 \section{Realistyczna fabrykacja śladów}
@@ -552,8 +555,9 @@ samych kontaktów przy $50\%$ z~częściowym odbiciem przy $100\%$,
 zgodnie ze stw.~\ref{prop:fab}(i)+(iii); kontrola tasowania
 pozostaje blisko podłogi ($0{,}50$--$0{,}53$) --- część (ii). Kolumna $0\%$ pochodzi
 z~warstw OSINT liczonych z~pól person (wynik główny), a~kolumny $10$--$100\%$ z~syntetycznej
-nakładki z~$p_{\mathrm{cross}}=0{,}5$, bo tylko ona ma regulowaną fabrykację
-(\texttt{exp\_multiplex.py}). Ta nakładka bez fabrykacji daje $0{,}87$--$0{,}88$
+nakładki z~$p_{\mathrm{cross}}=0{,}5$ (kontakty i~siedem kategorii nakładki: listy mailingowe,
+projekty OSS, afiliacje, dostawcy, certyfikaty, wydarzenia, media społecznościowe), bo tylko ona
+ma regulowaną fabrykację (\texttt{exp\_multiplex.py}). Ta nakładka bez fabrykacji daje $0{,}87$--$0{,}88$
 ($p_{\mathrm{cross}}=0{,}2$ i~$0{,}8$), więc pierwszy krok krzywej łączy dwa zestawy warstw,
 ale jego wielkość nie jest tym zawyżona.}
 \label{tab:m-fab}
@@ -922,9 +926,8 @@ założonego. Wynik należy czytać jako pomiar mechanizmu niespójności międz
 oszacowanie skuteczności w~konkretnej firmie.
 
 \paragraph{Liczba niezależnych warstw.} Liczba warstw nie jest liczbą niezależnych źródeł.
-W~zwartej populacji studyjnej efektywnie niezależne są trzy--cztery warstwy, ale przy
-dekorelacji topologii redundancja warstw strukturalnych spada (sekcja~\ref{sec:m-topologia}; pełny
-multipleks ma tam AUC $1{,}0$ z~konstrukcji). Wniosek o~,,wielu niezależnych warstwach'' jest więc
+W~zwartej populacji studyjnej warstwy strukturalne są niemal współliniowe, a~przy
+dekorelacji topologii ich redundancja spada (sekcja~\ref{sec:m-topologia}; multipleksu strukturalnego (kontakty, hierarchia, domena) we własnym modelu zdarzeń eksperymentu dekorelacji ma AUC $1{,}0$ z~konstrukcji). Wniosek o~,,wielu niezależnych warstwach'' jest więc
 własnością populacji, nie metody, i~każde wdrożenie powinno go sprawdzić na własnych danych.
 
 \paragraph{Zimna impersonacja.} Nadawca bez żadnego śladu w~grafie organizacji nie ma z~czym być
@@ -958,9 +961,9 @@ $0{,}79\to0{,}74$, margines $0{,}05$ [$0{,}05$; $0{,}06$];
 na podzbiorze nowych nadawców (legalni nowi nadawcy wobec ataków spoza kontaktów) multipleks podnosi AUC $0{,}72\to0{,}86$ (cz.@1\% $0{,}02\to0{,}05$), a~permutacja OSINT cofa go do $0{,}72$). Uczciwe
 znalezisko jest takie, że w~mieszance ablacyjnej (z~kanałem przejęć) cecha spójności czasowej
 niesie większość sygnału rankingowego --- rytm dokłada tam największy
-pojedynczy zysk ($0{,}65\to0{,}79$; LOO $0{,}14$), podczas gdy w~domyślnej tylko $+0{,}02$ --- warstwy
+pojedynczy zysk ($0{,}65\to0{,}79$; LOO $0{,}14$, \texttt{exp\_layer\_selection\_loo\_ci.csv}), podczas gdy w~domyślnej tylko $+0{,}02$ --- warstwy
 strukturalne są na zwartej populacji prawie
-współliniowe (Jaccard $\ge0{,}9$; po dekorelacji $\to0{,}39$ redundancja spada: AUC samych kontaktów $0{,}98\to0{,}75$ przy AUC pełnego multipleksu $1{,}0$
+współliniowe (Jaccard $\ge0{,}9$; po dekorelacji $\to0{,}39$ redundancja spada: AUC samych kontaktów $0{,}98\to0{,}75$ przy AUC multipleksu strukturalnego (kontakty, hierarchia, domena) we własnym modelu zdarzeń eksperymentu dekorelacji $1{,}0$
 z~konstrukcji, sekcja~\ref{sec:m-topologia}), a~punkty odniesienia bez
 uczenia i~liniowe potwierdzają, że sygnał tkwi w~grafie, nie
 w~estymatorze (CN/Jaccard/AA deficyt $0{,}21$; regresja
@@ -987,12 +990,12 @@ profili na oknie przyczynowym; wartość sygnału jest realna,
 ale jego miara wymaga tej samej dyscypliny, którą rozdział
 dopiero ustanawia. Po trzecie, niezależność warstw strukturalnych
 jest własnością populacji (Jaccard $\ge0{,}9$; po dekorelacji
-$\to0{,}39$; redundancja spada: AUC samych kontaktów $0{,}98\to0{,}75$ przy AUC pełnego multipleksu $1{,}0$
+$\to0{,}39$; redundancja spada: AUC samych kontaktów $0{,}98\to0{,}75$ przy AUC multipleksu strukturalnego (kontakty, hierarchia, domena) we własnym modelu zdarzeń eksperymentu dekorelacji $1{,}0$
 z~konstrukcji, sekcja~\ref{sec:m-topologia}), nie metody ---
 przeniesienie wniosku o~„wielu niezależnych warstwach” na zwartą
 organizację zawyża oczekiwania. Na grafie, w~którym kontakty,
-hierarchia i~domena niemal pokrywają się, multipleks wyciąga
-wiedzę, która faktycznie jest, a~nie tę, którą nazwa sugeruje.
+hierarchia i~domena niemal pokrywają się, w~warstwach strukturalnych nie ma niezależnej wiedzy;
+detektor wyniku głównego tych warstw nie używa.
 
 \paragraph{RQ4 (narażenie i~granice).} Miara narażenia
 detektorowo-relatywnego pokazuje, że ranga ofiar nie chroni przed narażeniem, a~różnica między
