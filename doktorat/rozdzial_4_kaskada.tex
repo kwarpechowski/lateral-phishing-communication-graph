@@ -128,7 +128,7 @@ rzadki cel.
 
 Dwa równania pokazują, gdzie leży różnica. Statyczny detektor
 buduje osadzenia z~zagregowanego grafu ze znormalizowaną
-incydencją $\hat A$ i~cechami $X$,
+macierzą sąsiedztwa $\hat A$ i~cechami $X$,
 \begin{equation}
 Z = \hat{A}\,\sigma\!\big(\hat{A}\,X\,W_1\big)\,W_2,
 \qquad
@@ -201,15 +201,17 @@ rozdz.~\ref{rozd:formalny}), zamiast samego nagłówkowego AUC;
 i~kierunek kontrastu głównego (sygnał odbiorczy wobec wolumetrycznego)
 muszą przenieść się na realne topologie; przy kilku ziarnach na graf
 to kontrola kierunkowa, nie test istotności. Zabezpieczenie to jest spełnione tylko w~protokole
-matched-core; przy pełnej gęstości kierunek kontrastu się odwraca (wyjątek: blast
+matched-core i~tylko w~reżimie skrytym (w~blaście SNAP prowadzi tam COMPA); przy pełnej gęstości kierunek kontrastu się odwraca (wyjątek: blast
 \texttt{CollegeMsg}).
 \end{enumerate}
 Liczba ziaren jest podana przy każdej tabeli; wartości dla poszczególnych ziaren
 każdej tabeli są dostępne w~paczce reprodukcyjnej. Ziarno losuje
 symulację strumienia (konta początkowe kaskad, propagację, ruch legalny
-i~rytm) oraz podział po ofiarach; inicjalizacja modeli nie jest
-losowana niezależnie (stałe ziarna bibliotek). Rozrzut w~tabelach
-mierzy więc zmienność danych i~podziału, czyli źródło wariancji, które
+i~rytm) oraz podział po ofiarach; inicjalizacja modeli w~hierarchii detektorów
+(\texttt{exp\_cascade.py}) nie jest losowana niezależnie (stałe ziarno biblioteki), więc rozrzut
+w~tab.~\ref{tab:k-detektory} mierzy zmienność danych i~podziału; w~pozostałych eksperymentach rozdziału
+(m.in.\ tab.~\ref{tab:k-stealth}, \ref{tab:k-baselines}, \ref{tab:k-enron}, \ref{tab:k-snap}) inicjalizacja GNN
+zmienia się z~ziarnem i~rozrzut obejmuje także ją. Zmienność danych i~podziału to czyli źródło wariancji, które
 \citet{bouthillier2021accounting} wskazują jako największe.
 Kontrole artefaktów (sam numer kubełka, sam bit rytmu, tasowanie) służą
 temu, przed czym przestrzegają Sommer i~Paxson~\citep{sommer2010outside}: wykazaniu, że
@@ -637,15 +639,15 @@ wymaga fan-outu $\ge2$. Blok pokazuje też coś mniej oczywistego.
 \emph{Sama propagacja nie jest potrzebna} --- przy
 $p_{\mathrm{inf}}=0$ i~fan-oucie $\ge2$ atak jest wykrywany zarówno
 przez wolumetryczny ($0{,}69$--$0{,}83$), jak i~temporalny
-($0{,}75$--$0{,}93$), bo kilka odbiorców atakowanych naraz tworzy zsynchronizowany burst
-nadawczy. Ręczne cechy odbiorcze (burst w~otoczeniu, świeżość, propagacja) pozostają przy tym
+($0{,}75$--$0{,}93$), bo kilka wysyłek do różnych odbiorców podnosi łączną aktywność nadawcy (wysyłki są rozłożone
+co $8$ kubełków, \texttt{exp\_cb\_stealth.py}, więc nie tworzą burstu w~jednym kubełku). Ręczne cechy odbiorcze (burst w~otoczeniu, świeżość, propagacja) pozostają przy tym
 na poziomie losowym ($0{,}52$--$0{,}53$), a~ścieżkowy hopper również. Model temporalny czyta
-więc w~tym reżimie najpewniej burst nadawcy widziany przez pamięć węzła, a~nie falę po stronie
+więc w~tym reżimie najpewniej aktywność nadawcy widzianą przez pamięć węzła, a~nie falę po stronie
 odbiorców. Przy $p_{\mathrm{inf}}=0$ sygnał wymaga fan-outu; przy fan-oucie $1$ sygnał daje dopiero
 propagacja (graf studyjny, sekcja~\ref{sec:k-stealth}; $K{=}1$, harmonogram deterministyczny: kontekst
 $0{,}72$ wobec kontroli samego numeru kubełka $0{,}52$). Kaskada jest ważna,
 bo to ona pozwala atakującemu skrytemu dotrzeć do wielu ofiar
-\emph{bez} takiego burstu. Wynik z~tab.~\ref{tab:k-fanout} pochodzi ze środowiska \texttt{cb} (${\approx}600$ kont).
+\emph{bez} takiej aktywności jednego nadawcy. Wynik z~tab.~\ref{tab:k-fanout} pochodzi ze środowiska \texttt{cb} (${\approx}600$ kont).
 
 \begin{table}[htbp]\centering
 \begin{tabular}{lcccc}
@@ -702,10 +704,10 @@ $0{,}86$ wobec $0{,}83$ temporalnego i $0{,}77$ COMPA, a~ze skalą
 przewaga nie znika ($0{,}84$ przy 30 i $0{,}87$ przy 200 firmach
 wobec $0{,}79$--$0{,}81$ nauczonego modelu); jego punkt pracy rośnie
 ze skalą (r@1\% $0{,}12\to0{,}17$), gdy punkt pracy modelu nauczonego jest przy 30 i~200 firmach niższy niż przy 19
-($0{,}11$; $0{,}05$ i~$0{,}07$).
+($0{,}11$; $0{,}05$ i~$0{,}07$; porównanie miesza skalę z~budżetem treningu ($120$ epok przy 19 firmach, $80$ przy 30 i~200) i~liczbą ziaren ($5$ wobec $3$), a~różnice mieszczą się w~rozrzucie po ziarnach, więc to obserwacja kierunkowa).
 COMPA trzyma najlepszą czułość na każdej skali ($0{,}22$--$0{,}29$).
-Uczciwy wniosek indukcyjny: nauczona część sygnału jest
-najmniej przenośna w~punkcie pracy i~traci do kontekstu ręcznego także w~rankingu (choć
+Uczciwy wniosek indukcyjny (kierunkowy): nauczona część sygnału wygląda na
+najmniej przenośną w~punkcie pracy i~traci do kontekstu ręcznego także w~rankingu (choć
 w~AUC pozostaje nad COMPA);
 benchmarkiem transferu pozostaje czułość
 wolumetryczna.
@@ -1037,7 +1039,7 @@ losowane z~empirycznego rozkładu tła.}
 \paragraph{Arytmetyka bazy.} Czułość przy danym FPR jest niezależna
 od prewalencji, ale precyzja spada, gdy atak jest rzadki. Wynika to z~arytmetyki Bayesa (stw. o~bazie, rozdz.~\ref{rozd:formalny}). Przy
 punkcie pracy (czułość $r{=}0{,}24$ --- najlepszy punkt pracy
-kaskady domyślnej, należący do COMPA; detektory odbiorcze pracują
+pojedynczego detektora w~kaskadzie domyślnej, należący do COMPA; detektory odbiorcze pracują
 niżej, $r{=}0{,}10$--$0{,}12$, FPR $\alpha{=}1\%$) i~realnej
 prewalencji $1{:}10^4$ każde wykryte zdarzenie ataku niesie
 ${\sim}4{,}2\cdot10^2$ fałszywych alarmów (liczba fałszywych alarmów na wykrycie to
@@ -1189,8 +1191,8 @@ tłumaczyć część inwersji w~blaście.
 \paragraph{RQ2 (granice).} Bez propagacji sygnał wymaga fan-outu $\ge2$; atak
 chirurgiczny na jednego odbiorcę bez propagacji jest martwym polem każdego
 detektora fali i~wolumetrii (środowisko bez bitu rytmu); przy fan-oucie $\ge2$ wykrywalność
-niesie burst nadawcy, nie fala odbiorcza. Przewaga kontekstu ręcznego nie degraduje ze skalą (punkt pracy modelu
-nauczonego jest przy większych skalach niższy). Pod szumem etykiet przewaga modelu nauczonego znika najszybciej ($0{,}70\to0{,}58$
+niesie łączna aktywność nadawcy (wysyłki są rozłożone co $8$ kubełków, więc burstu nie ma), nie fala odbiorcza. Przewaga kontekstu ręcznego nie degraduje ze skalą (punkt pracy modelu
+nauczonego jest przy większych skalach niższy; porównanie miesza skalę z~budżetem treningu ($120$ epok przy 19 firmach, $80$ przy 30 i~200) i~liczbą ziaren ($5$ wobec $3$), a~różnice mieszczą się w~rozrzucie po ziarnach, więc to obserwacja kierunkowa). Pod szumem etykiet przewaga modelu nauczonego znika najszybciej ($0{,}70\to0{,}58$
 przy $20\%$; \texttt{cb\_labelnoise.csv}), a~kontekst ręczny spada do poziomu COMPA ($0{,}56$
 wobec $0{,}57$); między organizacjami kontekst ręczny
 prowadzi w~AUC na każdej skali, a~COMPA ma najlepszą czułość. Przy
@@ -1217,8 +1219,8 @@ sygnał niezależny od czasu, nie porządek --- komponent porządku mierzony kon
 jest w~blaście na Enronie mniejszy niż przy rzadkim tle (GNN $0{,}15\to0{,}08$, kontekst
 $0{,}22\to0{,}06$; dla rzadkiego tła średnie bez CI: GNN tab.~\ref{tab:d-rzadkie-tlo},
 kontekst \texttt{exp\_cascade\_realtime\_enron.csv}), natomiast na \texttt{CollegeMsg} większy ($0{,}05\to0{,}24$), i~obciążony zastrzeżeniem reguły remisów; (iii) w~podziale indukcyjnym po
-organizacjach degraduje model nauczony --- jego punkt pracy
-jest przy większych skalach niższy niż przy 19 firmach, podczas gdy kontekst ręczny prowadzi w~AUC na
+organizacjach model nauczony wypada słabiej --- jego punkt pracy
+jest przy większych skalach niższy niż przy 19 firmach (porównanie miesza skalę z~budżetem treningu ($120$ epok przy 19 firmach, $80$ przy 30 i~200) i~liczbą ziaren ($5$ wobec $3$), a~różnice mieszczą się w~rozrzucie po ziarnach, więc to obserwacja kierunkowa), podczas gdy kontekst ręczny prowadzi w~AUC na
 każdej skali (sekcja~\ref{sec:k-stabilnosc}); model temporalny
 pozostaje detektorem operacyjnym w~rozkładzie, nie narzędziem porządkowania między
 organizacjami. Dla RQ2: (i) martwe pole fan-out 1 bez propagacji jest granicą

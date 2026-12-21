@@ -34,8 +34,8 @@ wykorzystują zdarzenia ataku z~okresu ewaluacji w~treningu
 (stw.~\ref{prop:split}). Podział indukcyjny po organizacjach
 (sekcja~\ref{sec:k-stabilnosc}) pokazuje dodatkowo, że miarą
 jest wtedy \emph{transfer ryzyka}. Ze wzrostem skali najlepiej
-transferuje kontekst ręczny (na każdej skali prowadzi w~AUC), a~model nauczony degraduje --- jego punkt pracy jest przy większych skalach niższy niż przy 19
-firmach ($0{,}11\to0{,}05$--$0{,}07$)
+transferuje kontekst ręczny (na każdej skali prowadzi w~AUC), a~model nauczony wypada słabiej --- jego punkt pracy jest przy większych skalach niższy niż przy 19
+firmach ($0{,}11\to0{,}05$--$0{,}07$; porównanie miesza skalę z~budżetem treningu ($120$ epok przy 19 firmach, $80$ przy 30 i~200) i~liczbą ziaren ($5$ wobec $3$), a~różnice mieszczą się w~rozrzucie po ziarnach, więc to obserwacja kierunkowa)
 --- zmiana
 protokołu zmienia ranking detektorów, więc protokół jest częścią
 wyniku, nie tłem.
@@ -80,9 +80,9 @@ ogranicza twierdzenie --- dominuje detekcja wolumetryczna,
 a~uczciwą granicą panelu jest atakujący adaptacyjny.
 \item \textbf{RQ2 (granice sygnału; rozdz.~\ref{rozd:kaskada})} ---
 bez propagacji wykrywalność wymaga fan-outu $\ge2$ (przy zerowej zakaźności wykrywany
-jest burst nadawcy, a~ręczne cechy odbiorcze są na poziomie losowym); przy fan-oucie $1$ sygnał daje
+jest łączna aktywność nadawcy, nie burst, a~ręczne cechy odbiorcze są na poziomie losowym); przy fan-oucie $1$ sygnał daje
 propagacja; sygnał odbiorczy nie degraduje ze skalą w~kontekście ręcznym
-(punkt pracy modelu nauczonego jest przy 30 i~200 firmach niższy niż przy 19), pod szumem etykiet najszybciej traci model nauczony,
+(punkt pracy modelu nauczonego jest przy 30 i~200 firmach niższy niż przy 19, kierunkowo: inne epoki i~ziarna), pod szumem etykiet najszybciej traci model nauczony,
 a~przy realnej
 prewalencji pozostaje instrumentem triażu.
 \item \textbf{RQ3 (sygnał międzywarstwowy;
@@ -145,7 +145,7 @@ nadawcy bez historii, a~przy większym zasięgu ogranicza ją szum
 estymacji). GNN statyczny rankinguje blisko
 najlepszych detektorów (AUC $0{,}84$, czułość $0{,}12$; tab.~\ref{tab:k-detektory}), ale uczy
 się na cechach krawędzi z~bitem rytmu, więc rozprawa nie rozdziela wkładu samej topologii od
-wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji sygnału odbiorczego nie ma, a~burst nadawcy wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
+wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji sygnału odbiorczego nie ma, a~sygnał aktywności nadawcy wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
 szum etykiet (nauczony model degraduje najszybciej), prewalencja
 (triaż, nie autonomiczna obrona).
 
@@ -237,7 +237,7 @@ sprawdza. Zdarzenia sprawdzane ustala się a~priori dla kanału, nie ex post z~w
 zasady byłby kanał bez dostępu zapisu, w~którym atak wywołuje sprawdzane zdarzenia, a~sygnał mimo to
 go nie odróżnia; rozprawa takiego testu nie przeprowadza, bo żaden zmierzony kanał nie spełnia obu
 warunków. Przypadki ominięcia zmierzone w~rozprawie leżą
-poza jej zakresem: bez propagacji fala odbiorcza nie powstaje (falę omija każdy atak bez propagacji; przy fan-oucie $\ge2$ wykrywalność daje burst nadawcy,
+poza jej zakresem: bez propagacji fala odbiorcza nie powstaje (falę omija każdy atak bez propagacji; przy fan-oucie $\ge2$ wykrywalność daje łączna aktywność nadawcy,
 a~przy fan-oucie $1$ bez propagacji także burst znika --- martwe pole detektorów fali
 i~wolumetrii),
 a~warstwy wewnętrzne multipleksu, choć poza zasięgiem OSINT, milczą dla nadawców zimnych, którzy
@@ -283,7 +283,7 @@ cechy fali liczą pocztę \emph{przychodzącą} do otoczenia ofiary,
 a~ta pozostaje skupiona w~przestrzeni nawet wtedy, gdy atak
 rozkłada się w~czasie. Tab.~\ref{tab:k-fanout} tego nie dowodzi: przy zerowej zakaźności
 i~fan-oucie $\ge2$ model temporalny osiąga AUC $0{,}75$--$0{,}93$, ale ręczne cechy odbiorcze są
-tam na poziomie losowym, więc ten wynik niesie raczej burst nadawcy niż falę odbiorczą. Martwe pole to fan-out $1$ bez propagacji --- atak
+tam na poziomie losowym, więc ten wynik niesie raczej łączna aktywność nadawcy (wysyłki rozłożone co $8$ kubełków, bez burstu) niż fala odbiorcza. Martwe pole to fan-out $1$ bez propagacji --- atak
 na jednego odbiorcę bez dalszej kaskady nie tworzy w~żadnym oknie przyczynowym burstu ani fali.
 Wniosek: na grafie studyjnym i~przy rzadkim tle (matched-core) kanałem sygnałowym odporniejszym na
 piszącego atakującego
