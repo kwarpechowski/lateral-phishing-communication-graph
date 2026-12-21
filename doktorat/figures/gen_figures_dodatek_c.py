@@ -152,7 +152,7 @@ def skrytosc():
     xlab = ["K=1", "K=2", "K=3", "K=5", "blast"]
     xs = list(range(len(order)))
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.6))
-    for m, c, lab, st in [("compa", C_VOL, "wolumetryczny (per konto)", "s--"),
+    for m, c, lab, st in [("compa", C_VOL, "wolumetryczny (dla każdego konta)", "s--"),
                           ("tab_ctx", C_CTX, "kontekst ręczny", "^:"),
                           ("gnn_temporal", C_TEMP, "GNN temporalny", "o-")]:
         for ax, col in [(a1, "auc"), (a2, "recall_fpr1")]:

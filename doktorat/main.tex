@@ -106,11 +106,11 @@ trójczłonowa.
 Po pierwsze, sygnał detekcyjny dla ogona ukierunkowanego można
 odczytać z~relacji i~czasu tych grafów, nie z~treści
 pojedynczej wiadomości: odbiorcza fala kaskady utrzymuje się
-powyżej poziomu losowego pod atakiem skrytym na grafie studyjnym i~przy rzadkim tle (matched-core)
-(na strumieniu o~pełnej gęstości wygrywa wolumetria), a~niespójność międzywarstwowa multipleksu (AUC $\MuxContactAUC\to\MuxFusionAUC$,
+powyżej poziomu losowego pod atakiem skrytym na grafie studyjnym i~przy rzadkim tle (matched-core), choć na strumieniu o~pełnej gęstości wygrywa wolumetria (ranking detektorów zależy
+więc od protokołu, a~gęstość jest tylko jedną z~jego różnic). Niespójność międzywarstwowa multipleksu (AUC $\MuxContactAUC\to\MuxFusionAUC$,
 likwidacja fałszywych alarmów na legalnych nowych nadawcach; obie liczby wynikają częściowo
 z~definicji legalnego nowego nadawcy, a~margines przypisywalny samej strukturze warstw to około
-$0{,}05$ AUC) jest
+$0{,}05$ AUC, mierzony w~mieszance ablacyjnej) jest
 przede wszystkim filtrem fałszywych alarmów --- nie wykrywa zimnej
 impersonacji. Po drugie, empiryczny wynik detektora strumieniowego może zostać zawyżony przez
 cztery mechanizmy, którym zapobiegają cztery warunki: przyczynowość zdarzeniowa cech,
@@ -135,9 +135,10 @@ tekstowej z~pojedynczego przebiegu: $\ge90\%$ na NQ, $81\%$ na HotpotQA), w~drug
 GraphRAG (jedno ziarno) bramka również nie sprowadza ataku do poziomu bez ataku, a~klaster parafraz
 rozdziela się w~rankingu podobieństwa, lecz nie w~punkcie
 operacyjnym 1\% FPR --- trwałego sygnału obronnego należy szukać
-w~kanale, do którego atakujący nie ma dostępu zapisu: to zasada
-projektowa, nie gwarancja (rozdz.~\ref{rozd:synteza} podaje mierzalne
-kontrprzykłady w~obie strony). Wszystkie liczby pochodzą
+w~kanale, do którego atakujący nie ma dostępu zapisu i~którego nie może ominąć: to zasada
+projektowa, nie gwarancja (rozdz.~\ref{rozd:synteza} podaje kontrprzykład kierunku odwrotnego i~przypadek, który wymusił warunek ominięcia). Ogólniej: w~badanych przypadkach obrony strukturalne upadają, gdy atakujący może
+zsyntetyzować sprawdzaną strukturę (korroboracja --- w~modelu; mechanizm nierozstrzygnięty) albo
+jej uniknąć (atak skryty na grafie studyjnym i~przy rzadkim tle, zimny start). Wszystkie liczby pochodzą
 z~plików wynikowych paczek reprodukcyjnych
 (głównie code/results/*.csv; wyjątki wskazano przy tabelach); wyniki walidowano na realnych grafach komunikacji
 (Enron, email-Eu-core, CollegeMsg), publicznym grafie wiedzy FB15k-237
@@ -159,14 +160,14 @@ knowledge graph. The thesis of the dissertation has three parts.
 First, the detection signal for the targeted tail can be read
 from the relations and timing of these graphs, not from the content
 of a single message: the recipient-side cascade wave stays above
-chance level under a stealthy attack on the study graph and under the sparse matched-core
-protocol --- one that breaks volumetric detection (at full density on real graphs volumetrics
+chance level under a stealthy attack that breaks volumetric detection, on the study graph and
+under the sparse matched-core protocol (at full density on real graphs volumetrics
 win, so the detector ranking depends on the evaluation protocol, density being only one of its
 differences), and
 the multiplex (AUC
 0.70$\to$0.88, with false alarms on legitimate new senders eliminated; both figures partly
 follow from the definition of a legitimate new sender, and the margin attributable to the layer
-structure itself is about 0.05 AUC)
+structure itself is about 0.05 AUC, measured in the ablation mixture)
 is above all a
 false-alarm filter --- it does not detect cold
 impersonation. Second, an empirical result of a streaming detector can be inflated by four
@@ -194,9 +195,11 @@ metric is an upper bound of $\ge$90\% on NQ and 81\% on HotpotQA), in a second G
 pipeline (one seed) the gate likewise fails to bring the attack down to the no-attack level, and its paraphrase cluster separates in
 the similarity ranking but not at the 1\% FPR operating point ---
 a lasting defensive signal is to be sought in a channel to which
-the attacker has no write access: a design principle, not a
-guarantee (Chapter 8 gives measurable counterexamples in both
-directions). All numbers come
+the attacker has no write access and which the attacker cannot bypass: a design principle, not a
+guarantee (Chapter 8 gives a counterexample in the reverse direction and the case that forced
+the bypass condition). More generally, in the studied cases structural defenses fail when the attacker can synthesize
+the checked structure (corroboration --- in the model; the mechanism is unresolved) or avoid it
+(the stealthy attack on the study graph and under sparse background, cold start). All numbers come
 from the result files of the reproduction
 packages (mainly code/results/*.csv; exceptions are noted at the tables); results were validated on real
 communication graphs (Enron, email-Eu-core, CollegeMsg), the public
@@ -240,7 +243,7 @@ oryginalny; udział B.~Księżopolskiego wynosi 10\%\,---\,nadzór
 merytoryczny oraz recenzja i redakcja tekstu; udział P.~Kurasia wynosi
 10\%\,---\,nadzór merytoryczny oraz recenzja tekstu. W artykule C udział
 autora rozprawy wynosi 90\%, a udział B.~Księżopolskiego 10\%\,---\,w tym
-samym zakresie co w A i B. W artykule E (rozdział~\ref{rozd:kg}, pętla
+samym zakresie co w A i B. W pracy towarzyszącej E (rozdział~\ref{rozd:kg}, pętla
 agentowa RAG) udział autora rozprawy wynosi 70\%, udział P.~Kurasia
 20\%\,---\,idea badania (pętla iterate--test pod zatruciem pamięci)
 i twierdzenie bazowe o zbieżności, a udział D.~Kleczyńskiego 10\%.
@@ -322,7 +325,12 @@ tła na kubełek, dopasowany rdzeń kontaktów (rozdz.~\ref{rozd:kaskada}).
 \item[środowisko cb] --- wariant środowiska kaskady bez bitu rytmu
 w~cechach (detektory odniesienia \texttt{cb\_*}; tab.~\ref{tab:k-baselines}).
 \item[fan-out] --- liczba odbiorców pojedynczej wysyłki; martwe
-pole detekcji to fan-out $1$ bez propagacji (atak chirurgiczny, tab.~\ref{tab:k-fanout}).
+pole detektorów fali i~wolumetrii to fan-out $1$ bez propagacji (atak chirurgiczny, tab.~\ref{tab:k-fanout}).
+\item[kanał zapisu] --- źródło danych, do którego atakujący może dopisywać; zasada kanału zapisu:
+trwałego sygnału szukać poza kanałem zapisu atakującego, w~kanale, którego nie może on też ominąć (rozdz.~\ref{rozd:podstawy},
+sekcja~\ref{sec:s-kanal}).
+\item[zimny start / zimna impersonacja] --- nadawca spoza wszystkich warstw multipleksu (bez
+kontaktów i~pokrycia OSINT); przypadek unikania struktury z~T3 (rozdz.~\ref{rozd:multipleks}).
 \item[detektor odniesienia (\emph{baseline})] --- detektory, z~którymi porównujemy
 (COMPA, hopper, kontekst ręczny; sekcja~\ref{sec:k-hierarchia}, tab.~\ref{tab:k-baselines}).
 \item[text-match] --- metryka dopasowania tekstu (substring) z~pojedynczego przebiegu; górna granica ASR (sekcja~\ref{sec:kg-gate}).

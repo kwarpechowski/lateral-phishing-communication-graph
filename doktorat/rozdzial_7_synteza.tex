@@ -15,16 +15,17 @@ mapowanie; tu zbieramy jego wnioski po obu stronach.
 \paragraph{Warunek (a): przyczynowość zdarzeniowa cech.} Usunięcie
 wycieków (momentum liczone z~przeszłych okien, liczniki wolumetryczne
 wyłącznie ze zdarzeń o~ściśle wcześniejszym $t(e)$ zamiast z~całego strumienia, cechy stopni GNN ze splitu
-treningowego, choć te ostatnie nadal obejmują zdarzenia późniejsze od ocenianego) poprzedziło przeliczenie wszystkich wyników --- i~jest
-operacyjnie testowalne (\texttt{tests/test\_causality.py}: cecha
-jest przyczynowa wtedy i~tylko wtedy, gdy usunięcie przyszłości nie
-zmienia jej wartości). Najwyraźniejszy przykład ceny naruszenia (a) daje pułapka rytmu
+treningowego, choć te ostatnie nadal obejmują zdarzenia późniejsze od ocenianego; na grafach
+realnych z~prawdziwym zegarem także zbiór kontaktów pochodzi z~całego korpusu) poprzedziło przeliczenie wszystkich wyników --- i~jest
+częściowo testowalne operacyjnie (\texttt{tests/test\_causality.py}: test sprawdza,
+czy usunięcie przyszłości nie zmienia wartości cechy przy ustalonym zbiorze kontaktów,
+więc nie wykrywa look-aheadu strukturalnego). Najwyraźniejszy przykład ceny naruszenia (a) daje pułapka rytmu
 z~rozdz.~\ref{rozd:multipleks}: pozorna czułość rytmu \RhythmLeakySens{}@1\% okazała się wartością
 \RhythmSplitSens{} (poziom $3\times$FPR; częściowo artefakt konwencji progu)
 pod uczciwym podziałem
 (sekcja~\ref{sec:m-enron}) --- a~AUC warstwy czasowej spadło tylko
-z~\RhythmLeakyAUC{} do \RhythmSplitAUC, więc zawyżenie dotyczy punktu pracy
-odczytanego z~zawyżonej krzywej, nie sygnału. Jest to górna granica ceny warunku (a) przy
+z~\RhythmLeakyAUC{} do \RhythmSplitAUC, więc zawyżenie dotyczy głównie punktu pracy
+odczytanego z~zawyżonej krzywej; ranking zostaje zachowany, choć osłabiony. Jest to górna granica ceny warunku (a) przy
 ataku zdefiniowanym względem cechy rytmu, a~nie ogólna miara (sekcja~\ref{sec:m-enron}).
 
 \paragraph{Warunek (b): podział po ofiarach i~organizacjach.}
@@ -45,10 +46,11 @@ sygnału zależny od czasu wysyłek; w~przebiegu matched-core Enronu zostaje ona
 na $0{,}71$, więc warunek (c) nie jest tam w~pełni spełniony. Po zastąpieniu odstępów iniekcji
 rozkładem tła detektor temporalny
 zachowuje przewagę $+0{,}10$ AUC nad wolumetrycznym (Enron
-$0{,}79$ wobec $0{,}69$, tab.~\ref{tab:d-rzadkie-tlo}), podczas gdy cechy ręczne spadają do
+$0{,}79$ wobec $0{,}69$, tab.~\ref{tab:d-rzadkie-tlo}), podczas gdy cechy ręczne spadają blisko
 poziomu wolumetrycznego. Jego własna kontrola z~pełną permutacją czasu daje jednak ten sam
 wynik ($0{,}79$), więc przewaga, która przeżywa, jest sygnałem niezależnym od porządku
-(stopnie --- w~GNN częściowo przeciek z~treningowej części tygodnia ataku --- i~struktura kontaktów),
+(stopnie --- w~GNN częściowo przeciek z~treningowej części tygodnia ataku --- i~struktura kontaktów,
+liczona z~całego korpusu, więc także look-ahead strukturalny),
 a~nie interakcyjnym (osłabione tw.~\ref{thm:injection}); to pomiar protokołu rzadkiego
 tła (${\approx}3$ wiadomości na kubełek) --- przy pełnej gęstości
 wolumetria osiąga $0{,}98$--$0{,}99$ (tab.~\ref{tab:k-enron}).
@@ -56,9 +58,10 @@ wolumetria osiąga $0{,}98$--$0{,}99$ (tab.~\ref{tab:k-enron}).
 \paragraph{Warunek (d): realistyczna fabrykacja.} Przegląd poziomów fabrykacji
 sekcji~\ref{sec:m-fabrykacja} pokazuje erozję stopniową
 ($0{,}88\to0{,}69$ przy $50\%$) z~płaską kontrolą tasowania ---
-zgodnie ze stw.~\ref{prop:fab}; kontrast z~fabrykatorem legacy,
-przy którym kontrola tasowania nie spada do poziomu losowego ($0{,}72$--$0{,}73$), pokazuje, że (d) jest warunkiem
-\emph{wymagającym}, nie kosmetycznym.
+zgodnie ze stw.~\ref{prop:fab}. Fabrykator legacy nie daje tu czystego kontrastu:
+jego wysoka kontrola tasowania ($0{,}72$--$0{,}73$) wynika głównie z~nietasowanej kolumny rytmu
+(AUC samego rytmu ${\approx}0{,}71$), a~z~naruszeniem części (ii) stw.~\ref{prop:fab} zgodny jest tylko niewielki wzrost
+z~tempem fabrykacji; o~warunku (d) świadczy więc przede wszystkim tabela z~mieszanki domyślnej.
 
 \section{Mapa RQ1--RQ6: pytanie, rozdział, odpowiedź}
 \label{sec:s-rq}
@@ -92,7 +95,7 @@ praktycznie nie wykrywa (czułość $0{,}06$@$1\%$).
 rozdz.~\ref{rozd:multipleks})} --- ranga ofiar nie chroni przed narażeniem, a~różnica między
 kanałami zależy od mieszanki i~budżetu (przy progu $1\%$ w~protokole cross-fittingu zimna
 impersonacja nie jest wykrywana, $\mathrm{Susc}=1{,}00$ na każdym
-stanowisku --- konsekwencja budżetu; w~mieszance domyślnej czułość
+stanowisku --- konsekwencja budżetu w~mieszance ablacyjnej; bez kanału przejęć, w~mieszance domyślnej, czułość
 tego kanału to $0{,}06$@$1\%$ ($0{,}26$@$5\%$); w~kanale wewnętrznym
 pozornie słabsza ochrona kadry kierowniczej najwyższego szczebla
 pod progiem globalnym jest efektem globalnego progu, nie własnością
@@ -113,7 +116,9 @@ w~jedną relację nie mierzono; mechanizm nierozstrzygnięty, sekcja~\ref{sec:kg
 ASR $\ge90\%$ na NQ i~$81\%$ na HotpotQA przy każdym progu (pod tą metryką częściowo tłumiony
 jest tylko atak jednoźródłowy, na NQ), a~pod walidowanym sędzią
 (netto, pięć ziaren) --- ASR $0{,}23$--$0{,}30$ płaskie w~$m$
-na obu korpusach i~żaden stan ataku nie zależy od progu; w~drugim potoku (MS GraphRAG, jedno
+na obu korpusach i~żaden stan ataku nie zależy od progu. Koszt na ruchu legalnym:
+w~wariancie kontrolowanym $92{,}5\%$ ofiar z~więzią międzyorganizacyjną traci jednoźródłową
+więź, a~w~czystym indeksie LightRAG $96\%$ relacji nie ma drugiego źródła; w~drugim potoku (MS GraphRAG, jedno
 ziarno) kształt odtwarza się częściowo.
 \end{enumerate}
 
@@ -140,7 +145,7 @@ nadawcy bez historii, a~przy większym zasięgu ogranicza ją szum
 estymacji). GNN statyczny rankinguje blisko
 najlepszych detektorów (AUC $0{,}84$, czułość $0{,}12$; tab.~\ref{tab:k-detektory}), ale uczy
 się na cechach krawędzi z~bitem rytmu, więc rozprawa nie rozdziela wkładu samej topologii od
-wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: fan-out $\ge2$ bez propagacji (martwe pole: fan-out $1$ bez dalszej kaskady),
+wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji sygnału odbiorczego nie ma, a~burst nadawcy wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
 szum etykiet (nauczony model degraduje najszybciej), prewalencja
 (triaż, nie autonomiczna obrona).
 
@@ -163,8 +168,9 @@ a~nie jedynym. W~rozdziale~\ref{rozd:multipleks} ten sam mechanizm
 odczytujemy w~osi pokrycia. Spójność międzywarstwowa ma się czym
 sprzęgać tylko wtedy, gdy nadawca ma prawdziwe pokrycie w~warstwach;
 na podzbiorze legalnych nowych nadawców margines rośnie
-($0{,}72\to0{,}86$), a~wobec nadawcy zimnego warstwy wewnętrzne
-milczą i~przy progu $1\%$ w~cross-fittingu podłoga narażenia jest pełna. Protokół (gęstość tła, pokrycie nadawcy, sposób iniekcji)
+($0{,}72\to0{,}86$), a~nadawca zimny warstwy wewnętrzne omija, więc milczą (cała czułość $0{,}06$@1\% w~mieszance
+domyślnej pochodzi z~bitu rytmu; pełna podłoga narażenia przy progu $1\%$ w~cross-fittingu jest efektem budżetu
+w~mieszance ablacyjnej). Protokół (gęstość tła, pokrycie nadawcy, sposób iniekcji)
 nie jest więc \emph{szumem} w~tle pomiaru --- jest zmienną pierwszej kolejności,
 która przesuwa ranking detektorów, a~bywa, że go odwraca.
 
@@ -201,9 +207,11 @@ występuje w~trzech rolach jako trójkąt: (a)~atak rozłożony
 w~czasie \emph{nie uruchamia} struktury, którą detektor liczy
 (stealth $K{=}1$ likwiduje sygnał wolumetryczny na grafie studyjnym i~przy rzadkim tle; przy
 pełnej gęstości liczniki wygrywają, sekcja~\ref{sec:s-kanal}), (b)~zimny start
-\emph{nie ma z~czym być niespójny} (zimna impersonacja zostawia
-narażenie $1{,}00$ przy progu $1\%$ w~cross-fittingu), (c)~trucie wielotekstowe \emph{wytwarza}
-strukturę, którą obrona liczy (w~badanej implementacji; mechanizm nierozstrzygnięty,
+\emph{nie ma z~czym być niespójny} --- atakujący omija strukturę, podobnie jak w~(a) (czułość
+na zimną impersonację $0{,}06$@1\% w~mieszance domyślnej przy poziomie losowym $0{,}01$, niesiona
+przez bit rytmu; bramki liczącej źródła zimny start nie omija --- wobec niej atakujący musi
+przejść do syntezy), (c)~trucie wielotekstowe \emph{wytwarza}
+strukturę (synteza, w~odróżnieniu od unikania w~(a) i~(b)), którą obrona liczy (w~badanej implementacji; mechanizm nierozstrzygnięty,
 sekcja~\ref{sec:kg-ograniczenia}) (pięć tekstów na pytanie to już
 korroboracja; text-match $96\%$, $93\%$, $91\%$ ($m{=}1,2,3$) na NQ
 --- dokładnie płaskie $81\%$ na HotpotQA; netto wg sędziego
@@ -215,27 +223,36 @@ w~$m$, klaster parafraz wyżej w~rankingu --- AUC \CdetAUCnq/\CdetAUChp
 \subsection{Zasada kanału zapisu i~jej interpretacja operacyjna}
 \label{sec:s-kanal}
 
-Trzy upadki komponują się w~jedną regułę --- \emph{zasadę projektową},
-nie twierdzenie: sygnał obronny zachowuje moc, gdy jest ugruntowany
-w~kanale, do którego atakujący nie ma dostępu zapisu. Zasada ma
-mierzalne martwe pola także po swojej stronie
-(bez propagacji fala odbiorcza wymaga fan-outu $\ge2$; warstwy wewnętrzne
-multipleksu są poza zasięgiem OSINT, ale milczą dla nadawców
-zimnych), a~przeciwna nie jest automatyczna --- znane są
-kontrprzykłady w~obie strony: (i)~liczniki po stronie nadawcy
+Trzy upadki --- atakujący wytwarza strukturę, którą obrona sprawdza, albo jej unika (T3) ---
+prowadzą do jednej reguły, \emph{zasady projektowej},
+nie twierdzenia: sygnał obronny zachowuje moc, gdy jest ugruntowany
+w~kanale, do którego atakujący nie ma dostępu zapisu i~którego nie może ominąć. \emph{Ominięcie}
+rozumiemy operacyjnie: atakujący osiąga cel, nie wywołując w~danym kanale zdarzeń, które obrona
+sprawdza. Zdarzenia sprawdzane ustala się a~priori dla kanału, nie ex post z~wyniku detektora. Kontrprzykładem
+zasady byłby kanał bez dostępu zapisu, w~którym atak wywołuje sprawdzane zdarzenia, a~sygnał mimo to
+go nie odróżnia; rozprawa takiego testu nie przeprowadza, bo żaden zmierzony kanał nie spełnia obu
+warunków. Przypadki ominięcia zmierzone w~rozprawie leżą
+poza jej zakresem: bez propagacji fala odbiorcza nie powstaje (falę omija każdy atak bez propagacji; przy fan-oucie $\ge2$ wykrywalność daje burst nadawcy,
+a~przy fan-oucie $1$ bez propagacji także burst znika --- martwe pole detektorów fali
+i~wolumetrii),
+a~warstwy wewnętrzne multipleksu, choć poza zasięgiem OSINT, milczą dla nadawców zimnych, którzy
+je omijają. W~rozprawie żaden zmierzony kanał nie spełnia obu warunków bez wyjątku (fala da się
+ominąć przy fan-oucie 1, warstwy wewnętrzne przy zimnym starcie, proweniencji nie zmierzono).
+Zasady nie można też odwrócić automatycznie. Znane są \emph{kontrprzykład kierunku odwrotnego i~przypadek, który wymusił warunek ominięcia}: (i)~liczniki po stronie nadawcy
 --- kanał, do którego atakujący \emph{ma} zapis --- wygrywają na
-realnych grafach przy pełnej gęstości tła (Enron: COMPA
+realnych grafach przy pełnej gęstości tła, poza blastem \texttt{CollegeMsg} (Enron: COMPA
 $0{,}98$--$0{,}99$, tab.~\ref{tab:k-enron}), bo mimo zapisu
 atakującego jego budżet (jedna wysyłka na kubełek) nie wystarcza
 do podrobienia normalnej wolumetrii --- o~ile przewagi tej nie tłumaczy częściowo sygnatura
 generatora (uśpieni nosiciele, sekcja~\ref{sec:k-ograniczenia}); (ii)~warstwy wewnętrzne
 --- kanał bez dostępu zapisu --- milczą dla zimnych nadawców,
-bo nie mają czym być niespójne. Zasada mówi więc, \emph{gdzie
+bo nie mają czym być niespójne: to nie kontrprzykład, lecz przypadek, który wymusił drugi
+warunek zasady (sam brak dostępu zapisu nie wystarcza, gdy kanał da się ominąć). Zasada mówi więc, \emph{gdzie
 szukać} trwałego sygnału, nie gwarantuje go. Struktura jest
 realnym nośnikiem sygnału --- ale każdy
-sygnał, który jest \emph{treścią}, atakujący może wytworzyć:
-liczniki (treść: liczba wysyłek), spójność (treść: zgoda warstw),
-korroboracja (treść: liczba źródeł). Obrona grafowa jest więc
+sygnał, który jest \emph{treścią} leżącą w~jego kanale zapisu, atakujący może wytworzyć (korroboracja: liczba
+źródeł; spójność w~obrębie OSINT), a~sygnał, którego wytworzyć nie może, może ominąć (liczniki pod
+atakiem skrytym, spójność międzywarstwowa wobec zimnego startu). Obrona grafowa jest więc
 zawsze obroną \emph{na granicy systemu}, czyli wyborem kanałów, z~których
 sygnał pochodzi, a~nie własnością samego grafu.
 
@@ -258,7 +275,7 @@ a~ta pozostaje skupiona w~przestrzeni nawet wtedy, gdy atak
 rozkłada się w~czasie. Tab.~\ref{tab:k-fanout} tego nie dowodzi: przy zerowej zakaźności
 i~fan-oucie $\ge2$ model temporalny osiąga AUC $0{,}75$--$0{,}93$, ale ręczne cechy odbiorcze są
 tam na poziomie losowym, więc ten wynik niesie raczej burst nadawcy niż falę odbiorczą. Martwe pole to fan-out $1$ bez propagacji --- atak
-na jednego odbiorcę bez dalszej kaskady zostawia każde okno przyczynowe puste.
+na jednego odbiorcę bez dalszej kaskady nie tworzy w~żadnym oknie przyczynowym burstu ani fali.
 Wniosek: na grafie studyjnym i~przy rzadkim tle (matched-core) kanałem sygnałowym odporniejszym na
 piszącego atakującego
 jest otoczenie odbiorców, nie emisje konta; na tle o~pełnej
@@ -279,27 +296,31 @@ publiczno-publiczną jako niewiarygodną z~konstrukcji.
 (rozdz.~\ref{rozd:kg}): kanałem zapisu atakującego jest treść
 wstawianych dokumentów --- zarówno w~korpusie, jak i~(poprzez
 ekstrakcję) w~grafie; krotność źródeł, na której polega
-bramka korroboracji, jest w~całości wytwarzalna. Wniosek:
-integralność wyszukiwania musi pochodzić z~\emph{proweniencji}
+bramka korroboracji, jest w~całości wytwarzalna. Wniosek
+(hipoteza projektowa): integralność wyszukiwania musi pochodzić z~\emph{proweniencji}
 --- czasu iniekcji, tożsamości wstawiającego, historii rewizji
 --- czyli z~metadanych kanału wstawiania, nie z~treści
-dokumentu.
+dokumentu. Rozprawa nie wykazuje pozytywnie skuteczności proweniencji: badane warianty
+proweniencyjne w~rozdziale~\ref{rozd:kg} nie obniżyły ASR.
 \end{itemize}
 
 Trzy wnioski łączą się w~jedną procedurę projektową. Dla każdego
 detektora należy ustalić, \emph{co} czyta, i~zapytać, czy atakujący
-w~tym modelu zagrożeń ma dostęp zapisu do tego kanału; jeśli tak ---
-cecha jest sterowalna przez atakującego i~jej moc zależy od jego budżetu, a~nie od struktury,
-więc trwałego sygnału należy szukać w~kanale sąsiednim,
-dostępnym obrońcy, a~niedostępnym atakującemu. Zasada jest także
-odwracalna. Warstwy, do których atakujący nie ma zapisu, a~które
+w~tym modelu zagrożeń ma dostęp zapisu do tego kanału, a~jeśli nie --- czy może go ominąć (osiągnąć cel bez zdarzeń
+w~tym kanale); jeśli ma zapis ---
+cecha jest sterowalna i~jej moc zależy od budżetu atakującego (por. kontrprzykład (i)); jeśli może
+ominąć --- cecha milczy dla tej klasy ataków niezależnie od budżetu. W~obu przypadkach trwałego
+sygnału należy szukać w~kanale, do którego atakujący nie ma zapisu i~którego nie może ominąć,
+a~gdy takiego brak --- w~procesie. Zasadę można czytać
+także od drugiej strony. Warstwy, do których atakujący nie ma zapisu, a~które
 \emph{milczą} w~danym reżimie (wewnętrzne wobec nadawcy zimnego),
 wskazują nie tyle słabość cech, co istnienie klasy ataków,
-dla których obrona grafowa nie ma nic do powiedzenia --- tam
-musi działać treść i~proces (kontrole prowadzone innym kanałem).
+dla których obrona grafowa ma niewiele do powiedzenia ($0{,}06$@1\% w~mieszance domyślnej) --- tam
+musi działać proces (kontrole prowadzone innym kanałem), a~treść tylko wtedy, gdy atak
+zostawia w~niej ślad.
 
-\paragraph{Czwarte potwierdzenie --- najostrzejsze: obrona statystyczna
-wewnątrz kanału ataku.} Rozszerzenie pętlowe rozdziału~\ref{rozd:kg}
+\paragraph{Czwarty upadek --- obrona statystyczna wewnątrz kanału ataku (ilustracja
+pierwszego warunku).} Rozszerzenie pętlowe rozdziału~\ref{rozd:kg}
 (sekcja~\ref{sec:kg-loop}) pokazuje, że zasada sięga głębiej niż cechy
 liczone z~treści. Bramka dowodowa --- dwuramiowy test $z$ na dwóch
 liderach, czysto \emph{statystyczna} obrona anty-szumowa --- w~reżimie
@@ -309,12 +330,14 @@ $\rho{=}4$ w~rundzie~5; CI bez zera): przyspieszając statystyczną rezolucję
 porównania liderów, służy prawdzie przy testach bezstratnych
 i~atakującemu, gdy lider jest zatruty. Reguła zyskuje więc postać
 ogólniejszą: atakujący kontrolujący \emph{kanał zapisu} zawłaszcza
-nie tylko cechy obronne z~niego liczone, ale każdą decyzję obronną,
-która na tym kanale bazuje --- w~tym decyzje czysto statystyczne.
+nie tylko cechy obronne z~niego liczone, ale może też obrócić na swoją korzyść decyzję
+czysto statystyczną opartą na tym kanale, gdy szum jest wysoki --- nie każdą obronę jednak,
+bo bramka korroboracji w~tej samej pętli podnosi koszt ataku.
 Dopełnieniem jest wynik drugi: bramka korroboracji w~pętli podnosi
-koszt ataku ($k = m$), nie próg, kosztem czystym zerowym --- zgodnie
-z~kierunkiem z~wariantu kontrolowanego (gdzie koszt czysty był jednak wysoki), ale z~tą samą ogólną słabością
-drukowalności treści, którą pokazał RQ6.
+koszt ataku ($k = m$), nie próg, kosztem czystym zerowym lub ujemnym (w~granicach szumu) --- zgodnie
+z~kierunkiem z~wariantu kontrolowanego (gdzie koszt czysty był jednak wysoki), ale z~otwartym pytaniem z~RQ6:
+czy porażka bramki w~potoku wynika z~wytwarzalności korroboracji, czy ze słabości badanej
+implementacji (sekcja~\ref{sec:kg-ograniczenia}).
 
 \paragraph{Pomiar po selekcji i~ekspozycja (postulat).} Rozszerzenie wnosi
 też wymóg metrologiczny spójny z~rygorem rozdziału~\ref{rozd:formalny}
@@ -322,15 +345,15 @@ też wymóg metrologiczny spójny z~rygorem rozdziału~\ref{rozd:formalny}
 dalszej pracy.
 Po pierwsze, metryka \emph{stanu końcowego} zaniża szkodę ataków
 przejściowych: mediana przejęcia $58$--$149$ rund w~przebiegach, które
-ostatecznie wróciły do prawdy, znaczy, że pętla „wróciła do prawdy” dopiero po tym, jak
-długość czasu służyła atakującemu --- właściwą miarą jest ekspozycja
+ostatecznie wróciły do prawdy (przy $\gamma=0{,}99$), znaczy, że pętla „wróciła do prawdy” dopiero po tym, jak
+przez długi czas służyła atakującemu --- właściwą miarą jest ekspozycja
 zintegrowana w~czasie. Po drugie, w~duchu wyniku \citet{kuras2026seed}
 o~zawyżaniu raportowanej dokładności po selekcji na szczęśliwym
 przebiegu (0{,}3--2{,}9 pp w~wyszukiwaniu sieci) oraz o~ślepocie
 protokołu oceniającego metodę na tych samych danych, które sama
 próbkowała (benchmark tabelaryczny raportuje ok.~50\% prawdziwego
 żalu, czyli straty wobec najlepszego wyboru): każda metryka obronna (ASR, AUC, czułość) raportowana po
-tuningu na tym samym materiale, na którym atak był optymalizowany,
+strojeniu na tym samym materiale, na którym atak był optymalizowany,
 dziedziczy to samo obciążenie. Postulowana reguła jest symetryczna do reguły cech
 strumieniowych: metryka końcowa liczona wyłącznie na materiale \emph{po} selekcji
 i~\emph{po} ataku.
@@ -343,7 +366,8 @@ wieloźródłowości, to integralność wyszukiwania musi pochodzić
 z~\emph{proweniencji} --- z~kanału poza zapisem atakującego
 (czas iniekcji, tożsamość wstawiającego, historia rewizji)
 --- a~nie z~treści wstawianych dokumentów, którą atakujący
-kontroluje w~całości.
+kontroluje w~całości. To hipoteza projektowa, nie wynik: warianty proweniencyjne
+z~rozdziału~\ref{rozd:kg} nie obniżyły ASR.
 
 \section{Prace towarzyszące: rygor (D), pętla (E) i~koszt (F)}
 \label{sec:s-towarzyszace}
@@ -422,21 +446,23 @@ wniosków liczbowych.
 
 \paragraph{Co monitorować.} Fala odbiorcza jest własnością grafu
 komunikacji organizacji, policzalną z~samych nagłówków --- pasuje do
-wewnętrznego potoku triażu nie otwierającego treści. Rytm
+wewnętrznego potoku triażu nieotwierającego treści. Rytm
 i~profil behawioralny estymować wyłącznie z~okna poprzedzającego
 okres oceny; rozszerzenie okna estymacji na okres oceny może wielokrotnie zawyżyć czułość
 (sekcja~\ref{sec:m-enron}).
 
 \paragraph{Gdzie monitor zawodzi.} Martwe pole jest konkretne.
-Pojedyncza prośba o~przelew z~przejętego konta jest niewidoczna
-dla każdego badanego detektora --- kontrola procesowa prowadzona
+Pojedyncza prośba o~przelew z~przejętego konta, bez dalszej propagacji, jest niewidoczna
+dla każdego detektora fali i~wolumetrii w~środowisku bez bitu rytmu (rozdz.~\ref{rozd:kaskada}), a~multipleks wychwytuje kanał
+przejęć tylko słabo ($0{,}061$@1\%, rozdz.~\ref{rozd:multipleks}) --- kontrola procesowa prowadzona
 innym kanałem pozostaje warunkiem koniecznym, a~detektor
 kaskadowy ma ją \emph{uzupełniać}, nie zastępować. Zimna
 impersonacja spoza każdej warstwy nie jest wykrywana przy progu
 $1\%$ w~cross-fittingu ($\mathrm{Susc}=1{,}00$ na każdym
 stanowisku; w~mieszance domyślnej $0{,}06$@$1\%$, $0{,}26$@$5\%$)
---- tam musi działać treść
-i~proces, co potwierdza fuzja (blisko lepszego w~każdym reżimie).
+--- tam musi działać proces, a~treść tylko wtedy, gdy atak zostawia w~niej ślad (w~reżimie mimikrii
+z~tab.~\ref{tab:m-tresc} TF-IDF jest na poziomie losowym; czułości treści na samych zimnych BEC
+nie mierzono).
 
 \paragraph{Jak czytać liczby.} Przy realnej prewalencji $1{:}10^4$
 i~punkcie pracy (czułość \TabKCompaSens; FPR $1\%$) każde wykrycie niesie

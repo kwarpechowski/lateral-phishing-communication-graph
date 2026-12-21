@@ -33,8 +33,8 @@ plt.rcParams.update(
 def main():
     df = pd.read_csv(RESULTS / "exp_layer_by_threat.csv")
     tasks = [
-        ("nowi_nadawcy", "Nowi nadawcy (FA)"),
-        ("przejecia", "Przejęcia kont (FN)"),
+        ("nowi_nadawcy", "Nowi nadawcy (fałszywe alarmy)"),
+        ("przejecia", "Przejęcia kont (przeoczenia)"),
     ]
     cfgs = [
         ("tylko_OSINT", "tylko OSINT", "#2ca02c"),

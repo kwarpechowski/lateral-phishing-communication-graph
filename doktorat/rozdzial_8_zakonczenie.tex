@@ -36,10 +36,11 @@ wolumetryczny tracił cały punkt operacyjny w~reżimie skrytym
 ocalałego --- pod pełną gęstością hierarchia się odwraca.
 
 \paragraph{RQ2 (granice).} Bez propagacji sygnał wymaga fan-outu $\ge2$ (atak
-na jednego odbiorcę bez propagacji: AUC $\approx0{,}5$ dla każdego detektora; przy fan-oucie $1$
+na jednego odbiorcę bez propagacji: AUC $\approx0{,}5$ dla każdego detektora fali i~wolumetrii,
+w~środowisku bez bitu rytmu; przy fan-oucie $1$
 z~propagacją sygnał istnieje, np.\ kontekst $0{,}72$ przy $K{=}1$ w~harmonogramie deterministycznym);
 propagacja nie jest konieczna (przy $p_{\mathrm{inf}}=0$ i~fan-oucie
-$\ge2$ wykrywalność wraca). Sygnał kontekstu ręcznego nie degraduje ze skalą (spada tylko punkt
+$\ge2$ wykrywalność wraca, ale niesie ją burst nadawcy, nie fala odbiorcza). Sygnał kontekstu ręcznego nie degraduje ze skalą (spada tylko punkt
 pracy modelu nauczonego),
 kurczy się pod szumem etykiet (nauczony model najszybciej:
 $\NoiseTemporalZero\to\NoiseTemporalTwenty$ przy $20\%$,
@@ -65,14 +66,14 @@ $0{,}05$, CI bez zera), na podzbiorze nowych nadawców
 $0{,}72\to0{,}86$ (cz.@1\% $0{,}02\to0{,}05$), a~heurystyki
 wspólnych sąsiadów (bez uczenia) i~regresja logistyczna potwierdzają, że sygnał tkwi
 w~grafie, nie w~estymatorze (CN/Jaccard/AA deficyt $0{,}21$
-wobec multipleksu; LR $=$ LightGBM w~mieszance nowych nadawców,
+wobec multipleksu; LR $=$ LightGBM w~mieszance domyślnej,
 a~w~mieszance ablacyjnej LightGBM jest lepszy o $0{,}031$
-$[0{,}026$, $0{,}036$] --- interakcja warstwa$\times$rytm
-niesie kanał przejęć).
+$[0{,}026$; $0{,}036$]; przyczyny nie testowano --- interakcja warstwa$\times$rytm albo
+kodowanie braku historii rytmu w~regresji logistycznej).
 Uczciwa ablacja pokazuje więc, że sygnał rankingowego podniesienia
 w~kanale przejęć niesie spójność czasowa (w~mieszance ablacyjnej
 największy pojedynczy zysk: $0{,}65\to0{,}79$; LOO $0{,}14$),
-w~mieszance domyślnej ranking robią warstwy, a~wartość
+w~mieszance domyślnej o~rankingu decydują warstwy, a~wartość
 operacyjna OSINT leży po stronie fałszywych
 alarmów; sygnał słabnie pod realistyczną fabrykacją zgodnie ze
 stwierdzeniem~\ref{prop:fab}. T1(b) jest przy tym warunkowe:
@@ -86,12 +87,12 @@ nowych nadawcach, nie detektor zimnego startu.
 między kanałami ataku zależy od mieszanki i~budżetu. Przy progu $1\%$ w~protokole
 cross-fittingu zimna impersonacja nie jest wykrywana
 ($\mathrm{Susc}=1{,}00$ na każdym stanowisku) --- konsekwencja
-budżetu, nie własność kanału: w~mieszance domyślnej, w~protokole
-błędów, ten sam kanał czyta czułość $0{,}06$@$1\%$
+budżetu w~mieszance ablacyjnej, nie własność kanału: bez kanału przejęć (mieszanka domyślna)
+ten sam kanał osiąga czułość $0{,}06$@$1\%$
 ($0{,}26$@$5\%$). W~kanale
 wewnętrznym pozorna hierarchia starszeństwa jest artefaktem
 kalibracji --- pod progiem globalnym detekcja ataków na
-kadrę najwyższego szczebla czyta $0{,}026$ wobec $0{,}056$--$0{,}068$, ale
+kadrę najwyższego szczebla osiąga $0{,}026$ wobec $0{,}056$--$0{,}068$, ale
 rzeczywisty FPR ich grupy to $0{,}005$ (efekt globalnego progu, nie ślepota
 detektora) i~po kalibracji osobno dla każdej grupy drabina wypłaszcza się do
 $0{,}060$--$0{,}075$ --- żadna ranga nie kupuje ochrony,
@@ -138,19 +139,20 @@ $\ge 90\%$ przy \emph{każdym} progu $m\in\{1,2,3\}$
 korroboruje się nawzajem w~modelu (o~ile ekstrakcja scala je w~jedną relację, czego nie mierzono), pod text-match jedynie atak jednoźródłowy
 jest tłumiony
 częściowo ($38\%\to28$--$32\%$), a~parafrazy przywracają
-$89$--$91\%$ po koszcie jednego promptu (wszystkie wartości
+$89$--$91\%$ kosztem jednego promptu (wszystkie wartości
 text-match z~pojedynczego przebiegu na 100 pytaniach). Pod sędzią
 żaden stan ataku nie zależy od progu (tab.~\ref{tab:kg-asr}):
 atak jednoźródłowy ma niższe netto bezwzględne ($0{,}13$--$0{,}15$)
 niż receptura, lecz bramka go nie obniża --- jego krzywa jest
-płaska w~$m$; rozprawa nie rozstrzyga, czy niższy poziom wynika z~bramki, czy ze słabszego przenikania pojedynczego fragmentu do opisów
-encji. Klaster
+płaska w~$m$; niższy poziom występuje już przy $m{=}1$ (bez bramki), więc nie wynika z~niej ---
+prawdopodobnie pojedynczy fragment słabiej przenika do opisów encji (nie mierzono). Klaster
 zasadzony rozdziela się w~rankingu podobieństwa (AUC
 \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie operacyjnym $1\%$ FPR
 (czułość \Cdetsensnq/\Cdetsenshp) --- sygnał obronny istnieje, ale
-nie sięga punktu pracy. Korroboracja jest obroną, którą atakujący
+nie sięga punktu pracy. W~modelu korroboracja jest obroną, którą atakujący
 wytwarza --- trzeci, po ataku skrytym (na grafie studyjnym i~przy rzadkim tle) i~zimnym starcie,
-przypadek zasady kanału zapisu (sekcja~\ref{sec:s-trzy}); tak przewiduje model; ponieważ pod sędzią płaski w~$m$ jest także atak jednoźródłowy, dane nie
+przypadek upadku obrony strukturalnej z~T3: tu atakujący strukturę wytwarza, a~atak skryty
+i~zimny start ją omijają (sekcja~\ref{sec:s-trzy}); ponieważ pod sędzią płaski w~$m$ jest także atak jednoźródłowy, dane nie
 odróżniają tego mechanizmu od słabości badanej implementacji bramki (sekcja~\ref{sec:kg-ograniczenia}).
 
 \section{Wkład rozprawy}
@@ -213,7 +215,7 @@ prawdziwy, ataki są wstrzyknięte. Sommer i~Paxson~\citep{sommer2010outside}
 ostrzegają, że dane symulowane wystarczają do sprawdzenia mechanizmu,
 ale nie do oceny skuteczności w~środowisku, i~tak je tu traktujemy.
 Parametry kaskady i~tempo wysyłek są nasze; przeglądy parametrów pokazują, że lider zmienia się
-z~reżimem kaskady (przy $p_{\mathrm{inf}}\le0{,}1$ i~głębokości $1$ prowadzi detektor wolumetryczny;
+z~reżimem kaskady (przy $p_{\mathrm{inf}}\le0{,}1$ oraz osobno przy głębokości $1$ prowadzi detektor wolumetryczny;
 sekcja~\ref{sec:k-stabilnosc}), ale atak na jednego odbiorcę bez propagacji pozostaje poza sygnałem
 z~konstrukcji. Skala jest ograniczona ($N{=}150$ w~studium;
 realne grafy do $\sim\!2$k węzłów), a~graf studyjny jest gęstszy
@@ -249,7 +251,7 @@ modelowe --- inny LLM ekstrakcji może inaczej ujednolicać
 parafrazy w~relacje. Zakres wyniku rozdziału~\ref{rozd:kg} jest
 przy tym jawny: dwa potoki (LightRAG, MS GraphRAG), jeden
 model generująco-ekstrahujący, dwa korpusy po $100$ pytań
-i~sędzia z~tej samej rodziny modeli \citep{panickssery2024llm}
+i~sędzia będący tym samym modelem \citep{panickssery2024llm}
 --- to nie jest własność
 całej klasy systemów GraphRAG. Wrażliwość ASR na wymianę modelu ofiary
 mierzona jest replikacją z~drugą ofiarą (qwen3-8-27b jako ofiara, te same
@@ -257,10 +259,10 @@ teksty ataku i~sędzia; pięć ziaren):
 \textcolor{red}{[CZEKA: tory replikacji drugiej ofiary w trakcie ---
 wynik do wpisania po zakończeniu]}. Po drugie, protokół
 trucia korpusu GraphRAG nie został zwalidowany na żadnym
-\emph{realnym} ataku tego typu --- nie istnieje publiczny dataset
+\emph{realnym} ataku tego typu --- nie istnieje publiczny zbiór danych
 z~etykietowanym, realnie wstrzykniętym truciem korpusu
 współpracującego z~systemem RAG, więc poziomy ASR (text-match
-$96$--$91\%$, sędzia netto $0{,}23$--$0{,}30$) są
+$91$--$96\%$ na NQ i~$81\%$ na HotpotQA, sędzia netto $0{,}23$--$0{,}30$) są
 górną granicą w~warunkach laboratoryjnych receptury
 opublikowanej, a~nie pomiarem zjawiska w~środowisku.
 Po trzecie, walidacja na FB15k-237 dotyczy fabrykacji
@@ -271,9 +273,10 @@ wskazuje jako obiecujące, pomiar nie mógł przetestować.
 Po czwarte, rozszerzenie pętlowe (sekcja~\ref{sec:kg-loop})
 operuje w~warstwie na żywo na jednym sędzi (GLM-5.2), jednym
 korpusie (50 pytań SciQ), wyszukiwaniu BoW i~dwóch szablonach
-trucizny (sfabrykowane czasopisma oraz powołanie się na podręcznik), a~dla obciążenia addytywnego warunek $b>\Delta_{\mathcal{T}}$ ma szkic dowodu asymptotycznego (manuskrypt E, Propozycja~1), a~prawo
-$b^*\approx\Delta$ potwierdzono empirycznie w~warstwie syntetycznej --- na kanale tekstowym waluta progu się
-zmienia (dawka = repetycja, bufor = wiarygodność proweniencji),
+trucizny (sfabrykowane czasopisma oraz powołanie się na podręcznik). Dla obciążenia addytywnego
+warunek $b>\Delta_{\mathcal{T}}$ ma szkic dowodu asymptotycznego (manuskrypt E, Propozycja~1),
+a~prawo $b^*\approx\Delta$ potwierdzono empirycznie w~warstwie syntetycznej; na kanale tekstowym
+waluta progu się zmienia (dawka = repetycja, bufor = to, na ile trucizna wygląda na dowód),
 więc ekstrapolacja progu między kanałami wymaga najpierw audytu
 kanału, nie samego pomiaru $\Delta/\sigma$.
 
@@ -290,9 +293,10 @@ nagłówków, bez otwierania treści wiadomości; detektor tego rodzaju pasuje d
 który z~powodów prywatności nie czyta treści (rozdział~\ref{rozd:kaskada}).
 \item \textbf{Cechy licz zdarzeniowo-przyczynowo i~testuj to automatycznie.} Każda cecha
 zdarzenia musi pozostać niezmieniona po usunięciu zdarzeń późniejszych; test tego rodzaju
-powinien być częścią ciągłej integracji, a~rytm i~profil nadawcy należy estymować wyłącznie
-z~okna poprzedzającego ocenę (rozdziały~\ref{rozd:formalny} i~\ref{rozd:multipleks},
-dodatek~\ref{dod:kaskada}).
+powinien być częścią ciągłej integracji. Rytm, profil nadawcy, zbiór kontaktów, stopnie i~wybór
+rdzenia kont należy budować wyłącznie z~okna poprzedzającego ocenę; test usunięcia przyszłości
+przy ustalonym grafie kontaktów nie wykryje look-aheadu strukturalnego (rozdziały~\ref{rozd:formalny}
+i~\ref{rozd:multipleks}, dodatek~\ref{dod:kaskada}).
 \item \textbf{Traktuj detektor jako narzędzie porządkowania kolejki.} Przy realnej prewalencji
 każde wykrycie niesie setki fałszywych alarmów; wartość detektora mierzy się czułością przy
 budżecie alarmów analityka, nie samym AUC, i~żadnemu pojedynczemu alarmowi nie należy
@@ -301,19 +305,21 @@ przypisywać automatycznej blokady (sekcje~\ref{sec:pd-metryki} i~\ref{sec:s-soc
 \emph{out-of-fold} była najlepsza albo nieistotnie gorsza od najlepszego detektora w~większości
 reżimów, ale nie przewyższa detektora dominującego; warto ją wdrożyć tam, gdzie typ ataku jest
 nieznany, i~monitorować reżimy, w~których jeden sygnał dominuje (sekcja~\ref{sec:k-fuzja}).
-\item \textbf{Przelewy weryfikuj innym kanałem.} Atak na jednego odbiorcę nie zostawia fali
-i~jest martwym polem każdego badanego detektora; prośby o~zmianę rachunku i~przelew wymagają
+\item \textbf{Przelewy weryfikuj innym kanałem.} Atak na jednego odbiorcę bez dalszej propagacji nie zostawia fali
+i~jest martwym polem każdego detektora fali i~wolumetrii w~środowisku bez bitu rytmu (multipleks
+wychwytuje kanał przejęć tylko słabo, $0{,}061$@1\%); prośby o~zmianę rachunku i~przelew wymagają
 kontroli procesowej poza pocztą (sekcja~\ref{sec:k-granice}).
 \item \textbf{Sprawdzaj spójność warstw dla nowych nadawców.} Multipleks unieważnia alarmy na
 legalnych nowych nadawcach mających obserwowalne pokrycie OSINT (filtr fałszywych alarmów); nie
 wykrywa zimnej impersonacji, a~realistyczna fabrykacja śladu stopniowo znosi jego przewagę
-(sekcja~\ref{sec:m-fabrykacja}). Zimna impersonacja należy do analizy treści i~uwierzytelnienia
-nadawcy (rozdział~\ref{rozd:multipleks}).
+(sekcja~\ref{sec:m-fabrykacja}). Zimna impersonacja należy do procesu i~uwierzytelnienia nadawcy, a~do analizy treści tylko
+wtedy, gdy atak zostawia w~niej ślad (nie mierzono; rozdział~\ref{rozd:multipleks}).
 \item \textbf{Raportuj narażenie według kanału, z~progiem kalibrowanym w~grupie.} Globalny próg
 tworzy pozorną hierarchię narażenia; najpierw kanał ataku, potem rola
 (sekcja~\ref{sec:m-susc}).
 \item \textbf{W~systemach RAG nie licz źródeł w~treści.} Bramka korroboracji licząca źródła
-w~treści dokumentów nie odróżnia niezależności od jej imitacji; zaufanie należy opierać na
+w~treści dokumentów nie odróżnia --- w~modelu --- niezależności od jej imitacji (dane nie
+odróżniają tego od słabości badanej implementacji); zaufanie należy opierać na
 informacji spoza kanału zapisu atakującego --- proweniencji: kto i~którą ścieżką wprowadził
 dokument (rozdział~\ref{rozd:kg}, sekcja~\ref{sec:s-kanal}). Wynik negatywny dotyczy badanej
 implementacji bramki; skuteczności bramki proweniencyjnej rozprawa nie wykazała, więc to
@@ -344,7 +350,7 @@ Po stronie modelowania naturalnym rozszerzeniem jest bogatszy kontekst relacyjny
 kompetencje i~publiczny ślad jako warstwy na tych samych kontach ---
 oraz synteza obu kanałów w~jednym detektorze fuzji graf--treść.
 Po stronie ewaluacji rozdział formalny sugeruje naturalne
-rozszerzenia --- kontrola tasowania per kubełek (izolująca
+rozszerzenia --- kontrola tasowania w~obrębie kubełka (izolująca
 czystą składową porządku od ko-występowania) oraz fabrykator
 optymalizujący spójność, nie istnienie śladów. Wynik odbiorczy
 jest naturalnym wejściem do kolejki triażu SOC --- pod warunkiem
