@@ -19,7 +19,7 @@ treningowego, choć te ostatnie nadal obejmują zdarzenia późniejsze od ocenia
 realnych z~prawdziwym zegarem także zbiór kontaktów pochodzi z~całego korpusu) poprzedziło przeliczenie wszystkich wyników --- i~jest
 operacyjnie testowalne (\texttt{tests/test\_causality.py}: cecha
 jest przyczynowa wtedy i~tylko wtedy, gdy usunięcie przyszłości nie
-zmienia jej wartości). Najwyraźniejszy przykład ceny naruszenia (a) daje pułapka rytmu
+zmienia jej wartości --- przy ustalonym zbiorze kontaktów). Najwyraźniejszy przykład ceny naruszenia (a) daje pułapka rytmu
 z~rozdz.~\ref{rozd:multipleks}: pozorna czułość rytmu \RhythmLeakySens{}@1\% okazała się wartością
 \RhythmSplitSens{} (poziom $3\times$FPR; częściowo artefakt konwencji progu)
 pod uczciwym podziałem
@@ -144,7 +144,7 @@ nadawcy bez historii, a~przy większym zasięgu ogranicza ją szum
 estymacji). GNN statyczny rankinguje blisko
 najlepszych detektorów (AUC $0{,}84$, czułość $0{,}12$; tab.~\ref{tab:k-detektory}), ale uczy
 się na cechach krawędzi z~bitem rytmu, więc rozprawa nie rozdziela wkładu samej topologii od
-wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: fan-out $\ge2$ bez propagacji (martwe pole: fan-out $1$ bez dalszej kaskady),
+wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji sygnał (burst nadawcy) wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
 szum etykiet (nauczony model degraduje najszybciej), prewalencja
 (triaż, nie autonomiczna obrona).
 
@@ -223,7 +223,8 @@ Trzy upadki komponują się w~jedną regułę --- \emph{zasadę projektową},
 nie twierdzenie: sygnał obronny zachowuje moc, gdy jest ugruntowany
 w~kanale, do którego atakujący nie ma dostępu zapisu. Zasada ma
 mierzalne martwe pola także po swojej stronie
-(bez propagacji fala odbiorcza wymaga fan-outu $\ge2$; warstwy wewnętrzne
+(bez propagacji fala odbiorcza nie powstaje przy żadnym fan-oucie --- przy fan-oucie $\ge2$
+wykrywa burst nadawcy --- a~fan-out $1$ bez propagacji to martwe pole detektorów fali i~wolumetrii; warstwy wewnętrzne
 multipleksu są poza zasięgiem OSINT, ale milczą dla nadawców
 zimnych), a~przeciwna nie jest automatyczna --- znane są
 kontrprzykłady w~obie strony: (i)~liczniki po stronie nadawcy
@@ -262,7 +263,7 @@ a~ta pozostaje skupiona w~przestrzeni nawet wtedy, gdy atak
 rozkłada się w~czasie. Tab.~\ref{tab:k-fanout} tego nie dowodzi: przy zerowej zakaźności
 i~fan-oucie $\ge2$ model temporalny osiąga AUC $0{,}75$--$0{,}93$, ale ręczne cechy odbiorcze są
 tam na poziomie losowym, więc ten wynik niesie raczej burst nadawcy niż falę odbiorczą. Martwe pole to fan-out $1$ bez propagacji --- atak
-na jednego odbiorcę bez dalszej kaskady zostawia każde okno przyczynowe puste.
+na jednego odbiorcę bez dalszej kaskady nie tworzy w~żadnym oknie przyczynowym burstu ani fali.
 Wniosek: na grafie studyjnym i~przy rzadkim tle (matched-core) kanałem sygnałowym odporniejszym na
 piszącego atakującego
 jest otoczenie odbiorców, nie emisje konta; na tle o~pełnej
