@@ -54,11 +54,10 @@ def fig4():
         ys = [next(h["fixation_prob"] for h in h3 if h["rho"] == r and h["mode"] == m) for r in rhos]
         ax.bar([j + (i - 1.5) * w for j in range(len(rhos))], ys, w * 0.9, color=c,
                edgecolor="#333333", lw=0.5, label=lab)
-    ax.axhline(0.2, ls="--", c="gray", lw=1)
     ax.set_xticks(range(len(rhos)))
     ax.set_xticklabels([rho_lab(r) for r in rhos])
     ax.set_ylabel("prawdopodobieństwo utrwalenia na końcu przebiegu")
-    ax.set_title(r"H3: atak stały a wygasający przy $b=1{,}5\,\Delta$", fontsize=9)
+    ax.set_title(r"Atak stały a jednorazowy (zanikający) przy $b=1{,}5\,\Delta$", fontsize=9)
     ax.legend(fontsize=7, frameon=False)
     comma(ax, "y")
     fig.tight_layout()
@@ -87,7 +86,7 @@ def fig5():
             for ki in range(4):
                 ax.text(ki, mi, pl(M[mi, ki]), ha="center", va="center", fontsize=8)
     np.atleast_1d(axes)[0].set_ylabel("korroboracja $m$")
-    fig.suptitle("H4b: prawdopodobieństwo utrwalenia (łącznie po siatce obciążeń) --- "
+    fig.suptitle("Prawdopodobieństwo utrwalenia (łącznie po siatce obciążeń) — "
                  r"bramka przesuwa minimalny koszt do $k \geq m$", fontsize=10)
     fig.tight_layout()
     fig.savefig(OUT / "e_fig5_h4b_corroboration_pl.pdf")
@@ -108,7 +107,8 @@ def fig6():
     ax.errorbar(xs, ys, yerr=[lo, hi], fmt="o", c="#1f77b4", capsize=3,
                 label=r"zmierzone $b^{*}/\sigma$ (95% przedział bootstrapowy)")
     for e, x, y in zip(ok, xs, ys):
-        ax.annotate(rho_lab(e["rho"]), (x, y), textcoords="offset points", xytext=(6, 4), fontsize=8)
+        off = {2.0: (8, -10), 3.0: (-38, 6), 4.0: (8, 2)}.get(e["rho"], (6, 4))
+        ax.annotate(rho_lab(e["rho"]), (x, y), textcoords="offset points", xytext=off, fontsize=8)
     lim = [0, max(xs + ys) * 1.15]
     ax.plot(lim, lim, "--", c="gray", lw=1, label=r"teoria $b^{*}=\Delta$")
     ax.set_xlabel(r"$\Delta/\sigma$ (luka względem szumu)")
@@ -128,7 +128,7 @@ def fig7():
         ax.annotate(rho_lab(e["rho"]), (e["mob_drop"], e["bstar_drop"]),
                     textcoords="offset points", xytext=(6, 4), fontsize=8)
     ax.axhline(0, c="gray", lw=1); ax.axvline(0, c="gray", lw=1)
-    ax.set_xlabel("spadek mobilności pod bramką\n(zmiany faworyta w ostatnich 100 rundach, $b=0$)")
+    ax.set_xlabel("zmiana mobilności (bez bramki − z bramką)\n(zmiany faworyta w ostatnich 100 rundach, $b=0$)")
     ax.set_ylabel(r"zmiana progu $b^{*}_{\mathrm{bez\ bramki}}-b^{*}_{\mathrm{z\ bramką}}$")
     comma(ax)
     fig.tight_layout()
@@ -181,7 +181,7 @@ def fig9():
     a.set_ylabel(r"zmierzone $b^{*}/\Delta$ (bez bramki)")
     a.set_title("(a) projekt skrzyżowany: 6 krajobrazów × 6 poziomów szumu", fontsize=9)
     b.plot([0, 19], [0, 19], "--", c="gray", lw=1, label=r"$b^{*}=\Delta$")
-    b.set_xlabel(r"luka użyteczności $\Delta$ (ranga celu 5--40, $\rho=1$)")
+    b.set_xlabel(r"luka użyteczności $\Delta$ (ranga celu 5–40, $\rho=1$)")
     b.set_ylabel(r"zmierzone $b^{*}$")
     b.set_title(r"(b) stałe $\sigma$, zmienne $\Delta$", fontsize=9)
     b.legend(fontsize=7, frameon=False)

@@ -220,19 +220,19 @@ def _draw(mode):
         )
         same_firm = sorted(c for c in v_contacts if firm_of(c) == firm_of(victim))
         hop1 = same_firm[0] if same_firm else sorted(v_contacts)[0]
-        arrow(victim, hop1, "#d62728", "kaskada: hop 1", frac=0.45, dy=0.12)
+        arrow(victim, hop1, "#d62728", "kaskada: krok 1", frac=0.45, dy=0.12)
         hop2_cands = sorted(
             b for a, b in contact if a == hop1 and firm_of(b) != firm_of(hop1)
         ) + sorted(a for a, b in contact if b == hop1 and firm_of(a) != firm_of(hop1))
         hop2 = hop2_cands[0] if hop2_cands else None
         if hop2:
-            arrow(hop1, hop2, "#ff7f0e", "hop 2 (firma partnerska)", frac=0.5, dy=0.12)
+            arrow(hop1, hop2, "#ff7f0e", "krok 2 (firma partnerska)", frac=0.5, dy=0.12)
         leg += [
             plt.Line2D(
                 [], [], color="#777777", lw=1.4, label="kontakt (między firmami)"
             ),
             plt.Line2D([], [], color="#bbbbbb", lw=1.0, label="kontakt (w firmie)"),
-            plt.Line2D([], [], color="#d62728", lw=2.0, label="kaskada: hop 1"),
+            plt.Line2D([], [], color="#d62728", lw=2.0, label="kaskada: krok 1"),
             plt.Line2D(
                 [], [], color="#ff7f0e", lw=2.0, label="kaskada: hop 2 (partnerska)"
             ),
