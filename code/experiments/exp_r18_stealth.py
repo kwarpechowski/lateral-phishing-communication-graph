@@ -262,7 +262,7 @@ def main():
     ap.add_argument("--merge", action="store_true")
     ap.add_argument("--plan", choices=["A", "B"])
     a = ap.parse_args()
-    torch.set_num_threads(2)
+    torch.set_num_threads(int(os.environ.get("R18_THREADS", "2")))
     if a.plan:
         for t, K, bg in plan(a.plan):
             print(f"{t},{K},{bg}")

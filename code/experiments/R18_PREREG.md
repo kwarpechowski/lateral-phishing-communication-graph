@@ -261,3 +261,8 @@ wierszy `legacy` z tab. 5.3 dla GNN jest tylko statystyczna.
 Maildir Enronu (R18-E) odtworzony z `emails.csv` zbioru Kaggle `wcukierski/enron-email-dataset`
 (517 401 wiadomości, 150 skrzynek — liczebność wersji CMU z 7.05.2015); skrypt konwersji zapisuje
 każdą wiadomość pod ścieżką z kolumny `file`.
+
+**Wątki (przed wynikami).** Wszystkie przebiegi R18 liczone z jednym wątkiem na proces
+(`R18_THREADS=1`, `TORCH_THREADS=1`, `OMP_NUM_THREADS=1`), 8 procesów równolegle (Apple M1 Pro,
+8 rdzeni, 16 GB). Liczba wątków może minimalnie zmieniać wyniki GNN (kolejność sumowania),
+dlatego jest jednakowa dla wszystkich wariantów.

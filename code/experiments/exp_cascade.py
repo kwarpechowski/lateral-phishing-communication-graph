@@ -91,6 +91,10 @@ if R18_EPOCHS and __name__ == "__main__":
     from r18_env import ensure_hashseed
 
     ensure_hashseed()
+    if os.environ.get("R18_THREADS"):
+        import torch as _t
+
+        _t.set_num_threads(int(os.environ["R18_THREADS"]))
 
 _ORG_CACHE = {}
 

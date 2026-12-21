@@ -15,6 +15,7 @@ Wyjscie: results/cb_hopper_stealth.csv, results/cb_labelnoise.csv
 from __future__ import annotations
 
 import csv
+import os
 import sys
 from pathlib import Path
 
@@ -437,6 +438,7 @@ if __name__ == "__main__":
         from r18_env import ensure_hashseed
 
         ensure_hashseed()
+        torch.set_num_threads(int(os.environ.get("R18_THREADS", "4")))
         surgical_spread_r18()
     else:
         stealth_sweep()

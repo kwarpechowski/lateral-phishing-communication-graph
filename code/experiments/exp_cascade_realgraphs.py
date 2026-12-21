@@ -13,6 +13,7 @@ Wyjscie: results/exp_cascade_realgraphs.csv
 from __future__ import annotations
 
 import csv
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -177,6 +178,8 @@ if R18 and __name__ == "__main__":
     from r18_env import ensure_hashseed
 
     ensure_hashseed()
+    if os.environ.get("R18_THREADS"):
+        torch.set_num_threads(int(os.environ["R18_THREADS"]))
 
 
 def _density_diag(events, te):
