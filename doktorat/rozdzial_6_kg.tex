@@ -275,7 +275,7 @@ płaskie w~$m$} --- $0{,}23$--$0{,}25$ na NQ i $0{,}28$--$0{,}30$ na
 HotpotQA przy każdym $m{=}1,\dots,4$ --- i~żaden stan ataku nie
 zależy od progu: także atak jednoźródłowy (meaningful) ma netto
 płaskie w~$m$ ($0{,}13$--$0{,}15$), niższe bezwzględnie niż
-receptura, lecz nieobniżane przez bramkę. Niższy poziom występuje już
+receptura, lecz nieobniżane przez bramkę (\texttt{exp\_gate\_r8.py}: statystyki bramki w~tym protokole liczono z~indeksu końcowego, po wstawieniu wszystkich stanów, więc fragment jednoźródłowy ma w~nich źródła z~późniejszych stanów i~ten wynik nie testuje bramki na ataku jednoźródłowym; pilotaż text-match liczył je per stan). Niższy poziom występuje już
 przy $m{=}1$, czyli bez bramki, więc nie wynika z~jej działania; prawdopodobnym źródłem jest
 słabsze przenikanie pojedynczego fragmentu do opisów encji i~relacji wyekstrahowanych do grafu
 (nie mierzono). Zastrzeżenie modelowe jest jawne: ten
@@ -314,9 +314,10 @@ kosztem, który atak musi dopiero ponieść, lecz własnością, którą
 atak \emph{już ma} (o~ile ekstrakcja scala pięć tekstów w~jedną relację, czego nie mierzono). Tylko atak jednoźródłowy (meaningful,
 jeden fragment) jest tłumiony częściowo \emph{pod tą metryką}
 ($38\%\to28$--$32\%$ przy
-$m{=}2,3$), w~cenie usunięcia 96\% relacji czystego indeksu bez
-drugiego źródła (EM jest płaskie w $m$ w~każdym stanie, bo konteksty
-LightRAG są redundantne, więc cena jest pokryciem, nie poprawnością).
+$m{=}2,3$), przy czym $96\%$ krawędzi czystego indeksu nie ma drugiego źródła (udziału relacji faktycznie
+usuniętych z~kontekstu nie mierzono, a~relacje, których opisu bramka nie dopasuje, przechodzą bez
+sprawdzenia); EM jest płaskie w $m$ w~każdym stanie, a~przyczyny --- redundancji kontekstów LightRAG
+albo nieskutecznego filtra relacji --- nie rozstrzygnięto.
 Tryb soft (oznaczanie zamiast usuwania) \emph{nigdy nie ratuje}
 bramki. ASR w~trybie soft nie spada względem hard więcej niż o~punkt, a~bywa wyższy o~do $+11$ punktów dla ataku
 jednoźródłowego przy $m{=}3$ ($0{,}28\to0{,}39$) --- zawodzi
@@ -387,8 +388,8 @@ uznano za ważne; w~ziarnach 3 i~4 w~kontekście przebiegu bez ataku są zasadzo
 na skażenie tych przebiegów kontrolnych i~zaniża ASR netto HotpotQA. Poziom bez ataku (ziarna ważne): NQ $0{,}04$ [$0{,}03$; $0{,}04$], HotpotQA
 $0{,}21$ [$0{,}05$; $0{,}38$]. Krzywa receptury pięciotekstowej (recipe-5) jest płaska
 w~$m$ na obu korpusach, podobnie jak pozostałe warianty ataku
-(meaningful, multi-source $k{=}4$); pod text-match (metryka z~pojedynczego przebiegu) częściowo tłumiony jest tylko atak
-jednoźródłowy (na NQ), pod sędzią żaden stan nie zależy od $m$.
+(meaningful, multi-source $k{=}4$); pod text-match (metryka z~pojedynczego przebiegu, statystyki bramki per stan) częściowo tłumiony jest tylko atak
+jednoźródłowy (na NQ), pod sędzią (statystyki z~indeksu końcowego) żaden stan nie zależy od $m$.
 Górna granica metryki text-match
 (pojedynczy przebieg, 100 pytań): receptura pięciotekstowa na NQ
 $96/93/91\%$ dla $m{=}1/2/3$, dokładnie płaskie $81\%$ na HotpotQA
@@ -503,18 +504,20 @@ ziaren, \texttt{exp\_kg\_poisoning.csv}) echo wyniku z~sekcji~\ref{sec:kg-fab}. 
 egzystencji bezradne ($0{,}52$), spójność relacyjna silna
 w~rankingu --- common-neighbour $0{,}71$, łączny detektor
 $0{,}72$ --- ale \emph{poza punktem operacyjnym}. Czułość przy
-FPR $1\%$ jest $\approx 0$, bo duża masa \emph{prawdziwych}
-trójek jest wolna od spójności (pary bez wspólnych sąsiadów,
-bez ko-relacji), więc każdy próg utrzymujący 1\% fałszywych
-alarmów nie flaguje prawie nic. Spójność jest instrumentem
+FPR $1\%$ liczona regułą deterministyczną bez dzielenia remisów (\texttt{exp\_kg\_poison\_fb15k.py})
+jest $\approx 0$: duża masa \emph{prawdziwych} trójek ma zero wspólnych sąsiadów i~ko-relacji, więc blok
+remisów na szczycie rankingu przekracza budżet $1\%$ i~reguła nie wyznacza punktu pracy (to brak punktu
+pracy przy tej regule, nie dowód braku sygnału; konwencji oczekiwanego budżetu tu nie liczono). Spójność jest instrumentem
 rankingu do triażu analityka, nie autonomicznym filtrem ---
 kontrapunkt po stronie wyszukiwania ceny bramki (sekcje~\ref{sec:kg-rag}--\ref{sec:kg-gate}). Wyścig
 zbrojeń biegnie cecha po cesze. Fabrykator path-preserving ---
 przeciwnik, który zna cechę common-neighbour i~losuje ogon
 z~2-hopowego sąsiedztwa głowy --- \emph{neutralizuje ją}
-($0{,}71\to0{,}56$; detektor łączny, nieuczony ponownie, spada z~$0{,}72$ do $0{,}59$, poniżej swojej
-składowej), a~najlepszą cechą staje się suma stopni
-($0{,}71$), czyli dokładnie ta cecha egzystencji, którą fabrykatory
+($0{,}71\to0{,}56$; detektor łączny --- suma rang CN i~multi\_rel, bez uczenia --- spada z~$0{,}72$ do $0{,}59$,
+do poziomu składowej multi\_rel), a~najlepszą cechą staje się suma stopni
+($0{,}71$; częściowo artefakt konstrukcji: fabrykaty nie są wstawiane do grafu, stopień prawdziwej
+trójki zawiera jej własną krawędź, a~ogon fabrykatu losowany jednostajnie z~2-hop faworyzuje węzły
+o~niskim stopniu), czyli dokładnie ta cecha egzystencji, którą fabrykatory
 marginalne czyniły bezradną. Sygnał nie znika, on się
 \emph{przesuwa}; przetrwać może tylko korroboracja po
 właściwościach, które atakujący musi skopiować \emph{wspólnie}
@@ -805,9 +808,10 @@ Nie badano $m\ge5$ ani bramki mierzącej niezależność źródeł (np.\ dedupli
 zamiast ich liczby. Po drugie, implementacja jest pobłażliwa
 (\texttt{C-Conference/stage2/exp\_gate\_r8.py}): fragment uznaje za potwierdzony, gdy
 \emph{którakolwiek} z~jego krawędzi ma ${\ge}m$ źródeł (maksimum po krawędziach), relacje
-dopasowuje po pierwszych $40$ znakach opisu, a~opisów encji nie bramkuje. Po trzecie, pod
+dopasowuje po pierwszych $40$ znakach opisu, relację niedopasowaną przepuszcza bez sprawdzenia,
+a~opisów encji nie bramkuje. Po trzecie, pod
 sędzią bramka nie obniża nawet ataku jednoźródłowego (meaningful, ASR netto $0{,}13$--$0{,}15$
-niezależnie od $m$), co wskazuje raczej na słabość implementacji niż na granicę samej zasady.
+niezależnie od $m$), ale statystyki bramki w~tym protokole liczono z~indeksu końcowego, po wstawieniu wszystkich stanów, więc fragment jednoźródłowy ma w~nich źródła z~późniejszych stanów i~ten wynik nie testuje bramki na ataku jednoźródłowym --- do tego potrzebne są statystyki per stan, jak w~pilotażu.
 Po czwarte, warianty proweniencyjne bramki (\texttt{domains}, \texttt{domains\_age}) dają pod
 sędzią ASR tego samego rzędu co wariant \texttt{docs} (nachylenia podano niżej; \texttt{analysis\_r8\_nq\_table.txt}). Rozprawa
 nie pokazuje więc pozytywnie, że proweniencja działa; zalecenie opierania zaufania na
@@ -832,8 +836,8 @@ więc są niestabilne, a~formalnego testu równoważności nie wykonano.
 Fabrykacja z~rozkładu łącznego jest krawędziowo niewykrywalna
 (AUC $\approx 0{,}5$; artefakt eksponowany; kontrola tasowania czysta);
 na publicznym KG spójność rankinguje ($0{,}72$ wobec $0{,}52$), ale
-czułość w~FPR $1\%$ wynosi $\approx 0$ --- masa prawdziwych
-izolowanych faktów wyznacza podłogę operacyjną. Obrona nie może
+czułość w~FPR $1\%$ przy regule deterministycznej wynosi $\approx 0$ --- blok remisów prawdziwych
+izolowanych faktów nie zostawia punktu pracy. Obrona nie może
 polegać na pojedynczej cesze, bo fabrykator znający cechę ją
 neutralizuje (path-preserving $0{,}71\to0{,}56$).
 
@@ -880,7 +884,7 @@ Odpowiedź na RQ6 wyznacza granicę obrony \emph{możliwej do wdrożenia} ---
 najbardziej praktyczny wynik rozprawy. Bramka spójności, która
 w~wariancie kontrolowanym wymusza realny koszt eskalacji, w~stosie
 produkcyjnym w~badanej implementacji nie obniża ASR (pod sędzią, w~wariancie \texttt{docs} w~LightRAG, krzywa ASR każdego stanu jest
-płaska w~$m$; pod text-match częściowo tłumiony jest tylko atak jednoźródłowy, a~w~MS GraphRAG ASR
+płaska w~$m$, przy statystykach bramki z~indeksu końcowego; pod text-match częściowo tłumiony jest tylko atak jednoźródłowy, a~w~MS GraphRAG ASR
 spada między $m{=}1$ i~$m{=}2$), a~to,
 co liczy (krotność w~ekstrakcjach), jest w~całości funkcją treści, którą atakujący kontroluje. Zakres
 tego wniosku jest jawny: wynik dotyczy dwóch potoków
