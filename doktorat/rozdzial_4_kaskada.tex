@@ -81,7 +81,7 @@ na nosiciela, po jednej na kubełek; kubełek wysyłki jest liczony modulo dług
 wypadająca za koniec tygodnia zawija się na jego początek, przed infekcję nosiciela --- przebieg kontrolny
 R18 zmierzył, że dotyczy to najwyżej $2{,}5\%$ wysyłek w~harmonogramie det i~$5{,}3\%$ w~emp,
 tab.~\ref{tab:d-r18-shares}). Burst nadawczy jest rozsmarowany w~czasie --- reżim,
-który \emph{łamie} detekcję wolumetryczną i~izoluje sygnał
+który \emph{łamie} detekcję wolumetryczną liczników bez okna czasowego i~izoluje sygnał
 odbiorczy; zgodnie ze stwierdzeniem~\ref{prop:withinbucket} liczniki
 wolumetryczne --- przyczynowe zdarzeniowo --- widzą rozwijający się
 burst w~prefiksie tego samego kubełka, a~atak skryty (jedna wysyłka nosiciela na kubełek) ten
@@ -119,9 +119,10 @@ trzy statystyki odbiorcze: burst (odsetek kontaktów ofiary, które dostały poc
 porcjami zdarzeń, czytana \emph{przed} aktualizacją porcją, do której należy oceniane zdarzenie --- cechy krawędzi i~odczyt pamięci są przyczynowe (def.~\ref{def:causal-feature}), cechy węzłów (stopnie z~treningowej części tygodnia ataku) --- nie; warunku czasowego
 podziału z~def.~\ref{def:causal-detector}(b) protokół nie realizuje, bo trening i~test pochodzą
 z~tego samego tygodnia ataku i~różnią się ofiarami;
-\item \textbf{COMPA (wolumetryczny)}: odchyłka nadawcy od własnego
-profilu wolumetrycznego --- nowość odbiorcy, nowość kubełka,
-aktywność nadawcy;
+\item \textbf{COMPA (wolumetryczny)}: trzy liczniki nadawcy bez okna wielokubełkowego ---
+liczba wcześniejszych wysyłek tej samej pary (nowość odbiorcy), liczba wcześniejszych wysyłek nadawcy
+w~bieżącym kubełku i~skumulowana liczba wysyłek nadawcy w~całym strumieniu; detektory odbiorcze mają
+natomiast okno $W{=}2$ kubełków;
 \item \textbf{hopper (path-based)}: transfer idei ścieżki przyczynowej
 Hoppera \citep{ho2021hopper} na graf poczty: prekursor, momentum,
 rzadki cel.
@@ -352,8 +353,10 @@ korekcie protokołu tasowanie czasu nie porusza modelu
 nawet w~protokole końcowym --- przy ocenie wyłącznie na tygodniu
 ataku --- sam numer kubełka utrzymuje AUC $0{,}67$, więc pozycja
 kubełka w~tygodniu ataku nadal częściowo oddziela atak od tła.
-To resztkowa sygnatura iniekcji w~rozumieniu
-tw.~\ref{thm:injection}: brzeg czasowy nie został usunięty
+To może być resztkowa sygnatura iniekcji w~rozumieniu
+tw.~\ref{thm:injection}, ale także zapamiętanie kubełków kaskad danego ziarna: podział idzie po ofiarach,
+nie po kaskadach, więc kubełki tej samej kaskady są i~w~treningu, i~w~teście, a~tablica „odsetek ataku
+w~kubełku” przenosi się na test. Kontrolę nazywamy więc kontrolą samego numeru kubełka; brzeg czasowy nie został usunięty
 w~całości, a~wszystkie detektory w~tab.~\ref{tab:k-detektory} należy czytać względem tego poziomu
 $0{,}67$. Wybór architektury znaczy mniej niż
 paradygmat: biblioteczny TGN \citep{rossi2020temporal} plasuje się na poziomie
@@ -410,10 +413,10 @@ a~przy tle stałym, równym dla każdego $K$, kontekst ręczny nadal wyprzedza C
 o~$0{,}18$ [$0{,}16$; $0{,}20$] --- kontrast odbiorczy nie jest więc artefaktem zmiennej gęstości tła.
 
 Tabela~\ref{tab:k-stealth} jest testem głównym T1: atakujący skryty
-łamie detekcję wolumetryczną, a~sygnał utrzymuje się powyżej
+łamie detekcję wolumetryczną liczników bez okna czasowego, a~sygnał utrzymuje się powyżej
 poziomu losowego --- przy najściślejszym wariancie ($K{=}1$)
 utrzymuje się już tylko kontekst ręczny, model nauczony jest
-wtedy na poziomie losowym. Względem kontroli samego numeru kubełka (resztkowa sygnatura iniekcji)
+wtedy na poziomie losowym. Względem kontroli samego numeru kubełka (resztkowa sygnatura iniekcji albo zapamiętane kubełki kaskad)
 obraz jest ostrzejszy: w~wariancie głównym (odstępy z~tła) kontekst ręczny przy $K{=}1$ się od niej
 nie odróżnia ($0{,}61$ wobec $0{,}60$, $p=0{,}53$) i~wychodzi ponad nią dopiero od $K{=}2$
 ($+0{,}09$), a~model temporalny od $K{=}3$; w~harmonogramie deterministycznym kontekst jest ponad
@@ -466,7 +469,8 @@ kontekst odbiorczy.
 Ślepota detektora wolumetrycznego w~reżimie ekstremalnie skrytym
 nie jest przypadkiem architektury, tylko bezpośrednią konsekwencją
 sposobu, w~jaki jego liczniki są skonstruowane. Trzy cechy COMPA ---
-nowość odbiorcy, nowość kubełka, aktywność nadawcy --- to liczniki
+liczba wcześniejszych wysyłek pary, liczba wcześniejszych wysyłek nadawcy w~bieżącym kubełku
+i~skumulowana liczba wysyłek nadawcy --- to liczniki
 liczone \emph{przyczynowo-zdarzeniowo}: każda porównuje bieżący
 kubełek nadawcy z~jego własnym profilem zbudowanym wyłącznie
 ze zdarzeń o~ściśle wcześniejszym znaczniku czasu (def.
@@ -482,8 +486,9 @@ przy $K{=}2$--$3$ o~$0{,}06$--$0{,}07$ (sekcja~\ref{sec:d-r18}), a~przy pełnej 
 ($K{=}2$) daje COMPA $0{,}98$--$0{,}99$ (tab.~\ref{tab:k-enron}). To jest właśnie ten
  mechanizm, który panel detektorów odniesienia potwierdza niezależnie
 (tab.~\ref{tab:k-baselines}). COMPA nie ma okna ani progu
-do strojenia, więc załamanie nie jest artefaktem konfiguracji detektora;
-jest własnością pary atak $\times$ uprząż.
+do strojenia, ale nie ma też okna wielokubełkowego (detektory odbiorcze mają $W{=}2$), więc załamanie
+jest własnością pary atak $\times$ uprząż i~konstrukcji liczników: licznik okienkowy z~$W{=}2$ widziałby
+kolejne wysyłki nosiciela w~harmonogramie det od $K{=}2$.
 
 \paragraph{Skąd ten wynik: czemu sygnał odbiorczy przeżywa.}
 Symetryczne pytanie dotyczy drugiej strony kontrastu, czyli czemu model
@@ -639,7 +644,7 @@ przypomnienie, że przewaga modelu nauczonego jest własnością
 COMPA nie ma okna ani progu do strojenia --- jej trzy cechy to
 liczniki na obserwowanym strumieniu, podawane temu samemu modelowi uczącemu
 co każda inna metoda tabularna --- więc załamanie jest własnością
-pary atak $\times$ uprząż. Jedna wysyłka na kubełek usuwa burst nadawczy, ale wielkość załamania zależy
+pary atak $\times$ uprząż i~konstrukcji liczników bez okna wielokubełkowego. Jedna wysyłka na kubełek usuwa burst nadawczy, ale wielkość załamania zależy
 też od gęstości tła (sekcja~\ref{sec:d-r18}).
 
 \section{Granice modelu zagrożeń}
@@ -1149,7 +1154,7 @@ przy pełnej gęstości Enronu detektor wolumetryczny jest blisko maksimum wobec
 i~zwykłego skrytego. Ten wspólny mechanizm omawia rozdział~\ref{rozd:synteza}.
 
 \paragraph{Granica modelu zagrożeń.} Atak na jednego odbiorcę bez propagacji nie tworzy fali i~pozostaje poza
-sygnałem każdego badanego detektora fali i~wolumetrii (sekcja~\ref{sec:k-granice}). To granica zmierzona w~środowisku bez bitu rytmu; sygnał rytmu, też będący metadaną, może
+sygnałem detektorów ręcznych, ścieżkowych i~wolumetrycznych (GNN temporalny niestabilny między przebiegami: $0{,}48$ i~$0{,}57$ [$0{,}51$; $0{,}61$]) (sekcja~\ref{sec:k-granice}). To granica zmierzona w~środowisku bez bitu rytmu; sygnał rytmu, też będący metadaną, może
 ją częściowo przebić (multipleks wychwytuje kanał przejęć na poziomie $0{,}061$@1\% w~mieszance ablacyjnej (multipleks z~rytmem estymowanym, próg cross-fittingu) --- inne ustawienie niż pojedynczy atak chirurgiczny,
 rozdz.~\ref{rozd:multipleks});
 obrona przed takim atakiem wymaga innego kanału (kontroli procesowej, weryfikacji innym kanałem).
@@ -1254,8 +1259,8 @@ bez istotnego spadku ze skalą, sekcja~\ref{sec:d-r18}), podczas gdy kontekst r�
 każdej skali (sekcja~\ref{sec:k-stabilnosc}); model temporalny
 pozostaje detektorem operacyjnym w~rozkładzie, nie narzędziem porządkowania między
 organizacjami. Dla RQ2: (i) martwe pole fan-out 1 bez propagacji jest granicą
-\emph{modelu zagrożeń} dla detektorów fali i~wolumetrii --- w~środowisku bez bitu
-rytmu żaden z~nich nie widzi pojedynczej wysyłki, a~sygnał rytmu przebija tę granicę tylko słabo;
+\emph{modelu zagrożeń} dla detektorów ręcznych, ścieżkowych i~wolumetrycznych (GNN temporalny niestabilny między przebiegami: $0{,}48$ i~$0{,}57$ [$0{,}51$; $0{,}61$]) --- w~środowisku bez bitu
+rytmu żaden z~detektorów ręcznych, ścieżkowych i~wolumetrycznych nie widzi pojedynczej wysyłki, a~sygnał rytmu przebija tę granicę tylko słabo;
 (ii) atakujący adaptacyjny (własne kubełki, tylko dawni adresaci)
 obniża wolumetrię z~poziomu bliskiego maksimum do użytecznego, lecz zawodnego, i~żaden
 detektor panelu nie odzyskuje straconego punktu operacyjnego ---
