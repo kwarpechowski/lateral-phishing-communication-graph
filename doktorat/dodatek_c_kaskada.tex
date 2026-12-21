@@ -197,7 +197,8 @@ pliki \texttt{exp\_cascade\_org\_weeks3.csv}, \texttt{exp\_cascade\_scale240\_or
 \texttt{exp\_cascade\_scale1600\_org\_weeks3.csv}). Kontekst ręczny ma najwyższe AUC przy każdej
 skali ($0{,}84$--$0{,}87$), detektor wolumetryczny najwyższą czułość ($0{,}22$--$0{,}29$ przy FPR
 $1\%$), a~uczony GNN temporalny jest ostatni w~czułości i~przy $30$ i~$200$ organizacjach traci
-do kontekstu ręcznego $0{,}05$--$0{,}06$ AUC; porównanie miesza skalę z~budżetem treningu ($120$ epok przy 19 firmach, $80$ przy 30 i~200) i~liczbą ziaren ($5$ wobec $3$), a~różnice mieszczą się w~rozrzucie po ziarnach, więc to obserwacja kierunkowa.}
+do kontekstu ręcznego $0{,}05$--$0{,}06$ AUC; tabela miesza skalę z~budżetem treningu ($120$ epok przy 19 firmach, $80$ przy 30 i~200) i~liczbą
+ziaren ($5$ wobec $3$) --- porównanie przy równym budżecie podaje tab.~\ref{tab:d-r18-c}.}
 \label{tab:d-skala}
 \begin{tabular}{lcccccc}
 \toprule
@@ -225,7 +226,7 @@ Detektor wolumetryczny prowadzi przy każdej skali, kontekst ręczny rośnie ze 
 \label{sec:d-rzadkie-tlo}
 
 Rozdział~\ref{rozd:kaskada} raportuje wyniki na grafach realnych przy pełnej gęstości tła
-(tab.~\ref{tab:k-enron} i~\ref{tab:k-snap}). Poniżej zachowano protokół \emph{rzadkiego tła} (matched-core: tło to próbka prawdziwych wiadomości w~proporcji $3{:}1$ do zdarzeń ataku i~jedyne źródło historii cech, więc jego gęstość rośnie z~liczbą ataków: w~reżimie skrytym ${\le}0{,}15$ wiadomości na kubełek osi na Enronie i~$22$--$39$ na grafach SNAP (oś $28$ kubełków), w~blaście SNAP $740$--$1080$; Enron z~obciętego rdzenia, SNAP z~czasem syntetycznym) jako
+(tab.~\ref{tab:k-enron} i~\ref{tab:k-snap}). Poniżej zachowano protokół \emph{rzadkiego tła} (matched-core: tło to próbka prawdziwych wiadomości w~proporcji $3{:}1$ do zdarzeń ataku i~jedyne źródło historii cech, więc jego gęstość rośnie z~liczbą ataków: w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości na kubełek osi na Enronie i~$19$--$42$ na grafach SNAP (oś $28$ kubełków), w~blaście SNAP $695$--$1185$, tab.~\ref{tab:d-r18-e}; Enron z~obciętego rdzenia, SNAP z~czasem syntetycznym) jako
 kontrast gęstości. Odwrócenie kolejności detektorów między tymi protokołami współwystępuje ze
 zmianą gęstości tła, ale protokoły różnią się też innymi elementami (zegar SNAP, generator
 adresatów, odsetek uśpionych nosicieli, reguła remisów), więc gęstość nie jest jedynym
@@ -245,7 +246,7 @@ $95\%$ CI, a~nie odchylenie standardowe.}
 \toprule
 Graf (reżim) & Detektor & AUC & czułość@FPR$1\%$ \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{(a) Enron, rzadkie tło matched-core ($3{:}1$ do ataku; skryty ${\le}0{,}15$~wiad./kubełek), $8$~ziaren}} \\
+\multicolumn{4}{@{}l}{\emph{(a) Enron, rzadkie tło matched-core ($3{:}1$ do ataku; skryty $0{,}03$--$0{,}06$~wiad./kubełek), $8$~ziaren}} \\
 \csname @@input\endcsname tables_a/tab_realgraphs_sampled
 \bottomrule
 \end{tabular}
@@ -337,6 +338,141 @@ Protokół & Graf & Reżim (odstępy) & Detektor & $\Delta$AUC & 95\% CI \\
 \csname @@input\endcsname tables_a/tab_permci
 \bottomrule
 \end{tabular}}
+\end{table}
+
+\section{Przebiegi kontrolne R18}
+\label{sec:d-r18}
+
+Pięć bloków przebiegów kontrolnych usuwa słabości konstrukcji, które wcześniejsze wersje tekstu
+tylko ujawniały. Prerejestracja \texttt{code/experiments/R18\_PREREG.md} została zatwierdzona przed
+kodem i wynikami, a raport z~werdyktami jest w~\texttt{code/results/R18\_RESULTS.md} i~\texttt{r18\_verdicts.csv}.
+Statystyka: bootstrap po ziarnach ($5000$ losowań, $95\%$ CI), sparowany tam, gdzie ziarna są wspólne;
+Wilcoxon z~korektą Holma w~obrębie bloku. Wszystkie przebiegi R18 liczono na jednej maszynie,
+z~\texttt{PYTHONHASHSEED=0} i~jednym wątkiem na proces. Na tej maszynie detektory LightGBM odtwarzają
+tab.~\ref{tab:k-stealth} (harmonogram det) w~każdym wierszu, a GNN tylko średnio (różnica średnich
+$0{,}000$, pojedyncze ziarna do $0{,}08$ --- inna architektura procesora).
+
+\paragraph{R18-A: generator odstępów emp.} Generator dotychczasowy umieszczał pierwszą wysyłkę nosiciela
+w~kubełku infekcji i~zawijał kubełki modulo tydzień (tab.~\ref{tab:d-r18-shares}). Wariant emp2 bierze
+odstępy z~tygodni historii tła tego samego przebiegu (pula nadawcy, gdy ma on co najmniej $5$ odstępów),
+pierwszą wysyłkę też losuje z~puli i~odrzuca wysyłki za końcem tygodnia ataku. Sygnatury odstępów
+nie usuwa: KS w~tygodniu ataku wynosi $0{,}19$ [$0{,}16$; $0{,}21$] przy $K{=}2$ i~$0{,}18$--$0{,}22$
+przy pozostałych $K$ (kryterium $\le0{,}10$ niespełnione). Przewaga GNN nad COMPA przeżywa emp2
+($+0{,}21$ [$0{,}16$; $0{,}26$] przy $K{=}2$, $+0{,}22$ [$0{,}19$; $0{,}25$] przy $K{=}3$); przewaga
+kontekstu ręcznego --- nie ($+0{,}04$ [$-0{,}01$; $0{,}09$] i~$+0{,}03$ [$-0{,}00$; $0{,}07$], $p_{\mathrm{Holm}}=0{,}19$).
+Kontrola samego numeru kubełka pozostaje powyżej $0{,}55$ ($0{,}58$--$0{,}67$), podobnie jak
+w~harmonogramie det --- to skutek umieszczenia ataku w~tygodniu, nie samego harmonogramu.
+emp2 odrzuca wiele wysyłek, więc atak jest mniejszy, a prewalencja w~tygodniu ataku niższa (tab.~\ref{tab:d-r18-a}).
+
+\begin{table}[htbp]\centering\small
+\caption[R18-A: odsetki wysyłek generatora dotychczasowego]{Generator dotychczasowy uprzęży skrytej
+(20 ziaren, \texttt{r18\_legacy\_generator\_shares.csv}): odsetek wysyłek w~kubełku infekcji nosiciela
+i~odsetek wysyłek zawiniętych modulo tydzień.}
+\label{tab:d-r18-shares}
+\begin{tabular}{lccccc}
+\toprule
+Harmonogram & $K{=}1$ & $K{=}2$ & $K{=}3$ & $K{=}5$ & blast \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r18_shares
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering\footnotesize
+\caption[R18-A: warianty harmonogramu ataku skrytego]{Warianty harmonogramu ataku skrytego na grafie
+studyjnym (tło $3\times$ liczba zdarzeń ataku harmonogramu det, 20 ziaren, \texttt{r18\_stealth\_perseed.csv}
+i~\texttt{r18\_stealth\_diag.csv}). AUC detektorów, KS odstępów i~prewalencja liczone w~tygodniu ataku;
+ostatnia kolumna: średnia liczba wysyłek odrzuconych za końcem tygodnia.}
+\label{tab:d-r18-a}
+\begin{tabular}{llccccccc}
+\toprule
+Harmonogram & $K$ & GNN & kontekst & COMPA & czas & KS & prewalencja & odrzucone \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r18_a
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{R18-B: gęstość tła w~uprzęży skrytej.} Tło $3$, $10$ i~$30$ razy liczniejsze od ataku
+harmonogramu det oraz tło stałe, równe dla każdego $K$ (tab.~\ref{tab:d-r18-b}). Gęstsze tło podnosi COMPA
+w~reżimie skrytym: różnica (tło $\times30$ $-$ tło $\times3$) wynosi $+0{,}07$ [$0{,}05$; $0{,}09$] przy $K{=}2$
+i~$+0{,}06$ [$0{,}05$; $0{,}08$] przy $K{=}3$ (det; pod emp2 $+0{,}08$ i~$+0{,}07$). Przy stałym tle
+kontekst ręczny wyprzedza COMPA przy $K{=}2$ o~$+0{,}18$ [$0{,}16$; $0{,}20$] (det) i~$+0{,}08$ [$0{,}06$; $0{,}09$] (emp2):
+kontrast odbiorczy nie jest artefaktem gęstości tła rosnącej z~$K$.
+
+\begin{table}[htbp]\centering\small
+\caption[R18-B: gęstość tła w~uprzęży skrytej]{Gęstość tła w~uprzęży skrytej (AUC, 20 ziaren;
+\texttt{r18\_stealth\_perseed.csv}). Kolumna „tło” podaje średnią liczbę wiadomości tła na kubełek
+w~tygodniu ataku; „stałe” oznacza tło równe $3\times$ liczba zdarzeń blastu dla każdego $K$.}
+\label{tab:d-r18-b}
+\begin{tabular}{lllcccc}
+\toprule
+Harmonogram & Tło & $K$ & tło/kubełek & GNN & kontekst & COMPA \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r18_b
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{R18-C: skala przy równym budżecie treningu.} Dziesięć ziaren przy każdej skali i~$80$ oraz
+$120$ epok przy każdej (tab.~\ref{tab:d-r18-c}). Różnica czułości@1\% GNN między 19 a~200 organizacjami
+przy $120$ epokach wynosi $+0{,}03$ [$-0{,}01$; $0{,}06$] --- brak dowodu degradacji punktu pracy ze skalą;
+liczba epok nie zmienia wyniku przy żadnej skali. Kontekst ręczny wyprzedza GNN w~AUC przy 200
+organizacjach o~$+0{,}06$ [$0{,}06$; $0{,}06$].
+
+\begin{table}[htbp]\centering\small
+\caption[R18-C: walidacja indukcyjna przy równym budżecie]{Walidacja indukcyjna na organizacjach
+niewidzianych w~treningu przy równym budżecie (10 ziaren; pliki \texttt{exp\_cascade*\_org\_weeks3\_r18e80}
+i~\texttt{\_r18e120} z~sufiksem \texttt{\_perseed.csv}).}
+\label{tab:d-r18-c}
+\begin{tabular}{lccccccc}
+\toprule
+& \multicolumn{2}{c}{GNN, $80$ epok} & \multicolumn{2}{c}{GNN, $120$ epok} & kontekst & \multicolumn{2}{c}{COMPA} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){7-8}
+Organizacje & AUC & cz.@1\% & AUC & cz.@1\% & AUC & AUC & cz.@1\% \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r18_c
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{R18-D: burst w~ataku chirurgicznym.} Atak bez propagacji ($p_{\mathrm{inf}}=0$) z~wysyłkami
+w~jednym kubełku (spread $0$, prawdziwy burst) i~rozłożonymi co $8$ kubełków (spread $8$, jak
+w~tab.~\ref{tab:k-fanout}); tab.~\ref{tab:d-r18-d}. Burst dodaje COMPA $+0{,}05$--$+0{,}08$ AUC przy fan-oucie
+$\ge2$ (dolne granice CI $>0$). Przy wysyłkach rozłożonych ręczne cechy odbiorcze są na poziomie
+losowym ($0{,}49$--$0{,}53$), a przy burście rosną do $0{,}71$--$0{,}84$: falę po stronie odbiorców
+widać wtedy, gdy wysyłki skupiają się w~czasie.
+
+\begin{table}[htbp]\centering\small
+\caption[R18-D: burst prawdziwy wobec rozłożonego]{Atak chirurgiczny w~środowisku \texttt{cb}
+(AUC, spread $0$ / spread $8$; 20 ziaren, \texttt{r18\_surgical\_spread.csv}).}
+\label{tab:d-r18-d}
+\begin{tabular}{lcccc}
+\toprule
+Detektor & F$=1$ & F$=2$ & F$=3$ & F$=5$ \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r18_d
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{R18-E: gęstość tła w~protokole matched-core.} Tło tego protokołu to próbka prawdziwych
+wiadomości w~proporcji $3{:}1$ do zdarzeń ataku (tab.~\ref{tab:d-r18-e}). Na Enronie oś ma $7304$
+kubełki, z~czego $3489$ z~ruchem. Kolumny gęstości nie zależą od \texttt{PYTHONHASHSEED}; AUC GNN
+z~tych przebiegów nie wchodzą do wyników (na tej architekturze GNN rozbiega się na grafach SNAP).
+
+\begin{table}[htbp]\centering\footnotesize
+\caption[R18-E: gęstość tła w~protokole matched-core]{Gęstość tła w~protokole matched-core
+(Enron: 8 ziaren, SNAP: 10; \texttt{r18\_matchedcore\_*\_density.csv}): liczba zdarzeń ataku oraz
+wiadomości tła na kubełek osi i~na kubełek z~ruchem (zakres po ziarnach).}
+\label{tab:d-r18-e}
+\begin{tabular}{llccc}
+\toprule
+Graf & Reżim & Zdarzenia ataku & Tło / kubełek osi & Tło / kubełek z~ruchem \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r18_e
+\bottomrule
+\end{tabular}
 \end{table}
 
 \section{Liczba ziaren w~eksperymentach}

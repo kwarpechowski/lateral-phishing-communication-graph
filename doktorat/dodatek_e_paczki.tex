@@ -84,6 +84,22 @@ python -m pytest code/tests                 # testy wycieków i jednostkowe
 ziarna są ustalone w~konfiguracji, a~liczba ziaren każdego eksperymentu jest podana przy
 tabelach i~zebrana w~tab.~\ref{tab:d-ziarna}.\par}
 
+\paragraph{Ograniczenia odtwarzalności bit w~bit.} Dwa czynniki sprawiają, że ponowne uruchomienie
+daje te same wyniki tylko statystycznie, a~nie co do cyfry.
+\begin{itemize}
+\item \emph{Haszowanie napisów w~Pythonie.} Część generatorów buduje listę krawędzi, przechodząc po
+zbiorach napisów, a~kolejność takiego przejścia zależy od zmiennej \texttt{PYTHONHASHSEED}, losowanej
+w~każdym procesie. Dotyczy to protokołu matched-core na grafach SNAP, wariantu emp uprzęży skrytej,
+środowiska \texttt{cb} i~starego \texttt{exp\_cascade\_enron.py}; to samo ziarno daje tam przy każdym
+uruchomieniu inne zdarzenia (wyniki są poprawnymi losowaniami, ale nie dają się odtworzyć co do
+cyfry). Hierarchia detektorów, harmonogram det uprzęży skrytej i~protokół pełnej gęstości SNAP od
+haszowania nie zależą. Przebiegi kontrolne R18 (sekcja~\ref{sec:d-r18}) ustawiają
+\texttt{PYTHONHASHSEED=0} i~są powtarzalne bit w~bit.
+\item \emph{Architektura procesora.} Detektory LightGBM dają na różnych maszynach te same wyniki, a~GNN
+--- przy tych samych wersjach bibliotek --- różni się na pojedynczych ziarnach (do $0{,}08$ AUC), przy
+zgodnych średnich.
+\end{itemize}
+
 \section{Integralność i~wersje}
 
 Archiwa Zenodo mają identyfikator wersji i~identyfikator koncepcji; rozprawa cytuje
