@@ -56,6 +56,7 @@ def tab_b():
     p = pd.read_csv(RES / "r18_stealth_perseed.csv")
     d = pd.read_csv(RES / "r18_stealth_diag.csv")
     auc = p.groupby(["bg_mode", "timing", "K", "model"]).auc.mean().unstack("model")
+    r1 = p.groupby(["bg_mode", "timing", "K", "model"]).recall_fpr1.mean().unstack("model")
     dg = d.groupby(["bg_mode", "timing", "K"]).mean(numeric_only=True)
     rows = []
     for t in ("det", "emp2"):
@@ -63,8 +64,10 @@ def tab_b():
                         ("fixed", "stałe")):
             for K in (2, 3):
                 a, g = auc.loc[(bg, t, K)], dg.loc[(bg, t, K)]
+                c = r1.loc[(bg, t, K)]
                 rows.append(" & ".join([t, lab, kl(K), f(g["bg_per_bucket_attack_week"], 0),
-                                        f(a["gnn_temporal"]), f(a["tab_ctx"]), f(a["compa"])]) + " \\\\")
+                                        f(a["gnn_temporal"]), f(a["tab_ctx"]), f(a["compa"]),
+                                        f(c["gnn_temporal"]), f(c["tab_ctx"]), f(c["compa"])]) + " \\\\")
         rows.append("\\addlinespace")
     (OUT / "tab_r18_b.tex").write_text("\n".join(rows[:-1]), encoding="utf-8")
 

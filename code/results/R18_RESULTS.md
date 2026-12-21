@@ -112,3 +112,10 @@ na matched-core SNAP rozbiega się na tej architekturze (120/300 wierszy NaN) �
 5. **Matched-core (słownik, 5.11, 8.4, 9.1, dod. C.5).** Ograniczenie „≤0,15” i wartości SNAP
    zastąpić zmierzonymi kolumnami (tabela wyżej).
 6. **Zależność od `PYTHONHASHSEED`** — ujawnić w dodatku o reprodukowalności i w README paczek.
+
+## Odstępstwa od „Skutku dla tekstu” (decyzja po wynikach, 21.12.2026)
+
+- Tab. 5.3 zachowuje dotychczasowy emp jako wariant główny; emp2 jest w tab. C.9 obok niego
+  (H18-A1 niespełniona, emp2 zmienia wielkość ataku, więc nie jest czystszym wariantem głównym).
+- Tab. d-skala (C.4) i tab. 5.5 bez zmian; odpowiedniki przy równym budżecie i z prawdziwym burstem
+  to tab. C.11 i C.12, z odsyłaczami w tekście. Tab. C.10 podaje AUC i czułość@1%.

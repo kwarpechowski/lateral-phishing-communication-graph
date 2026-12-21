@@ -34,7 +34,7 @@ sekcja~\ref{sec:k-podsumowanie} podsumowuje odpowiedzi na RQ1--RQ2.
 Granica modelu zagrożeń jest ustalona jawnie. Pojedyncza, chirurgiczna
 wiadomość od przejętego konta do jednego odbiorcy --- klasyczna prośba
 „CEO do CFO” o~przelew --- nie propaguje i~nie zostawia fali; jest to
-martwe pole \emph{wszystkich} badanych detektorów fali i~wolumetrii (sekcja
+martwe pole badanych detektorów ręcznych, ścieżkowych i~wolumetrycznych, a~GNN temporalny jest tam na granicy poziomu losowego (sekcja
 \ref{sec:k-granice}) i~pozostaje domeną kontroli procesowych prowadzonych
 innym kanałem niż poczta.
 
@@ -643,8 +643,8 @@ wzrostu w~obrębie kubełka dla żadnej statystyki wolumetrycznej.
 Tabela~\ref{tab:k-fanout} wyznacza mierzalną dolną granicę tego, co
 detektory widzą (RQ2). W~reżimie chirurgicznym ($p_{\mathrm{inf}}=0$,
 bez jakiejkolwiek propagacji) atak na jednego odbiorcę jest
-niewidoczny dla każdego detektora fali i~wolumetrii w~środowisku \texttt{cb} (bez bitu rytmu)
-(AUC $0{,}48$--$0{,}53$). Sygnał
+niewidoczny dla detektorów ręcznych, ścieżkowych i~wolumetrycznych w~środowisku \texttt{cb} (bez bitu rytmu)
+(AUC $0{,}50$--$0{,}53$), a~GNN temporalny jest tam na granicy poziomu losowego: $0{,}48$ w~tab.~\ref{tab:k-fanout} i~$0{,}57$ [$0{,}51$; $0{,}61$] w~powtórzeniu R18, sekcja~\ref{sec:d-r18}; środowisko \texttt{cb} zależy od \texttt{PYTHONHASHSEED}, dodatek~\ref{dod:paczki}). Sygnał
 wymaga fan-outu $\ge2$. Blok pokazuje też coś mniej oczywistego.
 \emph{Sama propagacja nie jest potrzebna} --- przy
 $p_{\mathrm{inf}}=0$ i~fan-oucie $\ge2$ atak jest wykrywany zarówno
@@ -674,7 +674,7 @@ $5$ & $\mathbf{0{,}83}$ & $0{,}49$ & $0{,}53$ & $\mathbf{0{,}93}$ \\
 \end{tabular}
 \caption[Atak chirurgiczny bez propagacji, po fan-oucie]{Atak chirurgiczny bez propagacji ($p_{\mathrm{inf}}=0$),
 po fan-oucie (AUC, 20 ziaren; \texttt{cb\_surgical\_fanout.csv}):
-atak na jednego odbiorcę jest martwym polem każdego detektora fali i~wolumetrii (środowisko bez bitu rytmu);
+atak na jednego odbiorcę jest martwym polem detektorów ręcznych, ścieżkowych i~wolumetrycznych (środowisko bez bitu rytmu; GNN temporalny na granicy poziomu losowego);
 sygnał wymaga fan-outu $\ge2$, a~nie propagacji.}
 \label{tab:k-fanout}
 \end{table}
@@ -719,8 +719,8 @@ ze skalą (r@1\% $0{,}12\to0{,}17$), a~punkt pracy modelu nauczonego jest w~tym 
 ($0{,}11$; $0{,}05$ i~$0{,}07$), ale ten przebieg miesza skalę z~budżetem treningu ($120$ epok przy 19 firmach, $80$ przy 30 i~200) i~liczbą ziaren ($5$ wobec $3$); przy równym budżecie treningu (przebieg kontrolny R18: 10 ziaren, $80$ i~$120$ epok przy każdej skali) różnica czułości@1\% GNN między 19 a~200 firmami wynosi $+0{,}03$ [$-0{,}01$; $0{,}06$], więc degradacji ze skalą nie stwierdzamy (sekcja~\ref{sec:d-r18}).
 COMPA trzyma najlepszą czułość na każdej skali ($0{,}22$--$0{,}29$).
 Uczciwy wniosek indukcyjny: nauczona część sygnału ma najniższy punkt pracy na każdej skali
-i~traci do kontekstu ręcznego także w~rankingu (przy 200 firmach i~równym budżecie $0{,}06$ AUC; choć
-w~AUC pozostaje nad COMPA);
+i~traci do kontekstu ręcznego także w~rankingu (przy 200 firmach i~równym budżecie $0{,}06$ AUC;
+w~AUC jest tam na poziomie COMPA, $0{,}80$ wobec $0{,}80$, tab.~\ref{tab:d-r18-c});
 benchmarkiem transferu pozostaje czułość
 wolumetryczna.
 
@@ -865,7 +865,7 @@ cechy COMPA mogą czytać także sygnaturę generatora. Rozstrzygnie to dopiero 
 uśpionych nosicieli. Graf studyjny potwierdza kierunek wyjaśnienia gęstościowego: w~uprzęży ataku
 skrytego tło liczy trzykrotność zdarzeń ataku rozłożoną na trzy tygodnie, więc przy małym $K$ jest
 rzadkie, a~w~przebiegu kontrolnym R18 trzydziestokrotne tło podnosi AUC COMPA w~reżimie skrytym
-o~$0{,}06$--$0{,}08$, do $0{,}60$--$0{,}62$ przy $99$--$192$ wiadomościach tła na kubełek (det, $K{=}2$, $3$;
+o~$0{,}06$--$0{,}07$, do $0{,}60$--$0{,}62$ przy $99$--$192$ wiadomościach tła na kubełek (det, $K{=}2$, $3$;
 sekcja~\ref{sec:d-r18}) --- daleko od $0{,}98$--$0{,}99$ przy pełnej gęstości. Sama gęstość nie tłumaczy więc
 całej inwersji.
 W~rozrzedzonym protokole matched-core (w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości tła na
@@ -1185,7 +1185,11 @@ losowego, gdy detekcja wolumetryczna traci cały sygnał
 operacyjny (czułość $0{,}000$ przy $K{=}1$); przy $K{=}1$ sam model
 temporalny jest na poziomie losowym (AUC $0{,}52$), a~ponad losowy
 wynik utrzymuje dopiero kontekst ręczny ($0{,}61$), choć w~wariancie głównym nie wychodzi on wtedy
-ponad kontrolę samego numeru kubełka ($0{,}60$); ponad tę kontrolę kontekst wychodzi od $K{=}2$. Przewaga nad
+ponad kontrolę samego numeru kubełka ($0{,}60$); ponad tę kontrolę kontekst wychodzi od $K{=}2$ (w~harmonogramie
+det i~pod dotychczasowym generatorem emp). Pod generatorem emp2 z~przebiegu kontrolnego R18 przewaga
+kontekstu nad COMPA nie jest istotna przy tle trzykrotności ataku det, a~kontekst nie wychodzi ponad
+kontrolę numeru kubełka; przewagę nad COMPA utrzymuje tam GNN temporalny ($+0{,}21$--$0{,}22$,
+sekcja~\ref{sec:d-r18}). Przewaga nad
 detekcją wolumetryczną \emph{zależy od protokołu} --- na grafie studyjnym i~w~protokole
 matched-core utrzymuje się pod atakiem skrytym, a~w~protokole pełnej gęstości (Enron i~grafy SNAP z~prawdziwym zegarem) hierarchia
 się odwraca i~wygrywa wolumetria
@@ -1204,9 +1208,9 @@ własnego kubełka, ale pamięć GNN jest ślepa wewnątrz porcji, więc dla GNN
 tłumaczyć część inwersji w~blaście.
 
 \paragraph{RQ2 (granice).} Bez propagacji sygnał wymaga fan-outu $\ge2$; atak
-chirurgiczny na jednego odbiorcę bez propagacji jest martwym polem każdego
-detektora fali i~wolumetrii (środowisko bez bitu rytmu); przy fan-oucie $\ge2$ wykrywalność
-niesie łączna aktywność nadawcy (wysyłki są rozłożone co $8$ kubełków, więc burstu nie ma), nie fala odbiorcza. Przewaga kontekstu ręcznego nie degraduje ze skalą (przy równym budżecie
+chirurgiczny na jednego odbiorcę bez propagacji jest martwym polem
+detektorów ręcznych, ścieżkowych i~wolumetrycznych (środowisko bez bitu rytmu; GNN temporalny na granicy poziomu losowego); przy fan-oucie $\ge2$ wykrywalność
+niesie łączna aktywność nadawcy przy wysyłkach rozłożonych co $8$ kubełków, a~przy prawdziwym burście także fala odbiorcza (sekcja~\ref{sec:d-r18}). Przewaga kontekstu ręcznego nie degraduje ze skalą (przy równym budżecie
 punkt pracy modelu nauczonego też nie słabnie istotnie ze skalą, sekcja~\ref{sec:d-r18}). Pod szumem etykiet przewaga modelu nauczonego znika najszybciej ($0{,}70\to0{,}58$
 przy $20\%$; \texttt{cb\_labelnoise.csv}), a~kontekst ręczny spada do poziomu COMPA ($0{,}56$
 wobec $0{,}57$); między organizacjami kontekst ręczny
