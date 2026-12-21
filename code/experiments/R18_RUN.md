@@ -34,7 +34,7 @@ Czas na ziarno dopisać do R18_PREREG.md (sekcja „Kolejność i koszt”), pot
 rm -f results/r18_stealth_part_*_s2.csv results/exp_cascade_*_r18e120*.csv
 ```
 
-## 2. R18-E — gęstość tła w matched-core (najpierw rozstrzygnij punkt 1 ustaleń w prerejestracji)
+## 2. R18-E — gęstość tła w matched-core (wynik: tylko kolumny gęstości, decyzja autora 1)
 
 ```bash
 python experiments/exp_cascade_realgraphs.py --r18 --only email-Eu-core
