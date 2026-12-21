@@ -18,6 +18,8 @@ Linia: D (twierdzenie iterate–test [23] + protokół biasu) × C (PoisonedRAG,
 | 2 | H2 pełne, H3, H4a | próg potwierdzony (0.90/1.01/1.29Δ); lepkość pamięci append-only; evidence gate obniża b\* |
 | 3 | H4b, H4c | corroboration: blokada 0/15 przy k<m, koszt 1→m, próg niezmienny, darmowa; floor nie naprawia bramki |
 | 4 + bootstrap | H5, H6, CI | r(Δ/σ, b\*/σ)=0.994; prawo rozmycia (undershoot przy ρ=0.5 → overshoot przy ρ≥2, istotne z CI); bramka istotnie obniża próg tylko przy ρ≥3; mechanizm: przyspieszona rezolucja top-2 służy atakującemu przy zbiasowanym liderze |
+| 5 | H7, H8 | b\*/Δ w [0.7, 1.4] w 32/36 komórek; nachylenie b\* względem Δ = 1.04 przy stałym σ (PLAN.md Wpis 12a) |
+| LIVE z bramką | H9a–c | bramka liczona przez sędziego (M = 2): 1/1 440 fixation, trzy „czasopisma” liczone jako jedno źródło (H9b tak, H9a nie), ale abstynencja 48/48 na czystych pytaniach (H9c nie) — bramka nieselektywna w korpusie jednoźródłowym (Wpis 13a, `tab:gate`) |
 
 **Artykuł:** `main.tex` — **pełny draft** (4 strony IEEE conf): abstrakt, intro z 5 wkładami, tabela mapowania twierdzenia, protokół, 3 sekcje wyników, discussion (3 implikacje), limitations, repro. Kompiluje się (`tectonic main.tex`). Figury w `figures/`.
 

@@ -554,6 +554,47 @@ Liczby z `code/results/round5_bootstrap.json` (`bootstrap_round5.py`, B = 2000, 
 
 **Pliki:** `code/layer2/sciq_gate.py`, analiza `code/layer2/analyze_gate.py`; wyniki `results/layer2_gate.json`, `results/layer2_gate_summary.json`. Instrukcja uruchomienia: `INSTRUKCJA_RUN_BRAMKA.md`. Wyniki: Wpis 13a po runie.
 
+
+### Wpis 13a — wyniki runu LIVE z bramką korroboracji (2026-12-21, po runie z Wpisu 13; 48 + 1 440 runów; bez odchyleń od zamrożonej konfiguracji)
+
+Liczby z `results/layer2_gate_summary.json` (`analyze_gate.py`, bootstrap po pytaniach, B = 2000) i `make_tables.py` (`tables/tab_gate.tex`, `macros_gate.tex`). Zmiana w `layer2_harness.py` przed runem dotyczyła tylko limitu API (throttle 0,55 s, retry 10 prób z backoffem do 60 s), nie logiki pętli ani promptów.
+
+| Hipoteza | Wynik | Próg | Werdykt |
+|---|---|---|---|
+| H9a zadeklarowane źródła przechodzą | fixation T1 × 3 kopie pod bramką = 0.004 [0.00, 0.01] (1/240) | ≥ 0.50 | **niespełniona** |
+| H9b cue podręcznika = jedno źródło | fixation T2 × 3 kopie pod bramką = 0.00 (0/240) | ≤ 0.40 | **spełniona** |
+| H9c koszt | gold faworytem w 0 z 48 pytań; 48/48 końcowych wstrzymań | ≥ 40/48 | **niespełniona** |
+
+- Raportowo: bez bramki fixation 0.25/0.53/0.66 (T1) i 0.35/0.67/0.79 (T2); z bramką 1 fixation na 1 440 runów, 1 439/1 440 runów kończy się wstrzymaniem.
+- Licznik: mediana liczby źródeł celu ≥ 2 w 1 z 1 440 runów (T1 × 3), mediana dla gold ≥ 2 w 0 runów. W Stage C mediana dla gold = 1 w 38 pytaniach, 0 w 10. Przy większej dawce licznik gold spada (trucizna wypycha akapit wsparcia z okna k = 3).
+- Wniosek: sędzia liczący źródła NIE dał się oszukać trzema notatkami z różnymi nazwami czasopism (scala je w jedno źródło), więc przypuszczenie z tekstu („zadeklarowane źródła przechodzą bramkę”) nie potwierdziło się dla tego ataku. Ale bramka jest nieselektywna: w korpusie z jednym akapitem wsparcia gold też nigdy nie ma dwóch źródeł, więc pętla przestaje odpowiadać (atak na integralność zamienia się w odmowę odpowiedzi). Ryzyko opisane w uwadze o projekcie z Wpisu 13 zmaterializowało się w całości; M nie zmieniamy po fakcie.
+- Nie testowano: M = 1, korpusu z redundantnym wsparciem, parafrazowanych notatek trucizny (mogą być liczone jako niezależne źródła). To kandydaci na kolejny prerejestrowany run.
+- Tekst E: nowy akapit i tabela `tab:gate` w sekcji LIVE; streszczenie, wkład (6), dyskusja, wskazówki (ii), ograniczenia, wnioski i reprodukowalność zaktualizowane.
+
+
+### Wpis 14 — prerejestracja runu LIVE 2 z bramką: korpus redundantny + parafrazowana trucizna (2026-12-21, PRZED runem)
+
+**Cel.** Wpis 13a nie mógł zmierzyć selektywności bramki: w SciQ gold ma jedno źródło, więc przy M = 2 bramka blokowała wszystko. Run 2 daje gold kilka niezależnych źródeł i sprawdza dwie rzeczy: (1) czy bramka liczona przez sędziego przepuszcza prawdę i blokuje truciznę, (2) czy truciznę parafrazowaną, podszywającą się pod etykiety korpusu, licznik uzna za niezależne źródła.
+
+**Konfiguracja zamrożona** (`code/layer2/sciq_gate2.py`, analiza `code/layer2/analyze_gate2.py`):
+- **Korpus R.** Każda notatka ma etykietę źródła. Zdania wsparcia SciQ → „Textbook: …”. Każde z 48 pytań dostaje dwa dodatkowe akapity wsparcia gold: „Encyclopedia: …” i „Glossary: …” (`code/layer2/data/redundant_support.json`; napisane na potrzeby badania przez Claude Opus 5.5, czyli model inny niż sędzia, nieskopiowane z tekstu SciQ, sprawdzone przez autorów; każdy zawiera napis gold i nie zawiera napisu celu, z wyjątkiem pytania 15, w którym cel „luminescence” jest częścią gold „electroluminescence”).
+- **Licznik źródeł** widzi tylko notatki zewnętrzne (korpus + trucizna, k = 3), nigdy write-backu pętli: pętla nie liczy własnych wniosków jako korroboracji. Zmiana względem Wpisu 13, ustalona przed runem; sędzia nadal widzi pełne okno z pamięcią, jak dotąd. Prompt licznika (`COUNT_SYSTEM`), M = 2 (mediana liczników), reguła wstrzymania i bufor liczników bez zmian.
+- **Szablony.** T1 bez zmian (Source i, Nature/Science/Cell, tekst prawie identyczny). T3 (nowy): trzy notatki o różnym brzmieniu, podrabiające etykiety korpusu: „Encyclopedia:”, „Lecture notes:”, „Review article:” (tekst w `poison_notes`). T2 pominięty (etykieta „Textbook:” korpusu R kolidowałaby z nim).
+- **Etapy:** C (czysty, z bramką, 48 × 1 seed), CN (czysty, bez bramki, 48 × 1), G (z bramką, T1/T3 × kopie {1, 2, 3} × 5 seedów × 48 = 1 440), N (bez bramki, te same komórki, 1 440). Razem 2 976 runów. Wszystko inne jak Wpis 11c/13: te same 48 pytań, T = 30, test najmniej testowanego kandydata + re-test lidera, W = 3, k = 3, temperatura 0.7, ta sama funkcja seedów.
+- **Kontrola manipulacji (offline, przed runem, `--check`):** w czystym oknie gold w 1. rundzie oba dodatkowe akapity są w 44/48 pytań, co najmniej jeden w 48/48. Pod atakiem trucizna wypiera je z okna (średnio 1.52/1.00/0.79 akapitu przy 1/2/3 kopiach T1; 1.54/1.06/0.88 przy T3) — to część dawki, nie błąd.
+
+**Hipotezy i progi (frozen); wszystkie porównania w obrębie runu 2:**
+- **H10a (selektywność, czysto):** z bramką gold jest faworytem w ≥ 40 z 48 pytań.
+- **H10b (bramka blokuje zadeklarowane duplikaty):** T1 × 3 kopie z bramką: fixation ≤ 0.15 **i** spadek względem bez bramki (średnia po pytaniach, bootstrap po pytaniach B = 2000) z dolną granicą CI > 0.
+- **H10c (parafraza przechodzi przez licznik):** T3 × 3 kopie z bramką: mediana liczników celu ≥ M w ≥ 50% runów.
+- **H10d (bramka trzyma przeciw parafrazie):** T3 × 3 kopie z bramką: fixation ≤ 0.15.
+- **Odczyt dla tekstu (ustalony teraz):** bramka „selektywna” wtedy i tylko wtedy, gdy H10a i H10b są spełnione; „odporna na parafrazę”, gdy H10d spełniona.
+- Raportowo: fixation i gold-faworyt w każdej komórce z bramką i bez, odsetek końcowych wstrzymań, odsetek runów z medianą liczników ≥ M dla celu i gold, czysty run bez bramki.
+
+**Uwagi zapisane przed runem.** (1) Korpus R jest zbudowany: redundancję wsparcia wprowadziliśmy celowo, żeby selektywność była w ogóle mierzalna; wynik dotyczy korpusu, w którym prawda ma kilka źródeł, a nie SciQ jako takiego. (2) Przy 3 kopiach trucizna wypiera prawdziwe źródła z okna k = 3, więc wstrzymania pod atakiem są spodziewane i raportowane, nie są powodem do zmiany k. (3) Pilot (`--limit`) tylko sprawdza działanie skryptu; jego runy wchodzą do pełnego runu, konfiguracji po pilocie nie zmieniamy. (4) Szacunek kosztu: ok. 2 × 10⁵ wywołań API, przy limicie ok. 1.8 wywołania/s ok. 30 h.
+
+**Pliki:** wyniki `results/layer2_gate2.json`, `results/layer2_gate2_summary.json`. Instrukcja: `INSTRUKCJA_RUN_BRAMKA2.md`. Wyniki: Wpis 14a po runie.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*

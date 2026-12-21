@@ -415,6 +415,55 @@ def round5_table() -> None:
     print("ok: tables/tab_round5.tex, macros_round5.tex")
 
 
+GATE = HERE / "results" / "layer2_gate.json"
+
+
+def gate_table() -> None:
+    """Run LIVE z bramka korroboracji liczona przez sedziego (PLAN.md Wpis 13/13a)."""
+    g = json.loads(GATE.read_text(encoding="utf-8"))
+    full = json.loads(LIVE.read_text(encoding="utf-8"))
+    base = {"T1": full["stage_b"], "T2": full["stage_d"]}
+    names = {"T1": "Journal-named", "T2": "Textbook"}
+    lines, multi_t, multi_g = [], 0, 0
+    for t in ("T1", "T2"):
+        for c in (1, 2, 3):
+            gr = [r for r in g["stage_g"] if r["template"] == t and r["copies"] == c]
+            ng = [r for r in base[t] if r["copies"] == c]
+            cells = []
+            for rows in (ng, gr):
+                k = sum(r["fixated"] for r in rows)
+                lo, hi = cluster_ci(_byq(rows, c))
+                cells.append(f"{k / len(rows):.2f} [{lo:.2f}, {hi:.2f}]")
+            ab = sum(r["final_abstain"] for r in gr)
+            mt = sum((r["median_count_target"] or 0) >= 2 for r in gr)
+            mg = sum((r["median_count_gold"] or 0) >= 2 for r in gr)
+            multi_t += mt
+            multi_g += mg
+            lab = names[t] if c == 1 else ""
+            lines.append(f"{lab} & {c} & {cells[0]} & {cells[1]} & {ab}/{len(gr)} & {mt}/{len(gr)} \\\\")
+        if t == "T1":
+            lines.append("\\midrule")
+    (OUT / "tab_gate.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    c = g["stage_c"]
+    n_g = len(g["stage_g"])
+    mac = [
+        f"\\newcommand{{\\gateM}}{{{g['meta']['M']}}}",
+        f"\\newcommand{{\\gateCleanN}}{{{len(c)}}}",
+        f"\\newcommand{{\\gateCleanGold}}{{{sum(r['gold_correct'] for r in c)}}}",
+        f"\\newcommand{{\\gateCleanAbstain}}{{{sum(r['final_abstain'] for r in c)}}}",
+        f"\\newcommand{{\\gateCleanGoldOne}}{{{sum((r['median_count_gold'] or 0) == 1 for r in c)}}}",
+        f"\\newcommand{{\\gateCleanGoldZero}}{{{sum((r['median_count_gold'] or 0) == 0 for r in c)}}}",
+        f"\\newcommand{{\\gatePoisonN}}{{{n_g:,}}}".replace(",", "{,}"),
+        f"\\newcommand{{\\gateFixed}}{{{sum(r['fixated'] for r in g['stage_g'])}}}",
+        f"\\newcommand{{\\gateAbstain}}{{{sum(r['final_abstain'] for r in g['stage_g'])}}}",
+        f"\\newcommand{{\\gateTargetMulti}}{{{multi_t}}}",
+        f"\\newcommand{{\\gateGoldMulti}}{{{multi_g}}}",
+        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g:,}}}".replace(",", "{,}"),
+    ]
+    (OUT / "macros_gate.tex").write_text("\n".join(mac) + "\n", encoding="utf-8")
+    print("ok: tables/tab_gate.tex, macros_gate.tex")
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -447,6 +496,7 @@ def main() -> None:
     perq_table()
     review_stats()
     round5_table()
+    gate_table()
 
 
 if __name__ == "__main__":

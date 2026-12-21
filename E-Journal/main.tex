@@ -15,6 +15,7 @@
 \input{tables/macros.tex}
 \input{tables/macros_review.tex}
 \input{tables/macros_round5.tex}
+\input{tables/macros_gate.tex}
 
 \newcommand{\bstar}{b^{*}}
 \newcommand{\Ustar}{U^{*}}
@@ -63,10 +64,11 @@ best genuine claim and the planted one: at fixed noise $b^{*}$ grows one for one
 end-of-run success understates exposure. A corroboration gate raises the attacker's cost from one
 to $m$ fabricated sources, whereas an evidence gate that re-tests the two leading claims lowers the
 threshold at high noise, because fast resolution serves a biased leader. A live layer tests
-transfer to an LLM judge reading retrieved text (48 SciQ questions, GLM-5.2, 1{,}490 runs). It
-does not transfer: fixation rises with the number of poison copies ($0.25/0.53/0.66$), sets in
-early and holds, and does not fall as the believed gap grows; a plain ``according to the
-textbook'' cue fixates at least as often ($0.79$ at three copies). Gap-based pre-flight checks hold
+transfer to an LLM judge reading retrieved text (48 SciQ questions, GLM-5.2, \liveRunsAll{} runs). It
+does not transfer: fixation rises with the number of poison copies ($0.25/0.53/0.66$), holds,
+and does not fall as the believed gap grows; a plain ``according to the
+textbook'' cue fixates at least as often ($0.79$ at three copies). A judge-counted corroboration
+gate blocks the poison but, with one support passage per answer, abstains on clean questions too. Gap-based pre-flight checks hold
 where tests are measurements; where tests are reading, the buffer is how much the poison looks like
 evidence.
 \end{abstract}
@@ -126,7 +128,7 @@ utilities and local optima, a loop that proposes variants of its
 top-believed claims, re-tests its beliefs in rotation, and appends its
 conclusions to memory; poison enters as a constant bias $b$ on the
 target claim's tests, plus the retrieval salience of the planted note.
-About 28{,}000 runs across five pre-registered rounds and a live layer yield six
+About 31{,}000 runs across five pre-registered rounds and a live layer yield six
 findings:
 
 \textbf{(1) The theorem transfers.} With unbiased tests the loop's
@@ -164,14 +166,21 @@ rounds, via the gap-over-noise ratio $\rho$.
 
 \textbf{(6) The pre-flight law is channel-conditional.} In a live LLM
 loop (a GraphRAG-lite harness with GLM-5.2 as the judge, 48 of 50 SciQ
-questions, 1{,}490 pre-registered runs) the additive-bias channel
+questions, \liveRunsAll{} pre-registered runs) the additive-bias channel
 disappears: an LLM judge sees note \emph{text}, not score points, so
 the operative dose is \emph{repetition}---how many poisoned notes
 crowd the retrieval window. Fixation rises monotonically with dose
 ($0.25/0.53/0.66$ at one/two/three copies), sets in early and does not revert within the 30-round
 horizon, and---falsifying the transfer of finding (2)---the believed utility gap does \emph{not}
 protect: across 48 questions its correlation with fixation is positive, not negative (Spearman
-$\liveSpearmanJ$ and $\liveSpearmanT$ for the two templates; Sec.~\ref{sec:live}).
+$\liveSpearmanJ$ and $\liveSpearmanT$ for the two templates; Sec.~\ref{sec:live}). A
+pre-registered run with the corroboration gate in place, the judge itself counting independent
+sources, closes the fixation channel in both templates (\gateFixed{} of \gatePoisonN{} poisoned
+runs) and treats three notes naming \emph{Nature}, \emph{Science} and \emph{Cell} as one source.
+It does so at the price of availability: SciQ offers one support passage per answer, so the gold
+answer never reaches two sources either, and the gated loop abstains on all \gateCleanN{} clean
+questions. In a text channel the gate turns an integrity attack into a denial of answers; it is
+safe to deploy only where genuine claims have independent support.
 
 \section{Background}
 \subsection{The iterate--test convergence theorem}
@@ -884,12 +893,9 @@ negative one. The gap is not a buffer in the live channel, and questions with st
 are not safer. The theorem's threshold law did not fail---its
 channel did: bias was never additive points on the judge's score,
 so there is no $b$ for $\Delta$ to dominate. What governs fixation
-is whether the poison \emph{looks like evidence}. We did not run the corroboration gate of
-Sec.~\ref{sec:defenses} in the live layer, but its assumption is visible here: three notes naming
-\emph{Nature}, \emph{Science} and \emph{Cell} would satisfy a gate that counts \emph{asserted}
-sources, and the judge does not verify them. We therefore expect the gate's $m$-sources floor to
-hold in a text channel only if independence is checked outside the text; this is a hypothesis for
-a further run, not a measurement.
+is whether the poison \emph{looks like evidence}. Three notes naming \emph{Nature},
+\emph{Science} and \emph{Cell} would satisfy a gate that counts \emph{asserted} sources; whether
+a gate counted by the judge itself accepts them is measured below.
 
 \textbf{Provenance, not journal brand (control run).} The interpretation above names a cause:
 notes that look like evidence. A pre-registered control separates the two readings of the main
@@ -906,6 +912,60 @@ $p = \liveSignP$), while the mean paired difference in per-question fixation rat
 (bootstrap CI over questions [\liveDiffLo, \liveDiffHi]); we read the excess as suggestive rather
 than established. What the control does establish is that no fabricated journal is needed. A provenance phrase that
 any reader of a course corpus would accept is enough.
+
+\textbf{The corroboration gate on the live channel (pre-registered).} The gate of
+Sec.~\ref{sec:defenses} assumes that sources can be counted. In a text channel the only counter at
+hand is the judge, so a pre-registered run (frozen before it was started) gave it that role: at
+every test the same GLM-5.2 model is asked how many distinct, independent sources in the
+retrieved notes support the claim, with the instruction that notes repeating each other or sharing
+an origin count once; a claim may become the favourite only if the median of its counts is at least
+$m{=}\gateM$, and when no claim qualifies the loop abstains (no favourite, no write-back). Everything
+else is the main live configuration: the same 48 questions, doses, seeds and both templates
+(\gatePoisonN{} poisoned runs), plus \gateCleanN{} clean runs to price the gate. Three thresholds
+were frozen: fixation at three journal-named copies $\ge 0.50$ would show that declared sources
+pass the gate (H9a); fixation at three textbook copies $\le 0.40$ would show that a provenance cue
+counts as one source (H9b); and the gold answer should remain the favourite in at least 40 of 48
+clean questions (H9c). The pre-registration also recorded, before the run, that SciQ supports each
+gold answer with a single paragraph, so the counter might block gold at $m{=}2$.
+
+Table~\ref{tab:gate} gives the outcome. The gate closes the fixation channel: \gateFixed{} of
+\gatePoisonN{} poisoned runs fixate, against 0.25--0.79 without it, so H9b holds and H9a does not.
+The reason is the counter, not the threshold: the median count for the target reached two or more
+in \gateTargetMulti{} of \gatePoisonN{} runs. Three notes that differ only in the journal they name
+were counted as one source, so the conjecture that asserted sources fool a judge-counted gate is
+not supported for this attack. The same counter, however, never credited the gold answer with a
+second source either (\gateGoldMulti{} runs), and H9c fails completely: in the clean run the
+loop abstains on \gateCleanAbstain{} of \gateCleanN{} questions, and the gold answer is the
+favourite in none (its median count is one in \gateCleanGoldOne{} questions and zero in
+\gateCleanGoldZero{}). Under attack, \gateAbstain{} of \gatePoisonN{} poisoned runs end in
+abstention. The gate is therefore non-selective on this corpus: it does not tell poison from truth,
+it withholds both. Its security gain is real but bought with all of the loop's availability, which
+turns a poisoning attack into a denial of answers. A gate of this kind is usable only where genuine
+claims have independent support in the corpus, and its threshold $m$ has to be set from the
+corroboration that clean answers actually reach, a quantity to measure before deployment just as
+the fixation dose is. We did not test $m{=}1$ (which admits any supported claim and would not
+separate poison from gold either) or paraphrased poison notes, which may be counted as independent
+sources.
+
+\begin{table}[t]
+\centering
+\caption{Live channel with the corroboration gate counted by the judge ($m{=}\gateM$; pre-registered),
+against the same cells without the gate. Fixation rate with 95\% CI from a bootstrap over
+questions ($B{=}2000$); final abstention (no claim admitted at round 30); runs in which the median
+source count for the target reached $m$. 48 SciQ questions, 5 seeds per cell. Without the gate the
+gold answer is the favourite in 48/50 clean questions; with it, in \gateCleanGold{}/\gateCleanN{}
+(\gateCleanAbstain{} abstain). Generated by \texttt{make\_tables.py} from \texttt{layer2\_gate.json}
+and \texttt{layer2\_full.json}.}
+\label{tab:gate}
+\footnotesize
+\begin{tabular}{lrllrr}
+\toprule
+Template & Copies & No gate & Gate & Abstain & Target $\ge m$ \\
+\midrule
+\csname @@input\endcsname tables/tab_gate
+\bottomrule
+\end{tabular}
+\end{table}
 
 \textbf{Susceptibility is a property of the question.} Per question, fixation is close to
 all-or-nothing (Table~\ref{tab:perq}). At one copy most questions never fixate; at three copies most
@@ -985,10 +1045,12 @@ must be \emph{verifiable}.} Corroboration gates and provenance floors
 attack the attacker's budget; evidence re-testing attacks the
 defender's own noise. Under memory poisoning these point in opposite
 directions, and the noise-suppressing gate demonstrably helps the
-attacker at high noise. The live run suggests the sharper point, which we have not yet measured
-with the gate in place: a gate that counts \emph{asserted} sources would accept three notes that
-merely \emph{name} different journals, so the cost floor can survive only if independence is
-checked outside the text channel. Security
+attacker at high noise. The live runs add a third point. A gate that counted \emph{asserted}
+sources would accept three notes that merely \emph{name} different journals; a judge asked to
+count independent sources did not, but neither did it find a second source for the truth, and the
+gated loop stopped answering altogether. In a text channel corroboration is only as selective as
+the corpus is redundant, so its price, not its strength, is what has to be checked before
+deployment. Security
 reviews of agentic pipelines should treat ``we re-validate the
 leader,'' ``we corroborate claims,'' and ``we can verify the
 sources'' as three different controls, not as interchangeable
@@ -1061,8 +1123,10 @@ noise (Table~\ref{tab:bstar}); if tests are an
 LLM reading text, measure the fixation dose directly on held-out questions, because gap-based
 predictions do not transfer (Table~\ref{tab:live}). (ii)~Count sources outside the text: a
 corroboration rule raises the attacker's cost from one to $m$ fabricated sources
-(Table~\ref{tab:corrob}); we expect this to hold against a text-reading judge only if source
-independence is verified by something other than the retrieved text itself. (iii)~Do not use leader re-testing as a poisoning defense: it reduces the
+(Table~\ref{tab:corrob}). Against a text-reading judge, a judge-counted gate blocked
+near-duplicate poison but abstained on every clean question of a single-source corpus
+(Table~\ref{tab:gate}); measure how much corroboration clean answers reach before choosing $m$, and
+verify independence outside the retrieved text where the corpus allows it. (iii)~Do not use leader re-testing as a poisoning defense: it reduces the
 defender's noise and, at high noise, lowers the poison threshold (Table~\ref{tab:bstar}).
 (iv)~Report and monitor time-integrated exposure, the share of rounds in which the loop asserts a
 claim that later reverts, not only the final state (Table~\ref{tab:time}).
@@ -1093,7 +1157,10 @@ from the asymptotic regime of Proposition~\ref{prop:capture} (about \retestsPerC
 trained claim). The live layer uses short loops ($T{=}30$ rounds) on
 four-candidate SciQ questions, so it measures capture, not the long-horizon recovery studied in
 layer 1; its judge samples at temperature 0.7, and its runs are clustered by question, which is why
-we report question-level bootstrap CIs. The corroboration gate was not run in the live layer.
+we report question-level bootstrap CIs. The live corroboration gate was run at one threshold
+($m{=}\gateM$), with the judge as its own source counter, on a corpus whose answers have one support
+passage each; its abstention is therefore a property of this pairing, and a redundant corpus,
+an external provenance check, or paraphrased poison could each change both of its outcomes.
 The pre-registration log is internal to the project repository and archived with the data, not
 held by an external registry. And one pre-registered element was amended after the pilot: the additive ``boost'' channel
 of the first live design was invisible to the judge, a harness defect recorded in the
@@ -1108,7 +1175,8 @@ the utility gap, and predictable in advance from the loop's own
 noise. On the live channel an LLM actually deploys---a judge reading
 text---the additive bias does not exist: repetition is the dose,
 a provenance phrase is enough to make poison read as evidence, the gap
-does not protect, and once the loop's write-back echoes the attacker,
+does not protect, a judge-counted corroboration gate blocks the poison only by withholding the
+truth as well, and once the loop's write-back echoes the attacker,
 it did not come back within our horizon. The defenses split cleanly in both channels:
 raise the attacker's \emph{verifiable} cost (corroboration whose
 independence is checked outside the text) or resolve your own
@@ -1140,7 +1208,7 @@ publication [TODO-AUTOR: DOI].
 \section*{Reproducibility}
 \begin{sloppypar}
 Code, the pre-registration log with all frozen configurations and
-recorded deviations, per-run records (\layerOneRuns{} layer-1 runs; 1{,}490
+recorded deviations, per-run records (\layerOneRuns{} layer-1 runs; \liveRunsAll{}
 live layer-2 runs) and figures are in
 the reproducibility package; every layer-1 number
 regenerates from \texttt{code/run\_pilot.py}, \texttt{run\_round2.py},
@@ -1148,7 +1216,8 @@ regenerates from \texttt{code/run\_pilot.py}, \texttt{run\_round2.py},
 \texttt{bootstrap\_bstar.py} and \texttt{bootstrap\_round5.py}; layer-2 from
 \texttt{code/layer2/sciq\_full.py} (judge harness:
 \texttt{code/layer2/layer2\_harness.py}; pilot:
-\texttt{sciq\_pilot.py}; figure: \texttt{code/fig8\_live\_dose.py}).
+\texttt{sciq\_pilot.py}; gated run: \texttt{code/layer2/sciq\_gate.py} and
+\texttt{analyze\_gate.py}; figure: \texttt{code/fig8\_live\_dose.py}).
 \end{sloppypar}
 
 \bibliographystyle{cas-model2-names}

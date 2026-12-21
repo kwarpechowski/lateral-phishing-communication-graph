@@ -50,6 +50,7 @@ Sekcja LIVE, dyskusja (druga implikacja) i konkluzja twierdzą, że trzy notatki
 lie about provenance”. Harness LIVE (`code/layer2/`) nie ma bramki korroboracji. To wniosek, nie pomiar.
 *Propozycja:* przeformułować jako hipotezę („would spoof a gate that counts asserted sources”) albo
 dołożyć mały run LIVE z bramką liczącą zadeklarowane źródła vs. źródła zweryfikowane poza tekstem.
+*Status (2026-12-21):* run wykonany (PLAN.md Wpis 13/13a). Sędzia liczący źródła nie dał się oszukać nazwami czasopism, ale bramka przy M = 2 wstrzymuje odpowiedź na wszystkich czystych pytaniach; tekst opisuje to w sekcji LIVE (tab. `tab:gate`), dyskusji, wskazówkach i ograniczeniach.
 
 **5. Skład okna retrieval przy 3 kopiach.**
 Okno ma 3 notatki (`retrieve(..., k=3)`), a dawka to 1–3 identyczne kopie trucizny. Przy 3 kopiach okno
