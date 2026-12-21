@@ -80,6 +80,10 @@ def block_a_b():
     e2 = dg[(dg.timing == "emp2") & (dg.bg_mode == "ratio:3")]
     for K, d in e2.groupby("K"):
         ks = d.ks_attack_week.dropna()
+        if len(ks) == 0:  # K=1: jedna wysylka na nosiciela, brak odstepow ataku
+            add("A", "H18-A1", f"emp2 K={K}", float("nan"), float("nan"), float("nan"), "",
+                "KS <= 0,10 (srednia)", "nie dotyczy")
+            continue
         m, lo, hi = boot_paired(ks)
         add("A", "H18-A1", f"emp2 K={K}", m, lo, hi, "", "KS <= 0,10 (srednia)",
             "spelniona" if m <= 0.10 else "niespelniona")
