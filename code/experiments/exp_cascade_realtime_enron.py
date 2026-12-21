@@ -560,6 +560,30 @@ def _pt(stage, t0):
         print(f"  [prof] {stage}: {time.time() - t0:.1f}s", flush=True)
 
 
+# R18-E: instrumentacja gestosci tla (wypelniane w run(), nie zmienia wynikow)
+R18 = "--r18" in sys.argv
+LAST_DIAG = {}
+if R18 and __name__ == "__main__":
+    from r18_env import ensure_hashseed
+
+    ensure_hashseed()
+
+
+def _density_diag(events, te, n_buckets):
+    """R18-E: liczby ataku/tla i gestosc tla w zbiorze ocenianym (protokol matched-core)."""
+    ben_b = [e[2] for e in events if e[3] == 0]
+    n_att = sum(1 for e in events if e[3] == 1)
+    n_act = len(set(ben_b))
+    return {
+        "n_attack": n_att,
+        "n_benign": len(ben_b),
+        "axis_buckets": int(n_buckets),
+        "bg_msgs_per_bucket_axis": round(len(ben_b) / n_buckets, 4),
+        "bg_msgs_per_bucket_active": round(len(ben_b) / n_act, 4) if n_act else 0.0,
+        "n_neg_test": int(sum(1 for e, t in zip(events, te) if t and e[3] == 0)),
+    }
+
+
 def run(
     nbr, sent, dens, pools, glob_pool, n_buckets, seed, stealth_k=None, timing="det"
 ):
@@ -578,6 +602,8 @@ def run(
     rng = np.random.default_rng(seed)
     te_v = set(np.array(vics)[rng.permutation(len(vics))[: max(1, len(vics) // 3)]])
     te = np.array([e[1] in te_v for e in events])
+    LAST_DIAG.clear()
+    LAST_DIAG.update(_density_diag(events, te, n_buckets))
     _pt("events+features", _t)
     _t = time.time()
     tr = ~te
@@ -716,6 +742,7 @@ def main():
         torch.set_num_threads(int(os.environ.get("TORCH_THREADS", "4")))
     variants = [("blast", None, "det"), ("stealthy", 2, "det"), ("stealthy", 2, "emp")]
     agg, perseed = {}, []
+    diag_rows = []
     seeds = [one_seed] if one_seed is not None else SEEDS
     for regime, sk, timing in variants:
         if only and regime != only:
@@ -733,6 +760,7 @@ def main():
                 stealth_k=sk,
                 timing=timing,
             )
+            diag_rows.append([regime, timing, seed] + list(LAST_DIAG.values()))
             for k, (a, r) in res.items():
                 agg.setdefault((regime, timing, k), {"auc": [], "r1": []})
                 agg[(regime, timing, k)]["auc"].append(a)
@@ -758,6 +786,21 @@ def main():
             )
 
     RESULTS.mkdir(exist_ok=True)
+    if R18:
+        # R18-E: osobne pliki; istniejace wyniki nie sa nadpisywane
+        tag = f"_seed{one_seed}" if one_seed is not None else (f"_{only}" if only else "")
+        with (RESULTS / f"r18_matchedcore_enron{tag}_perseed.csv").open("w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["regime", "timing", "seed", "detector", "auc", "sens_fpr1",
+                        "attack_empty_bg", "ks_gaps", "probe"])
+            w.writerows(perseed)
+        with (RESULTS / f"r18_matchedcore_enron{tag}_density.csv").open("w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["regime", "timing", "seed", "n_attack", "n_benign", "axis_buckets",
+                        "bg_msgs_per_bucket_axis", "bg_msgs_per_bucket_active", "n_neg_test"])
+            w.writerows(diag_rows)
+        print(f"[r18-E] enron{tag} -> r18_matchedcore_enron{tag}_*.csv", flush=True)
+        return
     if one_seed is not None:
         # tryb --seed: zapis wierszy per-seed (sklada je --merge)
         out = RESULTS / f"exp_cascade_realtime_enron_seed{one_seed}.csv"

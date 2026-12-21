@@ -392,6 +392,40 @@ def surgical_sweep():
     print(f"[cb-surgical-perseed] -> {out_ps}")
 
 
+def surgical_spread_r18():
+    """R18-D (R18_PREREG.md): atak chirurgiczny (p_inf=0) — prawdziwy burst (spread=0, wszystkie
+    wysylki nosiciela w jednym kubełku) wobec wysylek rozlozonych co 8 kubełków (spread=8, jak tab.
+    k-fanout). Wyniki do r18_surgical_spread*.csv; istniejace pliki nie sa nadpisywane."""
+    g = load("synthetic:600")
+    rows, perseed = [], []
+    for spread in (0, 8):
+        for F in (1, 2, 3, 5):
+            strat = CascadeStrategy(fanout=F, p_infect=0.0, spread=spread)
+            acc = {n: {"auc": [], "r1": []} for n in NAMES}
+            for s in range(SEEDS):
+                sc = build_scenario(g, strat, s, off_hours=OFF_HOURS)
+                ev = evaluate(sc, [d() for d in PANEL], s)
+                for n in NAMES:
+                    a, r = ev[n]["auc"], ev[n].get("recall@0.01", float("nan"))
+                    acc[n]["auc"].append(a)
+                    acc[n]["r1"].append(r)
+                    perseed.append([spread, F, s, n, round(a, 4), round(r, 4)])
+            for n in NAMES:
+                rows.append([spread, F, n, round(float(np.mean(acc[n]["auc"])), 4),
+                             round(float(np.nanmean(acc[n]["r1"])), 4), SEEDS])
+            print(f"  [r18-D spread={spread} F={F}] "
+                  + " ".join(f"{n}={np.mean(acc[n]['auc']):.3f}" for n in NAMES), flush=True)
+    for name, hdr, data in (
+        ("r18_surgical_spread.csv", ["spread", "fanout", "detector", "auc", "recall_fpr1", "n_seeds"], rows),
+        ("r18_surgical_spread_perseed.csv", ["spread", "fanout", "seed", "detector", "auc", "recall_fpr1"], perseed),
+    ):
+        with (RESULTS / name).open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(hdr)
+            w.writerows(data)
+        print(f"[r18-D] -> {RESULTS / name}", flush=True)
+
+
 if __name__ == "__main__":
     torch.set_num_threads(4)
     mode = sys.argv[1] if len(sys.argv) > 1 else "stealth"
@@ -399,5 +433,10 @@ if __name__ == "__main__":
         label_noise()
     elif mode == "surgical":
         surgical_sweep()
+    elif mode == "r18_surgical":
+        from r18_env import ensure_hashseed
+
+        ensure_hashseed()
+        surgical_spread_r18()
     else:
         stealth_sweep()

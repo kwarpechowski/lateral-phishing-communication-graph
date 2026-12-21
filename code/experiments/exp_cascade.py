@@ -81,6 +81,16 @@ SPLIT = "org" if "org" in sys.argv else "victim"
 SCALE_N = next(
     (int(a.split("=")[1]) for a in sys.argv if a.startswith("scaleN=")), None
 )
+# R18-C: liczba epok GNN niezalezna od skali (R18_EPOCHS) i wszystkie ziarna przy skali;
+# bez zmiennej zachowanie jak dotad (120 epok, przy SCALE_N 80 epok i 3 ziarna)
+R18_EPOCHS = int(os.environ["R18_EPOCHS"]) if os.environ.get("R18_EPOCHS") else None
+TGN_EPOCHS = R18_EPOCHS if R18_EPOCHS else (80 if SCALE_N else 120)
+R18_TAG = f"_r18e{R18_EPOCHS}" if R18_EPOCHS else ""
+if R18_EPOCHS and __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from r18_env import ensure_hashseed
+
+    ensure_hashseed()
 
 _ORG_CACHE = {}
 
@@ -585,11 +595,11 @@ def run_seed(seed):
             ].numpy()
 
     batches = _event_batches_local(events, idx)
-    st = _train_tgn(ef, batches, 80 if SCALE_N else 120)
+    st = _train_tgn(ef, batches, TGN_EPOCHS)
     out["gnn_temporal"] = (roc_auc_score(y[te], st), _recall_at_fpr(y[te], st))
-    sto = _train_tgn(efo, batches, 80 if SCALE_N else 120)
+    sto = _train_tgn(efo, batches, TGN_EPOCHS)
     out["gnn_temporal_oracle"] = (roc_auc_score(y[te], sto), _recall_at_fpr(y[te], sto))
-    snr = _train_tgn(ef_nr, batches, 80 if SCALE_N else 120)
+    snr = _train_tgn(ef_nr, batches, TGN_EPOCHS)
     out["gnn_temporal_norhythm"] = (
         roc_auc_score(y[te], snr),
         _recall_at_fpr(y[te], snr),
@@ -645,7 +655,7 @@ def main():
     agg = {}
     perseed = []
     nan_rows = []
-    seeds = SEEDS[:3] if SCALE_N else SEEDS
+    seeds = SEEDS[:3] if (SCALE_N and not R18_EPOCHS) else SEEDS
     # R9-A-E1: test etykietowo-sleposci rytmu estymowanego — macierz cech
     # (kolumna rytmu) identyczna po permutacji etykiet zdarzen
     inv_ok = []
@@ -661,6 +671,7 @@ def main():
     tag0 = f"_scale{SCALE_N}" if SCALE_N else ""
     tag0 += "_org" if SPLIT == "org" else ""
     tag0 += f"_weeks{WEEKS}" if WEEKS > 1 else ""
+    tag0 += R18_TAG
     if tag0:
         inv_out = RESULTS / f"exp_cascade{tag0}_rhythm_invariance.csv"
     with inv_out.open("w", newline="", encoding="utf-8") as f:
@@ -682,6 +693,7 @@ def main():
     tag = f"_scale{SCALE_N}" if SCALE_N else ""
     tag += "_org" if SPLIT == "org" else ""
     tag += f"_weeks{WEEKS}" if WEEKS > 1 else ""
+    tag += R18_TAG
     out = RESULTS / f"exp_cascade{tag}.csv" if tag else RESULTS / "exp_cascade.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -699,6 +711,7 @@ def main():
     tag_ps = f"_scale{SCALE_N}" if SCALE_N else ""
     tag_ps += "_org" if SPLIT == "org" else ""
     tag_ps += f"_weeks{WEEKS}" if WEEKS > 1 else ""
+    tag_ps += R18_TAG
     out_ps = RESULTS / f"exp_cascade{tag_ps}_perseed.csv"
     with out_ps.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)

@@ -170,6 +170,29 @@ def _timing_stats(events):
     return ks, float(p), probe
 
 
+# R18-E: instrumentacja gestosci tla (wypelniane w run(), nie zmienia wynikow)
+R18 = "--r18" in sys.argv
+LAST_DIAG = {}
+if R18 and __name__ == "__main__":
+    from r18_env import ensure_hashseed
+
+    ensure_hashseed()
+
+
+def _density_diag(events, te):
+    """R18-E: liczby ataku/tla i gestosc tla w zbiorze ocenianym (protokol matched-core)."""
+    ben_b = [e[2] for e in events if e[3] == 0]
+    n_att = sum(1 for e in events if e[3] == 1)
+    n_act = len(set(ben_b))
+    return {
+        "n_attack": n_att,
+        "n_benign": len(ben_b),
+        "bg_msgs_per_bucket_axis": round(len(ben_b) / T_BUCKETS, 4),
+        "bg_msgs_per_bucket_active": round(len(ben_b) / n_act, 4) if n_act else 0.0,
+        "n_neg_test": int(sum(1 for e, t in zip(events, te) if t and e[3] == 0)),
+    }
+
+
 def run(nbr, seed, stealth_k, timing="det"):
     torch.manual_seed(seed)
     events = _events(nbr, seed, stealth_k, timing)
@@ -185,6 +208,8 @@ def run(nbr, seed, stealth_k, timing="det"):
     te_v = set(np.array(vics)[rng.permutation(len(vics))[: max(1, len(vics) // 3)]])
     te = np.array([e[1] in te_v for e in events])
     tr = ~te
+    LAST_DIAG.clear()
+    LAST_DIAG.update(_density_diag(events, te))
     out = {}
     for tag, X in (("tab_ctx", Xc), ("compa", Xco)):
         c = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
@@ -242,6 +267,7 @@ def main():
     rows = []
     perseed = []
     trows = []
+    diag_rows = []
     for name, fname in DATASETS:
         if only and name != only:
             continue
@@ -261,6 +287,7 @@ def main():
             ks_l, pr_l = [], []
             for seed in SEEDS:
                 res, n, ne, na, ks, probe = run(nbr, seed, sk, timing)
+                diag_rows.append([name, regime, timing, seed] + list(LAST_DIAG.values()))
                 ks_l.append(ks)
                 pr_l.append(probe)
                 for k, (a, r) in res.items():
@@ -299,6 +326,21 @@ def main():
                 ]
             )
     suffix = ("_" + only) if only else ""
+    if R18:
+        # R18-E: osobne pliki; istniejace wyniki nie sa nadpisywane
+        out_ps = RESULTS / f"r18_matchedcore_snap{suffix}_perseed.csv"
+        with out_ps.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["dataset", "regime", "timing", "seed", "model", "auc", "recall_fpr1"])
+            w.writerows(perseed)
+        out_d = RESULTS / f"r18_matchedcore_snap{suffix}_density.csv"
+        with out_d.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["dataset", "regime", "timing", "seed", "n_attack", "n_benign",
+                        "bg_msgs_per_bucket_axis", "bg_msgs_per_bucket_active", "n_neg_test"])
+            w.writerows(diag_rows)
+        print(f"[r18-E] -> {out_ps}\n[r18-E] -> {out_d}")
+        return
     out = RESULTS / f"exp_cascade_realgraphs{suffix}.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)

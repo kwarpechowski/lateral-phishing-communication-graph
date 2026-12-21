@@ -69,6 +69,10 @@ def _benign_gap_pool(seed):
     return pool or [1]
 
 
+# R18-A: instrumentacja generatora (nie zmienia losowania ani wynikow)
+GEN_DIAG = {}
+
+
 def _simulate_stealth(seed, K, timing="det", return_cids=False):
     """Kaskada stealthy: <=K wyslan na nosiciela, po jednym na bucket (brak burstu).
 
@@ -79,6 +83,7 @@ def _simulate_stealth(seed, K, timing="det", return_cids=False):
     gap_pool = _benign_gap_pool(seed) if timing == "emp" else None
     events = []
     cids = []  # R14: atak 0.., benign -1
+    n_wrap = n_same = 0  # R18-A: wysylki zawiniete modulo tydzien / w kubełku infekcji
     week_off = (WEEKS - 1) * T_BUCKETS  # prerejestracja: atak w OSTATNIM tygodniu
     seeds0 = [twins[i] for i in rng.permutation(len(twins))[:N_CASCADES]]
     for ci, s0 in enumerate(seeds0):
@@ -104,11 +109,13 @@ def _simulate_stealth(seed, K, timing="det", return_cids=False):
                     # relatywnie do tygodnia zakażenia (tu absolutne) —
                     # rozproszenie w obrebie tygodnia, bez przelotu miedzy tyg.
                     if timing == "emp" and gap_pool:
-                        bucket = (tu - week_off + int(cum[sent])) % T_BUCKETS
+                        raw = tu - week_off + int(cum[sent])
+                        bucket = raw % T_BUCKETS
                     else:
-                        bucket = (
-                            tu - week_off + 1 + sent
-                        ) % T_BUCKETS  # rozproszenie: 1 wyslanie / bucket
+                        raw = tu - week_off + 1 + sent
+                        bucket = raw % T_BUCKETS  # rozproszenie: 1 wyslanie / bucket
+                    n_wrap += raw >= T_BUCKETS
+                    n_same += raw == tu - week_off
                     events.append((u, v, bucket + week_off, 1))
                     cids.append(ci)
                     sent += 1
@@ -119,6 +126,13 @@ def _simulate_stealth(seed, K, timing="det", return_cids=False):
             if not frontier:
                 break
     n_att = sum(1 for e in events if e[3] == 1)
+    GEN_DIAG.clear()
+    GEN_DIAG.update(
+        n_attack=n_att,
+        wrap_share=n_wrap / max(1, n_att),
+        same_bucket_share=n_same / max(1, n_att),
+        n_dropped=0,
+    )
     edges = [(u, w) for u in nbr for w in nbr[u]]
     if WEEKS > 1:
         # prerejestracja: benign wg rytmu nadawcy (85/15), caly horyzont
@@ -237,9 +251,12 @@ def _timing_stats(events):
     return ks, float(p), probe
 
 
-def _eval(seed, K, timing="det"):
+def _eval(seed, K, timing="det", sim=None):
+    """sim: opcjonalny generator (seed, K, timing) -> (twins, nbr, events); R18 podaje
+    tu warianty z exp_r18_stealth. Domyslnie generator dotychczasowy."""
     torch.manual_seed(seed)
-    twins, nbr, events = _simulate_stealth(seed, K, timing)
+    twins, nbr, events = (sim or _simulate_stealth)(seed, K, timing)
+    LAST_EVENTS[:] = events
     recv_b, sent_b = _index_traffic(events)
     # R9-A-E1: est (glowny) + oracle (kontrola jawna)
     X1, Xc, _y = _features(events, nbr, recv_b, sent_b, seed, rhythm_mode="est")
@@ -349,6 +366,9 @@ def _eval(seed, K, timing="det"):
     oa, ob, oea, oeb, nha, nhb = _tc_stats(events, seed)
     ks, kp, probe = _timing_stats(events)
     return out, int(y.sum()), len(y), (oa, ob, oea, oeb, nha, nhb), ks, kp, probe
+
+
+LAST_EVENTS = []  # R18: zdarzenia ostatniego _eval (diagnostyka tygodnia ataku)
 
 
 def _run_block(timing, K):
