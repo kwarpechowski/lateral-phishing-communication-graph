@@ -184,3 +184,51 @@ identyczne do 4 miejsc po przecinku z istniejącymi plikami (`exp_cascade_realti
 - Generatora adresatów w reżimie adaptacyjnym (look-ahead adresatów 4–13%) — osobny problem,
   już ujawniony.
 - Czerwonych bloków rozdziałów 6 i 8 (przebiegi w toku, poza R18).
+
+---
+
+## Ustalenia po zatwierdzeniu, przed wynikami (21.12.2026, kod: gałąź `r18-code`)
+
+Spisane przed jakimkolwiek przebiegiem wchodzącym do wyników. Próby dymne (1 ziarno) służyły
+tylko do sprawdzenia kodu i zostały usunięte.
+
+1. **Zależność od `PYTHONHASHSEED` (STOP dla kryterium R18-E).** Część generatorów buduje listę
+   krawędzi przez iterację po zbiorach napisów (`[(u, w) for u in nbr for w in nbr[u]]`,
+   `Graph.edges()`, `real.pop()` w `cascadebench`). Kolejność takiej iteracji zależy od losowego
+   haszowania napisów w każdym procesie Pythona, więc to samo ziarno daje różne zdarzenia.
+   Sprawdzone (dwie wartości `PYTHONHASHSEED`, ziarno 0):
+   - zależne: matched-core SNAP (`exp_cascade_realgraphs.py`, wszystkie reżimy), wariant `emp`
+     uprzęży skrytej (`_benign_gap_pool`), środowisko `cb` (`cascadebench`), stary
+     `exp_cascade_enron.py`;
+   - stabilne: hierarchia detektorów (`exp_cascade.py`), harmonogram `det` uprzęży skrytej,
+     pełna gęstość SNAP (`exp_cascade_realgraphs_temporal.py`); Enronu nie dało się sprawdzić
+     (brak maildira na tej maszynie).
+   
+   Skutek: kryterium determinizmu R18-E (AUC identyczne do 4 miejsc z istniejącymi plikami) jest
+   niewykonalne dla SNAP — istniejących wyników nie da się odtworzyć bit w bit w żadnym
+   środowisku. Lokalne sprawdzenie detektorów LightGBM matched-core SNAP: |ΔAUC| do 0,16 na
+   ziarno wobec plików wyników. Kolumny gęstości (`n_attack`, `n_benign`, gęstość tła) od
+   haszowania nie zależą (liczba zdarzeń ataku identyczna przy różnych `PYTHONHASHSEED`).
+   **Decyzja autora potrzebna:** jak traktować R18-E i istniejące wyniki tych generatorów.
+
+2. **Wszystkie przebiegi R18 z `PYTHONHASHSEED=0`.** Wymusza to `experiments/r18_env.py`
+   (skrypt sam uruchamia się ponownie z tą zmienną). Dzięki temu wyniki R18 są powtarzalne
+   bit w bit (sprawdzone: dwa uruchomienia `emp2, K=2` dają identyczne wyniki).
+
+3. **Środowisko.** Wyniki referencyjne liczono w środowisku z `requirements.txt` (torch 2.15.0,
+   numpy 2.4.2, scikit-learn 1.8.0, lightgbm 4.7.0). Na maszynie roboczej (torch 2.16, numpy 2.5.5,
+   scikit-learn 1.10, Python 3.15) GNN daje inne wartości (np. 0,666 wobec 0,675) albo NaN
+   (matched-core SNAP). Przebiegi R18 uruchamiać w środowisku z `requirements.txt`.
+
+4. **Kolejność generowania w R18-A/B (doprecyzowanie).** Poza trybem `legacy` tło powstaje przed
+   atakiem, z osobnego strumienia losowego (`seed + 9001`), żeby pula odstępów `emp2` pochodziła
+   z tygodni historii tego samego tła. Liczebność tła odnosi się do `n_ref` = liczby zdarzeń
+   ataku harmonogramu `det` (to samo ziarno i K), nie do liczby zdarzeń ataku danego wariantu.
+   Faktyczna proporcja jest zapisywana (`r18_stealth_diag.csv`). Wariant `emp_g0` różni się od
+   `emp2` wyłącznie pierwszym odstępem (0), więc izoluje skutek pierwszej wysyłki.
+
+5. **Odrzucanie wysyłek w `emp2` zmniejsza atak.** Próba (ziarno 0, K = 2): 74 wysyłki odrzucone
+   za końcem tygodnia, 68 doręczonych (det: 265), prewalencja w tygodniu ataku 0,20 (det: 0,51).
+   Odrzucona wysyłka zużywa budżet K i nie zaraża. Porównanie `emp2` z `det` miesza więc zmianę
+   odstępów ze zmianą wielkości ataku. **Decyzja autora potrzebna:** zostawić odrzucanie (zgodnie
+   z zatwierdzonym tekstem) czy losować odstępy z puli ograniczonej do pozostałej części tygodnia.
