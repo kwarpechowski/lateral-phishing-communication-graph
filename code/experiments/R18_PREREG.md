@@ -232,3 +232,16 @@ tylko do sprawdzenia kodu i zostały usunięte.
    Odrzucona wysyłka zużywa budżet K i nie zaraża. Porównanie `emp2` z `det` miesza więc zmianę
    odstępów ze zmianą wielkości ataku. **Decyzja autora potrzebna:** zostawić odrzucanie (zgodnie
    z zatwierdzonym tekstem) czy losować odstępy z puli ograniczonej do pozostałej części tygodnia.
+
+## Decyzje autora (21.12.2026, przed wynikami)
+
+1. **R18-E:** kryterium „AUC identyczne do 4 miejsc z istniejącymi plikami” zastąpione samą
+   instrumentacją gęstości. Wynikiem bloku są kolumny `n_attack`, `n_benign`,
+   `bg_msgs_per_bucket_axis`, `bg_msgs_per_bucket_active`, które od haszowania nie zależą.
+   AUC z przebiegu R18-E nie zastępują istniejących wyników. Zależność generatorów od
+   `PYTHONHASHSEED` (punkt 1 ustaleń) zostaje ujawniona w rozprawie i w README paczek
+   reprodukcyjnych; istniejących tabel nie przeliczamy.
+2. **emp2:** odrzucanie wysyłek za końcem tygodnia ataku zostaje zgodnie z zatwierdzonym tekstem.
+   H18-A2 porównuje detektory w obrębie wariantu emp2, więc mniejszy atak jej nie unieważnia.
+   W wynikach raportujemy liczbę odrzuconych wysyłek i prewalencję w tygodniu ataku
+   (`n_dropped`, `prevalence_attack_week` w `r18_stealth_diag.csv`).
