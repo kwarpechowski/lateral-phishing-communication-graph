@@ -28,7 +28,7 @@ def _resolve_weeks(weeks):
 
 
 def split_events(
-    events, seed, split="victim", weeks=None, t_week=28, twins=None, org_map=None
+    events, seed, split="victim", weeks=None, t_week=28, twins=None, org_map=None, cids=None
 ):
     """Maski (tr, te) dla strumienia zdarzen (sender, recipient, bucket, label).
 
@@ -59,6 +59,17 @@ def split_events(
             np.array(orgs)[rng.permutation(len(orgs))[: max(1, len(orgs) // 3)]]
         )
         te = np.array([omap.get(e[1]) in te_orgs for e in events])
+    elif split == "cascade":
+        # R19-C (R19_PREREG.md): kaskady rozlaczne miedzy treningiem a testem. Ataki kaskady
+        # (cascade_id >= 0) trafiaja w calosci po jednej stronie (1/3 kaskad do testu); legalne
+        # dzielone po ofiarach jak dotad, przy czym ofiary atakow kaskad testowych naleza do testu.
+        assert cids is not None and len(cids) == len(events), "split=cascade wymaga cids"
+        vics = sorted({e[1] for e in events})
+        te_v = set(np.array(vics)[rng.permutation(len(vics))[: max(1, len(vics) // 3)]])
+        casc = sorted({c for c in cids if c >= 0})
+        te_c = set(np.array(casc)[rng.permutation(len(casc))[: max(1, len(casc) // 3)]])
+        te_v |= {e[1] for e, c in zip(events, cids) if c in te_c}
+        te = np.array([(c in te_c) if c >= 0 else (e[1] in te_v) for e, c in zip(events, cids)])
     else:
         vics = sorted({e[1] for e in events})
         te_v = set(np.array(vics)[rng.permutation(len(vics))[: max(1, len(vics) // 3)]])
