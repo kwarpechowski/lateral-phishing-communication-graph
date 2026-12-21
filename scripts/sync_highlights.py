@@ -33,10 +33,16 @@ def load_items(directory: Path, bullet):
     return items
 
 
+def tex_escape(text):
+    # highlights.txt to zwykly tekst (trafia tez do .docx); w LaTeX-u '%' zaczyna komentarz
+    # i ucina punkt (JISA, 21.12.2026: "(50% of attackers)" -> "(50" w PDF).
+    return re.sub(r"(?<!\\)([%&#_$])", r"\\\1", text)
+
+
 def block_of(items):
     return (
         "\\begin{highlights}\n"
-        + "\n".join(f"\\item {it}" for it in items)
+        + "\n".join(f"\\item {tex_escape(it)}" for it in items)
         + "\n\\end{highlights}"
     )
 
