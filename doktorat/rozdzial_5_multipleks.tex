@@ -238,8 +238,9 @@ ufności $w_L$ (równ.~\eqref{eq:m-coverage}), liczba krawędzi
 (paczka reprodukcyjna, dane warstw). Detektor wyniku głównego (obie mieszanki zdarzeń) używa kontaktów i~ośmiu warstw OSINT, a~warstwę
 czasową zastępuje w~nim bit rytmu $tc$. Hierarchia, domena i~ko-aktywność występują w~bramce
 GraphRAG-lite (rozdz.~\ref{rozd:kg}), detekcji fabrykacji, selekcji warstw i~(bez ko-aktywności)
-dekorelacji topologii; ko-aktywność także w~porównaniu z~GNN. Przegląd fabrykacji i~$p_{\mathrm{cross}}$
-używa syntetycznej nakładki (tab.~\ref{tab:m-fab}). Trzy warstwy obecne w~danych, ale nieużywane
+dekorelacji topologii; ko-aktywność także w~porównaniu z~GNN. Przegląd fabrykacji i~$p_{\mathrm{cross}}$, detekcja
+fabrykacji, bramka GraphRAG-lite i~porównanie z~GNN używają syntetycznej nakładki OSINT
+(tab.~\ref{tab:m-fab}) zamiast ośmiu warstw z~pól person. Trzy warstwy obecne w~danych, ale nieużywane
 w~wyniku głównym (projekty OSS, publikacje i~stos technologiczny), są pominięte.}
 \label{tab:m-warstwy}
 \end{table}
@@ -390,7 +391,7 @@ czasowej dokłada \emph{największy pojedynczy zysk} ablacji
 ($\to0{,}79$; \texttt{exp\_ablation.csv}) --- w~selekcji
 (\texttt{exp\_layer\_selection.csv}, \texttt{exp\_layer\_selection\_loo\_ci.csv}; pula kandydatów
 obejmuje też hierarchię, domenę i~ko-aktywność) w~przód rytm wchodzi pierwszy ($0{,}74$ na pary kontakty+rytm),
-a~w~selekcji wstecz jego usunięcie kosztuje $0{,}14$
+a~w~pomiarze leave-one-out (usunięcie z~pełnego zestawu) jego usunięcie kosztuje $0{,}14$
 $[0{,}14;\,0{,}15]$ --- pod rytmem \emph{prawdziwym} z~generatora
 ta sama krzywa kończyła się na $0{,}86$ (sam rytm $0{,}80$,
 z~dominującym udziałem wyroczni). Różnica to udział wyroczni, a~liczba
@@ -534,8 +535,9 @@ zmapowane zdarzenie może trafić w~zasadzoną krawędź) --- zgodnie
 z~częścią (ii) stwierdzenia w~wersji dla profilu pokrywającego wiele ofiar (słaba zależność). Dla kontrastu, fabrykator \emph{legacy}
 (dowolna warstwa, traktowana jak prawdziwa w~każdym zdarzeniu osobno) ma kontrolę tasowania
 wysoko już bez fabrykacji ($0{,}72$; \texttt{exp\_sweep\_fab.csv}). Tamta kontrola permutuje
-jednak tylko cechy warstw, a~kolumnę rytmu zostawia nietkniętą, przy czym sam rytm ma w~tym przebiegu
-AUC ${\approx}0{,}71$ (\texttt{exp\_rhythm\_drift.csv}) --- stąd poziom kontroli, niezależny od
+jednak tylko cechy warstw, a~kolumnę rytmu zostawia nietkniętą, przy czym sam rytm w~mieszance ablacyjnej na warstwach z~pól person
+ma AUC ${\approx}0{,}71$ (\texttt{exp\_rhythm\_drift.csv}; przebieg legacy używa trzech kategorii
+nakładki syntetycznej) --- stąd poziom kontroli, niezależny od
 fabrykacji. Dopiero niewielki wzrost do $0{,}73$ przy $50\%$ jest zgodny z~naruszeniem części (ii) stw.~\ref{prop:fab}, bo
 ślad dawnego fabrykatora przeżywa permutację. Ta kontrola nie jest więc porównywalna z~tabelą
 poniżej.
@@ -847,7 +849,7 @@ tab.~\ref{tab:m-tresc}) w~dwóch
 reżimach: w~reżimie \emph{śladu w~treści} (atak z~błędem treściowym)
 treść (TF-IDF) rozdziela niemal idealnie
 ($0{,}997$ [$0{,}996$; $0{,}998$]) i~multipleks
-jest zbędny; w~reżimie \emph{mimikrii} (BEC) treść jest ślepa
+jest zbędny; w~reżimie \emph{mimikrii} (BEC i~przejęcia po połowie, treść legalna) treść jest ślepa
 ($0{,}496$ [$0{,}488$; $0{,}504$]), a~sygnał niesie multipleks
 ($0{,}792$ [$0{,}786$; $0{,}799$]). Oba reżimy są skonstruowane tak, by treść działała albo
 nie, więc samo rozdzielenie ról jest przewidywalne z~konstrukcji; eksperyment mierzy dopiero to,
@@ -867,7 +869,7 @@ modalność --- argument za systemem hybrydowym. Przy
 kontroli poprawności warto odnotować, że na tym małym grafie
 pojedynczy niestrojony multipleksowy GNN nie przewyższa jawnych cech
 ręcznych (AUC $0{,}72$ wobec $0{,}78$ dla gradient boostingu,
-5 ziaren) --- w~tej skali jawnie zdefiniowane cechy
+5 ziaren; nakładka syntetyczna, kontakty i~ko-aktywność, mieszanka BEC i~przejęć) --- w~tej skali jawnie zdefiniowane cechy
 przynależności już łapią sygnał.
 
 \begin{table}[htbp]\centering
@@ -876,7 +878,7 @@ przynależności już łapią sygnał.
 Reżim & Treść & Multipleks & Fuzja wczesna & Fuzja późna \\
 \midrule
 Ślad w~treści & $0{,}997$ & $0{,}79$ & $0{,}997$ & $\mathbf{0{,}997}$ \\
-Mimikria (BEC)            & $0{,}496$ & $\mathbf{0{,}792}$ & $0{,}765$ & $\mathbf{0{,}792}$ \\
+Mimikria (BEC i~przejęcia) & $0{,}496$ & $\mathbf{0{,}792}$ & $0{,}765$ & $\mathbf{0{,}792}$ \\
 \bottomrule
 \end{tabular}
 \caption[Fuzja treści (TF-IDF) z~multipleksem]{Fuzja treści (TF-IDF) z~multipleksem (AUC, 20 ziaren;
@@ -884,7 +886,9 @@ Mimikria (BEC)            & $0{,}496$ & $\mathbf{0{,}792}$ & $0{,}765$ & $\mathb
 treść i~graf zawodzą na różnych atakach; fuzja wczesna traci
 w~mimikrii, późna (model uczony na rangach, \emph{stacking}) trzyma się lepszej
 modalności w~każdym reżimie ($+0{,}028$ ponad wczesną,
-CI bez zera).}
+CI bez zera). Mieszanka typu ablacyjnego ($40/30/30$, $16$~zdarzeń na ofiarę, BEC i~przejęte
+konta po połowie); multipleks = kontakty, osiem warstw OSINT i~rytm estymowany, więc jego sygnał
+w~mimikrii niesie głównie rytm w~kanale przejęć.}
 \label{tab:m-tresc}
 \end{table}
 
@@ -927,7 +931,7 @@ oszacowanie skuteczności w~konkretnej firmie.
 
 \paragraph{Liczba niezależnych warstw.} Liczba warstw nie jest liczbą niezależnych źródeł.
 W~zwartej populacji studyjnej warstwy strukturalne są niemal współliniowe, a~przy
-dekorelacji topologii ich redundancja spada (sekcja~\ref{sec:m-topologia}; multipleksu strukturalnego (kontakty, hierarchia, domena) we własnym modelu zdarzeń eksperymentu dekorelacji ma AUC $1{,}0$ z~konstrukcji). Wniosek o~,,wielu niezależnych warstwach'' jest więc
+dekorelacji topologii ich redundancja spada (sekcja~\ref{sec:m-topologia}; multipleks strukturalny (kontakty, hierarchia, domena) we własnym modelu zdarzeń eksperymentu dekorelacji ma AUC $1{,}0$ z~konstrukcji). Wniosek o~,,wielu niezależnych warstwach'' jest więc
 własnością populacji, nie metody, i~każde wdrożenie powinno go sprawdzić na własnych danych.
 
 \paragraph{Zimna impersonacja.} Nadawca bez żadnego śladu w~grafie organizacji nie ma z~czym być
@@ -995,7 +999,7 @@ z~konstrukcji, sekcja~\ref{sec:m-topologia}), nie metody ---
 przeniesienie wniosku o~„wielu niezależnych warstwach” na zwartą
 organizację zawyża oczekiwania. Na grafie, w~którym kontakty,
 hierarchia i~domena niemal pokrywają się, w~warstwach strukturalnych nie ma niezależnej wiedzy;
-detektor wyniku głównego tych warstw nie używa.
+detektor wyniku głównego nie używa hierarchii ani domeny (z~warstw strukturalnych tylko kontaktów).
 
 \paragraph{RQ4 (narażenie i~granice).} Miara narażenia
 detektorowo-relatywnego pokazuje, że ranga ofiar nie chroni przed narażeniem, a~różnica między
