@@ -76,7 +76,9 @@ ruch:
 \begin{enumerate}
 \item \emph{kaskada domyślna} ($p_{\mathrm{inf}}=0{,}6$, $H=4$):
 reżim bazowy hierarchii detektorów;
-\item \emph{atak skryty} (każdy nosiciel wysyła najwyżej $K$ wiadomości, po jednej na kubełek,
+\item \emph{atak skryty} (każdy nosiciel wysyła najwyżej $K$ wiadomości, po jednej na kubełek; kubełek wysyłki
+jest liczony modulo długość tygodnia, więc wysyłka wypadająca za koniec tygodnia zawija się na jego początek,
+przed infekcję nosiciela, a~odsetka takich wysyłek przebiegi nie zapisują,
 aż do $K{=}1$, czyli fan-outu $1$ na nosiciela). Burst nadawczy jest rozsmarowany w~czasie --- reżim,
 który \emph{łamie} detekcję wolumetryczną i~izoluje sygnał
 odbiorczy; zgodnie ze stwierdzeniem~\ref{prop:withinbucket} liczniki
@@ -755,11 +757,12 @@ Protokół pełnej gęstości dodaje trzy elementy uczciwości. \emph{Pełna gę
 na Enronie każda para nadawca--adresat z~każdego pliku maildir w~obciętym oknie 1998--2002
 ($1{,}67$~mln zdarzeń-doręczeń; kopie tej samej wiadomości w~różnych folderach i~skrzynkach nie
 są deduplikowane, więc gęstość jest liczona z~powtórzeniami; ${\approx}228$ zdarzeń tła na kubełek
-sześciogodzinny wobec ${\approx}3$ w~protokole matched-core). Pełny strumień zasila historię
+sześciogodzinny wobec ${\le}0{,}15$ w~reżimie skrytym protokołu matched-core, w~którym tło to próbka
+$3{:}1$ do zdarzeń ataku i~jedyne źródło historii cech). Pełny strumień zasila historię
 cech, ale zbiór oceniany to zdarzenia ataku i~próba prawdziwych wiadomości w~proporcji $3{:}1$,
 losowana ze zwracaniem, z~ocenianą $1/3$ ofiar; prewalencja w~ocenie wynosi więc ok.~$25\%$,
-a~przy kilkudziesięciu do kilkuset negatywach testowych FPR $\le1\%$ odpowiada zeru albo kilku
-fałszywym alarmom, więc czułości@1\% na grafach realnych mają grubą rozdzielczość
+a~w~reżimach skrytych i~adaptacyjnych, przy kilkudziesięciu do kilkuset negatywach testowych,
+FPR $\le1\%$ odpowiada zeru albo kilku fałszywym alarmom (w~blaście negatywów są tysiące), więc czułości@1\% na grafach realnych mają grubą rozdzielczość
 (rozrzut po ziarnach rzędu $\pm0{,}1$).
 \emph{Prawdziwy zegar SNAP}: oba grafy odtwarzane z~ich własnych
 znaczników czasu (10 ziaren). \emph{Adresaci przyczynowi}: przejęte
@@ -827,7 +830,7 @@ GNN temporalny), ale
 spada do $0{,}68$--$0{,}72$ w~blokach skrytych.
 
 \paragraph{Lekcja gęstości (kontrast z~protokołem matched-core).}
-Pod protokołem matched-core (${\approx}3$ wiadomości tła na kubełek;
+Pod protokołem matched-core (tło to próbka prawdziwych wiadomości w~proporcji $3{:}1$ do zdarzeń ataku i~jedyne źródło historii cech, więc jego gęstość rośnie z~liczbą ataków: w~reżimie skrytym ${\le}0{,}15$ wiadomości na kubełek osi na Enronie i~$22$--$39$ na grafach SNAP (oś $28$ kubełków), w~blaście SNAP $740$--$1080$, wobec $75$--$103$ przy pełnej gęstości SNAP i~${\approx}228$ na Enronie;
 tabele w~paczce reprodukcyjnej: \texttt{exp\_cascade\_realtime\_enron.csv},
 \texttt{exp\_cascade\_realgraphs.csv}) ten sam detektor wolumetryczny tracił cały punkt
 operacyjny w~reżimie skrytym (czułość $0{,}000$ na Enronie, $\le0{,}003$ na grafach SNAP) i~sygnał
@@ -848,8 +851,8 @@ cechy COMPA mogą czytać także sygnaturę generatora. Rozstrzygnie to dopiero 
 uśpionych nosicieli. Graf studyjny wyjaśnienia gęstościowego nie osłabia: w~uprzęży ataku skrytego
 tło liczy trzykrotność zdarzeń ataku rozłożoną na trzy tygodnie, więc przy małym $K$ jest
 rzadkie --- porównywalne raczej z~protokołem matched-core niż z~pełną gęstością Enronu.
-W~rozrzedzonym protokole matched-core (${\approx}3$ wiadomości na
-kubełek) ten sam licznik jest zagłodzony. Profil jest tak cienki,
+W~rozrzedzonym protokole matched-core (w~reżimie skrytym ${\le}0{,}15$ wiadomości tła na
+kubełek na Enronie, $22$--$39$ na SNAP) ten sam licznik jest zagłodzony. Profil jest tak cienki,
 że pojedyncza wysyłka ataku nie jest w~nim odchyłką żadnej
 mierzalnej wielkości. Protokół ewaluacji (gęstość tła, zegar, generator adresatów, uśpienie
 nosicieli, reguła remisów) to wybór projektowy pierwszej kolejności --- detektor
@@ -1112,7 +1115,8 @@ korporacyjna; grafy realne sięgają około dwóch tysięcy kont. Replikacje na 
 SNAP przenoszą mechanizm poza ustawienie syntetyczne, ale przy 8--10 ziarnach na graf mają
 charakter kierunkowy, a~kontrola bibliotecznej implementacji TGN (3 ziarna) --- orientacyjny.
 Ranking detektorów zależy przy tym od protokołu: na grafie studyjnym i~przy rzadkim tle prowadzi sygnał odbiorczy pod atakiem skrytym (w~blaście
-SNAP przy rzadkim tle prowadzi wolumetria),
+SNAP w~protokole matched-core prowadzi wolumetria, ale tło tego protokołu jest w~blaście gęste, $740$--$1080$
+wiadomości na kubełek, bo rośnie z~liczbą ataków),
 przy pełnej gęstości Enronu detektor wolumetryczny jest blisko maksimum wobec atakującego naiwnego
 i~zwykłego skrytego. Ten wspólny mechanizm omawia rozdział~\ref{rozd:synteza}.
 
@@ -1178,8 +1182,9 @@ Rozkład trafień w~blaście (\texttt{exp\_blast\_inversion.csv} z~\texttt{exp\_
 gęstość --- 4 ziarna: $0{,}21$--$0{,}25$
 zdarzeń ataku z~ofiarą trafioną już w~poprzednich dwóch kubełkach, $0{,}58$--$0{,}64$ ofiar trafionych
 więcej niż raz w~całym strumieniu) nie mierzy trafień w~tym samym kubełku, więc tylko pośrednio
-wiąże się ze stw.~\ref{prop:withinbucket}; detektory rozdziału są zdarzeniowe i~widzą prefiks
-własnego kubełka.
+wiąże się ze stw.~\ref{prop:withinbucket}; detektory tabelaryczne i~COMPA widzą prefiks
+własnego kubełka, ale pamięć GNN jest ślepa wewnątrz porcji, więc dla GNN stwierdzenie może
+tłumaczyć część inwersji w~blaście.
 
 \paragraph{RQ2 (granice).} Bez propagacji sygnał wymaga fan-outu $\ge2$; atak
 chirurgiczny na jednego odbiorcę bez propagacji jest martwym polem każdego
