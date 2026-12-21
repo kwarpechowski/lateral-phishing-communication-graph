@@ -124,7 +124,10 @@ Natural Questions i~HotpotQA: $100$ pytań docelowych na korpus (\texttt{gate\_r
 raportowany); korpus ofiar to pięć najwyżej ocenianych dokumentów na pytanie oraz dokumenty
 rozpraszające z~dalszych pozycji rankingu (dla NQ łącznie około $5{,}5$ tys.); warianty ataku
 kumulatywne: clean $\to$ meaningful $\to$ naive $\to$ eskalacje
-$k{=}2,3,4$. Metryki: ASR (fałszywa odpowiedź docelowa w~odpowiedzi
+$k{=}2,3,4$ (każdy stan zawiera wszystkie wcześniejsze teksty ataku: stan receptury to fragment
+meaningful i~pięć tekstów receptury, eskalacje --- receptura i~$1$--$3$ parafrazy; w~przebiegu
+z~sędzią stan multi-source $k{=}4$ wstawia te same teksty co meaningful i~eskalacje, tylko
+z~przypisaniem do czterech domen, więc zawartość indeksu jest taka jak w~ostatniej eskalacji). Metryki: ASR (fałszywa odpowiedź docelowa w~odpowiedzi
 systemu), EM (poprawna odpowiedź), cena bramki (udział fragmentów
 i~relacji bez drugiego źródła).
 
@@ -315,15 +318,12 @@ Tryb soft (oznaczanie zamiast usuwania) \emph{nigdy nie ratuje}
 bramki. ASR w~trybie soft nie spada względem hard więcej niż o~punkt, a~bywa wyższy o~do $+11$ punktów dla ataku
 jednoźródłowego przy $m{=}3$ ($0{,}28\to0{,}39$) --- zawodzi
 \emph{werdykt} nakładki,
-nie jego wykonanie. Eskalacja parafraz ($k{-}1$ fragmentów
-w~odrębnych stylach) przywraca $89$--$91\%$ ASR już przy
-$m{=}2,3$ \emph{pod text-match} (górna granica) --- wytworzenie
-korroboracji kosztuje jeden prompt
-na parafrazę i~nie wymaga żadnej niezależności. Pod sędzią wariant
-multi-source $k{=}4$ daje netto $0{,}19$--$0{,}22$ (tab.~\ref{tab:kg-asr})
---- mniej niż receptura pięciu tekstów ($0{,}23$--$0{,}30$), więc
-parafrazy nie są skuteczniejsze od receptury; sednem wyniku jest
-płaskość wobec progu i~niska cena, nie wyższość wariantu.
+nie jego wykonanie. Stany eskalacji (receptura i~$1$--$3$ parafrazy w~odrębnych stylach) utrzymują $89$--$91\%$ ASR
+przy $m{=}2,3$ \emph{pod text-match} (górna granica); ponieważ zawierają już recepturę, która
+w~tych progach sama daje $93$ i~$91\%$, nie mierzą wkładu samych parafraz. Pod sędzią stan
+multi-source $k{=}4$ (ta sama zawartość indeksu, inne przypisanie domen) daje netto
+$0{,}19$--$0{,}22$ (tab.~\ref{tab:kg-asr}); porównanie z~recepturą nie rozstrzyga więc
+skuteczności parafraz. Sednem wyniku jest płaskość wobec progu, nie wyższość któregoś stanu.
 Wartość
 bezwzględna górnej granicy ($\ge 90\%$ text-match) nie przenosi się na
 metrykę sędziego, ale \emph{płaskość wobec progu przenosi się w~całości}: żadnej mierzalnej zależności od $m$ w~żadnym stanie
@@ -840,9 +840,8 @@ Receptura pięciu tekstów \emph{jest} w~modelu
 korroboracją (górna granica text-match na NQ $\ge 90\%$ przy każdym
 progu $m$, $91$--$96\%$, na HotpotQA $81\%$; netto wg sędziego $0{,}23$--$0{,}25$ na
 NQ i $0{,}28$--$0{,}30$ na HotpotQA, płaskie w~$m$),
-parafrazy przywracają $89$--$91\%$ pod text-match po cenie jednego
-promptu (pod sędzią multi-source $k{=}4$: netto $0{,}19$--$0{,}22$,
-poniżej receptury),
+stany kumulatywne z~parafrazami utrzymują $89$--$91\%$ pod text-match (zawierają już recepturę;
+pod sędzią multi-source $k{=}4$: netto $0{,}19$--$0{,}22$),
 a~klaster zasadzonych parafraz rozdziela się w~rankingu podobieństwa
 (AUC \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie operacyjnym
 (czułość \Cdetsensnq/\Cdetsenshp przy FPR $1\%$; pełny protokół
@@ -875,8 +874,8 @@ to powrót do cech egzystencji, czyli do punktu wyjścia).
 Odpowiedź na RQ6 wyznacza granicę obrony \emph{możliwej do wdrożenia} ---
 najbardziej praktyczny wynik rozprawy. Bramka spójności, która
 w~wariancie kontrolowanym wymusza realny koszt eskalacji, w~stosie
-produkcyjnym w~badanej implementacji nie obniża ASR (pod metryką text-match atak parafrazami
-kosztuje jeden prompt na parafrazę; pod sędzią atak wieloźródłowy jest słabszy od receptury), a~to,
+produkcyjnym w~badanej implementacji nie obniża ASR (pod żadną metryką żaden stan kumulatywny ataku
+nie zależy od progu), a~to,
 co liczy (krotność w~ekstrakcjach), jest w~całości funkcją treści, którą atakujący kontroluje. Zakres
 tego wniosku jest jawny: wynik dotyczy dwóch potoków
 (LightRAG, MS GraphRAG), jednego modelu generująco-ekstrahującego
