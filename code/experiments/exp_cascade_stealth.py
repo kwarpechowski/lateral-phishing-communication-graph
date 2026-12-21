@@ -279,6 +279,8 @@ def _eval(seed, K, timing="det", sim=None):
     if _split == "cascade":
         assert sim is None, "R19-C: podzial po kaskadach tylko z generatorem dotychczasowym"
         twins, nbr, events, _cids = _simulate_stealth(seed, K, timing, return_cids=True)
+    elif _split == "joint":  # R20: cids takze z generatora R18 (emp2)
+        twins, nbr, events, _cids = (sim or _simulate_stealth)(seed, K, timing, return_cids=True)
     else:
         twins, nbr, events = (sim or _simulate_stealth)(seed, K, timing)
     LAST_EVENTS[:] = events

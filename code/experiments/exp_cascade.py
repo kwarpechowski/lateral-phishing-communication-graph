@@ -76,7 +76,7 @@ def _recall_at_fpr(y, s, t=0.01):
     return float(tpr[m].max()) if m.any() else 0.0
 
 
-SPLIT = "org" if "org" in sys.argv else ("cascade" if "cascade" in sys.argv else "victim")  # R19-C: cascade
+SPLIT = "org" if "org" in sys.argv else ("cascade" if "cascade" in sys.argv else ("joint" if "joint" in sys.argv else "victim"))  # R19-C: cascade, R20: joint
 # Skala: 'scaleN=<int>' -> graf budowany strukturalnie (org_graph.build_structural), bez LLM.
 SCALE_N = next(
     (int(a.split("=")[1]) for a in sys.argv if a.startswith("scaleN=")), None
@@ -429,7 +429,7 @@ def _event_batches_local(events, idx, chunk=64):
 
 
 def run_seed(seed):
-    if SPLIT == "cascade":  # R19-C: identyfikatory kaskad do podzialu rozlacznego po kaskadach
+    if SPLIT in ("cascade", "joint"):  # R19-C/R20: identyfikatory kaskad
         twins, nbr, events, _cids = _simulate(seed, return_cids=True)
     else:
         twins, nbr, events = _simulate(seed)
@@ -680,6 +680,7 @@ def main():
     tag0 = f"_scale{SCALE_N}" if SCALE_N else ""
     tag0 += "_org" if SPLIT == "org" else ""
     tag0 += "_r19cascade" if SPLIT == "cascade" else ""
+    tag0 += "_r20joint" if SPLIT == "joint" else ""
     tag0 += f"_weeks{WEEKS}" if WEEKS > 1 else ""
     tag0 += R18_TAG
     if tag0:
@@ -703,6 +704,7 @@ def main():
     tag = f"_scale{SCALE_N}" if SCALE_N else ""
     tag += "_org" if SPLIT == "org" else ""
     tag += "_r19cascade" if SPLIT == "cascade" else ""
+    tag += "_r20joint" if SPLIT == "joint" else ""
     tag += f"_weeks{WEEKS}" if WEEKS > 1 else ""
     tag += R18_TAG
     out = RESULTS / f"exp_cascade{tag}.csv" if tag else RESULTS / "exp_cascade.csv"
@@ -722,6 +724,7 @@ def main():
     tag_ps = f"_scale{SCALE_N}" if SCALE_N else ""
     tag_ps += "_org" if SPLIT == "org" else ""
     tag_ps += "_r19cascade" if SPLIT == "cascade" else ""
+    tag_ps += "_r20joint" if SPLIT == "joint" else ""
     tag_ps += f"_weeks{WEEKS}" if WEEKS > 1 else ""
     tag_ps += R18_TAG
     out_ps = RESULTS / f"exp_cascade{tag_ps}_perseed.csv"
