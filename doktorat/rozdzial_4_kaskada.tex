@@ -50,9 +50,11 @@ z~definicji~\ref{def:stream}, a~porządek totalny $t(\event)=(b,\rho)$
 i~historia właściwa $H_{\strict\event}$ --- z~rozdziału
 formalnego. Detektory są budowane z~cech
 zdarzeniowo-przyczynowych w~sensie definicji~\ref{def:causal-feature}, z~dwoma wyjątkami: cech węzłów GNN (stopnie z~całej treningowej części tygodnia ataku, łącznie ze
-zdarzeniami ataku i~późniejszymi od ocenianego) oraz --- na grafach realnych (Enron, SNAP) ---
-zbioru kontaktów $N(\cdot)$, a~więc stopni i~mianowników cech fali, który powstaje z~całej osi
-czasu korpusu (look-ahead strukturalny; \texttt{exp\_cascade\_realtime\_enron.py},
+zdarzeniami ataku i~późniejszymi od ocenianego) oraz --- na Enronie i~grafach SNAP z~prawdziwym zegarem ---
+zbioru kontaktów $N(\cdot)$, który powstaje z~całej osi czasu korpusu (look-ahead strukturalny),
+a~wraz z~nim bitu kontaktu $\mathbf{1}[s\in N(v)]$, stopni, liczników i~mianowników cech fali
+oraz wyboru rdzenia kont według stopnia (na grafach SNAP z~czasem syntetycznym $N(\cdot)$ jest
+strukturą generującą, jak na grafie studyjnym, więc nie jest look-aheadem; \texttt{exp\_cascade\_realtime\_enron.py},
 \texttt{exp\_cascade\_realgraphs\_temporal.py}).
 Liczniki wolumetryczne i~pamięć modelu temporalnego widzą wyłącznie
 zdarzenia o~\emph{ściśle wcześniejszym} znaczniku czasu; jest to
@@ -756,7 +758,8 @@ z $0{,}94$ do $0{,}88$ (spadek zgodny z~komponentem porządku, z~zastrzeżeniem 
 z~sekcji~\ref{sec:k-ograniczenia}) i~GNN do $0{,}77$--$0{,}79$ (w~reżimie skrytym emp bez spadku) --- znaczna część tego, co czyta wyuczona pamięć,
 to sygnał niezależny od porządku (stopnie --- w~GNN liczone z~treningowej części tygodnia ataku,
 łącznie z~wysyłkami ataku tych samych nosicieli, więc częściowo przeciek --- struktura kontaktów,
-aktywność), nie porządek.
+na grafach realnych liczona z~całego korpusu, więc także look-ahead strukturalny, aktywność),
+nie porządek.
 
 \paragraph{Adaptacyjny insider --- uczciwa granica.}
 Gdy przejęte konto dodatkowo pisze tylko we własnych aktywnych
@@ -898,7 +901,8 @@ blastu \texttt{CollegeMsg} ($0{,}66$) jest zapisana wyłącznie we wcześniejsze
 ($0{,}90$, kontrola permutacji $0{,}66$ --- wynik zgodny z~sygnałem porządku, z~zastrzeżeniem
 reguły remisów z~sekcji~\ref{sec:k-ograniczenia});
 reżim adaptacyjny wyraźnie ścina przewagę wolumetrycznego na \texttt{CollegeMsg}, a~w~wariancie ograniczonym (najbliższe aktywne kubełki, $\text{okno}\le7$ dni) AUC
-wolumetrycznego spada jeszcze niżej ($0{,}78$/$0{,}75$), choć jego przewaga się nie zmniejsza. Audyt sondy czasu: mediana opóźnienia iniekcji
+wolumetrycznego spada jeszcze niżej ($0{,}78$/$0{,}75$); na \texttt{CollegeMsg} jego przewaga się
+przy tym nie zmniejsza ($+0{,}04\to+0{,}06$), na \texttt{email-Eu-core} maleje ($+0{,}23\to+0{,}13$). Audyt sondy czasu: mediana opóźnienia iniekcji
 to zaledwie $1{,}2$--$1{,}4$ dnia (wobec $14$--$51$ dni w~wariancie
 nieograniczonym), a~sam czas iniekcji rozdziela strumienie na poziomie
 $0{,}73$--$0{,}86$ AUC --- część przewagi wolumetrycznego nad
@@ -981,7 +985,8 @@ nadzorowanej (kropki) i~średniej rang (krzyżyki) względem najlepszego z~trzec
 (\texttt{r15\_summary\_auc.csv}, \texttt{r15\_real\_summary\_auc.csv}). Rysunek pokazuje
 estymaty punktowe; werdykty z~przedziałami ufności podaje panel fuzji w~dodatku~\ref{dodatek:a}.
 Fuzja nadzorowana przegrywa wyraźnie tam, gdzie jeden detektor dominuje jednostronnie
-($K{=}1$, $-0{,}06$, oraz Enron w~reżimie adaptacyjnym ograniczonym, $-0{,}03$); w~13 reżimach
+($K{=}1$, $-0{,}06$, istotnie; Enron w~reżimie adaptacyjnym ograniczonym, $-0{,}03$, tylko w~estymacie
+punktowym, nieistotnie); w~13 reżimach
 zyskuje $+0{,}02$--$0{,}06$ (najwięcej w~blaście \texttt{CollegeMsg}), w~pozostałych 11 różnica mieści
 się w~$\pm0{,}015$.
 Skróty w~etykietach: \emph{det} --- harmonogram ataku deterministyczny, \emph{emp} --- odstępy
@@ -1077,7 +1082,7 @@ przy pełnej gęstości Enronu detektor wolumetryczny jest blisko maksimum wobec
 i~zwykłego skrytego. Ten wspólny mechanizm omawia rozdział~\ref{rozd:synteza}.
 
 \paragraph{Granica modelu zagrożeń.} Atak na jednego odbiorcę bez propagacji nie tworzy fali i~pozostaje poza
-sygnałem każdego badanego detektora (sekcja~\ref{sec:k-granice}). To granica detektorów fali
+sygnałem każdego badanego detektora fali i~wolumetrii (sekcja~\ref{sec:k-granice}). To granica detektorów fali
 i~wolumetrii zmierzona w~środowisku bez bitu rytmu; sygnał rytmu, też będący metadaną, może
 ją częściowo przebić (multipleks wychwytuje kanał przejęć na poziomie $0{,}061$@1\%,
 rozdz.~\ref{rozd:multipleks});
@@ -1095,7 +1100,7 @@ dzięki gęstniejącemu profilowi nadawcy. Po pierwsze, w~reżimach naiwnym i~sk
 $51$--$74\%$ wysyłek ataku pochodzi od kont bez wysyłki w~poprzednim tygodniu, a~sonda samego
 czasu wstrzyknięcia rozdziela klasy z~AUC $0{,}94$--$0{,}98$ (średnie po ziarnach); detektor 1-hop bez cech
 czasowych osiąga w~blaście $0{,}85$, przy czym jego stopnie pochodzą z~całego korpusu
-(look-ahead strukturalny, sekcja~\ref{sec:k-dane}). Cechy COMPA (nowość czasowa, aktywność nadawcy) mogą więc
+(look-ahead strukturalny, sekcja~\ref{sec:k-model}). Cechy COMPA (nowość czasowa, aktywność nadawcy) mogą więc
 czytać uśpienie nosiciela i~sygnaturę generatora, a~nie odchyłkę od gęstego profilu. Po
 drugie, w~\texttt{exp\_cascade\_realtime\_enron\_full.py} zdarzenia ataku są dopisywane na końcu
 strumienia, a~porządek w~kubełku wyznacza stabilne sortowanie po (kubełek, indeks). Każde
