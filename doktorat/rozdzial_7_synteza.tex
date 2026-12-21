@@ -34,8 +34,8 @@ wykorzystują zdarzenia ataku z~okresu ewaluacji w~treningu
 (stw.~\ref{prop:split}). Podział indukcyjny po organizacjach
 (sekcja~\ref{sec:k-stabilnosc}) pokazuje dodatkowo, że miarą
 jest wtedy \emph{transfer ryzyka}. Ze wzrostem skali najlepiej
-transferuje kontekst ręczny (na każdej skali prowadzi w~AUC), a~model nauczony wypada słabiej --- jego punkt pracy jest przy większych skalach niższy niż przy 19
-firmach ($0{,}11\to0{,}05$--$0{,}07$; porównanie miesza skalę z~budżetem treningu ($120$ epok przy 19 firmach, $80$ przy 30 i~200) i~liczbą ziaren ($5$ wobec $3$), a~różnice mieszczą się w~rozrzucie po ziarnach, więc to obserwacja kierunkowa)
+transferuje kontekst ręczny (na każdej skali prowadzi w~AUC), a~model nauczony ma najniższy punkt pracy na każdej skali, ale przy równym budżecie treningu
+nie słabnie istotnie ze skalą ($+0{,}03$ [$-0{,}01$; $0{,}06$] między 19 a~200 firmami, sekcja~\ref{sec:d-r18})
 --- zmiana
 protokołu zmienia ranking detektorów, więc protokół jest częścią
 wyniku, nie tłem.
@@ -52,7 +52,7 @@ wynik ($0{,}79$), więc przewaga, która przeżywa, jest sygnałem niezależnym 
 (stopnie --- w~GNN częściowo przeciek z~treningowej części tygodnia ataku --- i~struktura kontaktów,
 liczona z~całego korpusu, więc także look-ahead strukturalny),
 a~nie interakcyjnym (osłabione tw.~\ref{thm:injection}); to pomiar protokołu rzadkiego
-tła (tło $3{:}1$ do zdarzeń ataku, w~reżimie skrytym ${\le}0{,}15$ wiadomości na kubełek osi) --- przy pełnej gęstości
+tła (tło $3{:}1$ do zdarzeń ataku, w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości na kubełek osi) --- przy pełnej gęstości
 wolumetria osiąga $0{,}98$--$0{,}99$ (tab.~\ref{tab:k-enron}).
 
 \paragraph{Warunek (d): realistyczna fabrykacja.} Przegląd poziomów fabrykacji
@@ -79,10 +79,11 @@ skrytym na grafie studyjnym i~przy rzadkim tle matched-core), ale replikacja na 
 ogranicza twierdzenie --- dominuje detekcja wolumetryczna,
 a~uczciwą granicą panelu jest atakujący adaptacyjny.
 \item \textbf{RQ2 (granice sygnału; rozdz.~\ref{rozd:kaskada})} ---
-bez propagacji wykrywalność wymaga fan-outu $\ge2$ (przy zerowej zakaźności wykrywany
-jest łączna aktywność nadawcy, nie burst, a~ręczne cechy odbiorcze są na poziomie losowym); przy fan-oucie $1$ sygnał daje
+bez propagacji wykrywalność wymaga fan-outu $\ge2$ (przy zerowej zakaźności i~wysyłkach rozłożonych w~czasie wykrywana
+jest łączna aktywność nadawcy, a~ręczne cechy odbiorcze są na poziomie losowym; przy prawdziwym burście
+rosną do $0{,}71$--$0{,}84$, sekcja~\ref{sec:d-r18}); przy fan-oucie $1$ sygnał daje
 propagacja; sygnał odbiorczy nie degraduje ze skalą w~kontekście ręcznym
-(punkt pracy modelu nauczonego jest przy 30 i~200 firmach niższy niż przy 19, kierunkowo: inne epoki i~ziarna), pod szumem etykiet najszybciej traci model nauczony,
+(przy równym budżecie treningu model nauczony też nie słabnie istotnie ze skalą), pod szumem etykiet najszybciej traci model nauczony,
 a~przy realnej
 prewalencji pozostaje instrumentem triażu.
 \item \textbf{RQ3 (sygnał międzywarstwowy;
@@ -145,7 +146,7 @@ nadawcy bez historii, a~przy większym zasięgu ogranicza ją szum
 estymacji). GNN statyczny rankinguje blisko
 najlepszych detektorów (AUC $0{,}84$, czułość $0{,}12$; tab.~\ref{tab:k-detektory}), ale uczy
 się na cechach krawędzi z~bitem rytmu, więc rozprawa nie rozdziela wkładu samej topologii od
-wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji sygnału odbiorczego nie ma, a~sygnał aktywności nadawcy wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
+wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji i~bez burstu sygnału odbiorczego nie ma, a~sygnał aktywności nadawcy wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
 szum etykiet (nauczony model degraduje najszybciej), prewalencja
 (triaż, nie autonomiczna obrona).
 
@@ -156,7 +157,7 @@ Najmniej oczywista z~przekrojowych prawidłowości łączy rozdziały
 \ref{rozd:kaskada} i~\ref{rozd:multipleks}: \emph{ten sam sygnał
 ginie lub dominuje zależnie od tła, na którym się go mierzy}.
 W~rozdziale~\ref{rozd:kaskada} pod protokołem matched-core
-(w~reżimie skrytym ${\le}0{,}15$ wiadomości tła na kubełek na Enronie, $22$--$39$ na SNAP) detektor wolumetryczny traci
+(w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości tła na kubełek na Enronie, $19$--$42$ na SNAP) detektor wolumetryczny traci
 cały punkt operacyjny w~reżimie skrytym (czułość $0{,}000$ na Enronie, ${\le}0{,}003$ na SNAP),
 a~sygnał odbiorczy wygląda na jedynego ocalałego --- pod pełną
 gęstością Enronu i~grafów SNAP hierarchia się odwraca. Wolumetryczny
@@ -238,8 +239,8 @@ zasady byłby kanał bez dostępu zapisu, w~którym atak wywołuje sprawdzane zd
 go nie odróżnia; rozprawa takiego testu nie przeprowadza, bo żaden zmierzony kanał nie spełnia obu
 warunków. Przypadki ominięcia zmierzone w~rozprawie leżą
 poza jej zakresem: bez propagacji fala odbiorcza nie powstaje (falę omija każdy atak bez propagacji; przy fan-oucie $\ge2$ wykrywalność daje łączna aktywność nadawcy,
-a~przy fan-oucie $1$ bez propagacji także burst znika --- martwe pole detektorów fali
-i~wolumetrii),
+a~przy fan-oucie $1$ bez propagacji także burst znika --- martwe pole detektorów ręcznych, ścieżkowych i~wolumetrycznych, z~GNN temporalnym
+na granicy poziomu losowego),
 a~warstwy wewnętrzne multipleksu, choć poza zasięgiem OSINT, milczą dla nadawców zimnych, którzy
 je omijają. W~rozprawie żaden zmierzony kanał nie spełnia obu warunków bez wyjątku (fala da się
 ominąć bez propagacji, warstwy wewnętrzne przy zimnym starcie; proweniencji w~realnej postaci nie zmierzono --- warianty
@@ -276,15 +277,16 @@ wolumetrią nadawczą, więc cechy liczone \emph{po stronie nadawcy}
 (rytm, liczniki) są do skopiowania, a~sygnał o~większej odporności
 czytać należy po stronie \emph{odbiorców} (fala kaskady; kanał mieszany, zob. sekcja~\ref{sec:s-kanal}).
 Atakujący kształtuje
-falę wyborem odbiorców i~czasu wysyłek --- ale jej przewaga
-polega na tym, że rozkładanie wysyłek w~czasie, które likwiduje
-burst nadawczy, nie likwiduje skupienia odbiorców w~jednym otoczeniu:
-cechy fali liczą pocztę \emph{przychodzącą} do otoczenia ofiary,
-a~ta pozostaje skupiona w~przestrzeni nawet wtedy, gdy atak
-rozkłada się w~czasie. Tab.~\ref{tab:k-fanout} tego nie dowodzi: przy zerowej zakaźności
-i~fan-oucie $\ge2$ model temporalny osiąga AUC $0{,}75$--$0{,}93$, ale ręczne cechy odbiorcze są
-tam na poziomie losowym, więc ten wynik niesie raczej łączna aktywność nadawcy (wysyłki rozłożone co $8$ kubełków, bez burstu) niż fala odbiorcza. Martwe pole to fan-out $1$ bez propagacji --- atak
-na jednego odbiorcę bez dalszej kaskady nie tworzy w~żadnym oknie przyczynowym burstu ani fali.
+falę wyborem odbiorców i~czasu wysyłek. Rozkładanie wysyłek w~czasie likwiduje burst nadawczy,
+a~bez propagacji likwiduje też sygnał odbiorczy czytany przez cechy ręczne: w~ataku chirurgicznym
+ręczne cechy odbiorcze mają $0{,}71$--$0{,}84$ przy prawdziwym burście i~$0{,}50$--$0{,}53$ przy wysyłkach
+rozłożonych co $8$ kubełków (fan-out $\ge2$, sekcja~\ref{sec:d-r18}; tab.~\ref{tab:k-fanout}). Model temporalny
+osiąga tam przy rozłożonych wysyłkach AUC $0{,}75$--$0{,}93$, więc ten wynik niesie raczej łączna
+aktywność nadawcy niż fala odbiorcza. Pod atakiem skrytym z~propagacją sygnał odbiorczy niesie
+kaskada (tab.~\ref{tab:k-stealth}), a~nie samo skupienie odbiorców w~przestrzeni. Martwe pole to fan-out $1$
+bez propagacji --- atak na jednego odbiorcę bez dalszej kaskady nie tworzy burstu ani fali w~żadnym
+wariancie R18-D (detektory ręczne, ścieżkowe i~wolumetryczne na poziomie losowym przy wysyłce
+w~jednym kubełku i~rozłożonej; GNN temporalny na granicy poziomu losowego).
 Wniosek: na grafie studyjnym i~przy rzadkim tle (matched-core) kanałem sygnałowym odporniejszym na
 piszącego atakującego
 jest otoczenie odbiorców, nie emisje konta; na tle o~pełnej
@@ -469,7 +471,7 @@ okres oceny; rozszerzenie okna estymacji na okres oceny może wielokrotnie zawy�
 
 \paragraph{Gdzie monitor zawodzi.} Martwe pole jest konkretne.
 Pojedyncza prośba o~przelew z~przejętego konta, bez dalszej propagacji, jest niewidoczna
-dla każdego detektora fali i~wolumetrii w~środowisku bez bitu rytmu (rozdz.~\ref{rozd:kaskada}), a~multipleks wychwytuje kanał
+dla detektorów ręcznych, ścieżkowych i~wolumetrycznych w~środowisku bez bitu rytmu (GNN temporalny na granicy poziomu losowego) (rozdz.~\ref{rozd:kaskada}), a~multipleks wychwytuje kanał
 przejęć tylko słabo ($0{,}061$@1\% w~mieszance ablacyjnej (multipleks z~rytmem estymowanym, próg cross-fittingu) --- inne ustawienie niż pojedynczy atak chirurgiczny z~rozdz.~\ref{rozd:kaskada}, rozdz.~\ref{rozd:multipleks}) --- kontrola procesowa prowadzona
 innym kanałem pozostaje warunkiem koniecznym, a~detektor
 kaskadowy ma ją \emph{uzupełniać}, nie zastępować. Zimna

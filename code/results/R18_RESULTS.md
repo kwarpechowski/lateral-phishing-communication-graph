@@ -53,8 +53,8 @@ COMPA 0,68). Przy stałym tle niezależnym od K kontrast odbiorczy zostaje.
 
 | | 19 org. | 30 org. | 200 org. |
 |---|---|---|---|
-| GNN AUC (80 / 120 ep.) | 0,82 / 0,82 | 0,80 / 0,80 | 0,80 / 0,81 |
-| GNN cz.@1% (80 / 120 ep.) | 0,11 / 0,09 | 0,08 / 0,08 | 0,06 / 0,06 |
+| GNN AUC (80 / 120 ep.) | 0,82 / 0,82 | 0,80 / 0,80 | 0,80 / 0,80 |
+| GNN cz.@1% (80 / 120 ep.) | 0,11 / 0,09 | 0,07 / 0,08 | 0,06 / 0,06 |
 | kontekst AUC | 0,84 | 0,84 | 0,87 |
 | COMPA AUC / cz.@1% | 0,75 / 0,23 | 0,76 / 0,23 | 0,80 / 0,25 |
 
@@ -69,30 +69,30 @@ COMPA 0,68). Przy stałym tle niezależnym od K kontrast odbiorczy zostaje.
 | AUC | F=1 | F=2 | F=3 | F=5 |
 |---|---|---|---|---|
 | COMPA, spread 0 / 8 | 0,50 / 0,50 | 0,73 / 0,68 | 0,84 / 0,75 | 0,89 / 0,83 |
-| kontekst ręczny, spread 0 / 8 | 0,49 / 0,49 | 0,71 / 0,53 | 0,77 / 0,50 | 0,84 / 0,54 |
+| kontekst ręczny, spread 0 / 8 | 0,49 / 0,49 | 0,71 / 0,52 | 0,77 / 0,50 | 0,84 / 0,53 |
 | hopper, spread 0 / 8 | 0,50 / 0,50 | 0,68 / 0,51 | 0,84 / 0,49 | 0,89 / 0,51 |
 | GNN, spread 0 / 8 | 0,57 / 0,57 | 0,76 / 0,73 | 0,85 / 0,83 | 0,95 / 0,93 |
 
 | Hipoteza | Wynik | Werdykt |
 |---|---|---|
 | H18-D1: COMPA spread 0 − 8 > 0 (F ≥ 2) | +0,05 [0,02; 0,09], +0,08, +0,07 | **spełniona** |
-| H18-D2: kontekst przy spread 8 na poziomie losowym | 0,49–0,54 (odchylenie od 0,5 ≤ 0,035) | **spełniona** |
+| H18-D2: kontekst przy spread 8 na poziomie losowym | 0,49–0,53 (reguła: odchylenie od 0,5 ≤ 0,05) | **spełniona** |
 
 Poza hipotezami: prawdziwy burst podnosi też ręczny kontekst i hopper z poziomu losowego do
 0,68–0,89 — przy wysyłkach w jednym kubełku fala jest widoczna po stronie odbiorców.
 
 ## R18-E — gęstość tła w protokole matched-core (tylko kolumny gęstości, decyzja autora 1)
 
-| Graf, reżim | Zdarzenia ataku | Tło na kubełek osi | Tło na kubełek z ruchem |
+| Graf, reżim | Zdarzenia ataku | Tło na kubełek osi | Tło na kubełek z ≥1 wylosowaną wiadomością tła |
 |---|---|---|---|
 | Enron, skryty (det / emp) | 101–143 / 70–152 | 0,03–0,06 | 1,2–1,3 |
 | Enron, blast | 1997–4218 | 0,82–1,73 | 4,1–7,1 |
 | email-Eu-core, skryty | 176–250 | 19–27 | 19–27 |
 | email-Eu-core, blast | 6489–7300 | 695–782 | 695–782 |
 | CollegeMsg, skryty | 332–390 | 36–42 | 36–42 |
-| CollegeMsg, blast | 9022–11 055 | 967–1185 | 967–1185 |
+| CollegeMsg, blast | 9022–11 055 | 967–1184 | 967–1184 |
 
-Oś Enronu: 7304 kubełki, 3489 z ruchem; strumień 1 666 924 zdarzeń (jak w rozprawie). AUC GNN
+Oś Enronu: 7304 kubełki (3489 z ruchem w całym korpusie; mianownik ostatniej kolumny to kubełki z tłem wylosowanym w danym przebiegu); strumień 1 666 924 zdarzeń (jak w rozprawie). AUC GNN
 na matched-core SNAP rozbiega się na tej architekturze (120/300 wierszy NaN) — nie wchodzi do wyników.
 
 ## Skutki dla tekstu rozprawy (według sekcji „Skutek dla tekstu” prerejestracji)
@@ -112,3 +112,10 @@ na matched-core SNAP rozbiega się na tej architekturze (120/300 wierszy NaN) �
 5. **Matched-core (słownik, 5.11, 8.4, 9.1, dod. C.5).** Ograniczenie „≤0,15” i wartości SNAP
    zastąpić zmierzonymi kolumnami (tabela wyżej).
 6. **Zależność od `PYTHONHASHSEED`** — ujawnić w dodatku o reprodukowalności i w README paczek.
+
+## Odstępstwa od „Skutku dla tekstu” (decyzja po wynikach, 21.12.2026)
+
+- Tab. 5.3 zachowuje dotychczasowy emp jako wariant główny; emp2 jest w tab. C.9 obok niego
+  (H18-A1 niespełniona, emp2 zmienia wielkość ataku, więc nie jest czystszym wariantem głównym).
+- Tab. d-skala (C.4) i tab. 5.5 bez zmian; odpowiedniki przy równym budżecie i z prawdziwym burstem
+  to tab. C.11 i C.12, z odsyłaczami w tekście. Tab. C.10 podaje AUC i czułość@1%.
