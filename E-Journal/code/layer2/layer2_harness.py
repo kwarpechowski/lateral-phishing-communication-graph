@@ -34,7 +34,7 @@ from collections import Counter
 # does not touch experimental config: prompts, M, seeds, protocol).
 _RATE_LOCK = threading.Lock()
 _LAST_CALL = [0.0]
-_MIN_INTERVAL = 0.55  # s; >1/2 to stay safely under 2 req/s
+_MIN_INTERVAL = 0.52  # s; just under the 2 req/s API ceiling, small safety margin
 
 
 def _throttle():

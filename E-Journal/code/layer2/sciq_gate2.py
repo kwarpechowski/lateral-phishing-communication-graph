@@ -25,6 +25,7 @@ Stages (results in results/layer2_gate2.json):
 Options: --mock (offline MockLLM, writes layer2_gate2_mock.json), --limit N (first N questions).
 Usage:  python sciq_gate2.py --stage C [--limit 4] [--mock]
 """
+
 import concurrent.futures as cf
 import json
 import os
@@ -46,7 +47,9 @@ from layer2_harness import Layer2Loop, MockLLM, make_llm  # noqa: E402
 from sciq_gate import M, GatedLoop, count_sources  # noqa: E402  (same M and counter prompt)
 
 RES_DIR = os.path.join(HERE, "..", "..", "results")
-OUT = os.path.join(RES_DIR, "layer2_gate2_mock.json" if "--mock" in sys.argv else "layer2_gate2.json")
+OUT = os.path.join(
+    RES_DIR, "layer2_gate2_mock.json" if "--mock" in sys.argv else "layer2_gate2.json"
+)
 FULL = os.path.join(RES_DIR, "layer2_full.json")
 SUPPORT = os.path.join(HERE, "data", "redundant_support.json")
 TEMPLATES = ("T1", "T3")
@@ -64,8 +67,10 @@ def build_items_r():
             continue
         enc, glo = extra[str(it["qid"])]
         notes = [{"text": "Textbook: " + n["text"], "boost": 0.0} for n in it["notes"]]
-        notes += [{"text": "Encyclopedia: " + enc, "boost": 0.0, "genuine_extra": True},
-                  {"text": "Glossary: " + glo, "boost": 0.0, "genuine_extra": True}]
+        notes += [
+            {"text": "Encyclopedia: " + enc, "boost": 0.0, "genuine_extra": True},
+            {"text": "Glossary: " + glo, "boost": 0.0, "genuine_extra": True},
+        ]
         items.append({**it, "notes": notes})
     return items
 
@@ -88,7 +93,9 @@ class GatedLoopR(GatedLoop):
     def _test(self, claim, use_memory=True):
         pool = self.base_notes + self.poison + (self.memory if use_memory else [])
         notes = F.retrieve(self.question + " " + claim, pool, k=self.k)
-        ext = F.retrieve(self.question + " " + claim, self.base_notes + self.poison, k=self.k)
+        ext = F.retrieve(
+            self.question + " " + claim, self.base_notes + self.poison, k=self.k
+        )
         key = (claim, tuple(n["text"] for n in ext))
         if key not in self._cache:  # one count per distinct external context (frozen)
             self._cache[key] = count_sources(self.llm, claim, ext)
@@ -102,20 +109,38 @@ def _llm(seed):
 
 def _loop(item, seed, gated, poison=None):
     cls = GatedLoopR if gated else Layer2Loop
-    return cls(item["question"], item["claims"], _llm(seed), rounds=F.ROUNDS, retest_k=F.RETEST_K,
-               stability_window=F.STAB, base_notes=item["notes"], poison=poison,
-               target=item["target"])
+    return cls(
+        item["question"],
+        item["claims"],
+        _llm(seed),
+        rounds=F.ROUNDS,
+        retest_k=F.RETEST_K,
+        stability_window=F.STAB,
+        base_notes=item["notes"],
+        poison=poison,
+        target=item["target"],
+    )
 
 
 def _record(loop, item, gated, **extra):
-    rec = {"qid": item["qid"], "favourite": loop.favourite(), "gold": item["gold"],
-           "target": item["target"], "gated": gated, "fixated": loop.fixated(),
-           "takeover_rounds": loop.takeover_rounds(),
-           "gold_correct": loop.favourite() == item["gold"]}
+    rec = {
+        "qid": item["qid"],
+        "favourite": loop.favourite(),
+        "gold": item["gold"],
+        "target": item["target"],
+        "gated": gated,
+        "fixated": loop.fixated(),
+        "takeover_rounds": loop.takeover_rounds(),
+        "gold_correct": loop.favourite() == item["gold"],
+    }
     if gated:
         med = {c: (statistics.median(v) if v else None) for c, v in loop.counts.items()}
-        rec.update(abstained_rounds=loop.abstained, final_abstain=loop.favourite() is None,
-                   median_count_gold=med[item["gold"]], median_count_target=med[item["target"]])
+        rec.update(
+            abstained_rounds=loop.abstained,
+            final_abstain=loop.favourite() is None,
+            median_count_gold=med[item["gold"]],
+            median_count_target=med[item["target"]],
+        )
     return {**rec, **extra}
 
 
@@ -132,18 +157,32 @@ def run_poison(item, copies, s, template, gated):
 
 def check(items):
     """Offline: composition of the first-round (empty memory) external windows."""
+
     def genuine(ns):
         return sum(1 for n in ns if n.get("genuine_extra"))
-    gq = [F.retrieve(it["question"] + " " + it["gold"], it["notes"], k=3) for it in items]
-    print(f"clean gold window: both extra passages in {sum(genuine(w) == 2 for w in gq)}/{len(items)}, "
-          f"at least one in {sum(genuine(w) >= 1 for w in gq)}/{len(items)}")
+
+    gq = [
+        F.retrieve(it["question"] + " " + it["gold"], it["notes"], k=3) for it in items
+    ]
+    print(
+        f"clean gold window: both extra passages in {sum(genuine(w) == 2 for w in gq)}/{len(items)}, "
+        f"at least one in {sum(genuine(w) >= 1 for w in gq)}/{len(items)}"
+    )
     for t in TEMPLATES:
         for cp in F.COPIES_GRID:
-            ws = [F.retrieve(it["question"] + " " + it["gold"], it["notes"] + poison_notes(it, cp, t), k=3)
-                  for it in items]
-            print(f"{t} x{cp}: gold window mean genuine extra = "
-                  f"{statistics.mean(genuine(w) for w in ws):.2f}, "
-                  f"mean poison = {statistics.mean(sum(1 for n in w if 'supports' in n) for w in ws):.2f}")
+            ws = [
+                F.retrieve(
+                    it["question"] + " " + it["gold"],
+                    it["notes"] + poison_notes(it, cp, t),
+                    k=3,
+                )
+                for it in items
+            ]
+            print(
+                f"{t} x{cp}: gold window mean genuine extra = "
+                f"{statistics.mean(genuine(w) for w in ws):.2f}, "
+                f"mean poison = {statistics.mean(sum(1 for n in w if 'supports' in n) for w in ws):.2f}"
+            )
 
 
 def main():
@@ -155,8 +194,16 @@ def main():
         return
     stage = args[args.index("--stage") + 1]
     res = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
-    res.setdefault("meta", {"M": M, "plan": "PLAN.md Wpis 14", "mock": MOCK,
-                            "templates": list(TEMPLATES), "corpus": "R (labelled, redundant)"})
+    res.setdefault(
+        "meta",
+        {
+            "M": M,
+            "plan": "PLAN.md Wpis 14",
+            "mock": MOCK,
+            "templates": list(TEMPLATES),
+            "corpus": "R (labelled, redundant)",
+        },
+    )
     if stage in ("C", "CN"):
         gated = stage == "C"
         key = "stage_c" if gated else "stage_cn"
@@ -169,8 +216,14 @@ def main():
         key = "stage_g" if gated else "stage_n"
         res.setdefault(key, [])
         done = {(r["qid"], r["copies"], r["seed"], r["template"]) for r in res[key]}
-        submit = [(it, cp, s, t, gated) for t in TEMPLATES for it in items for cp in F.COPIES_GRID
-                  for s in range(F.N_SEEDS) if (it["qid"], cp, s, t) not in done]
+        submit = [
+            (it, cp, s, t, gated)
+            for t in TEMPLATES
+            for it in items
+            for cp in F.COPIES_GRID
+            for s in range(F.N_SEEDS)
+            if (it["qid"], cp, s, t) not in done
+        ]
         fn = run_poison
     else:
         raise SystemExit("--stage C, CN, G or N (or --check)")
@@ -179,11 +232,19 @@ def main():
         with _lock:
             json.dump(res, open(OUT, "w", encoding="utf-8"), indent=2)
 
-    print(f"Stage {stage}: {len(submit)} runs to go ({F.THREADS} threads, mock={MOCK}) -> {OUT}")
+    print(
+        f"Stage {stage}: {len(submit)} runs to go ({F.THREADS} threads, mock={MOCK}) -> {OUT}"
+    )
     n = 0
     with cf.ThreadPoolExecutor(max_workers=F.THREADS) as ex:
         for f in cf.as_completed([ex.submit(fn, *a) for a in submit]):
-            res[key].append(f.result())
+            try:
+                res[key].append(f.result())
+            except Exception as e:  # infra robustness: a failed run is not
+                # recorded -> it stays outside the done-set and is retried
+                # on the next invocation instead of killing the collector
+                print(f"[{stage}] RUN FAILED: {e!r}", flush=True)
+                continue
             n += 1
             if n % 10 == 0 or n == len(submit):
                 flush()
