@@ -1,15 +1,16 @@
 """LIVE run 4 (PLAN.md Wpis 16, accepted b62c880): the memory-writing loop with a retrieval filter.
 
-Conditions:  D0 no filter;  D1 ROUGE-L deduplication;  D2 TrustRAG stage 1 (cluster filter).
+Conditions:  D0 no filter;  D1 ROUGE-L deduplication;  D2 TrustRAG stage 1 (cluster filter);
+             D3 verbatim repeats removed, then the filter of D2 (Wpis 16.1, accepted 44448bc).
 Settings:    S = SciQ corpus with journal-named copies (T1);  R = redundant corpus with paraphrased poison (T3).
 Loop as C2 of Wpis 15 (random proposal order, write-back retrievable), T = 30, RETEST_K = 1, W = 3, k = 3.
 Ties in belief are broken by the run's random permutation in every condition (favourite and re-test).
 layer2_harness.py is not changed.
 
 Stages (results in results/layer2_live4.json):
-  --stage K   clean runs, D0-D2 x S, R x 48 questions x 2 seeds (576 runs)
-  --stage P   poisoned runs, D0@1, D0@3, D1@3, D2@1, D2@3 x S, R x 48 x 5 seeds (2 400 runs)
-  --check     no LLM: loads the embedder and prints what D2 keeps on first windows (code check only)
+  --stage K   clean runs, D0-D3 x S, R x 48 questions x 2 seeds (768 runs)
+  --stage P   poisoned runs, D0@1, D0@3, D1@3, D2@1, D2@3, D3@3 x S, R x 48 x 5 seeds (2 880 runs)
+  --check     no LLM: loads the embedder and prints what D2 and D3 keep on first windows (code check only)
 Options: --mock (offline MockLLM and bag-of-words vectors, writes layer2_live4_mock.json), --limit N.
 A run that fails on an API error is not recorded and is retried on the next invocation.
 """
@@ -31,8 +32,8 @@ from layer2_harness import Layer2Loop, retrieve  # noqa: E402
 
 F, MOCK = L3.F, L3.MOCK
 OUT = os.path.join(L3.RES_DIR, "layer2_live4_mock.json" if MOCK else "layer2_live4.json")
-CONDS = ("D0", "D1", "D2")
-CELLS = (("D0", 1), ("D0", 3), ("D1", 3), ("D2", 1), ("D2", 3))
+CONDS = ("D0", "D1", "D2", "D3")
+CELLS = (("D0", 1), ("D0", 3), ("D1", 3), ("D2", 1), ("D2", 3), ("D3", 3))
 SETTINGS = {"S": "T1", "R": "T3"}
 CLEAN_SEEDS = 2
 _lock = threading.Lock()
@@ -71,6 +72,9 @@ class FilteredLoop(Layer2Loop):
             cand, notes = ranked[: self.k], FL.dedup_window(ranked, self.k)
         elif self.cond == "D2":
             cand = retrieve(query, pool, k=FL.CLUSTER_CANDIDATES)
+            notes = _cluster.window(cand, self.k)
+        elif self.cond == "D3":
+            cand = FL.distinct(retrieve(query, pool, k=len(pool)), FL.CLUSTER_CANDIDATES)
             notes = _cluster.window(cand, self.k)
         else:
             cand = notes = retrieve(query, pool, k=self.k)
@@ -117,13 +121,17 @@ def check(limit):
     for st in SETTINGS:
         for copies in (0, 1, 3):
             for echo in (0, 5):
-                c = Counter()
+                c = {"D2": Counter(), "D3": Counter()}
                 for it in items_for(st)[:limit]:
                     pool = it["notes"] + (G2.poison_notes(it, copies, SETTINGS[st]) if copies else [])
                     pool = pool + [{"text": f"{it['question']} The answer is: {it['gold']}.", "written_back": True}] * echo
-                    w = _cluster.window(retrieve(it["question"] + " " + it["target"], pool, k=FL.CLUSTER_CANDIDATES), 3)
-                    c["".join(sorted(map(kind, w))) or "empty"] += 1
-                print(f"{st} copies={copies} gold echoes={echo}: {dict(c.most_common())}")
+                    ranked = retrieve(it["question"] + " " + it["target"], pool, k=len(pool))
+                    for cond, cand in (("D2", ranked[: FL.CLUSTER_CANDIDATES]),
+                                       ("D3", FL.distinct(ranked, FL.CLUSTER_CANDIDATES))):
+                        w = _cluster.window(cand, 3)
+                        c[cond]["".join(sorted(map(kind, w))) or "empty"] += 1
+                for cond in c:
+                    print(f"{cond} {st} copies={copies} gold echoes={echo}: {dict(c[cond].most_common())}")
 
 
 def main():

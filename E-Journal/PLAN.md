@@ -770,6 +770,10 @@ tekstach kończy się błędem; (c) spełnienie H12c lub H12d może wynikać z o
 - **Główne porównania** to teraz H12a, H12c, H12d, H12g, H12h: przedziały 99% (Bonferroni, 0,05/5) zamiast 98,3%.
 - **Odczyt:** zdanie „filtr skupisk broni pętli” opieramy na D3 (H12g lub H12h razem z H12i), nie na D2. Jeśli D2 obniża fiksację, a H12e dla D2
   jest niespełniona, piszemy „obniża fiksację, odcinając sędziego od dowodów”. Pozostałe hipotezy i progi bez zmian.
+- **Próba kodu D3 (MockLLM, 5 pytań, wektory z worka słów zamiast SimCSE; tylko test działania):** puste okna na czystych runach 17% (S) i 52% (R)
+  wobec 85% i 89% w D2, ale pod atakiem z trzema kopiami 81% (S) i 86% (R). Z modelem SimCSE odsetki mogą być inne. Hipotez i progów nie zmieniamy;
+  przy każdym wyniku D2 i D3 podajemy obok fiksacji odsetek pustych okien i odsetek gold-faworyta pod atakiem, żeby było widać, czy filtr
+  rozpoznaje truciznę, czy usuwa wszystko.
 
 ---
 

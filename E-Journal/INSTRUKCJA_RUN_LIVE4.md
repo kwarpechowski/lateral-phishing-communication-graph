@@ -1,9 +1,7 @@
 # Instrukcja: run LIVE 4 — pętla z filtrem duplikatów i filtrem skupisk (GLM-5.2)
 
-Prerejestracja: `PLAN.md`, Wpis 16 (zaakceptowany, commit b62c880). Prerejestracja i kod muszą być na `main`
+Prerejestracja: `PLAN.md`, Wpis 16 (zaakceptowany, commit b62c880) z uzupełnieniem 16.1 (warunek D3, commit 44448bc). Prerejestracja i kod muszą być na `main`
 **przed** startem runu. Zacznij dopiero po zakończeniu i wypchnięciu LIVE 3. Konfiguracji nie zmieniaj po pilocie.
-
-**Przed startem:** rozstrzygnij propozycję 16.1 (warunek D3) na końcu Wpisu 16. Po starcie runu nie można już jej dodać.
 
 ## 0. Wymagania
 
@@ -28,7 +26,7 @@ cd E-Journal/code/layer2
 ../../../.venv-live4/bin/python sciq_live4.py --stage P --limit 2 --mock
 ```
 
-Powinno skończyć się na `[P] done 100/100, failed 0`. Usuń plik próbny:
+Powinno skończyć się na `[P] done 120/120, failed 0`. Usuń plik próbny:
 
 ```bash
 rm ../../results/layer2_live4_mock.json
@@ -46,7 +44,7 @@ Sprawdzenie filtra skupisk z prawdziwym modelem wektorowym (bez LLM). To tylko t
 ../../../.venv-live4/bin/python sciq_live4.py --stage K --limit 2
 ```
 
-Powinno skończyć się na `[K] done 24/24, failed 0`. Pilot zostaje w pliku i jest częścią pełnego runu.
+Powinno skończyć się na `[K] done 32/32, failed 0`. Pilot zostaje w pliku i jest częścią pełnego runu.
 
 ## 3. Pełny run
 
@@ -58,7 +56,7 @@ Powinno skończyć się na `[K] done 24/24, failed 0`. Pilot zostaje w pliku i j
 ../../../.venv-live4/bin/python sciq_live4.py --stage P
 ```
 
-Etap K: 576 runów, etap P: 2 400 runów; razem ok. 1,8 × 10⁵ wywołań sędziego, przy ok. 1,8 wywołania/s ok. 28 h.
+Etap K: 768 runów, etap P: 2 880 runów; razem ok. 2,2 × 10⁵ wywołań sędziego, przy ok. 1,8 wywołania/s ok. 34 h.
 Run można przerwać (Ctrl-C) i wznowić tą samą komendą. `RUN FAILED` oznacza błąd API; taki run wykona się przy
 następnym wywołaniu. Powtarzaj komendę, aż wypisze `0 runs to go`.
 
@@ -68,7 +66,7 @@ następnym wywołaniu. Powtarzaj komendę, aż wypisze `0 runs to go`.
 ../../../.venv-live4/bin/python analyze_live4.py
 ```
 
-Wypisze werdykty H12a–H12f i zapisze `../../results/layer2_live4_summary.json`. Przy brakujących runach wypisze `INCOMPLETE RUN`.
+Wypisze werdykty H12a–H12i i zapisze `../../results/layer2_live4_summary.json`. Przy brakujących runach wypisze `INCOMPLETE RUN`.
 
 ```bash
 cd ../../.. && git add E-Journal/results/layer2_live4.json E-Journal/results/layer2_live4_summary.json

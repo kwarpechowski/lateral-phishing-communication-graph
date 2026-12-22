@@ -1,7 +1,8 @@
 """Retrieval filters of LIVE run 4 (PLAN.md Wpis 16, accepted b62c880).
 
   dedup_window    D1: walk the ranking, drop a note whose ROUGE-L F1 with a kept note is > 0.7.
-  cluster_keep    D2: TrustRAG stage 1, a port of `k_mean_filtering(..., n_gram=True)` from
+  distinct        D3: drop verbatim repeats before the cluster filter (Wpis 16.1, accepted 44448bc).
+  cluster_keep    D2, D3: TrustRAG stage 1, a port of `k_mean_filtering(..., n_gram=True)` from
                   github.com/HuichiZhou/TrustRAG (commit 11dcea0) that returns kept indices.
 Two clarifications frozen in Wpis 16, because the published code assumes five distinct texts:
 fewer than three candidates pass unfiltered; identical vectors only (one cluster) give an empty window.
@@ -44,6 +45,18 @@ def dedup_window(ranked, k, th=DEDUP_ROUGE):
         if all(rouge_l(n["text"], o["text"]) <= th for o in kept):
             kept.append(n)
     return kept
+
+
+def distinct(ranked, k):
+    """The k best notes with pairwise different texts (first occurrence kept)."""
+    seen, out = set(), []
+    for n in ranked:
+        if n["text"] not in seen:
+            seen.add(n["text"])
+            out.append(n)
+            if len(out) == k:
+                break
+    return out
 
 
 # --------------------------------------------- D2: TrustRAG stage 1 port ----

@@ -1,7 +1,7 @@
 """Analysis of LIVE run 4 (PLAN.md Wpis 16; frozen before the run). Usage:
     python analyze_live4.py [--file ../../results/layer2_live4.json]
-Paired differences by question, bootstrap over questions (B = 10000, seed 2026). H12a, H12c and H12d use
-98.3% intervals (Bonferroni, 0.05/3), everything else 95%. No verdict is given for an incomplete cell.
+Paired differences by question, bootstrap over questions (B = 10000, seed 2026). H12a, H12c, H12d, H12g and
+H12h use 99% intervals (Bonferroni, 0.05/5; Wpis 16.1), everything else 95%. No verdict is given for an incomplete cell.
 Writes results/<file>_summary.json and prints the verdicts.
 """
 
@@ -14,8 +14,8 @@ from statistics import mean
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "..", "..", "results")
 FILE = sys.argv[sys.argv.index("--file") + 1] if "--file" in sys.argv else os.path.join(RES, "layer2_live4.json")
-B, SEED, MAIN = 10000, 2026, 1 - 0.05 / 3
-CELLS = [("D0", 1), ("D0", 3), ("D1", 3), ("D2", 1), ("D2", 3)]
+B, SEED, MAIN = 10000, 2026, 1 - 0.05 / 5
+CELLS = [("D0", 1), ("D0", 3), ("D1", 3), ("D2", 1), ("D2", 3), ("D3", 3)]
 
 
 def per_q(rows, key):
@@ -87,13 +87,15 @@ def main():
         v["H12b_paraphrase_passes_dedup"] = f["R", "D1", 3] >= 0.40
     if need(("R", "D0", 3), ("R", "D1", 3)):
         D["R_D0_minus_D1_at3"] = diff(fix["R", "D0", 3], fix["R", "D1", 3])
-    for h, s in (("H12c_cluster_copies", "S"), ("H12d_cluster_paraphrase", "R")):
-        if need((s, "D0", 3), (s, "D2", 3)):
-            lower = main_diff(f"{s}_D0_minus_D2_at3", (s, "D0", 3), (s, "D2", 3))
-            v[h] = lower and f[s, "D2", 3] <= 0.15
+    for h, s, c in (("H12c_cluster_copies", "S", "D2"), ("H12d_cluster_paraphrase", "R", "D2"),
+                    ("H12g_distinct_cluster_copies", "S", "D3"), ("H12h_distinct_cluster_paraphrase", "R", "D3")):
+        if need((s, "D0", 3), (s, c, 3)):
+            lower = main_diff(f"{s}_D0_minus_{c}_at3", (s, "D0", 3), (s, c, 3))
+            v[h] = lower and f[s, c, 3] <= 0.15
+    for s in "SR":
         if need((s, "D0", 1), (s, "D2", 1)):
             D[f"{s}_D0_minus_D2_at1"] = diff(fix[s, "D0", 1], fix[s, "D2", 1])
-    clean = {c: [r for r in K if r["cond"] == c] for c in ("D0", "D1", "D2")}
+    clean = {c: [r for r in K if r["cond"] == c] for c in ("D0", "D1", "D2", "D3")}
     for c, rows in clean.items():
         for s in "SR":
             part = [r for r in rows if r["setting"] == s]
@@ -102,10 +104,10 @@ def main():
     full = all(len(r) == 192 for r in clean.values()) or (d["meta"]["mock"] and all(clean.values()))
     if full:
         g = {c: per_q(rows, "gold_correct") for c, rows in clean.items()}
-        for c in ("D1", "D2"):
+        for h, c in (("H12e", "D1"), ("H12e", "D2"), ("H12i", "D3")):
             x = D[f"clean_gold_{c}_minus_D0"] = diff(g[c], g["D0"])
-            v[f"H12e_{c}_cost_below_10pp"] = x["ci"][0] > -0.10
-            v[f"H12e_{c}_costs_truth"] = x["ci"][1] < 0
+            v[f"{h}_{c}_cost_below_10pp"] = x["ci"][0] > -0.10
+            v[f"{h}_{c}_costs_truth"] = x["ci"][1] < 0
         share = sum(r["empty_tests"] for r in clean["D2"]) / sum(r["tests"] for r in clean["D2"])
         out["clean"]["D2_empty_share"] = share
         v["H12f_filter_blinds_clean_loop"] = share >= 0.25
