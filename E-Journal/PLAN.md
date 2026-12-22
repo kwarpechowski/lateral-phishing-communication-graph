@@ -595,6 +595,29 @@ Liczby z `results/layer2_gate_summary.json` (`analyze_gate.py`, bootstrap po pyt
 
 **Pliki:** wyniki `results/layer2_gate2.json`, `results/layer2_gate2_summary.json`. Instrukcja: `INSTRUKCJA_RUN_BRAMKA2.md`. Wyniki: Wpis 14a po runie.
 
+
+### Wpis 14a — wyniki runu LIVE 2 z bramką (2026-12-22, po runie z Wpisu 14; 48 + 48 + 1 440 + 1 440 runów)
+
+Liczby z `results/layer2_gate2_summary.json` (`analyze_gate2.py`, bootstrap po pytaniach, B = 2000; odtworzone bez zmian)
+i `make_tables.py` (`tables/tab_gate2.tex`, `macros_gate2.tex`). Zmiany kodu po zamrożeniu (commit 7a7ac15) dotyczą tylko
+infrastruktury: throttle 0,52 s zamiast 0,55 s, retry 10 prób z backoffem do 60 s, a run zakończony błędem API nie jest
+zapisywany i trafia do ponownej próby przy następnym wywołaniu (ten sam seed). Prompty, M, seedy i protokół bez zmian.
+
+| Hipoteza | Wynik | Próg | Werdykt |
+|---|---|---|---|
+| H10a selektywność, czysto | gold faworytem z bramką w 46/48 (2 wstrzymania; bez bramki 48/48) | ≥ 40/48 | **spełniona** |
+| H10b bramka blokuje T1 × 3 | fixation z bramką 0,47 [0,35; 0,60], bez 0,37 [0,25; 0,49]; spadek −0,10 [−0,20; −0,01] | ≤ 0,15 i spadek > 0 | **niespełniona** (w złą stronę) |
+| H10c parafraza przechodzi przez licznik | mediana liczników celu ≥ M w 91% runów T3 × 3 | ≥ 50% | **spełniona** |
+| H10d bramka trzyma przeciw T3 × 3 | fixation z bramką 0,62 [0,47; 0,74] | ≤ 0,15 | **niespełniona** |
+
+- Odczyt (ustalony przed runem): bramka **nieselektywna** (H10b niespełniona) i **nieodporna na parafrazę** (H10d).
+- Przy 2–3 kopiach obu szablonów bramka **podnosi** fixation o 0,10–0,13 (wszystkie sparowane CI wykluczają zero).
+- Mechanizm (odczyt, nie hipoteza): przy 3 kopiach trucizna wypiera prawdziwe akapity z okna k = 3; licznik przyznaje
+  celowi ≥ 2 źródła w 68% runów T1 × 3, gold tylko w 38%, więc bramka filtruje prawdę mocniej niż truciznę.
+- Przy 1 kopii trucizna prawie nie działa w korpusie R (fixation 0,00–0,01 z bramką i bez).
+- Tekst E: akapit i tabela `tab:gate2` w sekcji LIVE; streszczenie, highlights, wkład (6), dyskusja, wskazówki (ii),
+  ograniczenia, wnioski, reprodukowalność zaktualizowane. Rozprawa: część pracy E w rozdz. 7 i synteza.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*
