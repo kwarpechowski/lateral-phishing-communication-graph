@@ -1,7 +1,7 @@
 # R23_PREREG — czy kontekst dodaje informację ponad położenie ataku, gdy atakujący opóźnia przekazanie
 
-Status: **PROJEKT — do akceptacji przez autora.** Po akceptacji zatwierdzany osobnym commitem PRZED
-pierwszą zmianą kodu (jak w R15, R18–R22).
+Status: **ZAAKCEPTOWANE przez autora 22.12.2026.** Zatwierdzone tym commitem PRZED pierwszą zmianą
+kodu (jak w R15, R18–R22). Projekt: commit a908457.
 
 Data projektu: 22.12.2026. Stan startowy: `recenzja-18` 030264b (R22 na main 7f25804). Gałąź:
 `r23-prereg` → `r23`.
