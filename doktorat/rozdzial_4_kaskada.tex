@@ -19,7 +19,8 @@ pisze poza własnym rytmem. Po drugie --- i~to jest decydujące ---
 atak \emph{propaguje}: kaskada zostawia po stronie odbiorców falę ---
 w~krótkim oknie wiele kont w~jednym otoczeniu otrzymuje pocztę, każde
 od nadawcy, który sam otrzymał ją chwilę wcześniej --- której żadna pojedyncza
-wiadomość nie zdradza. Teza jest testowalna przez RQ1 (sygnał) i~RQ2
+wiadomość nie zdradza (pomiar R21 pokazuje, że w~uprzęży skrytej przewagę niesie drugi składnik tej fali,
+następstwo odbiór$\to$wysyłka, czyli czas, który wybiera atakujący; sekcja~\ref{sec:d-r21}). Teza jest testowalna przez RQ1 (sygnał) i~RQ2
 (granice) z~rozdziału~\ref{rozd:wstep}.
 
 Plan: sekcja~\ref{sec:k-model} formalizuje graf komunikacji i~model
@@ -441,8 +442,8 @@ atakującym, który ogranicza się do najwyżej $K$ wysyłek na nosiciela, detek
 AUC $0{,}49$--$0{,}60$ przy czułości ${\le}0{,}03$ na każdym poziomie
 $K$ --- jedna wysyłka nosiciela na kubełek nie tworzy burstu w~jego oknie przyczynowym
 --- podczas gdy \emph{ręczny kontekst} prowadzi w~najgłębszym ukryciu
-($K{=}1$: $0{,}72$ det, $0{,}61$ emp) i~czyta przede wszystkim świeżość nadawcy, czyli
-następstwo odbiór$\to$wysyłka (sekcja~\ref{sec:d-r21}); model temporalny (przy podziale po ofiarach) wyrównuje go od $K{=}3$ i~wyprzedza od
+($K{=}1$: $0{,}72$ det, $0{,}61$ emp), a~czyta w~det przy $K{=}2$--$3$ przede wszystkim świeżość
+nadawcy, czyli następstwo odbiór$\to$wysyłka, w~emp przy $K{=}1$ zaś burst (sekcja~\ref{sec:d-r21}); model temporalny (przy podziale po ofiarach) wyrównuje go od $K{=}3$ i~wyprzedza od
 $K{=}5$ wzwyż ($0{,}77$ wobec $0{,}73$; blast $0{,}82$ wobec
 $0{,}79$), a~przy $K{=}2$ to kontekst wyraźnie prowadzi ($0{,}71$
 wobec $0{,}63$). Przy $K\to$blast atak jest znów w~pełni widoczny.
@@ -480,13 +481,16 @@ kontekst odbiorczy.
 \paragraph{Co niesie kontekst i~kto go omija.} Prerejestrowana ablacja R21 (sekcja~\ref{sec:d-r21},
 tab.~\ref{tab:d-r21-a}) rozkłada kontekst ręczny na składniki. W~harmonogramie det przewagę niesie
 \emph{świeżość nadawcy} --- to, że nadawca sam odebrał wiadomość w~oknie $W{=}2$ kubełków przed wysyłką: bez niej
-kontekst traci $0{,}07$--$0{,}11$ AUC przy $K{=}1$--$2$, bez burstu i~propagacji wśród sąsiadów ofiary nie traci nic,
+kontekst traci $0{,}07$--$0{,}11$ AUC przy $K{=}1$--$2$, bez burstu i~propagacji wśród sąsiadów ofiary przy $K{=}2$--$3$
+nie traci nic (przy $K{=}1$ i~podziale rozłącznym traci $0{,}08$, a~od $K{=}5$ przewagę nad kontrolą niosą cechy 1-hop),
 a~sam bit świeżości daje przy $K{=}2$ AUC $0{,}79$ wobec $0{,}81$. Burst i~propagacja niosą sygnał ponad kontrolą, ale
 redundantny. Świeżość jest w~det skutkiem konstrukcji generatora (nosiciel wysyła od kubełka po zakażeniu), a~czas
 przekazania wybiera atakujący: gdy nosiciel wysyła dopiero trzy kubełki po zakażeniu, kontekst spada z~$0{,}80$ do
-$0{,}62$ i~nie wychodzi ponad kontrolę numeru kubełka (H21-4 niespełniona; część zrównania to wzrost kontroli przy
-mniejszym ataku), choć nadal wyprzedza COMPA bez okna; COMPA z~oknem ma wtedy więcej ($0{,}65$), a~szersze okno
-obrońcy sygnału nie przywraca (tab.~\ref{tab:d-r21-b}). Sygnał kontekstu ręcznego w~reżimie skrytym jest więc
+$0{,}62$ i~nie wychodzi ponad kontrolę numeru kubełka (H21-4 niespełniona; część zrównania to wzrost kontroli --- opóźniony
+atak jest mniejszy i~przesunięty w~tygodniu, tych przyczyn nie rozdzielono), choć nadal wyprzedza COMPA bez okna;
+COMPA z~oknem wygrywa wtedy z~kontekstem ($-0{,}03$ [$-0{,}06$; $-0{,}004$] przy $K{=}2$), a~GNN temporalny i~COMPA
+z~oknem pod opóźnieniem nie tracą. Szersze okno obrońcy ($W{=}6$) nie przywraca sygnału wobec opóźnienia o~$6$
+kubełków; wobec krótszego opóźnienia tego nie sprawdzano (tab.~\ref{tab:d-r21-b}). Sygnał kontekstu ręcznego w~reżimie skrytym jest więc
 sygnałem czasu przekazania, który atakujący może przesunąć poza okno cech.
 
 \paragraph{Skąd ten wynik: czemu COMPA nie widzi ataku $K{=}1$.}
@@ -1174,8 +1178,9 @@ z~wyznaczoną podłogą i~progiem jeszcze rzędy wielkości odległym.
 \label{sec:k-ograniczenia}
 
 \paragraph{Co rozdział pokazuje, a~czego nie.} Wyniki rozdziału dotyczą \emph{mechanizmu}:
-rozłożona w~czasie kaskada zostawia ślad w~otoczeniu odbiorców, który separuje ją od ruchu
-legalnego. Na grafach realnych w~protokole pełnej gęstości ten ślad jest obecny, ale
+rozłożona w~czasie kaskada zostawia ślad następstwa odbiór$\to$wysyłka (świeżość nadawcy; burst w~otoczeniu
+odbiorców jest wobec niego przy $K{=}2$--$3$ redundantny), który separuje ją od ruchu legalnego, dopóki atakujący
+nie opóźni przekazania poza okno cech. Na grafach realnych w~protokole pełnej gęstości ten ślad jest obecny, ale
 z~detektorem wolumetrycznym wygrywa tylko w~jednym reżimie (w~protokole matched-core wygrywa
 w~reżimie skrytym, tab.~\ref{tab:d-rzadkie-tlo}), a~wyniki Enronu przy pełnej gęstości obciąża sygnatura iniekcji
 (akapit o~uśpionych nosicielach niżej). Rozdział nie mierzy
@@ -1196,7 +1201,8 @@ przy pełnej gęstości Enronu detektor wolumetryczny jest blisko maksimum wobec
 i~zwykłego skrytego. Ten wspólny mechanizm omawia rozdział~\ref{rozd:synteza}.
 
 \paragraph{Granica modelu zagrożeń.} Atak na jednego odbiorcę bez propagacji nie tworzy fali i~pozostaje poza
-sygnałem detektorów ręcznych, ścieżkowych i~wolumetrycznych (GNN temporalny niestabilny między przebiegami: $0{,}48$ i~$0{,}57$ [$0{,}51$; $0{,}61$]) (sekcja~\ref{sec:k-granice}). To granica zmierzona w~środowisku bez bitu rytmu; sygnał rytmu, też będący metadaną, może
+sygnałem detektorów ręcznych, ścieżkowych i~wolumetrycznych (GNN temporalny niestabilny między przebiegami: $0{,}48$ i~$0{,}57$ [$0{,}51$; $0{,}61$]) (sekcja~\ref{sec:k-granice}). Drugą granicą jest opóźnienie przekazania: atakujący, który przekazuje dalej
+później niż okno cech, omija kontekst ręczny (sekcja~\ref{sec:d-r21}). Pierwsza granica jest zmierzona w~środowisku bez bitu rytmu; sygnał rytmu, też będący metadaną, może
 ją częściowo przebić (multipleks wychwytuje kanał przejęć na poziomie $0{,}061$@1\% w~mieszance ablacyjnej (multipleks z~rytmem estymowanym, próg cross-fittingu) --- inne ustawienie niż pojedynczy atak chirurgiczny,
 rozdz.~\ref{rozd:multipleks});
 obrona przed takim atakiem wymaga innego kanału (kontroli procesowej, weryfikacji innym kanałem).
@@ -1240,8 +1246,8 @@ w~porządkowaniu kolejki analityka, nie jako gotowy filtr blokujący.
 \label{sec:k-podsumowanie}
 
 \paragraph{RQ1 (sygnał).} Przejęte konto zgodne z~każdą statyczną
-relacją jest wykrywalne z~relacji i~czasu kaskady. Fala po stronie
-odbiorców, czytana przez ręczny kontekst, utrzymuje się pod atakującym skrytym powyżej poziomu
+relacją jest wykrywalne z~relacji i~czasu kaskady. Kontekst kaskady,
+czytany przez cechy ręczne (w~det przy $K{=}2$--$3$ głównie świeżość nadawcy), utrzymuje się pod atakującym skrytym powyżej poziomu
 losowego, gdy detekcja wolumetryczna traci cały sygnał
 operacyjny (czułość $0{,}000$ przy $K{=}1$); przy $K{=}1$ sam model
 temporalny jest na poziomie losowym (AUC $0{,}52$), a~ponad losowy
@@ -1320,7 +1326,7 @@ fałszywych alarmów na wykrycie oznacza, że nawet najlepszy
 odczyt RQ1 jest instrumentem triażu, nie decyzji. Granica
 między „sygnał istnieje” a~„sygnał jest użyteczny” przebiega
 zatem przez trzy zmienne poza detektorem: protokół ewaluacji (w~tym gęstość tła),
-wiedzę atakującego o~własnym rytmie i~prewalencję ataku.
+wiedzę atakującego o~własnym rytmie i~oknie cech (opóźnienie przekazania) oraz prewalencję ataku.
 
 Rozdział wykazał dla kanału wewnętrznego, że sygnał odbiorczy istnieje (w~harmonogramie det niesie go świeżość
 nadawcy, którą atakujący opóźniający przekazanie poza okno cech omija, sekcja~\ref{sec:d-r21}),
