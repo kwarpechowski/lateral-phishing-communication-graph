@@ -38,6 +38,8 @@ def plan():
             for W in (2, 3, 4, 6, 8):
                 for K in (2, 3):
                     out.append(f"{mode},{d},{W},{K}")
+    # uzupelnienie po pierwszym przebiegu: H22-1 wymaga W=d+1, a siatka nie miala W=5 dla d=4 (opisane w R22_RESULTS.md)
+    out += ["orig,4,5,2", "orig,4,5,3"]
     return out
 
 
