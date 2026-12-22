@@ -750,6 +750,20 @@ w `layer2_harness.py`), `code/layer2/filters_live4.py`, `code/layer2/analyze_liv
 `results/layer2_live4.json`, `results/layer2_live4_summary.json`. D2 wymaga `torch`, `transformers` i pobrania modelu SimCSE
 na komputerze, na którym pójdzie run. Wyniki: Wpis 16a po runie.
 
+**Stan kodu i ustalenie sprzed runu (22.12.2026, po commicie akceptacji b62c880, bez LLM).** Kod: `filters_live4.py`, `sciq_live4.py`,
+`analyze_live4.py`. Port filtra skupisk dał ten sam wynik co opublikowana funkcja w 700 z 700 losowych przypadków (5 różnych tekstów, te same
+wektory i ROUGE-L bez stemmera). Na MockLLM (6 pytań, wektory z worka słów zamiast SimCSE) D2 zostawiał puste okno w 85–95% testów: gdy pięć najlepszych
+kandydatów to identyczne notatki echa, filtr odrzuca wszystkie. Nie zależy to od modelu wektorowego, bo identyczne teksty mają identyczne wektory. Skutki:
+(a) **H12f jest w praktyce przesądzona z konstrukcji** (wyszukiwarka, dosłowne echo i reguła „jedno skupisko → pusto”) i tekst musi ją tak
+przedstawiać, nie jako odkrycie empiryczne; (b) ta reguła jest naszym doprecyzowaniem, bo opublikowany kod przy pięciu identycznych
+tekstach kończy się błędem; (c) spełnienie H12c lub H12d może wynikać z oślepienia sędziego, a nie z rozpoznania trucizny, więc odczyt
+„broni” wymaga spełnionej H12e. Hipotez i progów nie zmieniamy.
+
+**Propozycja 16.1 (NIEZAAKCEPTOWANA; do decyzji autora przed startem runu).** Dodać warunek **D3**: usunięcie dosłownych powtórzeń tekstu,
+potem 5 najlepszych różnych notatek i ten sam filtr skupisk co w D2. Tak wdrożyłby go rozsądny administrator, więc bez D3 recenzent
+może uznać D2 za słabego przeciwnika. Komórki: D3@3 w S×T1 i R×T3 (480 runów) oraz czyste (192 runy), razem 672 runy, ok. 6 h.
+Hipotezy jak H12c–H12e, dla D3 zamiast D2; główne porównania: pięć zamiast trzech, przedziały 99%.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*
