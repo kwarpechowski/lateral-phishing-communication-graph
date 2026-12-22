@@ -256,15 +256,17 @@ to cecha agregująca po zdarzeniach z~otoczenia tej ofiary widzi
 w~treningu zdarzenia ataku tej samej ofiary z~okresu ewaluacji
 (\emph{samo-wyciek}): etykieta przecieka przez tożsamość ofiary,
 nawet gdy każda pojedyncza cecha jest zdarzeniowo-przyczynowa.
-Zatem podział ewaluacyjny musi być rozłączny po ofiarach.
+Zatem podział ewaluacyjny powinien być rozłączny po ofiarach.
 \end{proposition}
 
-\begin{remark}[Samo-wyciek przez kaskadę]
+\begin{remark}[Samo-wyciek przez kaskadę]\label{rem:cascade-leak}
 Analogiczny wyciek zachodzi przez \emph{kaskadę}: gdy zdarzenia tej samej kaskady są i~w~treningu,
 i~w~teście (różne ofiary), detektor może zapamiętać jej kubełki i~nadawców. Przebieg kontrolny R19
 pokazuje to empirycznie: przy podziale po kaskadach kontrola samego numeru kubełka spada z~$0{,}67$ do
-$0{,}51$, a~model temporalny traci przy $K\le2$ przewagę nad COMPA (sekcja~\ref{sec:d-r19}). Podział rozłączny
-po ofiarach jest więc warunkiem koniecznym, ale nie wystarczającym.
+$0{,}51$, a~model temporalny w~harmonogramie det traci przy $K\le2$ przewagę nad COMPA (sekcja~\ref{sec:d-r19}); przy podziale rozłącznym
+jednocześnie po ofiarach i~kaskadach (R20) kontrola w~hierarchii wynosi $0{,}53$, a~GNN przy $K{\le}2$ jest na poziomie losowym
+(sekcja~\ref{sec:d-r20}). Rozłączność po ofiarach jest więc potrzebna, ale nie wystarcza. Ten sam mechanizm działa przez
+nadawcę: wysyłki jednego nosiciela do ofiar treningowych i~testowych przenoszą jego stopień do cech testu.
 \end{remark}
 
 \begin{remark}[Wariant indukcyjny]
@@ -593,7 +595,7 @@ AUC / czułości z~jawnym $\alpha$, nigdy jako „wykrywanie” bez bazy.
 Obiekt\newline formalny & Mechanizm & Eksperyment & Zmierzony efekt \\
 \midrule
 Tw.~\ref{thm:lookahead} & look-ahead & podział rytmu (B) & czułość $0{,}73\to0{,}03$ (AUC $0{,}86\to0{,}75$; look-ahead + mechanizm definicyjny) \\
-Stw.~\ref{prop:split} & samo-wyciek & podział po ofiarach & --- (protokół) \\
+Stw.~\ref{prop:split} & samo-wyciek & podział po ofiarach i~kaskadach (R19, R20) & przez kaskadę: kontrola w~hierarchii $0{,}67\to0{,}53$ \\
 Stw.~\ref{prop:withinbucket} & ślepota kubełkowa & inwersja blast & pośrednio: $0{,}21$--$0{,}25$ (Enron) i~$0{,}48$--$0{,}58$ (SNAP) zdarzeń z~ofiarą trafioną w~poprzednich 2 kubełkach; trafień w~tym samym kubełku nie mierzono \\
 Lem.~\ref{lem:probe} & brzeg czasowy & sonda czasowa (GBM, heurystycznie) & $0{,}70$--$0{,}76$ \\
 Tw.~\ref{thm:injection} & usunięcie sygnatury & odstępy empiryczne & sonda $\to0{,}54$--$0{,}63$ (w~matched-core Enronu $0{,}71$) \\
@@ -641,14 +643,14 @@ z~warunkami (a)--(b) def.~\ref{def:causal-detector}). Ewaluacja detektorów stru
 wyklucza stw.~\ref{prop:fab} przy idealnym próbkowaniu (implementacje --- w~przybliżeniu),
 samo-wyciek przez tożsamość ofiary wyklucza argument stw.~\ref{prop:split}, a~składową odstępową
 sygnatury iniekcji ogranicza tw.~\ref{thm:injection} (dla detektorów monotonicznych w~odstępie), gdy (a) cechy spełniają def.~\ref{def:causal-feature} (łącznie z~budową $N(\cdot)$
-z~okna poprzedzającego ocenę), (b) podział jest rozłączny po ofiarach
-(stw.~\ref{prop:split}), (c) brzeg czasowy jest zmierzony i~usunięty
+z~okna poprzedzającego ocenę), (b) podział jest rozłączny po ofiarach i~po kaskadach
+(stw.~\ref{prop:split}, uwaga~\ref{rem:cascade-leak}), (c) brzeg czasowy jest zmierzony i~usunięty
 (tw.~\ref{thm:injection}), (d) fabrykacja jest losowana z~rozkładu
 prawdziwych śladów (stw.~\ref{prop:fab}). We wcześniejszych wersjach
 naszych eksperymentów każdy z~tych warunków był domyślnie naruszany,
 a~mechanizmy takich naruszeń są opisane w~literaturze
 (tab.~\ref{tab:mech-lit}); naruszenia (a) i~(c) zawyżały raportowane liczby w~zmierzony
-sposób, a~naruszenia (b) nie mierzono. Lista nie jest wyczerpująca: reguła remisów $\rho$
+sposób, a~naruszenie (b) przez kaskady wspólne zmierzyły dopiero przebiegi R19 i~R20 (kontrola w~hierarchii $0{,}67\to0{,}53$). Lista nie jest wyczerpująca: reguła remisów $\rho$
 zależna od etykiety (ataki zawsze na końcu kubełka) oraz cecha definiująca etykietę
 (def.~\ref{def:label-defining}), która może być zdarzeniowo-przyczynowa, to mechanizmy, których
 warunki (a)--(d) nie wykluczają; w~protokołach Enronu przy pełnej gęstości i~SNAP

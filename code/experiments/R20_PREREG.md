@@ -67,3 +67,9 @@ tabele rozdziału 5 zostaną bez zmian). Warunek (ii) w T2: „rozłączność p
 ## Koszt
 
 Jak R19-B+C: ok. 1–1,5 h na 8 procesach (K=5 i blast najdłuższe).
+
+## Erratum (dopisane po wynikach, 22.12.2026)
+
+Daty w nagłówku („ZAAKCEPTOWANE … 22.12.2026”, „Data projektu: 22.12.2026”) są błędne: projekt (a27cde3)
+i akceptację (cb72dd5) zapisano 21.12.2026 o 22:52, przed kodem (a4a6e27) i wynikami (1cd4384). Treść
+prerejestracji bez zmian.
