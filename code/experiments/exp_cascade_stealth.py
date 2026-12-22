@@ -354,6 +354,15 @@ def _eval(seed, K, timing="det", sim=None):
             fresh_att=float(Xc[_wk & (_yy == 1), 5].mean()) if (_wk & (_yy == 1)).any() else float("nan"),
             fresh_ben=float(Xc[_wk & (_yy == 0), 5].mean()) if (_wk & (_yy == 0)).any() else float("nan"),
         )
+    if _os.environ.get("R23_INCR") == "1":  # R23: detektory przyrostowe (cechy + numer kubelka)
+        _cw = dict(_extra).get("compa_w")
+        _extra += [
+            ("ctx_t", np.hstack([Xc, Xt])),
+            ("fresh_t", np.hstack([Xc[:, [5]], Xt])),
+            ("hop1_t", np.hstack([X1, Xt])),
+        ]
+        if _cw is not None:
+            _extra += [("compa_w_t", np.hstack([_cw, Xt]))]
     for tag, X in _extra + [
         ("compa", Xco_c),
         ("tab_ctx", Xc),
