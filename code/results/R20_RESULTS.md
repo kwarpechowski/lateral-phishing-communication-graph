@@ -40,3 +40,10 @@ K=2 ok. 8. Prewalencja w teście 0,24–0,25 (emp2: 0,07–0,12). Wyniki przy K=
 3. **Warunek (ii):** podział rozłączny po ofiarach i kaskadach staje się wymaganiem; kontrola numeru
    kubełka spada przy nim do 0,52–0,59.
 4. **emp2:** zastrzeżenie zostaje (kontekst poniżej kontroli przy K=2–3), z adnotacją o liczbie ataków.
+
+## Korekta (22.12.2026, po przeglądzie rozprawy)
+
+Zdania „GNN odzyskuje przewagę nad COMPA dopiero od K=5” (wyżej) są nieścisłe: według
+`r20_descriptive_contrasts.csv` przy K=3 GNN − COMPA wynosi +0,06 [0,01; 0,10] (det) i +0,06 [0,03; 0,09] (emp);
+ponad kontrolę numeru kubełka GNN wychodzi dopiero od K=5. Kontrolę przy trzech podziałach opisuje
+`r20_control_split.csv` (skrypt `experiments/r20_control_split.py`).
