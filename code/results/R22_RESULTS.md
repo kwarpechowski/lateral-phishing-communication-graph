@@ -40,3 +40,14 @@ uzupełniony z komentarzem). Hipotez ani reguł nie zmieniano.
   K=3 zależy od położenia (przy ataku mieszczącym się w tygodniu kontekst wychodzi ponad kontrolę o 0,03).
 - H22-4 niespełniona → zdanie „licznik okienkowy wygrywa z kontekstem pod opóźnieniem” zawężone do
   trybu `orig` (R21); przy ataku mieszczącym się w tygodniu różnica jest nieistotna.
+
+## Korekta po przeglądzie 98 (22.12.2026)
+
+- Tryb `fit` nie robi tego, co deklaruje prerejestracja (błąd projektu): `_span = MAX_HOPS*d`, a najdłuższa ścieżka
+  kaskady ma 4·(d+K−1) kubełków. `fit` nie usuwa odrzucanych wysyłek (np. 82,3 na ziarno przy d=6, K=3) i drastycznie
+  zawęża zakres startu (przy d=6 t0 ∈ {0, 1} albo 0). Zdanie „opóźniona kaskada ma inną sygnaturę położenia” (wyżej)
+  z R22 nie wynika — wzrost kontroli w `fit` może wynikać z samego zawężenia startu.
+- Kontrast „ponad kontrolę numeru kubełka” jest pod opóźnieniem obciążony wzrostem kontroli (orig: +0,08…+0,12 przy
+  K=2), a tą miarą traci też COMPA z oknem; bezwzględne AUC kontekstu przy W=8 nie zależy od opóźnienia
+  (`r22_descriptive.csv`, skrypt `experiments/r22_descriptive.py`). Zdania „atakujący wygrywa wyścig” i
+  „przewaga licznika okienkowego tylko przy dotychczasowym położeniu” wycofane z tekstu rozprawy.
