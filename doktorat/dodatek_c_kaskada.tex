@@ -219,8 +219,8 @@ $200$ & $0{,}81$ & $\mathbf{0{,}87}$ & $0{,}80$ & $0{,}066$ & $0{,}174$ & $\math
 \caption[Czułość na nowych organizacjach wobec skali]{Walidacja indukcyjna: czułość przy FPR
 $1\%$ na nowych organizacjach w~funkcji liczby firm (wartości jak w~tab.~\ref{tab:d-skala}).
 Detektor wolumetryczny prowadzi przy każdej skali, kontekst ręczny rośnie ze skalą
-($0{,}121\to0{,}174$), a~GNN temporalny jest przy 30 i~200 organizacjach niżej niż przy 19 ($0{,}111\to0{,}045$ i~$0{,}066$; budżety treningu różne --- przy równym budżecie $120$ epok różnica między
-19 a~200 organizacjami jest nieistotna, $0{,}03$ [$-0{,}01$; $0{,}06$], a~przy $80$ epokach istotna, $0{,}05$ [$0{,}01$; $0{,}09$]; tab.~\ref{tab:d-r18-c}).}
+($0{,}121\to0{,}174$), a~GNN temporalny jest przy 30 i~200 organizacjach niżej niż przy 19 ($0{,}111\to0{,}045$ i~$0{,}066$; budżety treningu różne --- przy równym budżecie różnica między
+19 a~200 organizacjami jest nieistotna: czułość przy 200 organizacjach niższa o~$0{,}03$ [$-0{,}01$; $0{,}06$], tab.~\ref{tab:d-r18-c}).}
 \label{fig:d-skala}
 \end{figure}
 
@@ -360,7 +360,11 @@ zapisanych w~prerejestracji zmian w~tabelach rozdziału~\ref{rozd:kaskada} i~dod
 dotychczasowy wariant emp jako główny, bo emp2 sygnatury odstępów nie usunął (H18-A1) i~zmienia wielkość
 ataku, więc nie jest czystszym wariantem głównym --- emp2 stoi obok niego w~tab.~\ref{tab:d-r18-a};
 tab.~\ref{tab:d-skala} i~tab.~\ref{tab:k-fanout} pozostają bez zmian, a~ich odpowiedniki przy równym budżecie
-i~z~prawdziwym burstem są w~tab.~\ref{tab:d-r18-c} i~\ref{tab:d-r18-d}, z~odsyłaczami w~tekście.
+i~z~prawdziwym burstem są w~tab.~\ref{tab:d-r18-c} i~\ref{tab:d-r18-d}, z~odsyłaczami w~tekście. Regułę H18-A2
+zastosowano: zakres T1(a) zawężono do harmonogramu det. Opisowo (\texttt{r18\_emp2\_vs\_control.csv}): pod emp2
+kontekst ręczny przy tle trzykrotności ataku jest poniżej kontroli numeru kubełka przy $K{=}1$--$3$ ($-0{,}08$, $-0{,}05$,
+$-0{,}05$, wszystkie istotne) i~na jej poziomie przy $K{=}5$, przy tle $\times10$ i~$\times30$ ponad nią od $K{=}3$ i~$K{=}2$,
+przy tle stałym tylko przy $K{=}1$, a~w~blaście przy każdym tle.
 Statystyka: bootstrap po ziarnach ($5000$ losowań, $95\%$ CI), sparowany tam, gdzie ziarna są wspólne;
 Wilcoxon z~korektą Holma w~obrębie bloku. Wszystkie przebiegi R18 liczono na jednej maszynie,
 z~\texttt{PYTHONHASHSEED=0} i~jednym wątkiem na proces. Na tej maszynie detektory LightGBM odtwarzają
@@ -440,9 +444,9 @@ Harm. & Tło & $K$ & tło/kub. & GNN & kont. & COMPA & GNN & kont. & COMPA \\
 
 \paragraph{R18-C: skala przy równym budżecie treningu.} Dziesięć ziaren przy każdej skali i~$80$ oraz
 $120$ epok przy każdej (tab.~\ref{tab:d-r18-c}). Różnica czułości@1\% GNN między 19 a~200 organizacjami
-przy $120$ epokach wynosi $+0{,}03$ [$-0{,}01$; $0{,}06$] (czułość przy 200 organizacjach niższa) --- brak dowodu degradacji punktu pracy ze skalą w~teście prerejestrowanym; przy $80$ epokach ta sama różnica wynosi
-$+0{,}05$ [$0{,}01$; $0{,}09$] i~jest istotna (\texttt{r18\_scale\_budget.csv}), więc wniosek zależy od budżetu, a~kierunek
-w~obu wariantach wskazuje na spadek; sama różnica $120-80$ epok nie jest istotna przy żadnej skali (przy 19 organizacjach $-0{,}02$
+przy $120$ epokach wynosi $+0{,}03$ [$-0{,}01$; $0{,}06$] (czułość przy 200 organizacjach niższa) --- brak dowodu degradacji punktu pracy ze skalą (test prerejestrowany). Opisowo: przy $80$ epokach ta sama różnica
+wynosi $+0{,}05$ [$0{,}01$; $0{,}09$], ale różnica efektu skali między wariantami epok jest nieistotna ($+0{,}02$
+[$-0{,}01$; $0{,}06$], \texttt{r18\_scale\_budget.csv}), więc nie wnioskujemy o~zależności od budżetu; sama różnica $120-80$ epok nie jest istotna przy żadnej skali (przy 19 organizacjach $-0{,}02$
 [$-0{,}05$; $0{,}01$]). Kontekst ręczny wyprzedza GNN w~AUC przy 200
 organizacjach o~$+0{,}06$ [$0{,}06$; $0{,}06$].
 
@@ -639,7 +643,7 @@ wygrywa z~COMPA (det $+0{,}00$ [$-0{,}04$; $0{,}05$], emp $+0{,}03$ [$-0{,}00$; 
 kontekst jest na poziomie losowym przy $K{=}1$--$2$ ($0{,}55$, $0{,}52$) i~poniżej kontroli przy $K{=}2$--$3$ ($-0{,}13$
 [$-0{,}24$; $-0{,}04$] i~$-0{,}05$ [$-0{,}09$; $-0{,}01$]), a~GNN wygrywa tam z~COMPA przy $K{=}2$ ($+0{,}12$ [$0{,}04$; $0{,}20$]), ale nie z~kontrolą (przy $K{=}2$ i~$3$: $-0{,}03$
 [$-0{,}12$; $0{,}06$] i~$-0{,}02$ [$-0{,}09$; $0{,}03$]; ponad nią dopiero od $K{=}5$, $+0{,}05$ [$0{,}01$; $0{,}08$]), więc przy $K\le3$
-żaden z~nich nie oddziela się od resztkowej sygnatury iniekcji; wszystko przy bardzo małej liczbie ataków w~teście. Protokoły grafów realnych (tab.~\ref{tab:k-enron}, \ref{tab:k-snap}) dzielą zdarzenia
+żaden z~nich nie oddziela się od resztkowej sygnatury iniekcji; przy ok.~$2$--$14$ atakach w~teście na ziarno przy $K\le3$. Protokoły grafów realnych (tab.~\ref{tab:k-enron}, \ref{tab:k-snap}) dzielą zdarzenia
 po ofiarach; podziału rozłącznego po kaskadach na nich nie sprawdzano.
 
 Pełną hierarchię detektorów przy trzech podziałach podaje tab.~\ref{tab:d-r20-hier} (\texttt{r20\_hier\_full.csv},
