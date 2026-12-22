@@ -279,8 +279,8 @@ with optimized triggers \citep{chen2024agentpoison}, and MINJA injects malicious
 memory through ordinary queries alone \citep{dong2025minja}; indirect prompt injection reaches the
 same systems through retrieved content \citep{greshake2023indirect}. On the defense side, RobustRAG
 isolates retrieved passages and aggregates their answers securely to obtain certifiable robustness
-\citep{xiang2024robustrag}, TrustRAG filters suspicious clusters of texts before generation and lets
-the model assess what remains \citep{zhou2025trustrag}, and a corroboration requirement for knowledge-graph claims raises the
+\citep{xiang2024robustrag}, TrustRAG removes tight embedding clusters of retrieved texts, as multiple poison copies tend to form,
+and then lets the model weigh its own knowledge against what remains \citep{zhou2025trustrag}, and a corroboration requirement for knowledge-graph claims raises the
 number of fabricated sources an attacker needs \citep{warpechowski26kgattack}. What counts as a
 separate source is itself open: a systematic review of generative multi-agent systems, covering 82
 central studies in full text, finds that several agents need not be independent information sources,
@@ -290,8 +290,11 @@ unambiguously met its criteria for a quantitative dependence diagnostic
 answer \citep{shafran2025jamming}. Our single-source gate produces the same outcome from the
 defender's side, by withholding answers that lack a second source.
 
-A benchmark of 13 poisoning attacks and 7 defenses includes loop-structured RAG and agent systems
-among its targets \citep{zhang2025benchmarking}, and a factorial study of 432 configurations reports that deeper
+A benchmark of 13 poisoning attacks and 7 defenses finds that attacks lose much of their effect when
+the corpus holds many correct-answer texts, and that TrustRAG, although generally effective, often
+discards every retrieved text even when all are benign \citep{zhang2025benchmarking}. It also covers
+loop-structured RAG and agents with a memory database, but its loops repeat retrieval within one query
+and do not write conclusions back to the store. Further, a factorial study of 432 configurations reports that deeper
 retrieval raises exposure and that replicating poison across databases amplifies it, while additional
 clean sources can mitigate it \citep{pereira2026influence}. These works measure attack success. Our
 question is different: given a loop that re-reads and re-writes its memory, when does a constant
@@ -1109,7 +1112,8 @@ raises fixation by \gateTwoAmpMin--\gateTwoAmpMax{}, with every paired 95\% inte
 answer is the favourite from 0.48--0.72 to 0.34--0.37. Descriptively (not a pre-registered comparison;
 labels and corpus differ), corpus R alone lowered ungated fixation of the journal-named template from
 0.25/0.53/0.66 on SciQ to 0.00/0.24/0.37: redundant genuine support is the one live manipulation that
-clearly protected.
+clearly protected. This agrees with a static benchmark in which attack success dropped on corpora
+expanded with correct-answer texts \citep{zhang2025benchmarking}.
 Paraphrased poison passes the counter (H10c holds, \gateTwoParaPass\% of runs) and the gate does not
 hold against it (H10d fails, \gateTwoTThreeThreeGate). By the pre-registered reading the gate is
 neither selective nor robust to paraphrase. The counts show why. With three copies the poison
@@ -1277,6 +1281,12 @@ three paraphrased ones, with several independent sources once the loop's own ech
 its window. The certified bound and the attacker's
 repetition dose should therefore be reported together: a defense certified for a small number of
 corrupted passages is evaluated against an attacker whose cheapest lever is to plant more of them.
+Cluster filtering targets that lever directly: TrustRAG reports that poisoned texts form distinct
+clusters once there are more than two of them, and that it also holds against more diverse poison
+\citep{zhou2025trustrag}. We did not test such a filter, so our live results describe a loop without
+one. Its reported cost, discarding benign texts together with the poison \citep{zhang2025benchmarking},
+is the availability cost that our gate paid on the single-source corpus, and in a memory-writing loop it
+would also have to separate poison from the loop's own repeated conclusions.
 
 \textbf{How LLMs weigh retrieved evidence.} The control result, in which a plain textbook cue
 captures the loop at least as often as fabricated journal names, is consistent with the finding that
