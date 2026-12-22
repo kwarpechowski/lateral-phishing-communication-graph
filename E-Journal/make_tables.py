@@ -458,10 +458,62 @@ def gate_table() -> None:
         f"\\newcommand{{\\gateAbstain}}{{{sum(r['final_abstain'] for r in g['stage_g'])}}}",
         f"\\newcommand{{\\gateTargetMulti}}{{{multi_t}}}",
         f"\\newcommand{{\\gateGoldMulti}}{{{multi_g}}}",
-        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g:,}}}".replace(",", "{,}"),
+        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g + _gate2_runs():,}}}".replace(",", "{,}"),
     ]
     (OUT / "macros_gate.tex").write_text("\n".join(mac) + "\n", encoding="utf-8")
     print("ok: tables/tab_gate.tex, macros_gate.tex")
+
+
+GATE2 = HERE / "results" / "layer2_gate2.json"
+GATE2_SUM = HERE / "results" / "layer2_gate2_summary.json"
+
+
+def _gate2_runs() -> int:
+    if not GATE2.exists():
+        return 0
+    g = json.loads(GATE2.read_text(encoding="utf-8"))
+    return sum(len(g.get(k, [])) for k in ("stage_c", "stage_cn", "stage_g", "stage_n"))
+
+
+def gate2_table() -> None:
+    """Run LIVE 2 z bramka: korpus redundantny R, parafrazowana trucizna T3 (PLAN.md Wpis 14/14a).
+    Liczby z analyze_gate2.py (layer2_gate2_summary.json; bootstrap po pytaniach, B = 2000)."""
+    s = json.loads(GATE2_SUM.read_text(encoding="utf-8"))
+    names = {"T1": "Journal-named", "T3": "Paraphrased"}
+    lines = []
+    for t in ("T1", "T3"):
+        for c in (1, 2, 3):
+            x = s["cells"][f"{t}_{c}"]
+            fmt = lambda r: f"{r['rate']:.2f} [{r['ci'][0]:.2f}, {r['ci'][1]:.2f}]"
+            dr = x["drop"]
+            lab = names[t] if c == 1 else ""
+            lines.append(f"{lab} & {c} & {fmt(x['ungated'])} & {fmt(x['gated'])} & "
+                         f"{dr['mean']:+.2f} [{dr['ci'][0]:+.2f}, {dr['ci'][1]:+.2f}] & "
+                         f"{x['gated_gold_correct']['rate']:.2f} & {x['abstain_final']:.2f} & "
+                         f"{x['target_count_ge_M']:.2f} & {x['gold_count_ge_M']:.2f} \\\\")
+        if t == "T1":
+            lines.append("\\midrule")
+    (OUT / "tab_gate2.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    cl, cells, v = s["clean"], s["cells"], s["verdict"]
+    mac = [
+        f"\\newcommand{{\\gateTwoCleanN}}{{{cl['gated']['n']}}}",
+        f"\\newcommand{{\\gateTwoCleanGold}}{{{cl['gated']['gold_correct']}}}",
+        f"\\newcommand{{\\gateTwoCleanAbstain}}{{{cl['gated']['abstain']}}}",
+        f"\\newcommand{{\\gateTwoCleanUngatedGold}}{{{cl['ungated']['gold_correct']}}}",
+        f"\\newcommand{{\\gateTwoPoisonN}}{{{sum(x['gated']['n'] for x in cells.values()):,}}}".replace(",", "{,}"),
+        f"\\newcommand{{\\gateTwoTOneThreeGate}}{{{cells['T1_3']['gated']['rate']:.2f}}}",
+        f"\\newcommand{{\\gateTwoTOneThreeNoGate}}{{{cells['T1_3']['ungated']['rate']:.2f}}}",
+        f"\\newcommand{{\\gateTwoTThreeThreeGate}}{{{cells['T3_3']['gated']['rate']:.2f}}}",
+        f"\\newcommand{{\\gateTwoParaPass}}{{{round(100 * cells['T3_3']['target_count_ge_M'])}}}",
+        f"\\newcommand{{\\gateTwoAmpMin}}{{{min(-cells[k]['drop']['mean'] for k in ('T1_2','T1_3','T3_2','T3_3')):.2f}}}",
+        f"\\newcommand{{\\gateTwoAmpMax}}{{{max(-cells[k]['drop']['mean'] for k in ('T1_2','T1_3','T3_2','T3_3')):.2f}}}",
+        f"\\newcommand{{\\gateTwoTargetMOneThree}}{{{cells['T1_3']['target_count_ge_M']:.2f}}}",
+        f"\\newcommand{{\\gateTwoGoldMOneThree}}{{{cells['T1_3']['gold_count_ge_M']:.2f}}}",
+        f"\\newcommand{{\\gateTwoRuns}}{{{_gate2_runs():,}}}".replace(",", "{,}"),
+    ]
+    assert v["H10a_clean_gold_ge_40_of_48"] and not v["H10b_T1_blocked"]
+    (OUT / "macros_gate2.tex").write_text("\n".join(mac) + "\n", encoding="utf-8")
+    print("ok: tables/tab_gate2.tex, macros_gate2.tex")
 
 
 def main() -> None:
@@ -497,6 +549,7 @@ def main() -> None:
     review_stats()
     round5_table()
     gate_table()
+    gate2_table()
 
 
 if __name__ == "__main__":

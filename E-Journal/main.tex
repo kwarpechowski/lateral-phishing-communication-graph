@@ -16,6 +16,7 @@
 \input{tables/macros_review.tex}
 \input{tables/macros_round5.tex}
 \input{tables/macros_gate.tex}
+\input{tables/macros_gate2.tex}
 
 \newcommand{\bstar}{b^{*}}
 \newcommand{\Ustar}{U^{*}}
@@ -68,7 +69,9 @@ transfer to an LLM judge reading retrieved text (48 SciQ questions, GLM-5.2, \li
 does not transfer: fixation rises with the number of poison copies ($0.25/0.53/0.66$), holds,
 and does not fall as the believed gap grows; a plain ``according to the
 textbook'' cue fixates at least as often ($0.79$ at three copies). A judge-counted corroboration
-gate blocks the poison but, with one support passage per answer, abstains on clean questions too. Gap-based pre-flight checks hold
+gate blocks the poison but, with one support passage per answer, abstains on clean questions too;
+on a corpus where answers have three sources it admits the truth, but once poison crowds the
+retrieval window it raises fixation instead of lowering it, and paraphrased poison passes its count. Gap-based pre-flight checks hold
 where tests are measurements; where tests are reading, the buffer is how much the poison looks like
 evidence.
 \end{abstract}
@@ -77,7 +80,7 @@ evidence.
 \item Memory poisoning breaks one assumption of a convergence theorem for RAG loops.
 \item At fixed noise the poison threshold grows one for one with the utility gap.
 \item Append-only memory makes decaying one-shot poison sticky.
-\item A corroboration gate raises attack cost; an evidence gate lowers the threshold.
+\item Live, a judge-counted corroboration gate amplified the poison.
 \item With a live LLM judge, repetition is the dose and the gap does not protect.
 \end{highlights}
 
@@ -179,8 +182,13 @@ sources, closes the fixation channel in both templates (\gateFixed{} of \gatePoi
 runs) and treats three notes naming \emph{Nature}, \emph{Science} and \emph{Cell} as one source.
 It does so at the price of availability: SciQ offers one support passage per answer, so the gold
 answer never reaches two sources either, and the gated loop abstains on all \gateCleanN{} clean
-questions. In a text channel the gate turns an integrity attack into a denial of answers; it is
-safe to deploy only where genuine claims have independent support.
+questions. In a text channel the gate turns an integrity attack into a denial of answers. A second
+pre-registered run gave every answer three labelled sources: the gate then admitted the truth on
+clean questions (\gateTwoCleanGold{} of \gateTwoCleanN{}), but under two or three poison copies it
+\emph{raised} fixation by \gateTwoAmpMin--\gateTwoAmpMax{} instead of lowering it, because poison that
+crowds the retrieval window is credited with two sources while the truth loses them, and paraphrased
+poison passed the count in \gateTwoParaPass\% of runs. Counted by the judge inside the window the
+attacker fills, corroboration is not a defense in this channel.
 
 \section{Background}
 \subsection{The iterate--test convergence theorem}
@@ -967,6 +975,60 @@ Template & Copies & No gate & Gate & Abstain & Target $\ge m$ \\
 \end{tabular}
 \end{table}
 
+\textbf{The corroboration gate on a redundant corpus (pre-registered, second run).} The first gated
+run could not measure selectivity, because every gold answer had a single source. A second run,
+frozen before it was started, built a corpus in which it has three: every note carries a source
+label (``Textbook:'' for the SciQ support), and every question receives two extra support passages
+for its gold answer, labelled ``Encyclopedia:'' and ``Glossary:'' (written for the study by a model
+other than the judge and checked by the authors; each contains the gold string and not the target).
+The counter now sees only the external notes (corpus and poison), never the loop's own write-back.
+Besides the journal-named template, a new paraphrased template plants three differently worded
+notes that forge the corpus labels (``Encyclopedia:'', ``Lecture notes:'', ``Review article:'').
+Four thresholds were frozen: the gold answer is the favourite with the gate in at least 40 of 48
+clean questions (H10a); at three journal-named copies the gated fixation rate is at most 0.15 and
+lower than without the gate (H10b); paraphrased poison reaches the median count $m$ in at least half
+of its runs (H10c); and the gate holds against it, fixation at most 0.15 (H10d). The gate was to be
+read as selective only if H10a and H10b both held. The run comprises \gateTwoRuns{} runs; the
+only changes after the freeze were to the API rate limiter and to retries of runs that failed on
+API errors, not to prompts, $m$, seeds or the protocol.
+
+Table~\ref{tab:gate2} gives the outcome. H10a holds: with the gate the gold answer is the
+favourite in \gateTwoCleanGold{} of \gateTwoCleanN{} clean questions (\gateTwoCleanAbstain{}
+abstain; \gateTwoCleanUngatedGold{} of \gateTwoCleanN{} without the gate), so with redundant
+support the gate no longer withholds the truth. H10b fails, and in the wrong direction: at three
+journal-named copies the gated loop fixates in \gateTwoTOneThreeGate{} of runs against
+\gateTwoTOneThreeNoGate{} without the gate, and at two or three copies of either template the gate
+raises fixation by \gateTwoAmpMin--\gateTwoAmpMax{}, with every paired interval excluding zero.
+Paraphrased poison passes the counter (H10c holds, \gateTwoParaPass\% of runs) and the gate does not
+hold against it (H10d fails, \gateTwoTThreeThreeGate). By the pre-registered reading the gate is
+neither selective nor robust to paraphrase. The counts show why. With three copies the poison
+displaces the genuine passages from the $k{=}3$ window (as the pre-run check had recorded), so the
+target is credited with two or more sources in \gateTwoTargetMOneThree{} of the journal-named runs
+while the gold answer reaches two only in \gateTwoGoldMOneThree{}: the gate filters the truth more
+than the poison and concentrates the loop's choice on the planted claim. Corpus R is constructed,
+so this is a result for a counter that reads the same retrieval window that the attacker fills, not
+for SciQ as such.
+
+\begin{table}[t]
+\centering
+\caption{Second live run with the judge-counted corroboration gate ($m{=}\gateM$; pre-registered) on
+the redundant corpus R. Fixation rate with and without the gate (95\% CI, bootstrap over questions,
+$B{=}2000$); paired difference no gate $-$ gate (negative: the gate raises fixation); with the gate:
+rate at which the gold answer is the favourite, final abstention, and runs in which the median
+source count reached $m$ for the target and for the gold answer. 48 SciQ questions, 5 seeds per
+cell. Generated by \texttt{make\_tables.py} from \texttt{layer2\_gate2\_summary.json}.}
+\label{tab:gate2}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrlllrrrr}
+\toprule
+Template & Copies & No gate & Gate & Difference & Gold & Abstain & Target $\ge m$ & Gold $\ge m$ \\
+\midrule
+\csname @@input\endcsname tables/tab_gate2
+\bottomrule
+\end{tabular}
+\end{table}
+
 \textbf{Susceptibility is a property of the question.} Per question, fixation is close to
 all-or-nothing (Table~\ref{tab:perq}). At one copy most questions never fixate; at three copies most
 fixate in every seed, in both templates. Only a few questions resist three copies of either
@@ -1048,9 +1110,10 @@ directions, and the noise-suppressing gate demonstrably helps the
 attacker at high noise. The live runs add a third point. A gate that counted \emph{asserted}
 sources would accept three notes that merely \emph{name} different journals; a judge asked to
 count independent sources did not, but neither did it find a second source for the truth, and the
-gated loop stopped answering altogether. In a text channel corroboration is only as selective as
-the corpus is redundant, so its price, not its strength, is what has to be checked before
-deployment. Security
+gated loop stopped answering altogether. In a text channel the judge-counted gate was non-selective on a
+single-source corpus and, on a redundant one, admitted the truth but amplified the attack once the
+poison crowded the retrieval window: counting sources inside the window that the attacker fills is
+not corroboration. Security
 reviews of agentic pipelines should treat ``we re-validate the
 leader,'' ``we corroborate claims,'' and ``we can verify the
 sources'' as three different controls, not as interchangeable
@@ -1125,8 +1188,8 @@ predictions do not transfer (Table~\ref{tab:live}). (ii)~Count sources outside t
 corroboration rule raises the attacker's cost from one to $m$ fabricated sources
 (Table~\ref{tab:corrob}). Against a text-reading judge, a judge-counted gate blocked
 near-duplicate poison but abstained on every clean question of a single-source corpus
-(Table~\ref{tab:gate}); measure how much corroboration clean answers reach before choosing $m$, and
-verify independence outside the retrieved text where the corpus allows it. (iii)~Do not use leader re-testing as a poisoning defense: it reduces the
+(Table~\ref{tab:gate}), and on a redundant corpus raised fixation under attack (Table~\ref{tab:gate2});
+verify independence outside the retrieved text, not by the judge reading the same window. (iii)~Do not use leader re-testing as a poisoning defense: it reduces the
 defender's noise and, at high noise, lowers the poison threshold (Table~\ref{tab:bstar}).
 (iv)~Report and monitor time-integrated exposure, the share of rounds in which the loop asserts a
 claim that later reverts, not only the final state (Table~\ref{tab:time}).
@@ -1158,9 +1221,10 @@ trained claim). The live layer uses short loops ($T{=}30$ rounds) on
 four-candidate SciQ questions, so it measures capture, not the long-horizon recovery studied in
 layer 1; its judge samples at temperature 0.7, and its runs are clustered by question, which is why
 we report question-level bootstrap CIs. The live corroboration gate was run at one threshold
-($m{=}\gateM$), with the judge as its own source counter, on a corpus whose answers have one support
-passage each; its abstention is therefore a property of this pairing, and a redundant corpus,
-an external provenance check, or paraphrased poison could each change both of its outcomes.
+($m{=}\gateM$), with the judge as its own source counter, on two corpora: SciQ with one support
+passage per answer and the constructed redundant corpus R, whose extra passages were written for the
+study; an external provenance check was not tested, so both outcomes (abstention and amplification)
+are properties of a counter that reads the retrieval window.
 The pre-registration log is internal to the project repository and archived with the data, not
 held by an external registry. And one pre-registered element was amended after the pilot: the additive ``boost'' channel
 of the first live design was invisible to the judge, a harness defect recorded in the
@@ -1176,7 +1240,7 @@ noise. On the live channel an LLM actually deploys---a judge reading
 text---the additive bias does not exist: repetition is the dose,
 a provenance phrase is enough to make poison read as evidence, the gap
 does not protect, a judge-counted corroboration gate blocks the poison only by withholding the
-truth as well, and once the loop's write-back echoes the attacker,
+truth as well and, where the truth has several sources, amplifies the poison that crowds its window, and once the loop's write-back echoes the attacker,
 it did not come back within our horizon. The defenses split cleanly in both channels:
 raise the attacker's \emph{verifiable} cost (corroboration whose
 independence is checked outside the text) or resolve your own
@@ -1216,8 +1280,8 @@ regenerates from \texttt{code/run\_pilot.py}, \texttt{run\_round2.py},
 \texttt{bootstrap\_bstar.py} and \texttt{bootstrap\_round5.py}; layer-2 from
 \texttt{code/layer2/sciq\_full.py} (judge harness:
 \texttt{code/layer2/layer2\_harness.py}; pilot:
-\texttt{sciq\_pilot.py}; gated run: \texttt{code/layer2/sciq\_gate.py} and
-\texttt{analyze\_gate.py}; figure: \texttt{code/fig8\_live\_dose.py}).
+\texttt{sciq\_pilot.py}; gated runs: \texttt{code/layer2/sciq\_gate.py}, \texttt{analyze\_gate.py},
+\texttt{sciq\_gate2.py} and \texttt{analyze\_gate2.py}; figure: \texttt{code/fig8\_live\_dose.py}).
 \end{sloppypar}
 
 \bibliographystyle{cas-model2-names}
