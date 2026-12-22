@@ -486,15 +486,16 @@ nie traci nic (przy $K{=}1$ i~podziale rozłącznym traci $0{,}08$, a~od $K{=}5$
 a~sam bit świeżości daje przy $K{=}2$ AUC $0{,}79$ wobec $0{,}81$. Burst i~propagacja niosą sygnał ponad kontrolą, ale
 redundantny. Świeżość jest w~det skutkiem konstrukcji generatora (nosiciel wysyła od kubełka po zakażeniu), a~czas
 przekazania wybiera atakujący: gdy nosiciel wysyła dopiero trzy kubełki po zakażeniu, kontekst spada z~$0{,}80$ do
-$0{,}62$ i~nie wychodzi ponad kontrolę numeru kubełka (H21-4 niespełniona; część zrównania to wzrost kontroli --- według R22
-opóźniona kaskada ma inną sygnaturę położenia w~tygodniu, a~nie tylko mniej zdarzeń), choć nadal wyprzedza COMPA bez
-okna; COMPA z~oknem wygrywa wtedy z~kontekstem tylko przy dotychczasowym położeniu ataku ($-0{,}03$ [$-0{,}06$;
-$-0{,}004$] przy $K{=}2$; gdy atak mieści się w~tygodniu, różnica jest nieistotna, H22-4), a~GNN temporalny i~COMPA
-z~oknem pod opóźnieniem nie tracą. Przebieg R22 (sekcja~\ref{sec:d-r22}, tab.~\ref{tab:d-r22}) rozstrzyga wyścig
-opóźnienia z~oknem: okno obejmujące opóźnienie przywraca kontekst ponad kontrolę przy opóźnieniu o~$3$ kubełki
-($18$\,h; $+0{,}11$ przy $K{=}2$, $+0{,}05$ przy $K{=}3$) i~o~$4$ kubełki przy $K{=}2$ ($+0{,}06$), kosztem świeżości tła
-(przy $W{=}8$ ma ją $51$--$82\%$ zdarzeń legalnych), a~przy opóźnieniu o~$6$ kubełków ($36$\,h) żadne okno do $W{=}8$ nie
-daje przewagi; przy $K{=}3$ ominięcie przez opóźnienie o~$3$ kubełki zależy od położenia ataku w~tygodniu (H22-3). Sygnał kontekstu ręcznego w~reżimie skrytym jest więc
+$0{,}62$ i~nie wychodzi ponad kontrolę numeru kubełka (H21-4 niespełniona), choć nadal wyprzedza COMPA bez okna. Ta sama miara --- przewaga nad kontrolą numeru
+kubełka --- jest jednak pod opóźnieniem obciążona: kontrola rośnie w~generatorze z~opóźnieniem ($+0{,}08$ przy $18$\,h,
+$+0{,}12$ przy $36$\,h, $K{=}2$; \texttt{r22\_descriptive.csv}), bo opóźniona kaskada przesuwa się ku końcowi tygodnia,
+i~według niej traci przewagę także COMPA z~oknem ($+0{,}10$ ponad kontrolę bez opóźnienia, $-0{,}01$ przy $36$\,h)
+oraz GNN temporalny. Przebieg R22 (sekcja~\ref{sec:d-r22}, tab.~\ref{tab:d-r22}) pokazuje, że okno obejmujące opóźnienie
+przywraca kontekst ponad kontrolę przy $18$\,h ($+0{,}11$ przy $K{=}2$, $+0{,}05$ przy $K{=}3$) i~przy $24$\,h dla $K{=}2$
+($+0{,}06$), a~przy $36$\,h nie; bezwzględne AUC kontekstu przy $W{=}8$ jest jednak przy każdym opóźnieniu takie jak bez
+opóźnienia ($0{,}68$ przy $K{=}2$), więc brak przewagi przy $36$\,h odzwierciedla w~dużej części wzrost kontroli.
+Poszerzenie okna ma koszt: świeżość tła rośnie do $51$--$82\%$ zdarzeń legalnych przy $W{=}8$, a~kontekst bez
+opóźnienia spada z~$0{,}80$ do $0{,}68$. Sygnał kontekstu ręcznego w~reżimie skrytym jest więc
 sygnałem czasu przekazania, który atakujący może przesunąć poza okno cech.
 
 \paragraph{Skąd ten wynik: czemu COMPA nie widzi ataku $K{=}1$.}
@@ -1206,7 +1207,7 @@ i~zwykłego skrytego. Ten wspólny mechanizm omawia rozdział~\ref{rozd:synteza}
 
 \paragraph{Granica modelu zagrożeń.} Atak na jednego odbiorcę bez propagacji nie tworzy fali i~pozostaje poza
 sygnałem detektorów ręcznych, ścieżkowych i~wolumetrycznych (GNN temporalny niestabilny między przebiegami: $0{,}48$ i~$0{,}57$ [$0{,}51$; $0{,}61$]) (sekcja~\ref{sec:k-granice}). Drugą granicą jest opóźnienie przekazania: atakujący, który przekazuje dalej
-później niż okno cech, omija kontekst ręczny (sekcja~\ref{sec:d-r21}). Pierwsza granica jest zmierzona w~środowisku bez bitu rytmu; sygnał rytmu, też będący metadaną, może
+później niż okno cech, odbiera kontekstowi ręcznemu przewagę przy tym oknie (sekcje~\ref{sec:d-r21} i~\ref{sec:d-r22}). Pierwsza granica jest zmierzona w~środowisku bez bitu rytmu; sygnał rytmu, też będący metadaną, może
 ją częściowo przebić (multipleks wychwytuje kanał przejęć na poziomie $0{,}061$@1\% w~mieszance ablacyjnej (multipleks z~rytmem estymowanym, próg cross-fittingu) --- inne ustawienie niż pojedynczy atak chirurgiczny,
 rozdz.~\ref{rozd:multipleks});
 obrona przed takim atakiem wymaga innego kanału (kontroli procesowej, weryfikacji innym kanałem).
