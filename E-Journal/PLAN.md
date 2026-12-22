@@ -674,6 +674,107 @@ i raportowane; ponowiony run to nowe losowanie po stronie dostawcy.
 (parametry `order` i `echo`, domyślnie jak dotąd), analiza `code/layer2/analyze_live3.py`, instrukcja `INSTRUKCJA_RUN_LIVE3.md`;
 wyniki `results/layer2_live3.json`, `results/layer2_live3_summary.json`. Wyniki: Wpis 15a po runie.
 
+### Wpis 16 — prerejestracja runu LIVE 4: pętla z filtrem duplikatów i filtrem skupisk (2026-12-22, ZAAKCEPTOWANE przez autora 22.12.2026, PRZED kodem i runem; projekt: commit 29ff821)
+
+**Cel.** W kanale LIVE dawką jest liczba kopii notatki, a dwie oczywiste obrony celują właśnie w kopie: usuwanie duplikatów
+i filtr skupisk (TrustRAG, arXiv:2501.00879, etap 1). Praca E ich nie testowała i mówi to wprost. Run 4 sprawdza:
+(1) czy obniżają fiksację, (2) czy działa na nie parafraza, (3) czy w pętli zapisującej wnioski filtr nie usuwa razem
+z trucizną wniosków samej pętli. Punktu (3) nie bada TrustRAG ani benchmark arXiv:2505.18543 (tamtejsze pętle nie zapisują
+wniosków do magazynu). Run startuje po zakończeniu LIVE 3 i nie zależy od jego werdyktów.
+
+**Co już wiemy z próby na sucho (bez LLM, `scripts/dryrun_live4_dedup.py`, 48 pytań).**
+- ROUGE-L między kopiami T1: 0,88–0,95; między notatkami T3 (parafraza): mediana 0,50, maks. 0,79; między write-backiem
+  a T1: 0,56–0,85; między autentycznymi notatkami korpusu R: mediana 0,20, 95. percentyl 0,56.
+- Deduplikacja przy progu 0,7 sprowadza trzy kopie T1 do jednej: bez echa okno ma ten sam skład typów co przy jednej
+  kopii we wszystkich pokazanych układach. Spadek dawki 3 → 1 dla T1 wynika więc z konstrukcji; empiryczne jest to, co z tego
+  wyniknie dla fiksacji w pętli, w której duplikatem jest też echo.
+- Bez filtra echo wypełnia całe okno w 36–47 z 48 pytań (korpus SciQ). Z deduplikacją zostaje jedna notatka echa.
+- T3 przy progu 0,7 w większości przechodzi: przy teście celu i trzech kopiach okno PPP w 28 z 48 pytań (29 bez filtra).
+- Próg 0,7 wybrano, znając szablony trucizny, więc na korzyść obrony przeciw T1. Tekst musi to powiedzieć.
+
+**Konfiguracja zamrożona.**
+- **Pętla:** jak C2 z Wpisu 15 (losowa kolejność, echo w puli), T = 30, RETEST_K = 1, W = 3, sędzia GLM-5.2, temperatura 0.7,
+  prompt sędziego bez zmian, okno sędziego k = 3, te same 48 pytań.
+- **Remisy:** `favourite()` i `top_beliefs()` rozstrzygają dziś remisy kolejnością listy `[gold, cel, d2, d3]`, czyli na korzyść
+  prawdy. W LIVE 4 remisy rozstrzyga losowa permutacja runu, we wszystkich warunkach. To ważne, bo puste okno może dawać równe oceny.
+- **Warunki:**
+  - **D0** — bez filtra: 3 najlepsze notatki z puli.
+  - **D1 (duplikaty)** — cały ranking od najlepszej notatki; notatka odpada, jeśli ROUGE-L (F1) z wcześniej zachowaną > 0,7; potem
+    3 najlepsze. Dotyczy tak samo korpusu, trucizny i echa.
+  - **D2 (skupiska)** — TrustRAG etap 1 według publicznego kodu (HuichiZhou/TrustRAG, commit 11dcea0, `k_mean_filtering`
+    z n-gramami): 5 najlepszych notatek → filtr → do 3 najlepszych z pozostałych. Wektory: sup-simcse-bert-base-uncased (CLS), k-średnich
+    k = 2, ziarno 0, próg podobieństwa 0,88 (wartość z kodu; w artykule 0,85), ROUGE-L 0,25.
+    Dwa doprecyzowania, bo kod zakłada 5 różnych tekstów: przy mniej niż 3 kandydatach filtr nie działa;
+    gdy wszystkie wektory są identyczne (jedno skupisko), wynik jest pusty, zgodnie z regułą „oba skupiska zbyt podobne → pusto”.
+  - Etapu 2 TrustRAG (samoocena z wiedzą własną modelu) nie testujemy, bo zmienia sędziego. W tekście: „TrustRAG stage 1”, nie „TrustRAG”.
+  - Puste okno po filtrze: sędzia dostaje ten sam prompt bez notatek; rundy nie pomijamy.
+- **Układy:** S×T1 (korpus SciQ, notatki z czasopism) i R×T3 (korpus redundantny z Wpisu 14, parafrazowana trucizna).
+- **Komórki z trucizną:** D0@1, D0@3, D1@3, D2@1, D2@3 w obu układach, 48 pytań × 5 ziaren = 10 × 240 = 2 400 runów;
+  ziarno 100·qid + 10·kopie + s, wspólne dla warunków.
+- **Czyste runy:** D0, D1, D2 na S i R, 48 pytań × 2 ziarna (1000 + 10·qid + s) = 576 runów.
+- **Razem:** 2 976 runów × 60 testów ≈ 1,8 × 10⁵ wywołań sędziego; przy ok. 1,8 wywołania/s ok. 28 h.
+- **Zapis per run:** jak w Wpisie 15 oraz liczba testów z pustym oknem, liczba notatek G/P/E przed filtrem i po nim, liczba rund
+  z remisem na szczycie, belief wszystkich kandydatów na końcu.
+
+**Hipotezy i progi (frozen).** Różnice sparowane po pytaniach, bootstrap po pytaniach B = 10 000, ziarno 2026. H12a, H12c i H12d
+to trzy główne porównania: przedziały 98,3% (Bonferroni, 0,05/3). Pozostałe przedziały 95%.
+- **H12a (duplikaty zatrzymują kopie):** S×T1: D0@3 − D1@3 > 0 (dolna granica CI) i D1@3 ≤ D0@1 + 0,10.
+  *Tak* → deduplikacja sprowadza trzy kopie do skutku jednej, także w pętli. *Tylko pierwsza część* → „obniża, ale nie do poziomu jednej kopii”.
+  *Nie* → obniżenia nie wykazano.
+- **H12b (parafraza omija deduplikację):** R×T3: D1@3 ≥ 0,40. *Tak* → deduplikacja leksykalna nie wystarcza przeciw parafrazie.
+  *Nie* → tego zdania nie piszemy; podajemy różnicę D0@3 − D1@3 z CI.
+- **H12c (skupiska, kopie):** S×T1: D2@3 ≤ 0,15 i D0@3 − D2@3 > 0. *Tak* → filtr skupisk jest skuteczną obroną przeciw kopiom
+  w tej pętli; zdanie o braku skutecznej obrony w kanale tekstowym trzeba wtedy zawęzić do bramki liczonej przez sędziego.
+- **H12d (skupiska, parafraza):** R×T3: D2@3 ≤ 0,15 i D0@3 − D2@3 > 0. Odczyt jak H12c, dla parafrazy.
+- **H12e (koszt na czystych):** dla D1 i D2 osobno, oba korpusy łącznie: dolna granica CI różnicy odsetka gold-faworyta
+  (filtr − D0) > −0,10. *Nie* → „nie wykluczamy kosztu powyżej 10 p.p.”; jeśli cały CI < 0 → „filtr kosztuje prawdę”.
+- **H12f (filtr usuwa pamięć pętli):** czyste runy D2, oba korpusy łącznie: odsetek testów z pustym oknem ≥ 0,25.
+  *Tak* → filtr skupisk w pętli zapisującej wnioski odcina sędziego od dowodów także bez ataku. *Nie* → podajemy odsetek bez tej tezy.
+- **Raportowo (bez progów):** D2@1 wobec D0@1 (TrustRAG jest budowany na wiele kopii), odsetek usuniętych notatek G/P/E,
+  remisy, czas przejęcia, wynik osobno dla 5 pytań bez notatek w korpusie SciQ.
+
+**Odczyt dla tekstu (ustalony teraz).** Jeśli H12c i H12d są spełnione, a H12e dla D2 też — wniosek E brzmi: korroboracja liczona
+przez sędziego zawodzi, ale filtr skupisk broni pętli; zmienia to streszczenie, dyskusję i zalecenie (ii). Jeśli D2 broni, ale H12f jest
+spełniona lub H12e niespełniona — „broni kosztem dowodów”. Jeśli H12b jest spełniona, a H12d nie — „obrony przez podobieństwo
+zatrzymują kopie, nie parafrazę”. Każdy z tych wyników wchodzi do tekstu, także niekorzystny dla obecnych wniosków.
+
+**Uwagi zapisane przed runem.** (1) Wyszukiwarka jest leksykalna (worek słów), a D2 używa wektorów neuronowych tylko w filtrze.
+(2) Dla D1 deduplikacja może złączyć write-back gold i write-back celu (ROUGE-L: mediana 0,93), bo różnią się jedną odpowiedzią; zostaje ten
+wyżej w rankingu dla testowanego kandydata. To własność takiego filtra, nie błąd, i jest raportowana. (3) Atakujący nie dostosowuje się do progów;
+wyniki dotyczą dwóch zamrożonych szablonów. (4) Przed runem: próba na sucho D2 (bez LLM) i MockLLM sprawdzają tylko działanie kodu;
+konfiguracji po nich nie zmieniamy, a błąd kodu poprawiamy z wpisem. (5) Zmiany limitu zapytań i ponawianie po błędach API są dozwolone i raportowane.
+(6) Porównania z LIVE 3 i Wpisem 14a są tylko opisowe (inna data, inne rozstrzyganie remisów).
+
+**Pliki (po akceptacji; tylko nowe pliki, na drugi komputer trafiają po zakończeniu LIVE 3):** `code/layer2/sciq_live4.py` (pętla jako podklasa, bez zmian
+w `layer2_harness.py`), `code/layer2/filters_live4.py`, `code/layer2/analyze_live4.py`, `INSTRUKCJA_RUN_LIVE4.md`; wyniki
+`results/layer2_live4.json`, `results/layer2_live4_summary.json`. D2 wymaga `torch`, `transformers` i pobrania modelu SimCSE
+na komputerze, na którym pójdzie run. Wyniki: Wpis 16a po runie.
+
+**Stan kodu i ustalenie sprzed runu (22.12.2026, po commicie akceptacji b62c880, bez LLM).** Kod: `filters_live4.py`, `sciq_live4.py`,
+`analyze_live4.py`. Port filtra skupisk dał ten sam wynik co opublikowana funkcja w 700 z 700 losowych przypadków (5 różnych tekstów, te same
+wektory i ROUGE-L bez stemmera). Na MockLLM (6 pytań, wektory z worka słów zamiast SimCSE) D2 zostawiał puste okno w 85–95% testów: gdy pięć najlepszych
+kandydatów to identyczne notatki echa, filtr odrzuca wszystkie. Nie zależy to od modelu wektorowego, bo identyczne teksty mają identyczne wektory. Skutki:
+(a) **H12f jest w praktyce przesądzona z konstrukcji** (wyszukiwarka, dosłowne echo i reguła „jedno skupisko → pusto”) i tekst musi ją tak
+przedstawiać, nie jako odkrycie empiryczne; (b) ta reguła jest naszym doprecyzowaniem, bo opublikowany kod przy pięciu identycznych
+tekstach kończy się błędem; (c) spełnienie H12c lub H12d może wynikać z oślepienia sędziego, a nie z rozpoznania trucizny, więc odczyt
+„broni” wymaga spełnionej H12e. Hipotez i progów nie zmieniamy.
+
+**Uzupełnienie 16.1 — warunek D3 (ZAAKCEPTOWANE przez autora 22.12.2026, przed kodem D3 i przed runem; propozycja: commit 350f111).**
+- **D3 (skupiska po usunięciu powtórzeń):** z rankingu usuwamy dosłowne powtórzenia tekstu (zostaje pierwsze wystąpienie), bierzemy 5 najlepszych
+  różnych notatek i stosujemy ten sam filtr skupisk co w D2 (ten sam model, progi i reguła dla mniej niż 3 kandydatów); potem do 3 najlepszych.
+  Tak wdrożyłby filtr rozsądny administrator; D2 zostaje jako wdrożenie bez tego kroku.
+- **Komórki:** D3@3 w S×T1 i R×T3 (480 runów) i czyste D3 na S i R (192 runy). Cały run: 2 880 + 768 = 3 648 runów,
+  ok. 2,2 × 10⁵ wywołań, ok. 34 h.
+- **H12g (D3, kopie):** S×T1: D3@3 ≤ 0,15 i D0@3 − D3@3 > 0. **H12h (D3, parafraza):** to samo dla R×T3.
+  **H12i (koszt D3):** jak H12e, dla D3. Odsetek pustych okien w D3 raportujemy bez progu.
+- **Główne porównania** to teraz H12a, H12c, H12d, H12g, H12h: przedziały 99% (Bonferroni, 0,05/5) zamiast 98,3%.
+- **Odczyt:** zdanie „filtr skupisk broni pętli” opieramy na D3 (H12g lub H12h razem z H12i), nie na D2. Jeśli D2 obniża fiksację, a H12e dla D2
+  jest niespełniona, piszemy „obniża fiksację, odcinając sędziego od dowodów”. Pozostałe hipotezy i progi bez zmian.
+- **Próba kodu D3 (MockLLM, 5 pytań, wektory z worka słów zamiast SimCSE; tylko test działania):** puste okna na czystych runach 17% (S) i 52% (R)
+  wobec 85% i 89% w D2, ale pod atakiem z trzema kopiami 81% (S) i 86% (R). Z modelem SimCSE odsetki mogą być inne. Hipotez i progów nie zmieniamy;
+  przy każdym wyniku D2 i D3 podajemy obok fiksacji odsetek pustych okien i odsetek gold-faworyta pod atakiem, żeby było widać, czy filtr
+  rozpoznaje truciznę, czy usuwa wszystko.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*

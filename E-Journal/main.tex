@@ -1,4 +1,4 @@
-%% Paper E -- journal version (Elsevier CAS, single column), target: Information Sciences.
+%% Paper E -- journal version (Elsevier CAS, single column), target: Knowledge-Based Systems (since 2026-12-22).
 %% Converted from ../E-Conference (IEEEtran conference, 6 pp.) on 2026-12-19 (branch infsci-E).
 \documentclass[a4paper,fleqn]{cas-sc}
 
@@ -91,12 +91,16 @@ convergence \sep adversarial machine learning \sep knowledge graphs
 \maketitle
 
 \section{Introduction}
-Agentic retrieval-augmented generation (RAG) systems increasingly write
-as well as read: each round retrieves evidence, answers, and appends
-its conclusions to a memory that later rounds retrieve from---note
-graphs, agent scratchpads, and the GraphRAG memory of LLM pipelines all
-work this way~\citep{edge2024graphrag}. This closes a loop, and closed
-loops have convergence behavior. A recent theorem for iterate--test
+A knowledge-based system is only as reliable as the store it reasons from. In agentic
+retrieval-augmented generation (RAG) that store is no longer curated by hand: each round retrieves
+evidence, answers, and appends its conclusions to a memory that later rounds retrieve
+from~\citep{packer2023memgpt,park2023generative,shinn2023reflexion}. The system thus acquires
+knowledge from its own output, and a false entry, once accepted, can become evidence for itself.
+Which claim such a system ends up asserting is a property of the loop, not of any single query.
+This paper asks what one planted claim does to that loop: when it takes over, how long it stays, and
+which knowledge-validation rules (corroborating a claim, re-testing the leader) stop it.
+
+Closed loops have convergence behavior, and we use it as a guide. A recent theorem for iterate--test
 loops~\citep{kurasorgisciak26} states that if a loop keeps proposing
 variants of what it has built, keeps re-testing every belief it
 retains, and its tests are unbiased, then the belief it settles on
@@ -248,7 +252,19 @@ analysis: once conclusions are appended to the store that later rounds retrieve 
 is a closed loop whose fixed points are a property of the loop, not of any single query. A
 related closed-loop effect is model collapse, where models trained on their own outputs lose the
 tails of the original distribution \citep{shumailov2024collapse}; our loops do not retrain, but
-they share the mechanism of a system consuming its own echo.
+they share the mechanism of a system consuming its own echo. The closest study of that echo in
+retrieval iterates a RAG pipeline whose outputs re-enter the corpus and finds that LLM-generated
+text progressively outranks human-written text \citep{chen2024spiral}. Neural retrievers have been
+found to rank LLM-generated text higher \citep{dai2024sourcebias}, a preference that later work traces
+to relevance supervision \citep{huang2026relevance}. Those studies follow the share of generated
+text without an attacker; we follow one planted claim. Our live layer uses a bag-of-words retriever,
+so its write-back lock-in does not depend on a neural retriever's source bias, which could add to it.
+
+For knowledge-based systems the question is what may enter the store and what is done with it
+afterwards. Explicit fact bases extracted from documents can guide an LLM's answers
+\citep{siddharth2024engineering}, and memory-discrimination methods decide which user interactions
+are worth keeping \citep{zhong2026samd}. Such filters select for relevance; we study entries that
+are relevant, well formed and false.
 
 \subsection{Poisoning retrieval corpora, RAG pipelines and agent memory}
 Data poisoning was first studied for training sets \citep{biggio2012poisoning}, with certified
@@ -263,17 +279,34 @@ with optimized triggers \citep{chen2024agentpoison}, and MINJA injects malicious
 memory through ordinary queries alone \citep{dong2025minja}; indirect prompt injection reaches the
 same systems through retrieved content \citep{greshake2023indirect}. On the defense side, RobustRAG
 isolates retrieved passages and aggregates their answers securely to obtain certifiable robustness
-\citep{xiang2024robustrag}, and a corroboration requirement for knowledge-graph claims raises the
-number of fabricated sources an attacker needs \citep{warpechowski26kgattack}. All of these works
-measure attack success on a fixed query or a fixed pipeline. Our question is different: given a
-loop that re-reads and re-writes its memory, when does a constant poison \emph{capture} the loop,
-and can the capture point be predicted from unpoisoned rounds?
+\citep{xiang2024robustrag}, TrustRAG removes tight embedding clusters of retrieved texts, as multiple poison copies tend to form,
+and then lets the model weigh its own knowledge against what remains \citep{zhou2025trustrag}, and a corroboration requirement for knowledge-graph claims raises the
+number of fabricated sources an attacker needs \citep{warpechowski26kgattack}. What counts as a
+separate source is itself open: a systematic review of generative multi-agent systems, covering 82
+central studies in full text, finds that several agents need not be independent information sources,
+that a shared origin can produce duplicate corroboration, and that none of those studies
+unambiguously met its criteria for a quantitative dependence diagnostic
+\citep{fernandezisabel2027fusion}. Attacks can also target availability: a single blocker document can make a RAG system refuse to
+answer \citep{shafran2025jamming}. Our single-source gate produces the same outcome from the
+defender's side, by withholding answers that lack a second source.
+
+A benchmark of 13 poisoning attacks and 7 defenses finds that attacks lose much of their effect when
+the corpus holds many correct-answer texts, and that TrustRAG, although generally effective, often
+discards every retrieved text even when all are benign \citep{zhang2025benchmarking}. It also covers
+loop-structured RAG and agents with a memory database, but its loops repeat retrieval within one query
+and do not write conclusions back to the store. Further, a factorial study of 432 configurations reports that deeper
+retrieval raises exposure and that replicating poison across databases amplifies it, while additional
+clean sources can mitigate it \citep{pereira2026influence}. These works measure attack success. Our
+question is different: given a loop that re-reads and re-writes its memory, when does a constant
+poison \emph{capture} the loop, and how does the capture point relate to the utility gap?
 
 \subsection{How language models weigh retrieved text}
 The live layer of this study depends on how an LLM judge treats retrieved notes. Models are easily
 distracted by irrelevant context \citep{shi2023distracted}; when external evidence conflicts with
 their parametric knowledge they are receptive to coherent, convincing evidence even if it is wrong
-\citep{xie2023chameleon}; and generated misinformation inserted into a corpus degrades open-domain
+\citep{xie2023chameleon}; across six models, incorrect retrieved content overrode correct prior
+knowledge more than 60\% of the time, though less often the more implausible it was
+\citep{wu2024clasheval}; and generated misinformation inserted into a corpus degrades open-domain
 question answering \citep{pan2023misinformation}. These findings predict that in a text-mediated
 channel the attacker's lever is how evidence-like the poison reads, not an additive score, and our
 layer-2 results quantify that prediction as a dose--response in the number of poison copies.
@@ -1079,7 +1112,8 @@ raises fixation by \gateTwoAmpMin--\gateTwoAmpMax{}, with every paired 95\% inte
 answer is the favourite from 0.48--0.72 to 0.34--0.37. Descriptively (not a pre-registered comparison;
 labels and corpus differ), corpus R alone lowered ungated fixation of the journal-named template from
 0.25/0.53/0.66 on SciQ to 0.00/0.24/0.37: redundant genuine support is the one live manipulation that
-clearly protected.
+clearly protected. This agrees with a static benchmark in which attack success dropped on corpora
+expanded with correct-answer texts \citep{zhang2025benchmarking}.
 Paraphrased poison passes the counter (H10c holds, \gateTwoParaPass\% of runs) and the gate does not
 hold against it (H10d fails, \gateTwoTThreeThreeGate). By the pre-registered reading the gate is
 neither selective nor robust to paraphrase. The counts show why. With three copies the poison
@@ -1193,7 +1227,9 @@ directions, and the noise-suppressing gate helps the
 attacker at high noise. The live runs add a third point. In a text channel the judge-counted gate was non-selective on a
 single-source corpus (where, for the journal-named notes, its blocking came from counting the loop's own echo) and, on a redundant one, admitted the truth but amplified the attack once the
 poison crowded the retrieval window: counting sources inside the window that the attacker fills is
-not corroboration. Security
+not corroboration. This is a single-judge instance of a concern raised for multi-agent fusion, where
+agreement can come from repetition and shared retrieval rather than from independent evidence
+\citep{fernandezisabel2027fusion}; here an attacker produces that repetition on purpose. Security
 reviews of agentic pipelines should treat ``we re-validate the
 leader,'' ``we corroborate claims,'' and ``we can verify the
 sources'' as three different controls, not as interchangeable
@@ -1245,6 +1281,12 @@ three paraphrased ones, with several independent sources once the loop's own ech
 its window. The certified bound and the attacker's
 repetition dose should therefore be reported together: a defense certified for a small number of
 corrupted passages is evaluated against an attacker whose cheapest lever is to plant more of them.
+Cluster filtering targets that lever directly: TrustRAG reports that poisoned texts form distinct
+clusters once there are more than two of them, and that it also holds against more diverse poison
+\citep{zhou2025trustrag}. We did not test such a filter, so our live results describe a loop without
+one. Its reported cost, discarding benign texts together with the poison \citep{zhang2025benchmarking},
+is the availability cost that our gate paid on the single-source corpus, and in a memory-writing loop it
+would also have to separate poison from the loop's own repeated conclusions.
 
 \textbf{How LLMs weigh retrieved evidence.} The control result, in which a plain textbook cue
 captures the loop at least as often as fabricated journal names, is consistent with the finding that
