@@ -141,7 +141,9 @@ def simulate(seed, K, timing, bg_mode, return_cids=False):
     att_c = []
     for ci, s0 in enumerate(seeds0):
         # R22: R22_T0MODE=fit -- najdluzsza sciezka kaskady miesci sie w tygodniu (domyslnie orig, bez zmian)
-        _span = ST.MAX_HOPS * delay if os.environ.get("R22_T0MODE", "orig") == "fit" else ST.MAX_HOPS
+        _mode = os.environ.get("R22_T0MODE", "orig")
+        # R23: fit2 -- zakres startu z najdluzszej sciezki kaskady MAX_HOPS*(d+K-1) (poprawka trybu fit z R22)
+        _span = {"fit": ST.MAX_HOPS * delay, "fit2": ST.MAX_HOPS * (delay + K - 1)}.get(_mode, ST.MAX_HOPS)
         t0 = int(rng.integers(0, max(1, T_BUCKETS - _span - K)))
         infected = {s0}
         frontier = [(s0, t0 + week_off)]
