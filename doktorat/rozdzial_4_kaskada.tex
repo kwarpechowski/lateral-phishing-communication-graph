@@ -441,8 +441,8 @@ atakującym, który ogranicza się do najwyżej $K$ wysyłek na nosiciela, detek
 AUC $0{,}49$--$0{,}60$ przy czułości ${\le}0{,}03$ na każdym poziomie
 $K$ --- jedna wysyłka nosiciela na kubełek nie tworzy burstu w~jego oknie przyczynowym
 --- podczas gdy \emph{ręczny kontekst} prowadzi w~najgłębszym ukryciu
-($K{=}1$: $0{,}72$ det, $0{,}61$ emp) i~czyta falę po stronie
-odbiorców; model temporalny (przy podziale po ofiarach) wyrównuje go od $K{=}3$ i~wyprzedza od
+($K{=}1$: $0{,}72$ det, $0{,}61$ emp) i~czyta przede wszystkim świeżość nadawcy, czyli
+następstwo odbiór$\to$wysyłka (sekcja~\ref{sec:d-r21}); model temporalny (przy podziale po ofiarach) wyrównuje go od $K{=}3$ i~wyprzedza od
 $K{=}5$ wzwyż ($0{,}77$ wobec $0{,}73$; blast $0{,}82$ wobec
 $0{,}79$), a~przy $K{=}2$ to kontekst wyraźnie prowadzi ($0{,}71$
 wobec $0{,}63$). Przy $K\to$blast atak jest znów w~pełni widoczny.
@@ -468,13 +468,26 @@ nosicieli bez aktywności w~poprzednich tygodniach, ale $42$--$44\%$
 ruchu legalnego tygodnia ataku dzieli tę ślepotę, więc estymator nie
 rozdziela tam klas. Pod rytmem estymowanym detektory główne leżą $0{,}05$--$0{,}21$ AUC poniżej
 kontroli z~wyrocznią. Przy $K\le2$ estymowany bit rytmu praktycznie nic im nie dodaje (przy $K{=}1$
-kontekst bez bitu rytmu $0{,}62$ wobec $0{,}61$ z~bitem), więc ich sygnał pochodzi wtedy z~fali po
-stronie \emph{odbiorców}; przy $K\ge3$ bit rytmu dodaje $0{,}03$--$0{,}06$, a~od $K{=}5$ lokalne
+kontekst bez bitu rytmu $0{,}62$ wobec $0{,}61$ z~bitem), więc ich sygnał pochodzi wtedy z~kontekstu kaskady
+--- w~harmonogramie det głównie ze świeżości nadawcy, w~emp przy $K{=}1$ z~burstu wśród sąsiadów ofiary
+(ablacja R21, sekcja~\ref{sec:d-r21}); przy $K\ge3$ bit rytmu dodaje $0{,}03$--$0{,}06$, a~od $K{=}5$ lokalne
 cechy 1-hop dorównują kontekstowi ręcznemu lub nieznacznie go przewyższają (\texttt{exp\_cascade\_stealth\_weeks3.csv}). Lemat~\ref{lem:probe} dotyczy rozkładu
 brzegowego odstępów i~detektorów monotonicznych, więc jego rola tu
 jest analogią; to, co pokazują dane, jest prostsze: przy $K{=}1$
 sonda rhythm-only jest na poziomie losowym, a~sygnał niesie
 kontekst odbiorczy.
+
+\paragraph{Co niesie kontekst i~kto go omija.} Prerejestrowana ablacja R21 (sekcja~\ref{sec:d-r21},
+tab.~\ref{tab:d-r21-a}) rozkłada kontekst ręczny na składniki. W~harmonogramie det przewagę niesie
+\emph{świeżość nadawcy} --- to, że nadawca sam odebrał wiadomość w~oknie $W{=}2$ kubełków przed wysyłką: bez niej
+kontekst traci $0{,}07$--$0{,}11$ AUC przy $K{=}1$--$2$, bez burstu i~propagacji wśród sąsiadów ofiary nie traci nic,
+a~sam bit świeżości daje przy $K{=}2$ AUC $0{,}79$ wobec $0{,}81$. Burst i~propagacja niosą sygnał ponad kontrolą, ale
+redundantny. Świeżość jest w~det skutkiem konstrukcji generatora (nosiciel wysyła od kubełka po zakażeniu), a~czas
+przekazania wybiera atakujący: gdy nosiciel wysyła dopiero trzy kubełki po zakażeniu, kontekst spada z~$0{,}80$ do
+$0{,}62$ i~nie wychodzi ponad kontrolę numeru kubełka (H21-4 niespełniona; część zrównania to wzrost kontroli przy
+mniejszym ataku), choć nadal wyprzedza COMPA bez okna; COMPA z~oknem ma wtedy więcej ($0{,}65$), a~szersze okno
+obrońcy sygnału nie przywraca (tab.~\ref{tab:d-r21-b}). Sygnał kontekstu ręcznego w~reżimie skrytym jest więc
+sygnałem czasu przekazania, który atakujący może przesunąć poza okno cech.
 
 \paragraph{Skąd ten wynik: czemu COMPA nie widzi ataku $K{=}1$.}
 Ślepota detektora wolumetrycznego w~reżimie ekstremalnie skrytym
@@ -1309,7 +1322,8 @@ między „sygnał istnieje” a~„sygnał jest użyteczny” przebiega
 zatem przez trzy zmienne poza detektorem: protokół ewaluacji (w~tym gęstość tła),
 wiedzę atakującego o~własnym rytmie i~prewalencję ataku.
 
-Rozdział wykazał dla kanału wewnętrznego, że sygnał odbiorczy istnieje,
+Rozdział wykazał dla kanału wewnętrznego, że sygnał odbiorczy istnieje (w~harmonogramie det niesie go świeżość
+nadawcy, którą atakujący opóźniający przekazanie poza okno cech omija, sekcja~\ref{sec:d-r21}),
 przeżywa atak skryty na grafie studyjnym i~przy rzadkim tle (matched-core, gdzie przewaga jest w~pierwszym rzędzie
 sygnaturą iniekcji, uwaga~\ref{rem:mc-injection}), a~na realnych grafach
 przy pełnej gęstości tła jest obecny, lecz wyraźnie słabszy --- wolumetria dominuje, z~wyjątkiem kaskady

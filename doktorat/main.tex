@@ -105,18 +105,20 @@ grafu komunikacji i~grafu wiedzy domenowej. Teza rozprawy jest
 trójczłonowa.
 Po pierwsze, sygnał detekcyjny dla ogona ukierunkowanego można
 odczytać z~relacji i~czasu tych grafów, nie z~treści
-pojedynczej wiadomości. Na grafie studyjnym odbiorcza fala kaskady, czytana przez kontekst
-ręczny, utrzymuje się pod atakiem skrytym --- który rozkłada wysyłki w~czasie, łamie liczniki
+pojedynczej wiadomości. Na grafie studyjnym kaskadowe następstwo odbiór$\to$wysyłka (nosiciel
+wysyła wkrótce po tym, jak sam odebrał wiadomość), czytane przez kontekst ręczny, utrzymuje się pod atakiem skrytym --- który rozkłada wysyłki w~czasie, łamie liczniki
 wolumetryczne bez okna i~osłabia okienkowe --- ponad kontrolą samego numeru kubełka i~ponad oboma
 rodzajami liczników, także przy podziale rozłącznym jednocześnie po ofiarach i~kaskadach; na realnych
 grafach przy pełnej gęstości tła wygrywa wolumetria, więc ranking detektorów zależy od protokołu.
-Twierdzenie ma cztery granice: zgodnie z~prerejestracją dotyczy harmonogramu det (ponad kontrolą od $K{=}1$),
+Twierdzenie ma pięć granic: zgodnie z~prerejestracją dotyczy harmonogramu det (ponad kontrolą od $K{=}1$),
 bo pod generatorem kontrolnym emp2 kontekst nie wyprzedza istotnie COMPA, a~ponad kontrolę wychodzi tylko w~wariantach z~gęstszym
 tłem i~zarazem większym atakiem; harmonogram det ma przy tym najsilniejszą sygnaturę odstępów (wysyłki w~kolejnych kubełkach od kubełka po zakażeniu), więc warunek (iii) jest w~nim spełniony najsłabiej; kontrola przy pełnej rozłączności wynosi $0{,}52$--$0{,}59$ (det i~emp, $K{\le}5$) i~od $K{=}2$ jest
 resztkową sygnaturą iniekcji; model temporalny nie niesie wyniku (przy pełnej rozłączności przy $K{\le}2$
 jest na poziomie losowym, a~jego przewaga przy samym podziale po ofiarach pochodzi z~kaskad wspólnych dla
 treningu i~testu); protokół rzadkiego tła (matched-core) nie jest niezależnym potwierdzeniem, bo przewaga
-jest tam w~pierwszym rzędzie sygnaturą iniekcji. Niespójność międzywarstwowa multipleksu (AUC $\MuxContactAUC\to\MuxFusionAUC$,
+jest tam w~pierwszym rzędzie sygnaturą iniekcji; przewagę niesie świeżość nadawcy (burst wśród sąsiadów ofiary
+jest wobec niej redundantny), więc atakujący, który opóźnia przekazanie poza okno cech, sprowadza kontekst
+do poziomu kontroli. Niespójność międzywarstwowa multipleksu (AUC $\MuxContactAUC\to\MuxFusionAUC$,
 likwidacja fałszywych alarmów na legalnych nowych nadawcach; obie liczby wynikają w~całości
 z~definicji legalnego nowego nadawcy jako konta obecnego na warstwie OSINT, także margines
 $0{,}05$ AUC z~permutacji OSINT w~mieszance ablacyjnej) jest
@@ -171,12 +173,12 @@ of organizational graphs: the communication graph and the domain
 knowledge graph. The thesis of the dissertation has three parts.
 First, the detection signal for the targeted tail can be read
 from the relations and timing of these graphs, not from the content
-of a single message. On the study graph the recipient-side cascade wave, read by the
-hand-crafted context, persists under a stealthy attack --- one that spreads sends over time, breaks
+of a single message. On the study graph the cascade succession receipt$\to$send (a carrier
+sends soon after it has itself received a message), read by the hand-crafted context, persists under a stealthy attack --- one that spreads sends over time, breaks
 windowless volumetric counters and weakens windowed ones --- above the bucket-number-only control and
 above both kinds of counters, also with a split disjoint in both victims and cascades; on real graphs
 at full background density volumetrics win, so the detector ranking depends on the protocol. The claim
-has four limits: following the preregistration it concerns the det schedule (above the control from $K{=}1$),
+has five limits: following the preregistration it concerns the det schedule (above the control from $K{=}1$),
 since under the control generator emp2 the hand-crafted context does not significantly beat COMPA and rises
 above the control only in variants with a denser background and at the same time a larger attack; the det schedule
 has the strongest gap signature (sends in consecutive buckets from the bucket after infection), so condition (iii)
@@ -184,7 +186,9 @@ is met most weakly in it; with full disjointness the control is 0.52--0.59 (det 
 from $K{=}2$ it is a residual injection signature; the temporal model does not carry the result (with full
 disjointness it is at chance at $K{\le}2$, and its advantage under a victim split alone comes from
 cascades shared between training and test); the sparse-background matched-core protocol is not an
-independent confirmation, since the advantage there is first of all an injection signature. The multiplex (AUC
+independent confirmation, since the advantage there is first of all an injection signature; the advantage is carried by sender freshness
+(the burst among the victim's neighbours is redundant to it), so an attacker who delays forwarding beyond the
+feature window brings the context down to the control level. The multiplex (AUC
 0.70$\to$0.88, with false alarms on legitimate new senders eliminated; both figures follow entirely from the
 definition of a legitimate new sender as an account present on an OSINT layer, and so does the
 0.05 AUC margin from the OSINT permutation in the ablation mixture)
@@ -342,7 +346,9 @@ zawsze w~kubełku $0$ tygodnia ataku (rozdz.~\ref{rozd:kaskada}).
 \item[stealthy det / stealthy emp] --- atakujący skryty ($K{=}1$--$5$ na grafie studyjnym, $K{=}2$ na grafach
 realnych): $K$
 wysyłek na nosiciela, po jednej na kubełek; \emph{det} --- odstępy
-deterministyczne generatora (wysyłki w~kolejnych kubełkach od kubełka po zakażeniu; największa sygnatura odstępów), \emph{emp} --- odstępy kolejnych wysyłek próbkowane
+deterministyczne generatora (wysyłki w~kolejnych kubełkach od kubełka po zakażeniu; największa sygnatura odstępów),
+\emph{det\_d3}, \emph{det\_d6} --- jak det bez zawijania, ale pierwsza wysyłka $3$ albo $6$ kubełków po zakażeniu
+(atakujący opóźniający przekazanie, R21, sekcja~\ref{sec:d-r21}), \emph{emp} --- odstępy kolejnych wysyłek próbkowane
 z~rozkładu odstępów tła, przy czym pierwsza wysyłka pada w~kubełku infekcji nosiciela; na grafie studyjnym pulę
 odstępów daje osobny jednotygodniowy pilot tła o~jednostajnych kubełkach, a~nie tło ocenianego przebiegu
 (sekcja~\ref{sec:k-stealth}); \emph{emp2} --- wariant kontrolny R18 z~odstępami z~tła tego samego

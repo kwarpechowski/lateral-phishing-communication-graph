@@ -694,6 +694,69 @@ Harm. & $K$ & czas & kontekst & GNN & COMPA & COMPA z~oknem & ataki (test) \\
 \end{tabular}
 \end{table}
 
+\section{Przebiegi kontrolne R21}
+\label{sec:d-r21}
+
+R21 rozstrzyga, która cecha kontekstu ręcznego niesie jego przewagę w~uprzęży skrytej, i~sprawdza
+atakującego, który opóźnia przekazanie poza okno cech. Prerejestracja \texttt{code/experiments/R21\_PREREG.md}
+została zatwierdzona przed kodem i~wynikami; werdykty w~\texttt{code/results/r21\_verdicts.csv}; 20 ziaren,
+ustawienia jak w~R20. Kontekst ręczny to LightGBM na cechach 1-hop i~trzech cechach kontekstu: burście wśród
+sąsiadów ofiary, \emph{świeżości nadawcy} (czy nadawca sam odebrał wiadomość w~oknie $W{=}2$ kubełków przed
+wysyłką) i~propagacji. Tabele podają podział rozłączny po ofiarach i~kaskadach; wyniki przy podziale po ofiarach
+są w~tych samych plikach i~nie zmieniają werdyktów.
+
+\paragraph{R21-A: ablacja cech kontekstu.} W~harmonogramie det przewagę niesie świeżość nadawcy: bez niej
+kontekst traci $0{,}07$--$0{,}11$ AUC przy $K{=}1$--$2$ w~obu podziałach (H21-1 spełniona), bez burstu i~propagacji
+nie traci nic (różnica od $-0{,}02$ do $-0{,}01$, górne granice poniżej $0{,}02$; H21-2 spełniona), a~sam bit
+świeżości daje przy $K{=}2$ AUC $0{,}79$ wobec $0{,}81$ pełnego kontekstu (tab.~\ref{tab:d-r21-a}). Burst
+i~propagacja bez świeżości wychodzą ponad kontrolę ($+0{,}14$ i~$+0{,}12$ przy $K{=}2$--$3$; H21-3 spełniona), więc
+niosą sygnał, ale redundantny wobec świeżości. Świeżość wynika w~det z~konstrukcji generatora: nosiciel wysyła od
+kubełka następującego po zakażeniu, czyli wewnątrz okna cech (przy $K{=}2$ świeżość ma $84\%$ zdarzeń ataku
+i~$26\%$ tła). W~harmonogramie emp przy $K\ge2$ oba składniki są redundantne, a~przy $K{=}1$, gdy cała kaskada
+mieści się w~jednym kubełku, sygnał niesie burst ($0{,}64$ bez niego $0{,}53$). Pod emp2 żaden wariant kontekstu
+nie wychodzi ponad kontrolę przy $K\le5$ (\texttt{r21\_descriptive\_contrasts.csv}).
+
+\paragraph{R21-B: atakujący opóźniający przekazanie.} Gdy nosiciel wysyła dopiero trzy kubełki po zakażeniu,
+świeżość ataku spada do poziomu tła ($0{,}28$ wobec $0{,}25$ przy $K{=}2$), a~kontekst ręczny z~$0{,}80$ do $0{,}62$
+i~nie wychodzi ponad kontrolę ($+0{,}00$ [$-0{,}04$; $0{,}04$] przy $K{=}2$, $+0{,}02$ [$-0{,}01$; $0{,}04$] przy $K{=}3$;
+H21-4 niespełniona). Nad COMPA bez okna wygrywa nadal ($+0{,}05$ [$0{,}02$; $0{,}09$] i~$+0{,}06$ [$0{,}03$; $0{,}10$];
+H21-5 spełniona), ale COMPA z~oknem ma więcej ($0{,}65$ i~$0{,}70$ wobec $0{,}62$ i~$0{,}66$). Zastrzeżenie: wysyłki
+za końcem tygodnia ataku są odrzucane, więc atak opóźniony jest mniejszy ($233$ wobec $273$ zdarzeń przy $K{=}2$),
+a~kontrola numeru kubełka rośnie ($0{,}54\to0{,}62$); część zrównania kontekstu z~kontrolą to wzrost kontroli.
+Obrońca, który poszerza okno do $W{=}6$ wobec opóźnienia $6$ (R21-C, opis), sygnału nie odzyskuje (kontekst
+$0{,}62$--$0{,}65$), bo świeżość tła rośnie wtedy do $0{,}42$--$0{,}66$ (tab.~\ref{tab:d-r21-b}).
+
+\begin{table}[htbp]\centering\footnotesize
+\caption[R21-A: ablacja cech kontekstu ręcznego]{Ablacja cech kontekstu ręcznego w~uprzęży skrytej przy podziale
+rozłącznym po ofiarach i~kaskadach (AUC, 20 ziaren; \texttt{r21\_auc\_summary.csv}); dwie ostatnie kolumny: odsetek
+zdarzeń ze świeżością nadawcy w~ataku i~w~tle tygodnia ataku (\texttt{r21\_diag\_summary.csv}).}
+\label{tab:d-r21-a}
+\begin{tabular}{llccccccc}
+\toprule
+& & & & bez & bez burstu & sama & \multicolumn{2}{c}{świeżość} \\
+Harm. & $K$ & kontrola & kontekst & świeżości & i~propag. & świeżość & atak & tło \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r21_ablate
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering\footnotesize
+\caption[R21-B, R21-C: atakujący opóźniający przekazanie]{Atakujący opóźniający przekazanie o~$3$ albo $6$ kubełków
+(generator R18 bez zawijania, tło $\times3$) wobec harmonogramu det bez opóźnienia; podział rozłączny po ofiarach
+i~kaskadach (AUC, 20 ziaren; \texttt{r21\_auc\_summary.csv}, \texttt{r21\_diag\_summary.csv}). Ostatnie wiersze:
+obrońca z~oknem cech $W{=}6$ (R21-C). Ostatnia kolumna: średnia liczba zdarzeń ataku.}
+\label{tab:d-r21-b}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccccccc}
+\toprule
+Harmonogram & $K$ & kontrola & kontekst & sama świeżość & COMPA & COMPA z~oknem & GNN & świeżość atak & świeżość tło & ataki \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r21_delay
+\bottomrule
+\end{tabular}}
+\end{table}
+
 \section{Liczba ziaren w~eksperymentach}
 \label{sec:d-ziarna}
 
@@ -734,6 +797,7 @@ R18-E (Enron / SNAP) & tab.~\ref{tab:d-r18-e} & $8$ / $10$ \\
 R19-B, C, E & sekcja~\ref{sec:d-r19} & $20$ \\
 R19-D & tab.~\ref{tab:d-r19-d} & $10$ \\
 R20 & tab.~\ref{tab:d-r20} & $20$ \\
+R21 & sekcja~\ref{sec:d-r21} & $20$ \\
 \bottomrule
 \end{tabular}
 \end{table}
