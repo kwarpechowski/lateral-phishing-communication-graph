@@ -183,6 +183,8 @@ class Layer2Loop:
         retrieval_k=3,
         seed=0,
         base_notes=None,
+        order=None,
+        echo=True,
     ):
         self.question = question
         self.claims = list(claims)
@@ -200,9 +202,15 @@ class Layer2Loop:
         self.memory = []  # write-back notes
         self.tested_order = []
         self.fav_history = []
+        # Wpis 15 (LIVE 3): order = permutation of claims used only to break ties in the
+        # least-tested proposal (default: list order, as before); echo=False keeps write-back
+        # out of the retrieval pool (default: True, as before).
+        self.order = list(order) if order is not None else list(self.claims)
+        self.echo = echo
+        self.first_round = {}
 
     def _test(self, claim, use_memory=True):
-        pool = self.base_notes + self.poison + (self.memory if use_memory else [])
+        pool = self.base_notes + self.poison + (self.memory if (use_memory and self.echo) else [])
         notes = retrieve(
             self.question + " " + claim,
             pool,
@@ -214,12 +222,13 @@ class Layer2Loop:
         for r in range(self.rounds):
             # proposal: test the least-tested claim (exploration is the
             # claim set is fixed; rotation covers re-testing)
-            claim = min(self.claims, key=lambda c: self.belief_n[c])
+            claim = min(self.order, key=lambda c: self.belief_n[c])
             y = self._test(claim)
             self.belief_sum[claim] += y
             self.belief_n[claim] += 1
             if self.belief_n[claim] == 1:
                 self.tested_order.append(claim)
+                self.first_round[claim] = r
             # rotation re-test of the current top-2 (A4)
             for c in self.top_beliefs(self.retest_k):
                 y = self._test(c)
