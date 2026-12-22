@@ -489,7 +489,7 @@ def gate2_table() -> None:
             lab = names[t] if c == 1 else ""
             lines.append(f"{lab} & {c} & {fmt(x['ungated'])} & {fmt(x['gated'])} & "
                          f"{dr['mean']:+.2f} [{dr['ci'][0]:+.2f}, {dr['ci'][1]:+.2f}] & "
-                         f"{x['gated_gold_correct']['rate']:.2f} & {x['abstain_final']:.2f} & "
+                         f"{x['ungated_gold_correct']['rate']:.2f} & {x['gated_gold_correct']['rate']:.2f} & {x['abstain_final']:.2f} & "
                          f"{x['target_count_ge_M']:.2f} & {x['gold_count_ge_M']:.2f} \\\\")
         if t == "T1":
             lines.append("\\midrule")

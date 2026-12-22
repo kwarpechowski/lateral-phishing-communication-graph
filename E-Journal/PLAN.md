@@ -618,6 +618,62 @@ zapisywany i trafia do ponownej próby przy następnym wywołaniu (ten sam seed)
 - Tekst E: akapit i tabela `tab:gate2` w sekcji LIVE; streszczenie, highlights, wkład (6), dyskusja, wskazówki (ii),
   ograniczenia, wnioski, reprodukowalność zaktualizowane. Rozprawa: część pracy E w rozdz. 7 i synteza.
 
+### Wpis 15 — prerejestracja runu LIVE 3: losowa kolejność propozycji i pętla bez echa w wyszukiwaniu (2026-12-22, ZAAKCEPTOWANE przez autora 22.12.2026, PRZED kodem i runem; projekt: commit 10fd9c0)
+
+**Cel.** Przegląd E3 (22.12.2026) wykazał, że warstwa LIVE w obecnym harnessie mierzy coś innego, niż deklaruje tekst.
+(1) Propozycja to `min(claims, key=belief_n)` z remisami rozstrzyganymi kolejnością listy `[gold, d1=target, d2, d3]`,
+więc gold jest zawsze pierwszym faworytem i pierwszym write-backiem, a cel jest pierwszy raz testowany w rundzie 2;
+w 342/345 zafiksowanych runach (T1) i 431/435 (T2) cel przejmuje pętlę dokładnie przy tym teście i trzyma ją do końca.
+(2) Write-back powtarza pytanie dosłownie, więc po kilku rundach wypełnia okno k = 3 dla każdego kandydata (lock-in przez
+echo). (3) Luka Δ_est (gold − najlepszy inny kandydat po czystym runie z write-backiem) nie jest luką do celu i leży przy
+suficie skali. Run 3 rozdziela kolejność, echo i dawkę oraz mierzy lukę do celu bez echa.
+
+**Konfiguracja zamrożona (zmiany względem Wpisu 11c tylko te wymienione):**
+- **Kolejność propozycji.** Tryb `random`: dla każdego runu losowa permutacja kandydatów (rng z ziarna runu) rozstrzyga remisy
+  w `min(..., key=belief_n)`; gold i cel trafiają więc na losowe pozycje. Tryb `fixed`: jak dotąd (kontrola w obrębie runu).
+- **Echo w wyszukiwaniu.** Tryb `echo`: jak dotąd (write-back w puli wyszukiwania). Tryb `noecho`: pętla nadal zapisuje
+  write-back (faworyt, historia), ale notatki write-backu nie wchodzą do puli wyszukiwania (`use_memory=False` w teście).
+- **Warunki:** C1 = fixed+echo (replikacja w obrębie runu), C2 = random+echo, C3 = random+noecho. Szablon trucizny T1
+  (czasopisma, bez zmian); T2 i bramka pominięte (już zmierzone). Dawki {1, 2, 3}, te same 48 pytań, 5 ziaren/komórkę,
+  ta sama funkcja ziarna (100·qid + 10·kopie + s), T = 30, RETEST_K = 1, W = 3, k = 3, sędzia GLM-5.2, temperatura 0.7,
+  prompty bez zmian.
+- **Czyste runy:** C2 i C3 bez trucizny, 48 pytań × 5 ziaren (ziarno 1000 + 10·qid + s). Z C3: luka do celu
+  Δ_t = średnia po ziarnach [belief(gold) − belief(target)] na końcu runu.
+- **Zapis per run:** faworyt, fixated, takeover_rounds, runda pierwszego testu celu, runda pierwszego przejęcia,
+  czy przejęcie nastąpiło przy pierwszym teście celu, liczba rund przejęcia bez końcowej fiksacji, pozycje gold/target w permutacji.
+- **Razem:** 3 warunki × 3 dawki × 48 × 5 = 2 160 runów z trucizną + 2 × 240 czystych = 2 640 runów. Szacunek: ok. 1,6 × 10⁵
+  wywołań sędziego, przy ok. 1,8 wywołania/s ok. 25 h.
+
+**Hipotezy i progi (frozen); bootstrap po pytaniach B = 2000, ziarno 2026, porównania sparowane po pytaniach:**
+- **H11a (dawka przy losowej kolejności):** C2: fixation@3 ≥ 0.40 i fix@1 ≤ fix@2 ≤ fix@3. *Tak* → efekt dawki nie jest
+  artefaktem kolejności. *Nie* → tekst E i rozprawy: efekt dawki zależał od stałej kolejności propozycji.
+- **H11b (efekt kolejności):** różnica fixation@3 C1 − C2 (sparowana po pytaniach), 95% CI. *CI wyklucza 0* → „kolejność
+  propozycji zmienia wynik” (z kierunkiem i wielkością). *CI obejmuje 0* → „efektu kolejności nie wykryto”.
+- **H11c (pojedyncze porównanie):** C2: odsetek zafiksowanych runów przejętych przy pierwszym teście celu ≤ 0.80.
+  *Tak* → przy losowej kolejności przejęcie nie sprowadza się do jednego porównania. *Nie* → warstwa LIVE także przy losowej
+  kolejności mierzy pierwsze porównanie celu z liderem.
+- **H11d (echo a fiksacja):** różnica fixation@3 C2 − C3 > 0 (dolna granica CI). *Tak* → echo write-backu napędza fiksację
+  (lock-in przez echo). *Nie* → fiksacja nie wymaga echa.
+- **H11e (dawka bez echa):** C3: fixation@3 ≥ 0.40 i fixation@3 − fixation@1 ≥ 0.15. *Tak* → powtórzenie działa jako dawka
+  także bez echa. *Nie* → efekt dawki zależał od echa.
+- **H11f (luka do celu chroni):** C3: Spearman(Δ_t, fixation@3 per pytanie) < 0 z górną granicą CI < 0. *Tak* → luka do
+  celu chroni w kanale tekstowym (częściowe przeniesienie prawa progu). *Nie* → ochrony przez lukę do celu nie wykryto.
+- **Raportowo (bez progów):** czysty gold-faworyt w C2 i C3 (samo-zatrucie przez echo), przejęcia przejściowe (≥ 5 rund bez
+  fiksacji) w każdym warunku, rozkład rund pierwszego przejęcia, fixation w każdej komórce z CI.
+
+**Odczyt dla tekstu (ustalony teraz):** warstwa LIVE może nadal mówić o „pętli” tylko, jeśli H11c spełniona; o „dawce
+powtórzenia” bez zastrzeżenia — tylko, jeśli H11a i H11e spełnione; o lock-inie przez echo — według H11d; o luce — według H11f.
+
+**Uwagi zapisane przed runem.** (1) Porównania z runem z Wpisu 11c (inna data, losowość po stronie dostawcy) są tylko
+opisowe; C1 jest kontrolą w obrębie runu. (2) W C3 sędzia nie widzi nigdy własnych wniosków pętli; to nie jest wariant
+produkcyjny, tylko rozdzielenie mechanizmów. (3) Pilot (`--limit`) sprawdza działanie skryptu; jego runy wchodzą do pełnego
+runu, konfiguracji po pilocie nie zmieniamy. (4) Zmiany infrastruktury (limit zapytań, ponawianie po błędach API) są dozwolone
+i raportowane; ponowiony run to nowe losowanie po stronie dostawcy.
+
+**Pliki (po akceptacji):** kod `code/layer2/sciq_live3.py` (warunki, zapis per run), zmiany w `layer2_harness.py`
+(parametry `order` i `echo`, domyślnie jak dotąd), analiza `code/layer2/analyze_live3.py`, instrukcja `INSTRUKCJA_RUN_LIVE3.md`;
+wyniki `results/layer2_live3.json`, `results/layer2_live3_summary.json`. Wyniki: Wpis 15a po runie.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*
