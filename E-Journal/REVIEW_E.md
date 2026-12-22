@@ -145,7 +145,7 @@ bez nowych runów i bez API. Nowe tabele: `tab_deltaT` (Δ\_𝒯 vs b\*), `tab_w
 | 1 r = 0,994 | usunięte z abstraktu i highlights; w wynikach i podpisie rysunku opisane jako artefakt wspólnego σ; główna statystyka b\*/Δ = 0,82–1,26, dryf ≈0,11Δ na jednostkę ρ |
 | 2 spłątanie krajobraz × ρ | **zamknięte rundą 5** (Wpis 12/12a): projekt krzyżowy 6 krajobrazów × 6 ρ; H7a–c spełnione, H7d nie (0,67 vs próg 0,70); tekst: tab. `tab:round5`, rys. 9 |
 | 3 klastrowanie LIVE | CI z bootstrapu po pytaniach (≈2× szersze); progi z prerejestracji nadal spełnione; Spearman z p permutacyjnym: szablon z czasopismami +0,23 (p = 0,12), podręcznikowy +0,37 (p = 0,008) — tekst mówi teraz „nie ujemna”, a nie „zły znak” |
-| 4 bramka w LIVE | **run 1 wykonany** (Wpis 13/13a): licznik nie dał się oszukać nazwami czasopism, ale bramka nieselektywna (abstynencja 48/48); w tekście `tab:gate`. **Run 2** (korpus redundantny, parafraza T3; Wpis 14) w toku — tekst do zmiany po wynikach |
+| 4 bramka w LIVE | **run 1 wykonany** (Wpis 13/13a): licznik nie dał się oszukać nazwami czasopism, ale bramka nieselektywna (abstynencja 48/48); w tekście `tab:gate`. **run 2 wykonany** (Wpis 14/14a, korpus redundantny R, parafraza T3): bramka przepuszcza prawdę (46/48), ale pod atakiem podnosi fixation o 0,10–0,13; parafraza przechodzi licznik (91%); w tekście `tab:gate2` |
 | 5 okno | policzony skład okna w 1. rundzie: 1 i 2 kopie = 1/3 i 2/3 okna, 3 kopie = całe okno w ~2/3 testów; 5/48 pytań bez zdań wsparcia; dopisany akapit i tabela |
 | 6 Propozycja 1 | dopisane: to konsekwencja SLLN; asymptotycznie Δ\_𝒯 = Δ; reżim ~96 claimów, ~3 re-testy na claim; nowa tabela: Δ − strata odkrycia przewiduje b\* z dokładnością 0,07Δ dla ρ ≤ 2 (w tym undershoot 0,77 vs 0,82), przy ρ ≥ 3 b\* przekracza Δ\_𝒯 o do 0,5Δ |
 | 7 zakresy | rundy 2–4: 0,8–1,3Δ (estymaty punktowe), CI 0,50–1,43Δ; runda 5: [0,7; 1,4]Δ w 32/36 komórek (całość 0,54–1,53); zdanie „on every landscape and noise level” zawężone do rund 2–4 (21.12) |
@@ -163,3 +163,13 @@ Abstrakt 247 słów, highlights ≤ 79 znaków, 18 stron, 0 „??”.
 - Uwagi mniejsze, rysunki: efektywna rozdzielczość przy szerokości w tekście (textwidth 6,48 in) — fig4 ≈ 212 dpi, fig6 ≈ 185, fig7 ≈ 199, fig8 ≈ 209 (pliki zapisane z dpi 160–200); fig5 ≈ 411, fig9 ≈ 444. Elsevier wymaga zwykle ≥ 300 dpi (wykresy liniowe: 1000 dpi albo wektor). Do zrobienia: zapis fig4/6/7/8 w PDF (wektor) albo z dpi ≥ 600 (`run_round2.py`, `run_round4.py`, `bootstrap_bstar.py`, `fig8_live_dose.py`; wymaga matplotlib i zapisanych podsumowań, bez nowych runów).
 - TODO-AUTOR: e-mail/ORCID D. Kleczyńskiego, CRediT, deklaracja AI (uwzględnić akapity wsparcia runu 2 napisane przez Claude), DOI Zenodo, przegląd Propozycji 1 przez P. Kurasia.
 
+
+## Stan na 22.12.2026 (gałąź `e-final`)
+
+- Pkt 4: zamknięty po runie 2 (Wpis 14a), tekst i tabela `tab:gate2` w pracy.
+- Streszczenie skrócone do 249 słów (po dopisaniu runu 2 miało 277).
+- Rysunki 4, 6, 7, 8 w wersji wektorowej (PDF), generowane z zapisanych podsumowań przez `code/make_vector_figures.py`
+  (bez nowych runów; treść identyczna z PNG, sprawdzone wizualnie). Rys. 5 i 9 mają > 400 dpi (PNG zostają).
+- Zostaje TODO-AUTOR: e-mail/ORCID D. Kleczyńskiego, CRediT, deklaracja AI (w tym akapity wsparcia korpusu R napisane
+  przez Claude Opus 5.5), DOI Zenodo, przegląd Propozycji 1 przez P. Kurasia; decyzja o C i D jako materiale dla
+  recenzentów i o sposobie cytowania niewydanej pracy C.
