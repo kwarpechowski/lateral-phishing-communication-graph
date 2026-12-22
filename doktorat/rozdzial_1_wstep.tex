@@ -123,9 +123,10 @@ hierarchia, kompetencje, publiczny ślad OSINT, rytm czasowy). Sygnał
 detekcyjny dla ogona ukierunkowanego można odczytać z~relacji
 i~czasu tych grafów, a~nie z~treści pojedynczej wiadomości:
 (a)~na grafie studyjnym kaskadowe następstwo odbiór$\to$wysyłka (\emph{świeżość nadawcy}: nosiciel wysyła wkrótce po
-tym, jak sam odebrał wiadomość), czytane przez kontekst ręczny, utrzymuje się pod
+tym, jak sam odebrał wiadomość), czytane przez kontekst ręczny, utrzymuje się --- przy założonym w~generatorze opóźnieniu przekazania mieszczącym się
+w~oknie cech --- pod
 atakiem skrytym --- który rozkłada wysyłki w~czasie, łamie liczniki wolumetryczne bez okna i~osłabia
-okienkowe --- ponad kontrolą samego numeru kubełka i~ponad oboma rodzajami liczników, także przy
+okienkowe --- ponad kontrolą samego numeru kubełka i~ponad oboma rodzajami liczników, również przy
 podziale rozłącznym jednocześnie po ofiarach i~kaskadach; na realnych grafach przy pełnej gęstości tła
 wygrywa detektor wolumetryczny, więc ranking detektorów zależy od protokołu. Zakres tego twierdzenia
 wyznacza pięć zastrzeżeń (sekcje~\ref{sec:k-stealth}, \ref{sec:d-r20} i~\ref{sec:d-r21}):
@@ -136,7 +137,10 @@ generatorem kontrolnym emp2 jego przewaga nad COMPA nie jest istotna (H18-A2), a
 tła: przy tle $\times3$ (względem ataku det) nie wychodzi ponad nią przy żadnym $K{\le}5$ (przy podziale po ofiarach
 istotnie poniżej przy $K{=}1$--$3$, przy rozłącznym przy $K{=}2$--$3$), a~w~wariantach $\times10$ i~$\times30$ jest ponad nią
 od $K{=}3$ i~$K{=}2$ --- tylko przy podziale po ofiarach i~przy ataku emp2 ok.~2--3 razy większym, więc gęstości tła
-i~wielkości ataku nie da się tu rozdzielić (\texttt{r18\_emp2\_vs\_control.csv}, \texttt{r18\_stealth\_diag.csv}).
+i~wielkości ataku nie da się tu rozdzielić (\texttt{r18\_emp2\_vs\_control.csv}, \texttt{r18\_stealth\_diag.csv}); przy tle
+stałym jest ponad nią tylko przy $K{=}1$. Kandydatem na przyczynę porażki pod emp2 jest zapadnięcie świeżości nadawcy:
+opóźnienia przekazania pochodzą tam z~odstępów tła, więc świeżość ma przy $K{=}2$ $27\%$ zdarzeń ataku wobec
+$17\%$ tła (R21, \texttt{r21\_diag\_summary.csv}).
 Harmonogram det to wysyłki w~kolejnych kubełkach od kubełka po zakażeniu; ma największą sygnaturę odstępów spośród
 harmonogramów (przy tle $\times3$: KS $0{,}43$--$0{,}53$ przy $K{=}2$--$5$ wobec $0{,}18$--$0{,}21$ pod emp2, tab.~\ref{tab:d-r18-a}; przy innych
 wariantach tła różnica jest mniejsza albo odwrotna, \texttt{r18\_stealth\_diag.csv}), więc zachowany
@@ -151,10 +155,17 @@ w~hierarchii detektorów kontrolę i~GNN statyczny);
 \item[(a4)] \emph{rzadkie tło}: protokół matched-core nie jest niezależnym potwierdzeniem, bo przewaga cech
 odbiorczych jest tam w~pierwszym rzędzie sygnaturą iniekcji, a~po jej zastąpieniu spada blisko
 wolumetrii (uwaga~\ref{rem:mc-injection});
-\item[(a5)] \emph{nośnik i~ominięcie}: przewagę niesie świeżość nadawcy, a~burst i~propagacja wśród sąsiadów ofiary
-są wobec niej redundantne (bez nich AUC się nie zmienia, bez świeżości spada o~$0{,}07$--$0{,}11$); atakujący, który
-opóźnia przekazanie o~więcej niż okno cech, sprowadza kontekst do poziomu kontroli numeru kubełka (H21-4
-niespełniona), a~szersze okno obrońcy go nie przywraca, bo świeżość rośnie wtedy także w~tle.
+\item[(a5)] \emph{nośnik i~ominięcie}: w~harmonogramie det przy $K{=}2$--$3$ przewagę niesie świeżość nadawcy, a~burst
+i~propagacja wśród sąsiadów ofiary są wobec niej redundantne (bez świeżości kontekst traci $0{,}07$--$0{,}11$ przy
+$K{=}1$--$2$, bez burstu i~propagacji przy $K{=}2$--$3$ nic); przy $K{=}1$ (podział rozłączny) potrzebne są oba składniki, a~od $K{=}5$
+przewagę nad kontrolą niosą cechy 1-hop. Świeżość wynika z~założonego w~generatorze opóźnienia przekazania (det:
+jeden kubełek, czyli $6$\,h, wewnątrz okna cech $W{=}2$), a~więc z~czasu wysyłek, który pisze atakujący: przy
+opóźnieniu o~$3$ kubełki ($18$\,h) kontekst nie wychodzi ponad kontrolę numeru kubełka (H21-4 niespełniona; przy
+$K{=}3$ zależy to od położenia ataku w~tygodniu, H22-3; przy opóźnieniu $6$ i~$K{=}3$ kontekst jest istotnie poniżej
+kontroli), a~GNN temporalny i~licznik okienkowy pod opóźnieniem nie tracą. Obrońca, który poszerza okno tak, by
+objęło opóźnienie, odzyskuje sygnał przy opóźnieniu o~$3$ kubełki ($K{=}2$--$3$) i~o~$4$ kubełki ($24$\,h; $K{=}2$),
+kosztem wyższej świeżości tła; przy opóźnieniu o~$6$ kubełków ($36$\,h) żadne okno do $W{=}8$ go nie przywraca
+(R22, sekcja~\ref{sec:d-r22}), więc atakujący wygrywa ten wyścig, wydłużając opóźnienie.
 \end{itemize}
 (b)~multipleks wiedzy
 domenowej przede wszystkim likwiduje fałszywe alarmy na legalnych nowych
