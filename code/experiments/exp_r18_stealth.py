@@ -140,7 +140,9 @@ def simulate(seed, K, timing, bg_mode, return_cids=False):
     seeds0 = [twins[i] for i in rng.permutation(len(twins))[: ST.N_CASCADES]]
     att_c = []
     for ci, s0 in enumerate(seeds0):
-        t0 = int(rng.integers(0, max(1, T_BUCKETS - ST.MAX_HOPS - K)))
+        # R22: R22_T0MODE=fit -- najdluzsza sciezka kaskady miesci sie w tygodniu (domyslnie orig, bez zmian)
+        _span = ST.MAX_HOPS * delay if os.environ.get("R22_T0MODE", "orig") == "fit" else ST.MAX_HOPS
+        t0 = int(rng.integers(0, max(1, T_BUCKETS - _span - K)))
         infected = {s0}
         frontier = [(s0, t0 + week_off)]
         for _hop in range(ST.MAX_HOPS):
@@ -195,6 +197,9 @@ def simulate(seed, K, timing, bg_mode, return_cids=False):
         wrap_share=n_wrap / max(1, n_att),
         same_bucket_share=n_same / max(1, n_att),
         n_dropped=n_drop,
+        # R22: sredni kubelek ataku i tla tygodnia ataku (wzgledem poczatku tygodnia)
+        att_bucket_mean=float(np.mean([e[2] - week_off for e in att])) if att else float("nan"),
+        bg_bucket_mean=float(np.mean([e[2] - week_off for e in bg if e[2] >= week_off])) if bg else float("nan"),
     )
     return (twins, nbr, events, cids_all) if return_cids else (twins, nbr, events)
 
