@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import csv
 import math
+import os
 import random
 from collections import defaultdict
 from pathlib import Path
@@ -105,6 +106,25 @@ def sens_at_fpr(pos: list[float], neg: list[float], fpr: float = 0.01) -> float:
             break  # fp only grows as t decreases
         best_s = max(best_s, sum(1 for v in pos if v >= t) / len(pos))
     return best_s
+
+
+def sens_expected(pos: list[float], neg: list[float], fpr: float = 0.01) -> float:
+    """R19-D: czulosc w konwencji oczekiwanego budzetu (blok remisow na progu dzielony ulamkowo)."""
+    if not pos or not neg:
+        return float("nan")
+    budget = fpr * len(neg)
+    vals = sorted(set(neg), reverse=True)
+    above = 0
+    for t in vals:
+        eq = sum(1 for v in neg if v == t)
+        if above + eq > budget:
+            p = (budget - above) / eq
+            return (sum(1 for v in pos if v > t) + p * sum(1 for v in pos if v == t)) / len(pos)
+        above += eq
+    return 1.0
+
+
+R19_INSERT = os.environ.get("R19_INSERT") == "1"
 
 
 def main() -> None:
@@ -192,8 +212,33 @@ def main() -> None:
             ("hr_preserving", fab_hr),
             ("path_preserving", fab_path),
         ):
-            fets_t = [features(*tr) for tr in true]
-            fets_f = [features(*tr) for tr in fab]
+            if R19_INSERT:
+                # R19-D: fabrykaty wstawione do grafu; cechy obu klas bez wlasnej krawedzi
+                nbr2 = {k: set(v) for k, v in nbr.items()}
+                deg2 = dict(deg)
+                pr2 = {k: set(v) for k, v in pair_rels.items()}
+                for h_, r_, t_ in fab:
+                    nbr2.setdefault(h_, set()).add(t_)
+                    nbr2.setdefault(t_, set()).add(h_)
+                    pr2.setdefault((h_, t_), set()).add(r_)
+                    deg2[h_] = deg2.get(h_, 0) + 1
+                    deg2[t_] = deg2.get(t_, 0) + 1
+
+                def feat_ins(h_, r_, t_):
+                    nh = nbr2.get(h_, set()) - {t_}
+                    nt = nbr2.get(t_, set()) - {h_}
+                    small, big = (nh, nt) if len(nh) <= len(nt) else (nt, nh)
+                    return {
+                        "common_neighbors": len(small & big),
+                        "multi_rel_support": len(pr2.get((h_, t_), set()) - {r_}),
+                        "degree_sum": math.log1p(deg2.get(h_, 1) - 1) + math.log1p(deg2.get(t_, 1) - 1),
+                    }
+
+                fets_t = [feat_ins(*tr) for tr in true]
+                fets_f = [feat_ins(*tr) for tr in fab]
+            else:
+                fets_t = [features(*tr) for tr in true]
+                fets_f = [features(*tr) for tr in fab]
             for fname in ("degree_sum", "common_neighbors", "multi_rel_support"):
                 # fabrication score = -feature (higher = more suspicious)
                 pos = [-f[fname] for f in fets_f]
@@ -206,6 +251,7 @@ def main() -> None:
                         "feature": fname,
                         "auc": round(auc(pos, neg), 4),
                         "sens_fpr1": round(sens_at_fpr(pos, neg), 4),
+                        **({"sens_fpr1_exp": round(sens_expected(pos, neg), 4)} if R19_INSERT else {}),
                     }
                 )
             # combined: rank-sum of the two consistency features
@@ -240,11 +286,13 @@ def main() -> None:
                     "feature": "combined",
                     "auc": round(auc(pos, neg), 4),
                     "sens_fpr1": round(sens_at_fpr(pos, neg), 4),
+                    **({"sens_fpr1_exp": round(sens_expected(pos, neg), 4)} if R19_INSERT else {}),
                 }
             )
         print(f"  seed {seed} done")
 
-    with OUT.open("w", newline="", encoding="utf-8") as f:
+    out_path = OUT.parent / "r19_kg_insert.csv" if R19_INSERT else OUT
+    with out_path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows_out[0].keys()))
         w.writeheader()
         w.writerows(rows_out)
@@ -322,7 +370,7 @@ def main() -> None:
                     "n_seeds": len(a),
                 }
             )
-    OUT_C = CODE / "results" / "exp_kg_contrasts.csv"
+    OUT_C = CODE / "results" / ("r19_kg_insert_contrasts.csv" if R19_INSERT else "exp_kg_contrasts.csv")
     with OUT_C.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(contrast_rows[0].keys()))
         w.writeheader()

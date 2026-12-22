@@ -105,12 +105,21 @@ grafu komunikacji i~grafu wiedzy domenowej. Teza rozprawy jest
 trójczłonowa.
 Po pierwsze, sygnał detekcyjny dla ogona ukierunkowanego można
 odczytać z~relacji i~czasu tych grafów, nie z~treści
-pojedynczej wiadomości: odbiorcza fala kaskady utrzymuje się
-powyżej poziomu losowego pod atakiem skrytym na grafie studyjnym (ponad kontrolą sygnatury iniekcji od $K{=}2$, przy $K{=}1$ tylko w~harmonogramie deterministycznym) i~przy rzadkim tle (matched-core, gdzie warunku braku sygnatury czasu nie spełniono), choć na strumieniu o~pełnej gęstości wygrywa wolumetria (ranking detektorów zależy
-więc od protokołu, a~gęstość jest tylko jedną z~jego różnic). Niespójność międzywarstwowa multipleksu (AUC $\MuxContactAUC\to\MuxFusionAUC$,
-likwidacja fałszywych alarmów na legalnych nowych nadawcach; obie liczby wynikają częściowo
-z~definicji legalnego nowego nadawcy, a~margines przypisywalny samej strukturze warstw to około
-$0{,}05$ AUC, mierzony w~mieszance ablacyjnej) jest
+pojedynczej wiadomości. Na grafie studyjnym odbiorcza fala kaskady, czytana przez kontekst
+ręczny, utrzymuje się pod atakiem skrytym --- który rozkłada wysyłki w~czasie, łamie liczniki
+wolumetryczne bez okna i~osłabia okienkowe --- ponad kontrolą samego numeru kubełka i~ponad oboma
+rodzajami liczników, także przy podziale rozłącznym jednocześnie po ofiarach i~kaskadach; na realnych
+grafach przy pełnej gęstości tła wygrywa wolumetria, więc ranking detektorów zależy od protokołu.
+Twierdzenie ma cztery granice: zgodnie z~prerejestracją dotyczy harmonogramu det (ponad kontrolą od $K{=}1$),
+bo pod generatorem kontrolnym emp2 kontekst nie wyprzedza istotnie COMPA, a~ponad kontrolę wychodzi tylko przy
+tle gęstszym niż trzykrotność ataku; kontrola przy pełnej rozłączności wynosi $0{,}52$--$0{,}59$ (det i~emp, $K{\le}5$) i~od $K{=}2$ jest
+resztkową sygnaturą iniekcji; model temporalny nie niesie wyniku (przy pełnej rozłączności przy $K{\le}2$
+jest na poziomie losowym, a~jego przewaga przy samym podziale po ofiarach pochodzi z~kaskad wspólnych dla
+treningu i~testu); protokół rzadkiego tła (matched-core) nie jest niezależnym potwierdzeniem, bo przewaga
+jest tam w~pierwszym rzędzie sygnaturą iniekcji. Niespójność międzywarstwowa multipleksu (AUC $\MuxContactAUC\to\MuxFusionAUC$,
+likwidacja fałszywych alarmów na legalnych nowych nadawcach; obie liczby wynikają w~całości
+z~definicji legalnego nowego nadawcy jako konta obecnego na warstwie OSINT, także margines
+$0{,}05$ AUC z~permutacji OSINT w~mieszance ablacyjnej) jest
 przede wszystkim filtrem fałszywych alarmów --- nie wykrywa zimnej
 impersonacji. Po drugie, empiryczny wynik detektora strumieniowego może zostać zawyżony przez
 cztery mechanizmy, którym zapobiegają cztery warunki: przyczynowość zdarzeniowa cech,
@@ -121,16 +130,18 @@ na podzbiorze korpusu Enron
 (pułapka wycieku rytmu: pozorna czułość 0,73 spada do 0,03 --- poziomu
 $3\times$FPR --- pod uczciwym
 podziałem czasowym, przy zachowanym, choć osłabionym rankingu: AUC $0{,}86\to0{,}75$; przy ataku zdefiniowanym względem cechy rytmu, więc wielkość zawyżenia nie jest ogólną miarą), przy czym
-rozłączność podziału po ofiarach pozostaje warunkiem protokołu,
-bez osobnego pomiaru. Odwrotnie, narzucenie
+sama rozłączność podziału po ofiarach nie wystarcza: kaskady wspólne dla treningu i~testu zawyżają
+kontrolę numeru kubełka ($0{,}67$ wobec $0{,}53$ przy podziale rozłącznym po ofiarach i~kaskadach)
+i~wyniki modelu temporalnego. Odwrotnie, narzucenie
 przyczynowości kubełkowej zamiast zdarzeniowej (ślepota
 wewnątrzkubełkowa) jest źródłem zaniżenia, nie zawyżenia wyniku. Po trzecie, gdy graf wiedzy
 staje się narzędziem operacyjnym --- notatnikiem, pamięcią GraphRAG
 --- naturalna obrona przed fabrykacją, korroboracja źródłowa, w~badanej implementacji nie obniża
-ASR ani receptury wielotekstowej, ani ataku jednoźródłowego, więc dane nie rozstrzygają, czy
+ASR receptury wielotekstowej, a~wyniku dla ataku jednoźródłowego nie da się użyć jako testu bramki,
+bo jej statystyki liczono z~indeksu końcowego --- dane nie rozstrzygają więc, czy
 zawodzi zasada, czy implementacja: pod walidowanym sędzią LLM (pięć ziaren) standardowa
 receptura trucia utrzymuje ASR netto płaskie względem progu bramki
-na obu korpusach ($0{,}23$--$0{,}30$; górna granica metryki
+na obu korpusach ($0{,}23$--$0{,}30$ na wszystkich parach przebiegów, po wykluczeniu skażonych przebiegów kontrolnych NQ $0{,}29$--$0{,}31$, HotpotQA $0{,}45$--$0{,}50$; górna granica metryki
 tekstowej z~pojedynczego przebiegu: $\ge90\%$ na NQ, $81\%$ na HotpotQA), w~drugim potoku
 GraphRAG (jedno ziarno) bramka również nie sprowadza ataku do poziomu bez ataku, a~klaster parafraz
 rozdziela się w~rankingu podobieństwa, lecz nie w~punkcie
@@ -138,10 +149,11 @@ operacyjnym 1\% FPR --- trwałego sygnału obronnego należy szukać
 w~kanale, do którego atakujący nie ma dostępu zapisu i~którego nie może ominąć: to zasada
 projektowa, nie gwarancja (rozdz.~\ref{rozd:synteza} podaje kontrprzykład kierunku odwrotnego i~przypadek, który wymusił warunek ominięcia). Ogólniej: w~badanych przypadkach obrony strukturalne upadają, gdy atakujący może
 zsyntetyzować sprawdzaną strukturę (korroboracja --- w~modelu; mechanizm nierozstrzygnięty) albo
-jej uniknąć (atak skryty na grafie studyjnym i~przy rzadkim tle, zimny start). Wszystkie liczby pochodzą
+jej uniknąć (atak skryty, który na grafie studyjnym łamie liczniki wolumetryczne bez okna, a~przy rzadkim tle odbiera im
+tylko punkt pracy; zimny start). Wszystkie liczby pochodzą
 z~plików wynikowych paczek reprodukcyjnych
-(głównie code/results/*.csv; wyjątki wskazano przy tabelach); wyniki walidowano na realnych grafach komunikacji
-(Enron, email-Eu-core, CollegeMsg), publicznym grafie wiedzy FB15k-237
+(głównie code/results/*.csv; wyjątki wskazano przy tabelach); wyniki sprawdzano na realnych grafach komunikacji
+(Enron, email-Eu-core, CollegeMsg; z~wynikiem częściowo odwracającym ranking detektorów), publicznym grafie wiedzy FB15k-237
 oraz realnym potoku GraphRAG (LightRAG, protokół PoisonedRAG na
 Natural Questions i~HotpotQA).
 
@@ -159,16 +171,21 @@ of organizational graphs: the communication graph and the domain
 knowledge graph. The thesis of the dissertation has three parts.
 First, the detection signal for the targeted tail can be read
 from the relations and timing of these graphs, not from the content
-of a single message: the recipient-side cascade wave stays above
-chance level under a stealthy attack that breaks volumetric detection, on the study graph (above
-the injection-signature control from $K{=}2$; at $K{=}1$ only under the deterministic schedule) and
-under the sparse matched-core protocol (where the no-time-signature condition is not met; at full density on real graphs volumetrics
-win, so the detector ranking depends on the evaluation protocol, density being only one of its
-differences), and
-the multiplex (AUC
-0.70$\to$0.88, with false alarms on legitimate new senders eliminated; both figures partly
-follow from the definition of a legitimate new sender, and the margin attributable to the layer
-structure itself is about 0.05 AUC, measured in the ablation mixture)
+of a single message. On the study graph the recipient-side cascade wave, read by the
+hand-crafted context, persists under a stealthy attack --- one that spreads sends over time, breaks
+windowless volumetric counters and weakens windowed ones --- above the bucket-number-only control and
+above both kinds of counters, also with a split disjoint in both victims and cascades; on real graphs
+at full background density volumetrics win, so the detector ranking depends on the protocol. The claim
+has four limits: following the preregistration it concerns the det schedule (above the control from $K{=}1$),
+since under the control generator emp2 the hand-crafted context does not significantly beat COMPA and rises
+above the control only with background denser than three times the attack; with full disjointness the control is 0.52--0.59 (det and emp, $K{\le}5$) and
+from $K{=}2$ it is a residual injection signature; the temporal model does not carry the result (with full
+disjointness it is at chance at $K{\le}2$, and its advantage under a victim split alone comes from
+cascades shared between training and test); the sparse-background matched-core protocol is not an
+independent confirmation, since the advantage there is first of all an injection signature. The multiplex (AUC
+0.70$\to$0.88, with false alarms on legitimate new senders eliminated; both figures follow entirely from the
+definition of a legitimate new sender as an account present on an OSINT layer, and so does the
+0.05 AUC margin from the OSINT permutation in the ablation mixture)
 is above all a
 false-alarm filter --- it does not detect cold
 impersonation. Second, an empirical result of a streaming detector can be inflated by four
@@ -180,19 +197,21 @@ of the Enron corpus (the rhythm-leak trap: an apparent sensitivity of 0.73
 drops to 0.03 --- three times the chance level --- under an
 honest temporal split, with the ranking preserved but weakened: AUC drops
 from 0.86 to 0.75; for an attack defined relative to the rhythm feature, so the size of the
-inflation is not a general measure), with
-victim-disjoint splits remaining a protocol condition, not a
-separate measurement. Conversely,
+inflation is not a general measure), while
+victim-disjoint splits alone are not sufficient: cascades shared between training and test inflate the
+bucket-number control (0.67 against 0.53 with a split disjoint in victims and cascades) and the temporal
+model's results. Conversely,
 imposing bucket-level causality instead of event-level causality
 (within-bucket blindness) is a source of deflation, not inflation,
 of the result. Third, once the
 knowledge graph becomes an operational tool --- a notepad, the memory
 of GraphRAG --- the natural defense against fabrication, source
-corroboration, in the studied gate implementation lowers the ASR of neither the multi-text recipe
-nor the single-source attack, so the data do not tell whether the principle or the implementation
+corroboration, in the studied gate implementation does not lower the ASR of the multi-text recipe, and
+the single-source result cannot serve as a test of the gate, because its statistics were computed
+from the final index --- so the data do not tell whether the principle or the implementation
 fails: under a validated LLM judge (five seeds) the
 standard poisoning recipe keeps its net ASR flat across gate
-thresholds on both corpora (0.23--0.30; the single-run text-match
+thresholds on both corpora (0.23--0.30 over all run pairs, after excluding contaminated control runs NQ 0.29--0.31, HotpotQA 0.45--0.50; the single-run text-match
 metric is an upper bound of $\ge$90\% on NQ and 81\% on HotpotQA), in a second GraphRAG
 pipeline (one seed) the gate likewise fails to bring the attack down to the no-attack level, and its paraphrase cluster separates in
 the similarity ranking but not at the 1\% FPR operating point ---
@@ -201,10 +220,12 @@ the attacker has no write access and which the attacker cannot bypass: a design 
 guarantee (Chapter 8 gives a counterexample in the reverse direction and the case that forced
 the bypass condition). More generally, in the studied cases structural defenses fail when the attacker can synthesize
 the checked structure (corroboration --- in the model; the mechanism is unresolved) or avoid it
-(the stealthy attack on the study graph and under sparse background, cold start). All numbers come
+(the stealthy attack, which breaks windowless volumetric counters on the study graph and under sparse background
+only removes their operating point; cold start). All numbers come
 from the result files of the reproduction
-packages (mainly code/results/*.csv; exceptions are noted at the tables); results were validated on real
-communication graphs (Enron, email-Eu-core, CollegeMsg), the public
+packages (mainly code/results/*.csv; exceptions are noted at the tables); results were checked on real
+communication graphs (Enron, email-Eu-core, CollegeMsg; with a result that partly reverses the
+detector ranking), the public
 knowledge graph FB15k-237, and a real GraphRAG pipeline (LightRAG, the
 PoisonedRAG protocol on Natural Questions and HotpotQA).
 
@@ -331,7 +352,7 @@ ograniczony/nieograniczony (sekcja~\ref{sec:k-realne}, tab.~\ref{tab:k-snap}).
 \item[środowisko cb] --- wariant środowiska kaskady bez bitu rytmu
 w~cechach (detektory odniesienia \texttt{cb\_*}; tab.~\ref{tab:k-baselines}).
 \item[fan-out] --- liczba odbiorców pojedynczej wysyłki; martwe
-pole detektorów fali i~wolumetrii to fan-out $1$ bez propagacji (atak chirurgiczny, tab.~\ref{tab:k-fanout}).
+pole detektorów ręcznych, ścieżkowych i~wolumetrycznych (GNN temporalny niestabilny między przebiegami: $0{,}48$ i~$0{,}57$ [$0{,}51$; $0{,}61$]) to fan-out $1$ bez propagacji (atak chirurgiczny, tab.~\ref{tab:k-fanout}).
 \item[kanał zapisu] --- źródło danych, do którego atakujący może dopisywać; zasada kanału zapisu:
 trwałego sygnału szukać poza kanałem zapisu atakującego, w~kanale, którego nie może on też ominąć (rozdz.~\ref{rozd:podstawy},
 sekcja~\ref{sec:s-kanal}).

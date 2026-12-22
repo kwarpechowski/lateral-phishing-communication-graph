@@ -100,7 +100,7 @@ statyczny} (dodane warstwy OSINT) oraz \emph{multipleks + rytm}
 nigdy tożsamość, więc każdy detektor jest indukcyjny. Kontrola
 tasowania permutuje przypisanie ofiar we wszystkich warstwach (z~kontaktami); rytmu nie tasuje ---
 w~mieszance domyślnej działa na multipleksie bez rytmu, w~ablacyjnej rytm pozostaje nietknięty. Pełna kontrola sprawdza, że model korzysta
-z~cech, a~nie z~pojemności estymatora; o~strukturze warstw świadczy dopiero kontrola
+z~cech, a~nie z~pojemności estymatora; wkład samej przynależności OSINT mierzy kontrola
 tylko-OSINT (sekcja~\ref{sec:m-osint}). Kontrolę stosujemy w~dwóch wariantach ---
 pełnym (tasowane wszystkie warstwy) i~\emph{tylko-OSINT} (kontakty
 i~rytm nietknięte) --- bo pełna kontrola miesza sygnał warstwowy
@@ -112,7 +112,8 @@ legalnej trzy rodzaje nadawców: znany kontakt piszący zwykle w~rytmie ($85\%$)
 z~nią warstwę OSINT; oraz nadawca \emph{zimny} --- poza każdą
 warstwą, którego żaden detektor relacyjny nie może unieważnić
 (podłoga fałszywych alarmów). Po stronie ataku dwa kanały:
-zewnętrzne BEC (poza wszystkimi warstwami) i~przejęty
+zewnętrzne BEC (poza wszystkimi warstwami ofiary; w~generatorze persona z~populacji organizacji
+z~własnym rytmem, która w~innych wierszach bywa legalnym nadawcą) i~przejęty
 znany kontakt, oba zwykle poza rytmem ($75\%$; $25\%$ w~mimikrii). Ofiary testowe są rozłączne od
 treningowych (stw.~\ref{prop:split}); liczby głównie uśrednione
 po 20 ziarnach; metryka główna to czułość@FPR$1\%$ z~AUC obok.
@@ -269,8 +270,9 @@ sygnałów: brak pokrycia jest jej przypadkiem brzegowym.
 Tabela~\ref{tab:m-inv1} testuje niezmiennik na dwóch przypadkach
 z~rysunku~\ref{fig:m-casestudy}. Fuzja warstw wiedzy domenowej
 podnosi AUC z $0{,}70$ (same kontakty) do $0{,}88$ --- \emph{bez
-rytmu w~ogóle}; uczciwie estymowany rytm z~historii nadawcy (w~tej mieszance strumieniowo,
-z~wcześniejszych zdarzeń nadawcy w~tym samym okresie, z~brakiem wartości bez historii; w~ablacyjnej
+rytmu w~ogóle}; rytm estymowany z~historii nadawcy (w~tej mieszance według starej, jednookresowej definicji ---
+wskaźnik powtórzenia slotu przez nadawcę w~tym samym okresie, tylko przybliżenie rytmu, które
+\texttt{rhythm\_est.py} opisuje jako kodujące serie wysyłek; z~brakiem wartości bez historii; w~ablacyjnej
 z~wcześniejszych tygodni) dokłada
 już tylko $+0{,}02$ ($0{,}90$), a~rytm prawdziwy z~generatora
 --- wyrocznia dostępna wyłącznie w~danych syntetycznych --- $+0{,}08$
@@ -282,36 +284,38 @@ multipleksu statycznego ($0{,}65\to0{,}79$) jest największym
 pojedynczym zyskiem całej ablacji --- uczciwy rytm, nie wyrocznia,
 niesie kanał przejętych kont --- podczas gdy kontrola tasowania cech warstw (rytm nietasowany) spada do
 $0{,}71$, czyli praktycznie do poziomu samego rytmu, poniżej kontaktów z~rytmem ($0{,}74$; \texttt{exp\_osint\_shuffle.csv}; w~mieszance
-domyślnej tasowanie daje $0{,}51$): model korzysta z~cech warstw, a~nie z~samej pojemności estymatora; o~\emph{strukturze} warstw świadczy
-kontrola permutacji OSINT (sekcja~\ref{sec:m-osint}), nie tasowanie
-cech warstw.
-Najbardziej uderzająca jest strona fałszywych alarmów. Detektor
-kontaktowy flaguje \emph{każdego} legalnego nowego nadawcę
-(FP $1{,}00$), multipleks --- \emph{żadnego} ($0{,}00$; obie wartości przy regule deterministycznej;
-w~konwencji oczekiwanego budżetu detektor kontaktowy flaguje $0{,}017$ legalnych nowych nadawców,
-multipleks nadal $0{,}00$). Pokrycie
+domyślnej tasowanie daje $0{,}51$): model korzysta z~cech warstw, a~nie z~samej pojemności estymatora; ani ta kontrola, ani kontrola permutacji
+OSINT (sekcja~\ref{sec:m-osint}) nie dowodzi struktury warstw --- obie zrywają relację definiującą klasę
+legalnych nowych nadawców.
+Najbardziej uderzająca jest strona fałszywych alarmów. Przy regule „nieznany nadawca $\to$ alarm”
+(próg w~kwantylu $0{,}99$ wszystkich wyników, flagowany cały blok remisów, czyli efektywny FPR rzędu
+$60\%$) detektor kontaktowy flaguje \emph{każdego} legalnego nowego nadawcę ($1{,}00$), multipleks ---
+\emph{żadnego} ($0{,}00$); w~punkcie pracy FPR $1\%$ w~konwencji oczekiwanego budżetu detektor kontaktowy
+flaguje $0{,}017$ legalnych nowych nadawców, ale stanowią oni $59\%$ jego alarmów, a~multipleks nadal $0{,}00$. Pokrycie
 OSINT ratuje legalnego nadawcę, który współdzieli z~ofiarą
 obserwowalny fakt.
 
-Stwierdzamy jedną cyrkularność jawnie. W~modelu zdarzeń legalny
+Stwierdzamy cyrkularność jawnie. W~modelu zdarzeń legalny
 nowy nadawca jest \emph{zdefiniowany} jako konto siedzące na
-jakiejś warstwie OSINT ofiary, a~atak zewnętrzny jako nadawca spoza
-wszystkich warstw, więc likwidacja fałszywych alarmów
-($1{,}00\to0{,}00$) i~część przyrostu AUC nad detektorem
-kontaktowym są skutkiem definicji, nie odkryciem: detektor
-kontaktowy nie może tej warstwy zobaczyć, a~multipleks może.
-Reszta dowodu jest
-nietautologiczna i~opiera się na czterech elementach. Kontrola
+jakiejś warstwie OSINT ofiary, a~atak zewnętrzny (przy zerowej fabrykacji) jako nadawca z~tej samej
+puli co zimni legalni nadawcy, spoza wszystkich warstw. Pokrycie OSINT jest więc cechą definiującą
+etykietę w~sensie def.~\ref{def:label-defining}, a~w~mieszance domyślnej skład mieszanki
+($40\%$ znanych, $35\%$ nowych z~pokryciem OSINT, $25\%$ zimnych legalnych, \texttt{exp\_multiplex.py})
+wyznacza wyniki wprost: AUC kontaktów $0{,}40+\tfrac12\cdot0{,}60=0{,}70$, multipleksu bez rytmu
+$0{,}75+\tfrac12\cdot0{,}25\approx0{,}88$, a~czułość multipleksu bez rytmu $0{,}040$ to ułamek bloku remisów
+zimnych nadawców ($1\%/25\%$). Likwidacja fałszywych alarmów i~cały przyrost AUC nad detektorem
+kontaktowym są skutkiem definicji, nie odkryciem. Cztery elementy poniżej tej cyrkularności nie
+usuwają. Kontrola
 tasowania spada do losowego
 ($0{,}51$, \emph{poniżej} samych kontaktów) --- pokazuje, że model
 korzysta z~cech warstw, a~nie z~ich samych brzegów; ten sam wynik
 dałby jednak każdy użyteczny zestaw cech, więc sama w~sobie nie
-dowodzi, że sygnał tkwi w~\emph{strukturze} warstw. O~strukturze warstw mówi
-dopiero kontrola tylko-OSINT i~tc-split
-(sekcja~\ref{sec:m-osint}): gdy permutacja przynależności OSINT
-zachowuje brzegi stopni, a~zrywa wyłącznie sprzężenie między
-warstwami, pełny model cofa się o~realny margines
-($0{,}79\to0{,}74$; \texttt{exp\_osint\_shuffle.csv}).
+dowodzi, że sygnał tkwi w~\emph{strukturze} warstw. Kontrola tylko-OSINT i~tc-split
+(sekcja~\ref{sec:m-osint}) też jej nie usuwają: permutacja przynależności OSINT zrywa dokładnie relację,
+która definiuje klasę legalnych nowych nadawców, więc cofa pełny model ($0{,}79\to0{,}74$;
+\texttt{exp\_osint\_shuffle.csv}) do poziomu modelu bez warstw OSINT ($0{,}74$), a~na podzbiorze nowych
+nadawców wynik ($0{,}86$) jest bliski przewidywaniu z~samej definicji
+($\tfrac12+\tfrac12\cdot$AUC rytmu).
 Przegląd poziomów fabrykacji pokazuje,
 że fałszywe ślady zmniejszają przewagę stopniowo, nie skokowo
 (sekcja~\ref{sec:m-fabrykacja}). Wynik Enronu wreszcie
@@ -342,7 +346,7 @@ Multipleks (tasowany)   & $0{,}51$ & --- \\
 \caption[Niespójność międzywarstwowa na grafie studyjnym]{Niespójność międzywarstwowa na grafie studyjnym (20 ziaren;
 \texttt{exp\_multiplex.csv}: mieszanka domyślna, próg oczekiwanego
 budżetu). Warstwy OSINT (bez rytmu) podnoszą AUC
-z $0{,}70$ do $0{,}88$; rytm estymowany dokłada $0{,}02$
+z $0{,}70$ do $0{,}88$; rytm estymowany dokłada $0{,}02$ (artefakt generatora, sekcja~\ref{sec:m-susc})
 ($0{,}90$), a~rytm z~wyroczni --- kontrolnie --- $0{,}08$
 ($0{,}95$). Fuzja likwiduje każdy fałszywy alarm na legalnych
 nowych nadawcach: przy FPR $1\%$ stanowią oni $59\%$ fałszywych
@@ -449,8 +453,8 @@ konsystencji czasowej. Wyniki (\texttt{exp\_osint\_shuffle.csv},
 \begin{itemize}
 \item pod rytmem estymowanym z~wcześniejszych tygodni:
 pełny multipleks $0{,}79$ [CI $0{,}79$; $0{,}80$]; z~tasowanym
-OSINT $0{,}74$ [CI $0{,}73$; $0{,}74$]. Wkład przypisywalny
-strukturze OSINT liczą dwa kontrasty
+OSINT $0{,}74$ [CI $0{,}73$; $0{,}74$]. Wkład przynależności OSINT (w~tym modelu zdarzeń
+definicyjny) liczą dwa kontrasty
 (\texttt{code/results/ci/bj3\_contrasts.csv}): permutacja warstw zabiera
 $0{,}054$ [$0{,}050$; $0{,}059$], a~całkowite ich usunięcie
 --- $0{,}051$ [$0{,}047$; $0{,}055$] (oba CI bez zera); różnica
@@ -461,7 +465,8 @@ ich brak, więc to usunięcie warstw jest ostrożniejszym oszacowaniem wkładu;
 w~mimikrii) $0{,}58\to0{,}65$; na podzbiorze \emph{nowy nadawca}
 $0{,}72\to0{,}86$ (czułość@1\% $0{,}02\to0{,}05$) --- a~tasowanie
 OSINT cofa oba podzbiory do poziomu kontakty+rytm danego
-przebiegu, więc jest to wkład przypisywalny strukturze OSINT;
+przebiegu; ten wkład pochodzi z~przynależności do OSINT, która definiuje klasę legalnych nowych
+nadawców, więc jest definicyjny, a~nie dowodem struktury warstw;
 \item wartość metody leży jednak po stronie fałszywych alarmów:
 detekcja zimnej impersonacji pozostaje słaba --- czułość@1\%
 $0{,}06$ (poziom losowy $0{,}01$), przy FPR~$5\%$ $0{,}26$
@@ -594,7 +599,8 @@ pod uczciwym podziałem czasowym --- $0{,}03$
 ($0{,}03/0{,}06/0{,}15$ przy FPR $1/2/5\%$, czyli dokładnie
 $3\times$FPR --- szczegóły w~akapicie poniżej) przy AUC
 spadającym do $0{,}75$. Pełny multipleks zachowuje czułość
-$0{,}17$ (AUC $0{,}82$), a~z~ruchem off-hours --- $0{,}10$
+$0{,}17$ (AUC $0{,}82$; połowa ataków to nadawcy korpusu spoza kontaktów pierwotnego nadawcy (kontaktami ofiary jest $1{,}2$--$1{,}5\%$ z~nich), \texttt{exp\_enron\_events.py}; czułość pochodzi głównie
+z~tego kanału: $0{,}31$ wobec $0{,}055$ w~kanale przejęć na maildirze odtworzonym z~kopii publicznej, ogółem $0{,}179$, sekcja~\ref{sec:d-r19}), a~z~ruchem off-hours --- $0{,}10$
 (AUC $0{,}77$); warstwy strukturalne liczone z~wczesnych $60\%$,
 jak rytm. Luka $(0{,}73\to0{,}03$@$1\%$; AUC $0{,}86\to0{,}75)$
 jest obciążeniem
@@ -644,8 +650,8 @@ graf, wyliczając z~dostępnych nagłówków profile aktywności nadawców ---
 i~czyni to na całym korpusie, bo profil z~połowy danych jest widocznie
 uboższy, a~korpus wydaje się jednorodny. Następnie generuje zdarzenia
 i~ewaluuje detektor. Wynik $0{,}73$@FPR$1\%$ wygląda dobrze; w~kodzie
-nie ma błędu, etykiety są losowe, podział po ofiarach jest
-rozłączny --- wszystkie standardowe kontrole przechodzą, bo żadna
+nie ma błędu, etykiety są losowe, podział po nadawcach jest
+rozłączny (cecha rytmu jest liczona per nadawca) --- wszystkie standardowe kontrole przechodzą, bo żadna
 z~nich nie kontroluje \emph{czasu}. A~jednak ten sam detektor,
 ten sam korpus i~ta sama metryka dają $0{,}03$ pod uczciwym
 podziałem czasowym. Jedyna zmiana to estymacja rytmu z~pierwszych
@@ -688,7 +694,8 @@ wczesnego okna $+$ off-hours (\emph{oba}) & $0{,}68\pm0{,}02$ & $0{,}02\pm0{,}00
 budżetu, poziom losowy $=$ FPR): estymacja rytmu na pełnej
 historii zawyża warstwę czasową do pozornej czułości $0{,}73$;
 uczciwy podział czasowy sprowadza ją do $0{,}03$ ($3\times$FPR),
-podczas gdy pełny multipleks trzyma $0{,}17$ (bez off-hours). W~wierszu z~wyciekiem pełny
+podczas gdy pełny multipleks trzyma $0{,}17$ (bez off-hours; głównie dzięki atakom spoza kontaktów, $0{,}31$,
+w~kanale przejęć $0{,}055$, sekcja~\ref{sec:d-r19}). W~wierszu z~wyciekiem pełny
 multipleks liczy z~pełnej historii także warstwy kontaktów i~współodbiorców; przy rytmie z~pełnej
 historii i~warstwach wczesnych ma AUC $0{,}92$ i~czułość $0{,}74$ (\texttt{exp\_enron\_leak\_audit\_late.csv}),
 więc spadek $0{,}88\to0{,}74$ to wyciek warstw strukturalnych, a~$0{,}74\to0{,}17$ --- wyciek rytmu.}
@@ -733,7 +740,9 @@ $0{,}10$@5\%, bo znane kontakty poza rytmem zabierają budżet; bez
 kanału przejęć, w~mieszance domyślnej, ten sam kanał osiąga $0{,}06$@1\%
 ($0{,}26$@5\%): $0{,}04$ ($0{,}20$@5\%) daje sam brak pokrycia --- blok remisów zimnych nadawców,
 z~którego próg bierze ułamek odpowiadający budżetowi --- a~resztę bit rytmu, jedyna cecha różniąca
-zimnego atakującego od zimnego legalnego;
+zimnego atakującego od zimnego legalnego --- to artefakt generatora: atakujący jest personą organizacji
+z~własnym rytmem, a~$75\%$ ataków pada poza nim z~konstrukcji (def.~\ref{def:label-defining}), podczas gdy
+prawdziwy zewnętrzny impersonator nie miałby w~organizacji rytmu;
 przejęte konto jest mniej groźne
 (cz.@1\% $0{,}061$ [$0{,}053$; $0{,}070$],
 $\mathrm{Susc}=0{,}94$), bo znany kontakt poza rytmem to
@@ -880,7 +889,7 @@ modalności (w~punkcie pracy traci do $0{,}02$--$0{,}03$ czułości w~reżimie �
 kontroli poprawności warto odnotować, że na tym małym grafie
 pojedynczy niestrojony multipleksowy GNN nie przewyższa jawnych cech
 ręcznych (AUC $0{,}72$ wobec $0{,}78$ dla gradient boostingu,
-5 ziaren; nakładka syntetyczna, kontakty i~ko-aktywność, mieszanka BEC i~przejęć) --- w~tej skali jawnie zdefiniowane cechy
+5 ziaren; \texttt{exp\_gnn\_consistency.csv}, najlepszy z~czterech wariantów kary spójności, $\lambda=1$; nakładka syntetyczna, kontakty i~ko-aktywność, mieszanka BEC i~przejęć) --- w~tej skali jawnie zdefiniowane cechy
 przynależności już łapią sygnał.
 
 \begin{table}[htbp]\centering
@@ -970,8 +979,8 @@ jest rzeczywistym sygnałem na grafie studyjnym. Mieszanka domyślna
 podnosi AUC $0{,}70\to0{,}88$ i~likwiduje fałszywe alarmy
 na legalnych nowych nadawcach ($59\%$ alarmów detektora kontaktowego
 przy FPR $1\%$, $0\%$ multipleksu), kontrola tasowania spada do losowego
-($0{,}51$), a~uczciwa kontrola tylko-OSINT i~tc-split lokalizują
-margines przypisywalny strukturze OSINT (permutacja OSINT cofa pełny model
+($0{,}51$), a~kontrola tylko-OSINT i~tc-split lokalizują
+margines przynależności OSINT, definicyjny w~tym modelu zdarzeń (permutacja OSINT cofa pełny model
 $0{,}79\to0{,}74$, margines $0{,}05$ [$0{,}05$; $0{,}06$];
 na podzbiorze nowych nadawców (legalni nowi nadawcy wobec ataków spoza kontaktów) multipleks podnosi AUC $0{,}72\to0{,}86$ (cz.@1\% $0{,}02\to0{,}05$), a~permutacja OSINT cofa go do $0{,}72$). Uczciwe
 znalezisko jest takie, że w~mieszance ablacyjnej (z~kanałem przejęć) cecha spójności czasowej
@@ -988,11 +997,11 @@ leży po stronie fałszywych alarmów, nie czułości na podszywki
 (zimna impersonacja w~mieszance domyślnej: $0{,}06$@1\% wobec poziomu losowego
 $0{,}01$; $0{,}26$@5\%).
 
-Wnioski graniczne dla RQ3 są trzy. Po pierwsze, sygnał
-międzywarstwowy jest realny, ale jego operacyjna wartość leży
+Wnioski graniczne dla RQ3 są trzy. Po pierwsze, mechanizm filtra działa, ale wielkość
+efektu w~tym modelu zdarzeń wynika z~definicji legalnego nowego nadawcy, a~jego operacyjna wartość leży
 w~unieważnianiu legalnych nowych nadawców --- redukcji fałszywych
 alarmów, które u~detektora kontaktowego stanowiły większość
-($59\%$ przy FPR $1\%$), a~pod deterministyczną regułą dotyczyły
+($59\%$ przy FPR $1\%$), a~pod regułą „nieznany nadawca $\to$ alarm” dotyczyły
 \emph{każdego} nowego nadawcy --- a~nie w~czułości na zimne podszywki
 ($0{,}06$@1\%, ledwo nad poziom losowy). Multipleks jest filtrem
 oszczędzającym analitykom
@@ -1030,7 +1039,8 @@ detektorów ujawnia pułapka wycieku rytmu. Pozorna czułość
 $0{,}73$@1\% detektora rytmu estymowanego na pełnej historii
 spada do $0{,}03$ (poziom $3\times$FPR) pod uczciwym podziałem
 czasowym (AUC $0{,}86\to0{,}75$), podczas gdy
-multipleks trzyma $0{,}17$ --- empiryczna realizacja
+multipleks trzyma $0{,}17$ (głównie dzięki atakom spoza kontaktów, które warstwa kontaktów wykrywa z~konstrukcji;
+w~kanale przejęć $0{,}055$ przy AUC $0{,}75$ równym warstwie czasowej, sekcja~\ref{sec:d-r19}) --- empiryczna realizacja
 twierdzenia~\ref{thm:lookahead}, wzmocnionego mechanizmem definicyjnym (def.~\ref{def:label-defining}), i~praktyczna reguła, by rytm, profil
 i~behawioralny poziom odniesienia estymować wyłącznie z~okresu
 \emph{poprzedzającego} ewaluację.

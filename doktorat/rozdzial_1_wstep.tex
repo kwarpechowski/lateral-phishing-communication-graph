@@ -71,8 +71,8 @@ nadawcy, otoczenie odbiorcy, spójność między warstwami wiedzy --- są
 dla detektora kanałem sygnałowym. Obrońca nie musi czytać treści.
 Wystarczy, że czyta relacje i~czas grafu. Rozdział~\ref{rozd:kaskada}
 pokazuje, że fala po stronie odbiorców kaskady utrzymuje się powyżej
-poziomu losowego pod atakiem skrytym na grafie studyjnym i~przy rzadkim tle (matched-core) --- takim, który
-łamie detekcję wolumetryczną --- natomiast na tle pełnej gęstości
+poziomu losowego pod atakiem skrytym na grafie studyjnym i~przy rzadkim tle (matched-core, tam w~pierwszym rzędzie przez sygnaturę iniekcji) --- takim, który
+łamie detekcję wolumetryczną liczników bez okna i~osłabia liczniki okienkowe --- natomiast na tle pełnej gęstości
 wygrywa wolumetria; rozdział~\ref{rozd:multipleks} pokazuje,
 że niespójność międzywarstwowa multipleksu wiedzy domenowej likwiduje fałszywe alarmy na legalnych
 nowych nadawcach z~pokryciem OSINT, na których alarmuje detektor oparty wyłącznie na kontaktach;
@@ -122,26 +122,49 @@ wiedzy domenowej (wielowarstwowa struktura relacji: kontakty,
 hierarchia, kompetencje, publiczny ślad OSINT, rytm czasowy). Sygnał
 detekcyjny dla ogona ukierunkowanego można odczytać z~relacji
 i~czasu tych grafów, a~nie z~treści pojedynczej wiadomości:
-(a)~odbiorcza fala kaskady utrzymuje się powyżej poziomu losowego
-pod atakiem skrytym, który rozkłada wysyłki w~czasie i~łamie
-detekcję wolumetryczną --- na grafie studyjnym (ponad kontrolą sygnatury iniekcji od $K{=}2$, a~przy
-$K{=}1$ tylko w~harmonogramie deterministycznym) i~przy rzadkim tle (matched-core, gdzie warunku (iii)
-nie spełniono); na realnych grafach przy pełnej
-gęstości wygrywa detektor wolumetryczny, więc ranking
-detektorów zależy od protokołu; (b)~multipleks wiedzy
+(a)~na grafie studyjnym odbiorcza fala kaskady, czytana przez kontekst ręczny, utrzymuje się pod
+atakiem skrytym --- który rozkłada wysyłki w~czasie, łamie liczniki wolumetryczne bez okna i~osłabia
+okienkowe --- ponad kontrolą samego numeru kubełka i~ponad oboma rodzajami liczników, także przy
+podziale rozłącznym jednocześnie po ofiarach i~kaskadach; na realnych grafach przy pełnej gęstości tła
+wygrywa detektor wolumetryczny, więc ranking detektorów zależy od protokołu. Zakres tego twierdzenia
+wyznaczają cztery zastrzeżenia (sekcje~\ref{sec:k-stealth} i~\ref{sec:d-r20}):
+\begin{itemize}
+\item[(a1)] \emph{harmonogram}: zgodnie z~prerejestrowaną regułą H18-A2 teza dotyczy harmonogramu det, w~którym
+kontekst jest ponad kontrolą od $K{=}1$. Pod dotychczasowym generatorem emp jest ponad nią od $K{=}2$, ale pod
+generatorem kontrolnym emp2 jego przewaga nad COMPA nie jest istotna (H18-A2), a~wobec kontroli zależy od gęstości
+tła: przy tle trzykrotności ataku i~przy podziale rozłącznym nie wychodzi ponad nią przy żadnym $K{\le}5$ (przy tle
+$\times3$ i~$K{=}1$--$3$ jest istotnie poniżej), przy tle $\times10$ i~$\times30$ jest ponad nią od $K{=}3$ i~$K{=}2$
+(\texttt{r18\_emp2\_vs\_control.csv}); przewagę nad licznikiem okienkowym prerejestrowano tylko dla det przy $K{=}2$--$3$;
+\item[(a2)] \emph{kontrola}: przy pełnej rozłączności wynosi $0{,}52$--$0{,}59$ (det i~emp, $K{\le}5$; pod emp2 $0{,}55$--$0{,}67$) --- przy $K{=}1$ na poziomie
+losowym albo blisko niego, od $K{=}2$ nieco ponad nim jako resztkowa sygnatura iniekcji --- więc
+warunek (iii) z~T2 jest tu spełniony tylko częściowo;
+\item[(a3)] \emph{model nauczony}: GNN temporalny nie niesie tego wyniku --- przy pełnej rozłączności jest
+przy $K{\le}2$ na poziomie losowym i~ponad kontrolę wychodzi dopiero od $K{=}5$, a~jego przewaga przy samym
+podziale po ofiarach pochodzi z~kaskad wspólnych dla treningu i~testu (te same kaskady zawyżają
+w~hierarchii detektorów kontrolę i~GNN statyczny);
+\item[(a4)] \emph{rzadkie tło}: protokół matched-core nie jest niezależnym potwierdzeniem, bo przewaga cech
+odbiorczych jest tam w~pierwszym rzędzie sygnaturą iniekcji, a~po jej zastąpieniu spada blisko
+wolumetrii (uwaga~\ref{rem:mc-injection}).
+\end{itemize}
+(b)~multipleks wiedzy
 domenowej przede wszystkim likwiduje fałszywe alarmy na legalnych nowych
-nadawcach --- tam, gdzie detektor oparty wyłącznie na
-kontaktach zawodzi całkowicie. Likwidacja fałszywych alarmów wynika częściowo z~definicji
-legalnego nowego nadawcy jako konta obecnego na warstwie OSINT; margines przypisywalny samej
-strukturze warstw to około $0{,}05$ AUC, mierzony w~mieszance ablacyjnej (sekcja~\ref{sec:m-osint}).
+nadawcach, którzy przy FPR $1\%$ stanowią $59\%$ alarmów detektora opartego wyłącznie na
+kontaktach. Wielkość tego efektu wynika w~całości z~definicji legalnego nowego nadawcy jako konta
+obecnego na warstwie OSINT i~jest wprost funkcją założonego (niezmierzonego) odsetka takich nadawców
+w~ruchu legalnym; dotyczy to także marginesu $0{,}05$ AUC z~permutacji OSINT w~mieszance ablacyjnej
+(sekcja~\ref{sec:m-osint}).
 \item[T2 (ewaluacja).] Empiryczny wynik detektora strumieniowego --- AUC,
 czułość w~punkcie pracy --- może zostać zawyżony przez cztery mechanizmy, którym
 zapobiegają cztery warunki ewaluacji: (i)~cechy są zdarzeniowo-przyczynowe (nie widzą
-przyszłości), (ii)~podział ewaluacyjny jest rozłączny po ofiarach,
+przyszłości), (ii)~podział ewaluacyjny jest rozłączny po ofiarach (a~--- jak pokazuje przebieg kontrolny R19 --- także
+po kaskadach),
 (iii)~brzegowa sygnatura czasowa iniekcji jest zmierzona i~usunięta,
 (iv)~fabrykacja śladów jest losowana z~rozkładu śladów prawdziwych.
-Warunki te są wystarczające do wykluczenia opisanych mechanizmów, a~nie konieczne dla
-wiarygodności wyniku. Dla warunku (i) rozprawa podaje konstrukcyjny kontrprzykład, dla (iii)
+Warunek (i) wyklucza look-ahead z~konstrukcji, (iv) wyklucza artefakt fabrykacji dla cech istnienia
+przy idealnym próbkowaniu z~rozkładu śladów prawdziwych (stw.~\ref{prop:fab}; implementacje spełniają
+go tylko w~przybliżeniu, a~rozdz.~\ref{rozd:kg} mierzy resztkowy artefakt stopni i~definicji prawdziwości), (iii) ogranicza składową
+odstępową sygnatury dla detektorów monotonicznych w~odstępie (tw.~\ref{thm:injection}), a~(ii) jest
+warunkiem uzasadnionym argumentem (rozłączność po ofiarach jest potrzebna, ale nie wystarcza, uwaga~\ref{rem:cascade-leak}); żaden z~warunków nie jest konieczny w~sensie logicznym dla wiarygodności każdego wyniku. Dla warunku (i) rozprawa podaje konstrukcyjny kontrprzykład, dla (iii)
 oszacowanie (lemat~\ref{lem:probe}), dla (ii) argument, a~dla (iv) stwierdzenie ze szkicem dowodu
 (stw.~\ref{prop:fab}) i~ilustrację empiryczną (rozdz.~\ref{rozd:formalny}); podaje też
 przykład empiryczny zawyżenia (pułapka wycieku rytmu na podzbiorze korpusu Enron:
@@ -149,22 +172,29 @@ pozorna czułość \RhythmLeakySens spada do \RhythmSplitSens --- poziomu
 $3\times$FPR --- pod podziałem czasowym; przy ataku zdefiniowanym względem cechy rytmu, więc
 wielkość zawyżenia nie jest ogólną miarą). Własne protokoły końcowe rozprawy spełniają warunki
 (i) (z~wyjątkiem cech węzłów GNN oraz zbioru kontaktów na grafach realnych z~prawdziwym zegarem,
-liczonego z~całego korpusu) i~(iv); rozłączność po ofiarach (ii) jest warunkiem protokołu bez osobnego pomiaru,
-a~warunek (iii) jest spełniony tylko częściowo (rozdz.~\ref{rozd:zakonczenie}).
+liczonego z~całego korpusu) i~(iv); rozłączność po ofiarach (ii) spełniają, ale R19 pokazuje, że nie wystarcza --- kaskady wspólne dla
+treningu i~testu zawyżają kontrolę numeru kubełka i~wyniki modelu temporalnego, a~podział rozłączny
+jednocześnie po ofiarach i~kaskadach stosuje przebieg kontrolny R20 na grafie studyjnym (sekcja~\ref{sec:d-r20}), przy czym
+tabele rozdziału~\ref{rozd:kaskada} liczono przy podziale po ofiarach (audyt Enronu
+w~rozdz.~\ref{rozd:multipleks} dzieli zdarzenia po nadawcach, bo cecha rytmu jest liczona per nadawca),
+a~warunek (iii) jest spełniony tylko częściowo w~reżimie adaptacyjnym, na Enronie przy pełnej gęstości, w~uprzęży
+skrytej grafu studyjnego (od $K{=}2$, pod emp2 i~w~blaście) i~w~protokole matched-core (uwaga~\ref{rem:mc-injection})
+(rozdz.~\ref{rozd:zakonczenie}).
 \item[T3 (obrona i~jej granice).] Ochrona systemów opartych na grafach
 organizacji --- detekcja anomalii na grafie, wyszukiwanie GraphRAG nad
 grafem --- zstępuje naturalnie do sygnałów \emph{strukturalnych}:
 liczników, spójności międzywarstwowej, korroboracji źródłowej.
 Te sygnały są realne, ale \emph{kruche}. W~badanych przypadkach upadają,
 gdy atakujący może zsyntetyzować strukturę, którą one sprawdzają, albo jej uniknąć ---
-temporalne rozłożenie wysyłek omija liczniki wolumetryczne na grafie studyjnym i~przy rzadkim
-tle, choć przy pełnej gęstości liczniki wygrywają (rozdz.~\ref{rozd:kaskada}), zimny start omija niespójność
+temporalne rozłożenie wysyłek łamie liczniki wolumetryczne bez okna na grafie studyjnym (licznik okienkowy
+odzyskuje część sygnału), a~przy rzadkim tle odbiera im tylko punkt pracy przy regule deterministycznej
+(ranking COMPA zostaje, AUC $0{,}60$--$0{,}69$), choć przy pełnej gęstości liczniki wygrywają (rozdz.~\ref{rozd:kaskada}), zimny start omija niespójność
 międzywarstwową, bo atakującego nie ma w~warstwach, w~których mogłaby się ona ujawnić (rozdz.~\ref{rozd:multipleks}), a~trucie wielotekstowe wytwarza sprawdzaną strukturę --- tak przewiduje model; empirycznie
-badana implementacja bramki korroboracji nie zatrzymuje trucia, ale nie zatrzymuje też ataku
-jednoźródłowego, więc mechanizm pozostaje nierozstrzygnięty. Pod walidowanym sędzią
+badana implementacja bramki korroboracji nie zatrzymuje trucia, a~wynik dla ataku jednoźródłowego
+nie testuje bramki (jej statystyki liczono z~indeksu końcowego), więc mechanizm pozostaje nierozstrzygnięty. Pod walidowanym sędzią
 LLM standardowa receptura pięciu tekstów na pytanie utrzymuje ASR
 netto płaskie względem progu bramki na obu korpusach
-($0{,}23$--$0{,}30$; metryka tekstowa z~pojedynczego przebiegu daje
+($0{,}23$--$0{,}30$ na wszystkich parach przebiegów, po wykluczeniu skażonych przebiegów kontrolnych NQ $0{,}29$--$0{,}31$, HotpotQA $0{,}45$--$0{,}50$; metryka tekstowa z~pojedynczego przebiegu daje
 górną granicę $\ge 90\%$ na NQ i~$81\%$ na HotpotQA), a~jej wytworzony klaster parafraz rozdziela
 się w~rankingu podobieństwa (AUC \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp)
 (rozdz.~\ref{rozd:kg}). Trwałego sygnału obronnego należy szukać w~kanale,
@@ -197,14 +227,15 @@ kontrolą tasowania czasu i~przenosi się kierunkowo na realne
 topologie. Hipoteza ta \emph{nie potwierdziła się}: na grafie studyjnym tasowanie czasu
 nie porusza modelu temporalnego (nie ma przewagi do zniszczenia),
 na grafie studyjnym prowadzą cechy kontekstu ręcznego, a~pod
-atakiem skrytym sygnał utrzymuje się na grafie studyjnym i~przy rzadkim tle (matched-core) --- na
+atakiem skrytym sygnał utrzymuje się na grafie studyjnym i~przy rzadkim tle (matched-core, gdzie jego przewaga jest
+w~pierwszym rzędzie sygnaturą iniekcji) --- na
 realnych grafach przy pełnej gęstości wygrywa wolumetria
 (sekcje~\ref{sec:k-hierarchia} i~\ref{sec:k-realne}).
 \item[RQ2 (granice sygnału kaskadowego).] Jakie są operacyjne granice
 tego sygnału? Podteza: bez propagacji sygnał wymaga fan-outu $\ge2$ (atak chirurgiczny
-na jednego odbiorcę bez propagacji, w~środowisku bez bitu rytmu, jest niewidoczny dla detektorów ręcznych, ścieżkowych i~wolumetrycznych, a~GNN temporalny jest tam na granicy poziomu losowego; przy
+na jednego odbiorcę bez propagacji, w~środowisku bez bitu rytmu, jest niewidoczny dla detektorów ręcznych, ścieżkowych i~wolumetrycznych, a~GNN temporalny jest tam niestabilny między przebiegami; przy
 fan-oucie $\ge2$ wykrywalność niesie łączna aktywność nadawcy, a~przy prawdziwym burście także fala odbiorcza),
-kurczy się pod szumem etykiet (najszybciej w~modelu nauczonym), przy równym budżecie treningu punkt pracy modelu nauczonego nie słabnie istotnie ze skalą (dod.~\ref{sec:d-r18}), a~przy realnej
+kurczy się pod szumem etykiet (najszybciej w~modelu nauczonym), przy równym budżecie treningu brak dowodu degradacji punktu pracy modelu nauczonego ze skalą (dod.~\ref{sec:d-r18}), a~przy realnej
 prewalencji detektory służą jako instrument triażu (rozdz.~\ref{rozd:kaskada}).
 \item[RQ3 (sygnał międzywarstwowy).] Czy impersonacja zewnętrzna
 oddziela się od legalnych nowych nadawców przez \emph{niespójność
@@ -213,8 +244,9 @@ struktury warstw, a~nie z~pojemności cech? Podteza: fuzja warstw (rytm dokłada
 podnosi AUC i~likwiduje fałszywe alarmy na legalnych nowych nadawcach,
 kontrola tasowania sprowadza wynik do losowego w~mieszance domyślnej,
 a~multipleks strukturalno-czasowy realnego Enronu (bez warstw OSINT, więc
-bez testu samego mechanizmu, tylko w~kanale przejęć) zachowuje czułość
-wielokrotnie ponad poziom losowy pod uczciwym podziałem czasowym
+bez testu samego mechanizmu; połowa ataków to przejęcia, połowa --- nadawcy korpusu spoza kontaktów pierwotnego nadawcy ($1{,}2$--$1{,}5\%$ z~nich to kontakty ofiary, sekcja~\ref{sec:d-r19})) zachowuje czułość
+wielokrotnie ponad poziom losowy pod uczciwym podziałem czasowym, głównie w~kanale spoza kontaktów, wykrywanym
+przez warstwę kontaktów z~konstrukcji (w~kanale przejęć $0{,}055$)
 (rozdz.~\ref{rozd:multipleks}).
 \item[RQ4 (narażenie i~granice).] Co graf wiedzy domenowej mówi o~tym,
 \emph{kto} jest najbardziej narażony, i~co się dzieje z~tą klasą
@@ -233,9 +265,9 @@ poziomach --- daje się wykryć fabrykację śladów losowaną z~rozkładu
 prawdziwych, oraz fabrykację trójek na publicznym grafie wiedzy?
 Podteza: detekcja krawędziowa jest bezsilna --- pozorny sygnał jest
 artefaktem definicji prawdziwości; spójność relacyjna rankinguje,
-ale jej czułość w~FPR $1\%$ jest zerowa --- masa prawdziwych
-izolowanych faktów wyznacza podłogę operacyjną --- a~fabrykator
-znający cechę ją neutralizuje
+ale przy regule deterministycznej nie ma punktu pracy w~FPR $1\%$ --- blok remisów prawdziwych
+izolowanych faktów przekracza budżet --- a~fabrykator
+znający cechę ją osłabia
 (rozdz.~\ref{rozd:kg}).
 \item[RQ6 (granice korroboracji).] Czy bramka spójności --- wymóg
 $\ge m$ niezależnych źródeł --- broni grafowego wyszukiwania przed
@@ -266,7 +298,7 @@ rozdziały.
 \begin{enumerate}
 \item \textbf{Rozdział formalny} (rozdz.~\ref{rozd:formalny}):
 operacyjna rama warunków ewaluacji strumieniowej --- klasa cech i~detektorów zdarzeniowo-przyczynowych, cztery mechanizmy zawyżenia z~T2
-(look-ahead, samo-wyciek przez tożsamość ofiary, sygnatura iniekcji, artefakt fabrykacji), cecha
+(look-ahead, samo-wyciek przez tożsamość ofiary i~przez kaskadę, sygnatura iniekcji, artefakt fabrykacji), cecha
 definiująca etykietę jako mechanizm, którego cztery warunki nie wykluczają,
 i~jedno źródło zaniżenia (ślepota wewnątrzkubełkowa)
 jako twierdzenia i~stwierdzenia (konstrukcyjny kontrprzykład dla look-ahead, oszacowanie dla
@@ -284,9 +316,9 @@ testów w~kodzie.
 with Applications}): lateral phishing jako temporalne
 naruszenie grafu komunikacji organizacji, z~modelem zagrożeń obejmującym
 kaskadę naiwną i~atakującego skrytego; pomiar granic sygnału
-odbiorczego fali kaskady --- na grafie studyjnym i~przy rzadkim tle (matched-core) sygnał utrzymuje się
+odbiorczego fali kaskady --- na grafie studyjnym i~przy rzadkim tle (matched-core, tam w~pierwszym rzędzie przez sygnaturę iniekcji) sygnał utrzymuje się
 powyżej losowego pod atakiem skrytym, który łamie detekcję
-wolumetryczną, a~na realnych grafach przy pełnej gęstości tła (Enron, \texttt{email-Eu-core} i~\texttt{CollegeMsg} z~prawdziwym zegarem) jest obecny, lecz wyraźnie słabszy, a~wolumetria
+wolumetryczną liczników bez okna i~osłabia liczniki okienkowe, a~na realnych grafach przy pełnej gęstości tła (Enron, \texttt{email-Eu-core} i~\texttt{CollegeMsg} z~prawdziwym zegarem) jest obecny, lecz wyraźnie słabszy, a~wolumetria
 dominuje --- jedynym wygranym blokiem sygnału porządku jest
 kaskada masowa na \texttt{CollegeMsg} (z~zastrzeżeniem reguły remisów);
 na grafie studyjnym tasowanie czasu nie porusza modelu nauczonego (na grafach realnych permutacja osłabia go w~części reżimów, np. na \texttt{CollegeMsg}
@@ -310,14 +342,14 @@ pokazuje eskalację kosztu ataku do $\ge 2$ niezależnych śladów
 publicznych, a~wariant rzeczywisty (LightRAG + GLM, protokół PoisonedRAG
 na NQ i~HotpotQA) pokazuje, że receptura \emph{jako opublikowana} --- pięć
 tekstów na pytanie --- utrzymuje ASR netto płaskie względem progu
-bramki ($0{,}23$--$0{,}30$ na obu korpusach pod walidowanym sędzią;
+bramki ($0{,}23$--$0{,}30$ na obu korpusach pod walidowanym sędzią, po wykluczeniu skażonych przebiegów kontrolnych NQ $0{,}29$--$0{,}31$, HotpotQA $0{,}45$--$0{,}50$;
 metryka tekstowa z~pojedynczego przebiegu daje górną granicę
 $\ge 90\%$ na NQ i~$81\%$ na HotpotQA), a~jej klaster parafraz rozdziela się w~rankingu
 podobieństwa (AUC \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie
 operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp); walidacja
 na publicznym FB15k-237 domyka granice. Spójność rankinguje,
 ale nie sięga punktu operacyjnego (czułość $\approx 0$ przy
-FPR $1\%$), a~fabrykator znający cechę ją neutralizuje. Rozszerzenie
+FPR $1\%$), a~fabrykator znający cechę ją osłabia. Rozszerzenie
 pętlowe (sekcja~\ref{sec:kg-loop}) domyka dynamikę: próg przejęcia
 $b^* \approx \Delta$ ataku uporczywego w~pętli z~pamięcią,
 przeniesienie bramki korroboracji (w~warstwie syntetycznej podnosi koszt ataku, nie próg, bez kosztu na ruchu czystym; na żywo
@@ -339,7 +371,7 @@ Modele uczone użyte w~rozprawie --- temporal graph network z~pamięcią
 węzłów i~gradient boosting --- to standardowe narzędzia; wkładem jest
 ujęcie phishingu ukierunkowanego jako mierzalnego naruszenia grafów
 organizacji oraz pomiar granic sygnału odbiorczego i~zależności
-rankingu detektorów od protokołu: na grafie studyjnym i~przy rzadkim tle (matched-core) sygnał utrzymuje
+rankingu detektorów od protokołu: na grafie studyjnym i~przy rzadkim tle (matched-core, tam w~pierwszym rzędzie przez sygnaturę iniekcji) sygnał utrzymuje
 się powyżej losowego pod atakiem skrytym, a~na realnych grafach przy pełnej gęstości tła (Enron, \texttt{email-Eu-core} i~\texttt{CollegeMsg} z~prawdziwym zegarem) dominuje wolumetria.
 
 \section{Powiązanie z~artykułami}
@@ -446,7 +478,7 @@ grafu wiedzy), które kolejne rozdziały zamykają.
 Rozdział~\ref{rozd:formalny} buduje ramę formalną, na której stoją
 wszystkie wyniki empiryczne: porządek totalny zdarzeń strumienia
 pocztowego, definicję cechy zdarzeniowo-przyczynowej, cztery mechanizmy
-zawyżenia (look-ahead, samo-wyciek przez tożsamość ofiary, sygnatura iniekcji, artefakt
+zawyżenia (look-ahead, samo-wyciek przez tożsamość ofiary i~przez kaskadę, sygnatura iniekcji, artefakt
 fabrykacji), cechę definiującą etykietę, której cztery warunki T2 nie wykluczają, oraz ślepotę wewnątrzkubełkową --- źródło zaniżenia, nie wycieku ---
 sformułowane jako twierdzenia i~stwierdzenia (konstrukcyjny kontrprzykład dla look-ahead, oszacowanie dla
 sygnatury iniekcji), sondę czasową, kontrolę tasowania,

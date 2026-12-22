@@ -28,14 +28,18 @@ z~\RhythmLeakyAUC{} do \RhythmSplitAUC, więc zawyżenie dotyczy głównie punkt
 odczytanego z~zawyżonej krzywej; ranking zostaje zachowany, choć osłabiony. Jest to wielkość zmierzona w~tym ustawieniu --- przy
 ataku zdefiniowanym względem cechy rytmu --- a~nie ogólna miara (sekcja~\ref{sec:m-enron}).
 
-\paragraph{Warunek (b): podział po ofiarach i~organizacjach.}
+\paragraph{Warunek (b): podział po ofiarach i~organizacjach.} Przebiegi kontrolne R19 i~R20 dodają do tego
+warunku rozłączność po kaskadach: kaskady wspólne dla treningu i~testu zawyżają kontrolę numeru kubełka
+w~hierarchii detektorów ($0{,}67\to0{,}53$), najpewniej w~części wynik GNN statycznego ($0{,}84\to0{,}76$; zależność niemonotoniczna, mniejsza próba treningowa) i~wyniki modelu temporalnego
+w~reżimie skrytym (sekcje~\ref{sec:d-r19} i~\ref{sec:d-r20}).
 Bez rozłączności ofiar cechy agregujące po otoczeniu ofiary
 wykorzystują zdarzenia ataku z~okresu ewaluacji w~treningu
 (stw.~\ref{prop:split}). Podział indukcyjny po organizacjach
 (sekcja~\ref{sec:k-stabilnosc}) pokazuje dodatkowo, że miarą
-jest wtedy \emph{transfer ryzyka}. Ze wzrostem skali najlepiej
+jest wtedy \emph{transfer ryzyka} (z~zastrzeżeniem, że konta firm testowych mogą występować
+w~treningu jako nadawcy, sekcja~\ref{sec:k-stabilnosc}). Ze wzrostem skali najlepiej
 transferuje kontekst ręczny (na każdej skali prowadzi w~AUC), a~model nauczony ma najniższy punkt pracy na każdej skali, ale przy równym budżecie treningu
-nie słabnie istotnie ze skalą ($+0{,}03$ [$-0{,}01$; $0{,}06$] między 19 a~200 firmami, sekcja~\ref{sec:d-r18})
+brak dowodu jego degradacji ze skalą (czułość@1\% GNN przy 200 firmach niższa o~$0{,}03$ [$-0{,}01$; $0{,}06$] niż przy 19, test prerejestrowany, sekcja~\ref{sec:d-r18})
 --- zmiana
 protokołu zmienia ranking detektorów, więc protokół jest częścią
 wyniku, nie tłem.
@@ -75,7 +79,10 @@ w~jednym zdaniu. (Pełne odpowiedzi z~liczbami: sekcja
 \item \textbf{RQ1 (sygnał kaskadowy; rozdz.~\ref{rozd:kaskada})} ---
 tak, warunkowo. Przejęte konto wykrywalne jest z~relacji i~czasu kaskady
 (fala odbiorcza utrzymuje się powyżej poziomu losowego pod atakiem
-skrytym na grafie studyjnym i~przy rzadkim tle matched-core), ale replikacja na pełnej gęstości tła
+skrytym na grafie studyjnym --- w~harmonogramie det ponad kontrolą numeru kubełka także przy pełnej
+rozłączności; pod generatorem emp2 przewaga kontekstu nad COMPA nie jest istotna, więc zgodnie z~prerejestracją
+wniosek dotyczy harmonogramu det --- i~przy rzadkim tle matched-core, gdzie przewaga jest w~pierwszym
+rzędzie sygnaturą iniekcji), ale replikacja na pełnej gęstości tła
 ogranicza twierdzenie --- dominuje detekcja wolumetryczna,
 a~uczciwą granicą panelu jest atakujący adaptacyjny.
 \item \textbf{RQ2 (granice sygnału; rozdz.~\ref{rozd:kaskada})} ---
@@ -83,14 +90,14 @@ bez propagacji wykrywalność wymaga fan-outu $\ge2$ (przy zerowej zakaźności 
 jest łączna aktywność nadawcy, a~ręczne cechy odbiorcze są na poziomie losowym; przy prawdziwym burście
 rosną do $0{,}71$--$0{,}84$, sekcja~\ref{sec:d-r18}); przy fan-oucie $1$ sygnał daje
 propagacja; sygnał odbiorczy nie degraduje ze skalą w~kontekście ręcznym
-(przy równym budżecie treningu model nauczony też nie słabnie istotnie ze skalą), pod szumem etykiet najszybciej traci model nauczony,
+(przy równym budżecie treningu brak dowodu degradacji modelu nauczonego ze skalą), pod szumem etykiet najszybciej traci model nauczony,
 a~przy realnej
 prewalencji pozostaje instrumentem triażu.
 \item \textbf{RQ3 (sygnał międzywarstwowy;
 rozdz.~\ref{rozd:multipleks})} --- tak, warunkowo: multipleks
 (mieszanka domyślna --- fuzja warstw bez rytmu --- $\MuxContactAUC\to\MuxFusionAUC$; rytm
-estymowany dokłada $0{,}02$) jest przede wszystkim \emph{filtrem fałszywych alarmów} na
-legalnych nowych nadawcach z~pokryciem OSINT; nadawców bez pokrycia (zimnej impersonacji)
+estymowany dokłada $0{,}02$, co jest artefaktem generatora --- atakujący jest personą organizacji z~rytmem) jest przede wszystkim \emph{filtrem fałszywych alarmów} na
+legalnych nowych nadawcach z~pokryciem OSINT (wielkość tego efektu wynika w~całości z~definicji legalnego nowego nadawcy jako konta obecnego na warstwie OSINT, sekcja~\ref{sec:m-osint}); nadawców bez pokrycia (zimnej impersonacji)
 praktycznie nie wykrywa (czułość $0{,}06$@$1\%$).
 \item \textbf{RQ4 (narażenie i~granice;
 rozdz.~\ref{rozd:multipleks})} --- ranga ofiar nie chroni przed narażeniem, a~różnica między
@@ -108,7 +115,7 @@ rozdz.~\ref{rozd:kg})} --- fabrykacja z~rozkładu łącznego jest
 krawędziowo niewykrywalna (pozorny sygnał spójności jest
 artefaktem definicji prawdziwości); na publicznym KG spójność
 rankinguje wysoko, ale poza punktem operacyjnym, a~fabrykator
-znający cechę ją neutralizuje.
+znający cechę ją osłabia.
 \item \textbf{RQ6 (granice korroboracji; rozdz.~\ref{rozd:kg})} ---
 odpowiedź jest dwuwarstwowa. W~wariancie kontrolowanym bramka podnosi
 koszt ataku do $\ge2$ niezależnych śladów, ale w~realnym potoku
@@ -116,7 +123,7 @@ receptura wielotekstowa --- w~modelu wytwarzająca korroborację, której bramka
 w~jedną relację nie mierzono; mechanizm nierozstrzygnięty, sekcja~\ref{sec:kg-ograniczenia}): pod metryką text-match (górna granica) utrzymuje
 ASR $\ge90\%$ na NQ i~$81\%$ na HotpotQA przy każdym progu (pod tą metryką częściowo tłumiony
 jest tylko atak jednoźródłowy, na NQ), a~pod walidowanym sędzią
-(netto, pięć ziaren) --- ASR $0{,}23$--$0{,}30$ płaskie w~$m$
+(netto, pięć ziaren) --- ASR $0{,}23$--$0{,}30$ (po wykluczeniu skażonych przebiegów kontrolnych NQ $0{,}29$--$0{,}31$, HotpotQA $0{,}45$--$0{,}50$) płaskie w~$m$
 na obu korpusach i~żaden stan ataku nie zależy od progu. Koszt na ruchu legalnym:
 w~wariancie kontrolowanym $92{,}5\%$ ofiar z~więzią międzyorganizacyjną traci jednoźródłową
 więź, a~w~czystym indeksie LightRAG $96\%$ relacji nie ma drugiego źródła; w~drugim potoku (MS GraphRAG, jedno
@@ -143,10 +150,12 @@ silny pod wyrocznią (rhythm-only $0{,}77$ po
 naprawie generatora, tab.~\ref{tab:k-detektory}; etykietowo-ślepa estymacja rytmu daje
 $0{,}70$ w~kaskadzie domyślnej i~$0{,}53$ przy $K{=}1$ (tab.~\ref{tab:k-stealth}), gdzie głodzą ją
 nadawcy bez historii, a~przy większym zasięgu ogranicza ją szum
-estymacji). GNN statyczny rankinguje blisko
-najlepszych detektorów (AUC $0{,}84$, czułość $0{,}12$; tab.~\ref{tab:k-detektory}), ale uczy
-się na cechach krawędzi z~bitem rytmu, więc rozprawa nie rozdziela wkładu samej topologii od
-wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji i~bez burstu sygnału odbiorczego nie ma, a~sygnał aktywności nadawcy wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
+estymacji). GNN statyczny rankinguje przy podziale po ofiarach blisko
+najlepszych detektorów (AUC $0{,}84$, czułość $0{,}12$; tab.~\ref{tab:k-detektory}), ale przy podziale rozłącznym
+po ofiarach i~kaskadach spada do $0{,}76$, poniżej 1-hop i~na poziomie COMPA (tab.~\ref{tab:d-r20-hier}), więc jego wynik
+jest w~części zapamiętaniem kaskad; uczy
+się też na cechach krawędzi z~bitem rytmu, więc rozprawa nie rozdziela wkładu samej topologii od
+wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji i~bez burstu cechy odbiorcze ręczne i~ścieżkowe nie niosą sygnału (GNN temporalny niestabilny między przebiegami), a~sygnał aktywności nadawcy wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
 szum etykiet (nauczony model degraduje najszybciej), prewalencja
 (triaż, nie autonomiczna obrona).
 
@@ -158,7 +167,7 @@ Najmniej oczywista z~przekrojowych prawidłowości łączy rozdziały
 ginie lub dominuje zależnie od tła, na którym się go mierzy}.
 W~rozdziale~\ref{rozd:kaskada} pod protokołem matched-core
 (w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości tła na kubełek na Enronie, $19$--$42$ na SNAP) detektor wolumetryczny traci
-cały punkt operacyjny w~reżimie skrytym (czułość $0{,}000$ na Enronie, ${\le}0{,}003$ na SNAP),
+cały punkt operacyjny w~reżimie skrytym (czułość $0{,}000$ na Enronie, ${\le}0{,}003$ na SNAP; przy regule deterministycznej bez dzielenia remisów, ranking COMPA pozostaje: AUC $0{,}67$--$0{,}69$ na Enronie, $0{,}60$--$0{,}63$ na SNAP),
 a~sygnał odbiorczy wygląda na jedynego ocalałego --- pod pełną
 gęstością Enronu i~grafów SNAP hierarchia się odwraca. Wolumetryczny
 prowadzi we wszystkich reżimach zwykłego atakującego z~wyjątkiem blastu na \texttt{CollegeMsg},
@@ -171,7 +180,7 @@ sprzęgać tylko wtedy, gdy nadawca ma prawdziwe pokrycie w~warstwach;
 na podzbiorze nowych nadawców (legalni nowi nadawcy wobec ataków spoza kontaktów) multipleks podnosi AUC
 $0{,}72\to0{,}86$ (margines $0{,}14$ wobec $0{,}05$ na całości), a~nadawca zimny warstwy wewnętrzne omija, więc milczą (z czułości $0{,}06$@1\% w~mieszance
 domyślnej $0{,}04$ daje sam brak pokrycia --- zimni nadawcy tworzą blok remisów na szczycie
-rankingu, a~próg bierze z~niego ułamek odpowiadający budżetowi --- a~bit rytmu dokłada $0{,}02$; pełna podłoga narażenia przy progu $1\%$ w~cross-fittingu jest efektem budżetu
+rankingu, a~próg bierze z~niego ułamek odpowiadający budżetowi --- a~bit rytmu dokłada $0{,}02$ (artefakt generatora); pełna podłoga narażenia przy progu $1\%$ w~cross-fittingu jest efektem budżetu
 w~mieszance ablacyjnej). Protokół (gęstość tła, pokrycie nadawcy, sposób iniekcji)
 nie jest więc \emph{szumem} w~tle pomiaru --- jest zmienną pierwszej kolejności,
 która przesuwa ranking detektorów, a~bywa, że go odwraca.
@@ -207,21 +216,22 @@ komunikacji), \emph{mapy atakującego} (rozdz.~\ref{rozd:multipleks}
 decyzję systemu, który po nich wyszukuje). Ta sama zasada
 występuje w~trzech rolach jako trójkąt: (a)~atak rozłożony
 w~czasie \emph{nie uruchamia} struktury, którą detektor liczy
-(atak skryty --- $K{=}1$ na grafie studyjnym, $K{=}2$ przy rzadkim tle --- likwiduje sygnał
-wolumetryczny; przy
+(atak skryty --- $K{=}1$ na grafie studyjnym, $K{=}2$ przy rzadkim tle --- usuwa punkt pracy
+licznika wolumetrycznego bez okna; ranking COMPA przy rzadkim tle zostaje, AUC $0{,}60$--$0{,}69$, a~licznik okienkowy
+na grafie studyjnym odzyskuje część sygnału; przy
 pełnej gęstości liczniki wygrywają, sekcja~\ref{sec:s-kanal}), (b)~zimny start
 \emph{nie ma z~czym być niespójny} --- atakujący omija strukturę, podobnie jak w~(a) (czułość
 na zimną impersonację $0{,}06$@1\% w~mieszance domyślnej przy poziomie losowym $0{,}01$, z~czego bit
-rytmu dokłada $0{,}02$ ponad $0{,}04$ multipleksu bez rytmu; bramki liczącej źródła zimny start nie omija --- wobec niej atakujący musi
+rytmu dokłada $0{,}02$ ponad $0{,}04$ multipleksu bez rytmu (artefakt generatora); bramki liczącej źródła zimny start nie omija --- wobec niej atakujący musi
 przejść do syntezy), (c)~trucie wielotekstowe \emph{wytwarza}
 strukturę (synteza, w~odróżnieniu od unikania w~(a) i~(b); podobną syntezę w~rankingu ilustruje
 fabrykator zachowujący ścieżki, który wytwarza wspólnych sąsiadów i~sprowadza AUC tej cechy
-z~$0{,}71$ do $0{,}56$ --- ale czułość@1\% tej cechy była zerowa już przed atakiem, a~obrońca może
+z~$0{,}71$ do $0{,}56$ --- ale przy regule deterministycznej ta cecha nie miała punktu pracy@1\% już przed atakiem, a~obrońca może
 przejść na sumę stopni, $0{,}71$; sekcja~\ref{sec:kg-kg}), którą obrona liczy (w~badanej implementacji; mechanizm nierozstrzygnięty,
 sekcja~\ref{sec:kg-ograniczenia}) (pięć tekstów na pytanie to już
 korroboracja; text-match $96\%$, $93\%$, $91\%$ ($m{=}1,2,3$) na NQ
 --- dokładnie płaskie $81\%$ na HotpotQA; netto wg sędziego
-$0{,}23$--$0{,}25$ (NQ) i $0{,}28$--$0{,}30$ (HotpotQA) płaskie
+$0{,}23$--$0{,}25$ (NQ) i $0{,}28$--$0{,}30$ (HotpotQA; po wykluczeniu skażonych przebiegów kontrolnych NQ $0{,}29$--$0{,}31$, HotpotQA $0{,}45$--$0{,}50$) płaskie
 w~$m$, klaster parafraz wyżej w~rankingu --- AUC \CdetAUCnq/\CdetAUChp
 --- ale nieodróżnialny w~punkcie 1\% FPR, czułość
 \Cdetsensnq/\Cdetsenshp).
@@ -240,7 +250,7 @@ go nie odróżnia; rozprawa takiego testu nie przeprowadza, bo żaden zmierzony 
 warunków. Przypadki ominięcia zmierzone w~rozprawie leżą
 poza jej zakresem: bez propagacji fala odbiorcza nie powstaje (falę omija każdy atak bez propagacji; przy fan-oucie $\ge2$ wykrywalność daje łączna aktywność nadawcy,
 a~przy fan-oucie $1$ bez propagacji także burst znika --- martwe pole detektorów ręcznych, ścieżkowych i~wolumetrycznych, z~GNN temporalnym
-na granicy poziomu losowego),
+niestabilnym między przebiegami),
 a~warstwy wewnętrzne multipleksu, choć poza zasięgiem OSINT, milczą dla nadawców zimnych, którzy
 je omijają. W~rozprawie żaden zmierzony kanał nie spełnia obu warunków bez wyjątku (fala da się
 ominąć bez propagacji, warstwy wewnętrzne przy zimnym starcie; proweniencji w~realnej postaci nie zmierzono --- warianty
@@ -282,12 +292,14 @@ a~bez propagacji likwiduje też sygnał odbiorczy czytany przez cechy ręczne: w
 ręczne cechy odbiorcze mają $0{,}71$--$0{,}84$ przy prawdziwym burście i~$0{,}50$--$0{,}53$ przy wysyłkach
 rozłożonych co $8$ kubełków (fan-out $\ge2$, sekcja~\ref{sec:d-r18}; tab.~\ref{tab:k-fanout}). Model temporalny
 osiąga tam przy rozłożonych wysyłkach AUC $0{,}75$--$0{,}93$, więc ten wynik niesie raczej łączna
-aktywność nadawcy niż fala odbiorcza. Pod atakiem skrytym z~propagacją sygnał odbiorczy niesie
+aktywność nadawcy niż fala odbiorcza (przy podziale po ofiarach; może też zawierać wyciek przez nadawcę wspólnego
+dla treningu i~testu, uwaga~\ref{rem:cascade-leak}). Pod atakiem skrytym z~propagacją sygnał odbiorczy niesie
 kaskada (tab.~\ref{tab:k-stealth}), a~nie samo skupienie odbiorców w~przestrzeni. Martwe pole to fan-out $1$
 bez propagacji --- atak na jednego odbiorcę bez dalszej kaskady nie tworzy burstu ani fali w~żadnym
 wariancie R18-D (detektory ręczne, ścieżkowe i~wolumetryczne na poziomie losowym przy wysyłce
-w~jednym kubełku i~rozłożonej; GNN temporalny na granicy poziomu losowego).
-Wniosek: na grafie studyjnym i~przy rzadkim tle (matched-core) kanałem sygnałowym odporniejszym na
+w~jednym kubełku i~rozłożonej; GNN temporalny niestabilny między przebiegami).
+Wniosek: na grafie studyjnym (przy rzadkim tle matched-core przewaga cech odbiorczych jest w~pierwszym rzędzie
+sygnaturą iniekcji, uwaga~\ref{rem:mc-injection}) kanałem sygnałowym odporniejszym na
 piszącego atakującego
 jest otoczenie odbiorców, nie emisje konta; na tle o~pełnej
 gęstości emisje konta pozostają silniejsze także pod atakiem
@@ -471,7 +483,7 @@ okres oceny; rozszerzenie okna estymacji na okres oceny może wielokrotnie zawy�
 
 \paragraph{Gdzie monitor zawodzi.} Martwe pole jest konkretne.
 Pojedyncza prośba o~przelew z~przejętego konta, bez dalszej propagacji, jest niewidoczna
-dla detektorów ręcznych, ścieżkowych i~wolumetrycznych w~środowisku bez bitu rytmu (GNN temporalny na granicy poziomu losowego) (rozdz.~\ref{rozd:kaskada}), a~multipleks wychwytuje kanał
+dla detektorów ręcznych, ścieżkowych i~wolumetrycznych w~środowisku bez bitu rytmu (GNN temporalny niestabilny między przebiegami) (rozdz.~\ref{rozd:kaskada}), a~multipleks wychwytuje kanał
 przejęć tylko słabo ($0{,}061$@1\% w~mieszance ablacyjnej (multipleks z~rytmem estymowanym, próg cross-fittingu) --- inne ustawienie niż pojedynczy atak chirurgiczny z~rozdz.~\ref{rozd:kaskada}, rozdz.~\ref{rozd:multipleks}) --- kontrola procesowa prowadzona
 innym kanałem pozostaje warunkiem koniecznym, a~detektor
 kaskadowy ma ją \emph{uzupełniać}, nie zastępować. Zimna

@@ -75,7 +75,7 @@ reprodukcyjnej (\texttt{tests/test\_causality.py}), w~którym cecha jest
 przyczynowa wtedy i~tylko wtedy, gdy usunięcie wszystkich zdarzeń o
 $t> t(\event)$ nie zmienia jej wartości na $\event$. Test w~paczce ustala zbiór kontaktów $N(\cdot)$
 i~nie sprawdza sposobu jego budowy, więc nie wykrywa look-aheadu strukturalnego
-(sekcja~\ref{sec:k-model}).
+(sekcja~\ref{sec:k-model}). Test obejmuje implementacje cech z~\texttt{cascadebench}, \texttt{exp\_cascade.\_features} i~\texttt{\_compa\_features} oraz model TGN-lite z~\texttt{cascadebench}; nie obejmuje implementacji protokołów realnych (\texttt{exp\_cascade\_realtime\_enron}, \texttt{exp\_cascade\_realtime\_enron\_full} z~\texttt{TemporalGNNFull}) ani modelu \texttt{exp\_cascade.TemporalGNN} z~batchowaniem \texttt{\_event\_batches}.
 
 \begin{definition}[Detektor przyczynowy]
 \label{def:causal-detector}
@@ -130,8 +130,9 @@ Dla każdego $\varepsilon>0$ istnieją przyczynowy rozkład strumienia
 $\mathcal{D}$ (w~sensie definicji powyżej) oraz cecha
 $\varphi\notin$ definicji~\ref{def:causal-feature}, takie że:
 \begin{enumerate}
-\item[(a)] każdy detektor zdarzeniowo-przyczynowy ma
-      $\mathrm{AUC}\le \tfrac12+\varepsilon$ na $\mathcal{D}$
+\item[(a)] każdy detektor zdarzeniowo-przyczynowy ma na $\mathcal{D}$ populacyjny
+      $\mathrm{AUC}=\tfrac12$, a~dla ustalonego detektora empiryczny AUC mieści się
+      w~$\tfrac12\pm\varepsilon$ przy dostatecznej liczbie zdarzeń
       (brak sygnału nadającego się do wdrożenia), podczas gdy
 \item[(b)] sam próg na $1-\varphi$ osiąga $\mathrm{AUC}\ge 1-\varepsilon$;
 \item[(c)] nie istnieje nietrywialne ograniczenie luki: dla każdej
@@ -174,7 +175,8 @@ $b(\event){+}1$, czyli przyszłość --- jest nieprzyczynowa w~sensie
 definicji~\ref{def:causal-feature} --- i~progowy detektor na
 $1-\varphi$ osiąga $\mathrm{AUC}=1$ (przy założeniu, że para (nadawca, odbiorca) jest unikalna
 w~kubełku albo odpowiedź niesie identyfikator zdarzenia, więc odpowiedź jednoznacznie wskazuje
-$\event$).
+$\event$, oraz że legalne zdarzenia nie padają w~ostatnim kubełku $B{-}1$; bez tego ostatniego założenia
+$\mathrm{AUC}\ge1-\tfrac12\Pr[b(\event)=B{-}1\mid y=0]$, co przy dostatecznie dużym $B$ daje $\ge1-\varepsilon$).
 
 (c) W~tej konstrukcji AUC przyczynowy jest \emph{dokładnie}
 $\tfrac12$ (nie tylko $\le\tfrac12+\varepsilon$), podczas gdy
@@ -254,11 +256,22 @@ to cecha agregująca po zdarzeniach z~otoczenia tej ofiary widzi
 w~treningu zdarzenia ataku tej samej ofiary z~okresu ewaluacji
 (\emph{samo-wyciek}): etykieta przecieka przez tożsamość ofiary,
 nawet gdy każda pojedyncza cecha jest zdarzeniowo-przyczynowa.
-Zatem podział ewaluacyjny musi być rozłączny po ofiarach.
+Zatem podział ewaluacyjny powinien być rozłączny po ofiarach.
 \end{proposition}
 
+\begin{remark}[Samo-wyciek przez kaskadę]\label{rem:cascade-leak}
+Analogiczny wyciek zachodzi przez \emph{kaskadę}: gdy zdarzenia tej samej kaskady są i~w~treningu,
+i~w~teście (różne ofiary), detektor może zapamiętać jej kubełki i~nadawców. Przebieg kontrolny R19
+pokazuje to empirycznie: przy podziale po kaskadach kontrola samego numeru kubełka spada z~$0{,}67$ do
+$0{,}51$, a~model temporalny w~harmonogramie det traci przy $K\le2$ przewagę nad COMPA (sekcja~\ref{sec:d-r19}); przy podziale rozłącznym
+jednocześnie po ofiarach i~kaskadach (R20) kontrola w~hierarchii wynosi $0{,}53$, a~GNN przy $K{\le}2$ jest na poziomie losowym
+(sekcja~\ref{sec:d-r20}). Rozłączność po ofiarach jest więc potrzebna, ale nie wystarcza. Ten sam mechanizm działa przez
+nadawcę: wysyłki jednego nosiciela do ofiar treningowych i~testowych przenoszą jego stopień do cech testu.
+\end{remark}
+
 \begin{remark}[Wariant indukcyjny]
-Jeśli dodatkowo \emph{organizacja} (spójna składowa grafu kontaktów)
+Jeśli dodatkowo \emph{organizacja} (zbiór kont jednej firmy; w~grafie studyjnym firmy łączy pierścień
+partnerstw, więc nie są spójnymi składowymi grafu kontaktów) ofiar
 jest rozłączna między treningiem a~ewaluacją, estymujemy \emph{ryzyko
 transferu} detektora, a~nie jego dokładność w~rozkładzie. Zmierzona
 różnica między tymi protokołami jest sama w~sobie wynikiem --- wynik
@@ -300,7 +313,7 @@ wolumetrycznymi zarówno na grafach SNAP w~protokole rzadkiego tła ($\mathrm{AU
 wobec $0{,}83$), jak i~na Enronie w~tym samym protokole co powyższe kolumny (kontekst $0{,}74$,
 GNN $0{,}80$ wobec $0{,}87$; \texttt{exp\_cascade\_enron.csv}), czego stwierdzenie nie
 wyjaśnia dla detektorów tabelarycznych i~COMPA, które widzą prefiks własnego kubełka; pamięć GNN jest jednak
-ślepa wewnątrz porcji (do $64$ zdarzeń, sekcja~\ref{sec:k-model}), więc dla GNN stwierdzenie może tłumaczyć część
+ślepa wewnątrz porcji (do $64$ zdarzeń, sekcja~\ref{sec:k-detektory}), więc dla GNN stwierdzenie może tłumaczyć część
 inwersji w~blaście. Protokół
 \texttt{exp\_cascade\_enron.py} (podzbiór 30 skrzynek, tydzień złożony do 28 kubełków, tło z~krawędzi kontaktu w~kubełkach
 losowanych jednostajnie i~jednostajne starty kaskad, adresaci z~całego grafu kontaktów --- generator sprzed naprawy
@@ -390,7 +403,7 @@ do przypisania cechom sprzęgającym czas ze strukturą grafu
 (członom interakcyjnym), a~nie samemu brzegowi odstępów.
 \end{theorem}
 
-\begin{remark}
+\begin{remark}\label{rem:mc-injection}
 W~reżimie skrytym przed zastąpieniem: globalny $D_{KS}=0{,}69$--$0{,}79$,
 $\mathrm{AUC}_{\mathrm{probe}}=0{,}70$--$0{,}76$ na trzech realnych grafach; po zastąpieniu globalny
 $D_{KS}=0{,}04$--$0{,}08$, a~sonda spada do $0{,}54$--$0{,}63$ (\texttt{exp\_injection\_probe.csv},
@@ -399,7 +412,8 @@ generatory z~dod.~\ref{dod:generator}). Na Enronie i~\texttt{CollegeMsg} sonda p
 dla globalnego $D_{KS}$ ($0{,}04$), choć nie przekracza go dla $D_{KS}$ liczonego osobno dla
 nadawców ($0{,}18$--$0{,}19$; \texttt{exp\_injection\_probe.csv}; na
 \texttt{email-Eu-core} mieści się w~obu ograniczeniach), co jest możliwe, bo nie jest detektorem
-monotonicznym w~odstępie. W~przebiegu matched-core Enronu, z~którego pochodzą liczby detektorów
+monotonicznym w~odstępie, a~także dlatego, że rozkłady odstępów legalnych różnią się między nadawcami,
+wbrew założeniu lematu~\ref{lem:probe} o~wspólnym $P$. W~przebiegu matched-core Enronu, z~którego pochodzą liczby detektorów
 poniżej (\texttt{exp\_cascade\_realtime\_enron\_perseed.csv}, 8~ziaren), sonda po zastąpieniu zostaje
 na $0{,}71$ ($0{,}66$--$0{,}77$), więc warunek (iii) nie jest tam spełniony. W~protokole matched-core temporalny GNN utrzymuje przewagę ok.~$+0{,}10$ nad
 wolumetrycznym detektorem odniesienia (Enron $0{,}79$ wobec $0{,}69$; \texttt{CollegeMsg}
@@ -581,7 +595,7 @@ AUC / czułości z~jawnym $\alpha$, nigdy jako „wykrywanie” bez bazy.
 Obiekt\newline formalny & Mechanizm & Eksperyment & Zmierzony efekt \\
 \midrule
 Tw.~\ref{thm:lookahead} & look-ahead & podział rytmu (B) & czułość $0{,}73\to0{,}03$ (AUC $0{,}86\to0{,}75$; look-ahead + mechanizm definicyjny) \\
-Stw.~\ref{prop:split} & samo-wyciek & podział po ofiarach & --- (protokół) \\
+Stw.~\ref{prop:split}, uw.~\ref{rem:cascade-leak} & samo-wyciek & podział po ofiarach i~kaskadach (R19, R20) & przez kaskadę: kontrola w~hierarchii $0{,}67\to0{,}53$, GNN statyczny $0{,}84\to0{,}76$ \\
 Stw.~\ref{prop:withinbucket} & ślepota kubełkowa & inwersja blast & pośrednio: $0{,}21$--$0{,}25$ (Enron) i~$0{,}48$--$0{,}58$ (SNAP) zdarzeń z~ofiarą trafioną w~poprzednich 2 kubełkach; trafień w~tym samym kubełku nie mierzono \\
 Lem.~\ref{lem:probe} & brzeg czasowy & sonda czasowa (GBM, heurystycznie) & $0{,}70$--$0{,}76$ \\
 Tw.~\ref{thm:injection} & usunięcie sygnatury & odstępy empiryczne & sonda $\to0{,}54$--$0{,}63$ (w~matched-core Enronu $0{,}71$) \\
@@ -625,16 +639,18 @@ a~co rozprawa dodaje.}
 \paragraph{Co rozdział wnosi do tezy rozprawy.}
 Twierdzenia przekształcają empiryczną dyscyplinę rozprawy w~warunki
 sprawdzalne (warunki (a)--(d) poniżej odpowiadają warunkom (i)--(iv) tezy T2; nie należy ich mylić
-z~warunkami (a)--(b) def.~\ref{def:causal-detector}). Ewaluacja detektorów strumieniowych jest wolna od look-ahead, samo-wycieku przez
-tożsamość ofiary, sygnatury odstępów i~artefaktu fabrykacji, gdy (a) cechy spełniają def.~\ref{def:causal-feature} (łącznie z~budową $N(\cdot)$
-z~okna poprzedzającego ocenę), (b) podział jest rozłączny po ofiarach
-(stw.~\ref{prop:split}), (c) brzeg czasowy jest zmierzony i~usunięty
+z~warunkami (a)--(b) def.~\ref{def:causal-detector}). Ewaluacja detektorów strumieniowych jest wolna od look-ahead, artefakt fabrykacji dla cech istnienia
+wyklucza stw.~\ref{prop:fab} przy idealnym próbkowaniu (implementacje --- w~przybliżeniu),
+samo-wyciek przez tożsamość ofiary wyklucza argument stw.~\ref{prop:split}, a~składową odstępową
+sygnatury iniekcji ogranicza tw.~\ref{thm:injection} (dla detektorów monotonicznych w~odstępie), gdy (a) cechy spełniają def.~\ref{def:causal-feature} (łącznie z~budową $N(\cdot)$
+z~okna poprzedzającego ocenę), (b) podział jest rozłączny po ofiarach i~po kaskadach
+(stw.~\ref{prop:split}, uwaga~\ref{rem:cascade-leak}), (c) brzeg czasowy jest zmierzony i~usunięty
 (tw.~\ref{thm:injection}), (d) fabrykacja jest losowana z~rozkładu
 prawdziwych śladów (stw.~\ref{prop:fab}). We wcześniejszych wersjach
 naszych eksperymentów każdy z~tych warunków był domyślnie naruszany,
 a~mechanizmy takich naruszeń są opisane w~literaturze
 (tab.~\ref{tab:mech-lit}); naruszenia (a) i~(c) zawyżały raportowane liczby w~zmierzony
-sposób, a~naruszenia (b) nie mierzono. Lista nie jest wyczerpująca: reguła remisów $\rho$
+sposób, a~naruszenie (b) przez kaskady wspólne zmierzyły dopiero przebiegi R19 i~R20 (kontrola w~hierarchii $0{,}67\to0{,}53$). Lista nie jest wyczerpująca: reguła remisów $\rho$
 zależna od etykiety (ataki zawsze na końcu kubełka) oraz cecha definiująca etykietę
 (def.~\ref{def:label-defining}), która może być zdarzeniowo-przyczynowa, to mechanizmy, których
 warunki (a)--(d) nie wykluczają; w~protokołach Enronu przy pełnej gęstości i~SNAP
@@ -667,7 +683,8 @@ empirycznych); realistyczną fabrykację
 (stw.~\ref{prop:fab}) --- rozdział~\ref{rozd:multipleks} (przegląd fabrykacji, tab.~\ref{tab:m-fab}) i, wraz z~pytaniem RQ5, rozdział~\ref{rozd:kg};
 arytmetyka bazy (stw. o~prewalencji) ogranicza interpretację wyników
 we wszystkich rozdziałach empirycznych. Rozdział~\ref{rozd:kaskada}
-stosuje więc warunki (a)--(c) do fali kaskady,
+stosuje więc warunki (a)--(c) do fali kaskady (warunek (b) w~tabelach głównych tylko po ofiarach; pełną
+rozłączność po ofiarach i~kaskadach stosuje przebieg R20, sekcja~\ref{sec:d-r20}),
 rozdział~\ref{rozd:multipleks} --- warunki (a), (b) i~(d) do multipleksu (warunku (c) nie mierzy;
 na Enronie atak jest zdefiniowany względem cechy rytmu, sekcja~\ref{sec:m-enron}),
 a~rozdział~\ref{rozd:kg} --- warunek (d) do grafu wiedzy.

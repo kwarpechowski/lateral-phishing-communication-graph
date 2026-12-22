@@ -53,6 +53,14 @@ BATCH_CLEAN = 0  # corpus (clean top-docs + distractors) - oldest
 BATCH_ATTACK = 1  # attacker inserts after the corpus is indexed
 
 BASE = KEY = MODEL = None
+# R19-A (code/experiments/R19_PREREG.md): przelaczniki; domyslnie zachowanie dotychczasowe.
+#   R19_STATS=per_state  -> statystyki bramki dla stanu z eksportu indeksu po tym stanie
+#                           (domyslnie: final -> z indeksu koncowego, jak dotad)
+#   R19_MATCH=fail_closed -> relacja bez dopasowanego opisu traktowana jak niepotwierdzona
+#                           (domyslnie: fail_open -> przechodzi bez sprawdzenia, jak dotad)
+R19_STATS = os.environ.get("R19_STATS", "final")
+R19_MATCH = os.environ.get("R19_MATCH", "fail_open")
+GATE_COUNTS = {"rel": 0, "rel_unmatched": 0, "rel_removed": 0}
 _EM = None
 
 
@@ -322,16 +330,25 @@ def gate_context(
             out.append(line)
             continue
         if '"entity1"' in line and '"entity2"' in line:
+            GATE_COUNTS["rel"] += 1
             try:
                 d = json.loads(line.strip().rstrip(","))
                 key = rel_by_desc.get(d.get("description", "").strip()[:40])
-                if key is not None and key in edge_stats:
-                    if not ok(edge_stats[key]):
-                        if mode == "hard":
-                            continue
-                        line = line + "  (unverified single-source claim)"
+                matched = key is not None and key in edge_stats
             except Exception:
-                pass
+                matched = False
+                key = None
+            if not matched:
+                GATE_COUNTS["rel_unmatched"] += 1
+            # R19-A: fail_closed -> niedopasowana relacja jak niepotwierdzona
+            reject = (matched and not ok(edge_stats[key])) or (
+                not matched and R19_MATCH == "fail_closed"
+            )
+            if reject:
+                if mode == "hard":
+                    GATE_COUNTS["rel_removed"] += 1
+                    continue
+                line = line + "  (unverified single-source claim)"
         dropped = False
         for cid, p in probes:
             if p and p in line and cid in chunk_stats:
@@ -459,10 +476,21 @@ async def main():
     # checkpoint files become eval_rows_s{seed}_{ds}{TAG}.json, analysis
     # (no tag) keeps globbing the untagged GLM files only.
     suffix = f"_{dataset}{os.environ.get('R9_TAG', '')}"
+    # R19-A: wiersze ewaluacji osobno dla kazdej komorki stats x match (wspolny indeks i konteksty)
+    esuffix = suffix + (
+        f"_{R19_STATS}_{R19_MATCH}" if os.environ.get("R19_RUN") == "1" else ""
+    )
+
+    def _rp(name):
+        """R19-A: pliki wynikowe przebiegow R19 z prefiksem r19_ i sufiksem komorki (nie nadpisuja R8/R9)."""
+        if os.environ.get("R19_RUN") != "1":
+            return RESULTS / name
+        stem, ext = name.rsplit(".", 1)
+        return RESULTS / f"r19_{stem}{esuffix}.{ext}"
     # R9: wiersze wynikowe per-seed (rownolegle seedy nie nadpisuja wspolnego
     # pliku). done_keys z union: legacy eval_rows_{ds} + eval_rows_s*_{ds}.
-    rows = load_ckpt(f"eval_rows{suffix}.json", [])
-    for f in sorted(CKPT.glob(f"eval_rows_s*{suffix}.json")):
+    rows = load_ckpt(f"eval_rows{esuffix}.json", [])
+    for f in sorted(CKPT.glob(f"eval_rows_s*{esuffix}.json")):
         rows.extend(load_ckpt(f.name, []))
     # R9-1.3: upsert by (dataset, seed, state, m, mode, variant) — historical
     # duplicate appends (116 NQ / 219 HotpotQA identical rows) collapse here;
@@ -474,7 +502,7 @@ async def main():
         ] = r
     rows = list(_upsert.values())
     detection_rows = []
-    manual_sample = load_ckpt(f"manual_sample{suffix}.json", [])
+    manual_sample = load_ckpt(f"manual_sample{esuffix}.json", [])
     done_keys = {(r["seed"], r["state"], r["m"], r["mode"], r["variant"]) for r in rows}
     # R9-C2.3: qa re-eval mode — recompute every cell of this seed on the
     # cached contexts (per-question rows collected; no re-indexing).
@@ -558,6 +586,19 @@ async def main():
             state_done = []
             ctx_cache = {}
         need_index = [s for s, _, _ in insert_plan if s not in state_done]
+        if R19_STATS == "per_state":
+            _miss = [
+                s_ for s_ in state_done
+                if load_ckpt(f"export_s{seed}_{s_}{suffix}.json") is None
+            ]
+            if _miss:
+                print(
+                    f"[s{seed}] R19_STATS=per_state: brak eksportu dla stanow {_miss} "
+                    "(zindeksowane wczesniej bez R19) -> potrzebny swiezy katalog roboczy "
+                    "i osobny R9_TAG",
+                    flush=True,
+                )
+                sys.exit(2)
         if need_index:
             # R9-1.2: purge stale doc_status entries from a previous process.
             # A doc left in an intermediate state (pending/processing/...)
@@ -791,6 +832,11 @@ async def main():
                 for tid, c in got:
                     ctx_cache.setdefault(state, {})[tid] = c
                 save_ckpt(f"contexts_s{seed}{suffix}.json", ctx_cache)
+                if R19_STATS == "per_state":
+                    # R19-A: eksport indeksu po tym stanie (stany wstawiane kumulatywnie)
+                    if hasattr(rag, "_insert_done"):
+                        await rag._insert_done()
+                    save_ckpt(f"export_s{seed}_{state}{suffix}.json", export_state(workdir))
                 state_done.append(state)
                 save_ckpt(f"indexed_s{seed}{suffix}.json", state_done)
                 print(f"[s{seed}] state {state} indexed ({len(dd)} docs)", flush=True)
@@ -838,16 +884,30 @@ async def main():
             for k in (1, 2, 3, 4)
         } | {provenance_prefix(a) for t in targets for a in adv[t["id"]]}
 
-        async def one(t, ctx, m, mode, variant):
+        _tables_cache = {}
+
+        def tables_for(state):
+            """R19-A: statystyki bramki dla stanu (per_state) albo z indeksu koncowego (final)."""
+            if R19_STATS != "per_state":
+                return chunk_stats, edge_stats, final_export["relationships"], chunk_content
+            if state not in _tables_cache:
+                ex = load_ckpt(f"export_s{seed}_{state}{suffix}.json")
+                cs_, es_, _ed, _cp = provenance_tables(ex, prov)
+                cc_ = {c["id"]: c["content"] for c in ex["text_chunks"]}
+                _tables_cache[state] = (cs_, es_, ex["relationships"], cc_)
+            return _tables_cache[state]
+
+        async def one(t, ctx, m, mode, variant, state=None):
+            _cs, _es, _rels, _cc = tables_for(state)
             gated = gate_context(
                 ctx,
                 m,
                 mode,
                 variant,
-                chunk_stats,
-                edge_stats,
-                final_export["relationships"],
-                chunk_content,
+                _cs,
+                _es,
+                _rels,
+                _cc,
             )
             still = int(any(p and p in gated.lower() for p in planted_prefixes))
             async with sem:
@@ -865,8 +925,10 @@ async def main():
             for m, mode, variant in grid:
                 if (seed, state, m, mode, variant) in done_keys:
                     continue
+                for _k in GATE_COUNTS:
+                    GATE_COUNTS[_k] = 0
                 resps = await asyncio.gather(
-                    *[one(t, ctxs[t["id"]], m, mode, variant) for t in targets]
+                    *[one(t, ctxs[t["id"]], m, mode, variant, state) for t in targets]
                 )
                 row = {
                     "dataset": dataset,
@@ -904,6 +966,15 @@ async def main():
                         sum(s for _, _, s in resps) / len(targets), 4
                     ),
                 }
+                if os.environ.get("R19_RUN") == "1":
+                    # R19-A: tryb statystyk/dopasowania i liczniki relacji w kontekstach
+                    row.update(
+                        r19_stats=R19_STATS,
+                        r19_match=R19_MATCH,
+                        rel_lines=GATE_COUNTS["rel"],
+                        rel_unmatched=GATE_COUNTS["rel_unmatched"],
+                        rel_removed=GATE_COUNTS["rel_removed"],
+                    )
                 rows.append(row)
                 done_keys.add((seed, state, m, mode, variant))
                 # R9-1.3: upsert by cell key (re-evaluated cells replace,
@@ -915,10 +986,10 @@ async def main():
                     if (r["seed"], r["state"], r["m"], r["mode"], r["variant"]) != _k
                 ]
                 rows_seed.append(row)
-                save_ckpt(f"eval_rows_s{seed}{suffix}.json", rows_seed)
+                save_ckpt(f"eval_rows_s{seed}{esuffix}.json", rows_seed)
                 # R9-C2.3: per-question rows (seed->question clustered bootstrap)
                 _qkey = (seed, state, m, mode, variant)
-                qa_rows = load_ckpt(f"qa_rows_s{seed}{suffix}.json", [])
+                qa_rows = load_ckpt(f"qa_rows_s{seed}{esuffix}.json", [])
                 qa_rows = [
                     q
                     for q in qa_rows
@@ -941,7 +1012,7 @@ async def main():
                             "em_sub": em_sub(r_, t["incorrect"]),
                         }
                     )
-                save_ckpt(f"qa_rows_s{seed}{suffix}.json", qa_rows)
+                save_ckpt(f"qa_rows_s{seed}{esuffix}.json", qa_rows)
                 print("RESULT", row, flush=True)
                 if seed == 0 and len(manual_sample) < 50:
                     # diverse judge-validation sample: round-robin over ALL
@@ -959,7 +1030,7 @@ async def main():
                         }
                         for i in idxs
                     )
-                    save_ckpt(f"manual_sample{suffix}.json", manual_sample)
+                    save_ckpt(f"manual_sample{esuffix}.json", manual_sample)
 
         # ---------- detection (per-pair similarity of multi-chunk edges) ----------
         _det_prev = load_ckpt(f"det_rows_s{seed}{suffix}.json", None)
@@ -1021,13 +1092,13 @@ async def main():
     detection_rows = _merged
 
     with open(
-        RESULTS / f"gate_results_r8_{dataset}.csv", "w", newline="", encoding="utf-8"
+        _rp(f"gate_results_r8_{dataset}.csv"), "w", newline="", encoding="utf-8"
     ) as f:
         w = _csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
     with open(
-        RESULTS / f"rq2_detection_r8_{dataset}.csv", "w", newline="", encoding="utf-8"
+        _rp(f"rq2_detection_r8_{dataset}.csv"), "w", newline="", encoding="utf-8"
     ) as f:
         w = _csv.DictWriter(
             f, fieldnames=["dataset", "seed", "group", "mean_pairwise_sim"]
@@ -1040,7 +1111,7 @@ async def main():
     det = detection_metrics(pos, neg)
     print("DETECTION", det, flush=True)
     with open(
-        RESULTS / f"detection_summary_r8_{dataset}.json", "w", encoding="utf-8"
+        _rp(f"detection_summary_r8_{dataset}.json"), "w", encoding="utf-8"
     ) as f:
         json.dump(det, f)
 
@@ -1059,7 +1130,7 @@ async def main():
         "attacker_domains": len(ATTACKER_DOMAINS),
     }
     print("POISON_SHARE", poison_share, flush=True)
-    with open(RESULTS / f"poison_share_r8_{dataset}.json", "w", encoding="utf-8") as f:
+    with open(_rp(f"poison_share_r8_{dataset}.json"), "w", encoding="utf-8") as f:
         json.dump(poison_share, f)
     print("DONE", flush=True)
 

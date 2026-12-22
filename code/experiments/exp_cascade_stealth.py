@@ -251,11 +251,38 @@ def _timing_stats(events):
     return ks, float(p), probe
 
 
+def _recall_expected(y, s, t=0.01):
+    """R19: czulosc w konwencji oczekiwanego budzetu (blok remisow na progu dzielony ulamkowo)."""
+    y = np.asarray(y, float)
+    s = np.asarray(s, float)
+    ben, atk = np.sort(s[y == 0])[::-1], s[y == 1]
+    if len(ben) == 0 or len(atk) == 0:
+        return 0.0
+    budget = t * len(ben)
+    k = int(np.floor(budget))
+    thr = ben[min(k, len(ben) - 1)]
+    above = float((ben > thr).sum())
+    eq = float((ben == thr).sum())
+    p = (budget - above) / eq if eq else 0.0
+    p = min(max(p, 0.0), 1.0)
+    return float(((atk > thr) + p * (atk == thr)).mean())
+
+
 def _eval(seed, K, timing="det", sim=None):
     """sim: opcjonalny generator (seed, K, timing) -> (twins, nbr, events); R18 podaje
     tu warianty z exp_r18_stealth. Domyslnie generator dotychczasowy."""
     torch.manual_seed(seed)
-    twins, nbr, events = (sim or _simulate_stealth)(seed, K, timing)
+    import os as _os
+
+    _split = _os.environ.get("R19_SPLIT", "victim")  # R19-C: victim (domyslnie) albo cascade
+    _cids = None
+    if _split == "cascade":
+        assert sim is None, "R19-C: podzial po kaskadach tylko z generatorem dotychczasowym"
+        twins, nbr, events, _cids = _simulate_stealth(seed, K, timing, return_cids=True)
+    elif _split == "joint":  # R20: cids takze z generatora R18 (emp2)
+        twins, nbr, events, _cids = (sim or _simulate_stealth)(seed, K, timing, return_cids=True)
+    else:
+        twins, nbr, events = (sim or _simulate_stealth)(seed, K, timing)
     LAST_EVENTS[:] = events
     recv_b, sent_b = _index_traffic(events)
     # R9-A-E1: est (glowny) + oracle (kontrola jawna)
@@ -293,7 +320,7 @@ def _eval(seed, K, timing="det", sim=None):
     y = np.array([e[3] for e in events], dtype=np.float32)
     # R11-A1: podzial po ofiarach, ale przy WEEKS>1 ocena wylacznie na
     # tygodniu ataku (tygodnie 1-2 = historia dla cech)
-    tr, te = split_events(events, seed, split="victim", weeks=WEEKS, t_week=T_BUCKETS)
+    tr, te = split_events(events, seed, split=_split, weeks=WEEKS, t_week=T_BUCKETS, cids=_cids)
     hist = history_mask(events, weeks=WEEKS, t_week=T_BUCKETS)
     out = {}
     # R11-A1: kontrola time_only — LightGBM na samym numerze kubełka
@@ -303,11 +330,18 @@ def _eval(seed, K, timing="det", sim=None):
     )
     sto = cto.predict_proba(Xt[te])[:, 1]
     out["time_only"] = (roc_auc_score(y[te], sto), _recall_at_fpr(y[te], sto))
+    if _os.environ.get("R19_EXPSENS") == "1":
+        out["time_only@exp"] = (roc_auc_score(y[te], sto), _recall_expected(y[te], sto))
     # R11-A4: warianty bez bitu rytmu (kolumna 1) — teza T1 (sygnal
     # odbiorczy) bez bitu rytmu, ktory po R11-A2/A3 nosi silny sygnal
     X1_nr = np.delete(X1, 1, axis=1)
     Xc_nr = np.delete(Xc, 1, axis=1)
-    for tag, X in (
+    _extra = []
+    if _os.environ.get("R19_COMPA_W") == "1":  # R19-B: COMPA z oknem W=2
+        from exp_cascade_sweep import _compa_window_features
+
+        _extra = [("compa_w", np.hstack([Xco_c, _compa_window_features(events, W=2)]))]
+    for tag, X in _extra + [
         ("compa", Xco_c),
         ("tab_ctx", Xc),
         ("tab_ctx_oracle", Xco),
@@ -317,7 +351,7 @@ def _eval(seed, K, timing="det", sim=None):
         ("tab_1hop_norhythm", X1_nr),
         ("rhythm_only", Xro),
         ("rhythm_only_oracle", Xro_o),
-    ):
+    ]:
         # R11: n_jobs=1 — przy 10 rownoleglych workerach domyslne n_jobs=-1
         # (wszystkie rdzenie) powodowalo OMP-thrash (load ~270 na 32 vCPU)
         c = LGBMClassifier(n_jobs=1, random_state=42, n_estimators=200, verbose=-1).fit(
@@ -325,6 +359,8 @@ def _eval(seed, K, timing="det", sim=None):
         )
         s = c.predict_proba(X[te])[:, 1]
         out[tag] = (roc_auc_score(y[te], s), _recall_at_fpr(y[te], s))
+        if _os.environ.get("R19_EXPSENS") == "1":
+            out[tag + "@exp"] = (out[tag][0], _recall_expected(y[te], s))
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr | hist)
     s_idx = torch.tensor([idx[e[0]] for e in events])
     v_idx = torch.tensor([idx[e[1]] for e in events])
@@ -355,6 +391,8 @@ def _eval(seed, K, timing="det", sim=None):
 
     sg = _tgn(ef)
     out["gnn_temporal"] = (roc_auc_score(y[te], sg), _recall_at_fpr(y[te], sg))
+    if _os.environ.get("R19_EXPSENS") == "1":
+        out["gnn_temporal@exp"] = (out["gnn_temporal"][0], _recall_expected(y[te], sg))
     sgo = _tgn(efo)
     out["gnn_temporal_oracle"] = (roc_auc_score(y[te], sgo), _recall_at_fpr(y[te], sgo))
     ef_nr = torch.tensor(np.delete(X1_t, 1, axis=1), dtype=torch.float32)

@@ -33,8 +33,11 @@ def _h(*p):
     return int(hashlib.sha256("::".join(p).encode()).hexdigest(), 16)
 
 
-def events_offhours(msgs, rhythm, contact, seed, off_rate=0.0, n_buckets=N_BUCKETS):
-    """Jedno źródło zdarzeń dla wiersza 'both' (Tab. IV) i audytu off-hours."""
+def events_offhours(msgs, rhythm, contact, seed, off_rate=0.0, n_buckets=N_BUCKETS, channels=None):
+    """Jedno źródło zdarzeń dla wiersza 'both' (Tab. IV) i audytu off-hours.
+
+    R19-E: channels (lista) — jesli podana, dopisywany jest kanal kazdego wiersza
+    ('benign' / 'takeover' / 'offgraph'); nie zmienia wierszy ani ich kolejnosci."""
     senders = sorted(msgs)
     rows = []
     for s in senders:
@@ -54,6 +57,8 @@ def events_offhours(msgs, rhythm, contact, seed, off_rate=0.0, n_buckets=N_BUCKE
 
             if t == 0:  # benign: realna pozna wiadomosc
                 rows.append((s, r, 0, benign_bucket(b, h)))
+                if channels is not None:
+                    channels.append("benign")
             elif t == 1:  # przejecie: znany odbiorca, 25% mimikry
                 bb = (
                     off_bkts[h % len(off_bkts)]
@@ -61,8 +66,14 @@ def events_offhours(msgs, rhythm, contact, seed, off_rate=0.0, n_buckets=N_BUCKE
                     else act[h % len(act)]
                 )
                 rows.append((s, r, 1, bb))
+                if channels is not None:
+                    channels.append("takeover")
             elif t == 2 and non_contacts:  # off-graph
                 rows.append((non_contacts[h % len(non_contacts)], r, 1, b))
+                if channels is not None:
+                    channels.append("offgraph")
             else:  # benign: inny realny odbiorca
                 rows.append((s, recips[h % len(recips)], 0, benign_bucket(b, h)))
+                if channels is not None:
+                    channels.append("benign")
     return rows
