@@ -1,7 +1,7 @@
 # R21_PREREG — co niesie przewagę kontekstu ręcznego i czy atakujący ją omija
 
-Status: **PROJEKT — do akceptacji przez autora.** Po akceptacji zatwierdzany osobnym commitem PRZED
-pierwszą zmianą kodu (jak w R15, R18–R20).
+Status: **ZAAKCEPTOWANE przez autora 22.12.2026.** Zatwierdzone tym commitem PRZED pierwszą zmianą
+kodu (jak w R15, R18–R20). Projekt: commit f986a01.
 
 Data projektu: 22.12.2026. Stan startowy: main `c2cad8e`. Gałąź: `r21-prereg` → `r21`.
 
