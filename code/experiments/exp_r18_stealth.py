@@ -132,7 +132,9 @@ def simulate(seed, K, timing, bg_mode, return_cids=False):
 
     rng = np.random.default_rng(seed)
     week_off = (WEEKS - 1) * T_BUCKETS
-    nowrap = timing in ("det_nowrap", "emp_g0", "emp2")
+    nowrap = timing in ("det_nowrap", "emp_g0", "emp2") or timing.startswith("det_d")
+    # R21-B: det_dD -- pierwsza wysylka D kubelkow po zakazeniu (domyslnie 1, jak det)
+    delay = int(timing[5:]) if timing.startswith("det_d") else 1
     att = []
     n_wrap = n_same = n_drop = 0
     seeds0 = [twins[i] for i in rng.permutation(len(twins))[: ST.N_CASCADES]]
@@ -161,7 +163,7 @@ def simulate(seed, K, timing, bg_mode, return_cids=False):
                     if v in infected or sent >= K:
                         continue
                     rel = tu - week_off
-                    raw = rel + int(cum[sent]) if pool is not None else rel + 1 + sent
+                    raw = rel + int(cum[sent]) if pool is not None else rel + delay + sent
                     if raw >= T_BUCKETS:
                         if nowrap:
                             n_drop += 1

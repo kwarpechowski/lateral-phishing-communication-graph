@@ -236,6 +236,8 @@ def _index_traffic(events):
 
 
 def _features(events, nbr, recv_by_bucket, sent_by_bucket, seed, rhythm_mode="est"):
+    # R21-C: okno cech kontekstu (burst/recency/prop) z R21_WINDOW; domyslnie WINDOW=2 (bez zmian)
+    _ctx_w = int(os.environ.get("R21_WINDOW", WINDOW))
     """Zwraca X_1hop, X_ctx (1hop + kontekst kaskady), y.
 
     R9-A-E1: rhythm_mode="est" (glowny) — bit rytmu estymowany etykietowo-slepo
@@ -279,7 +281,7 @@ def _features(events, nbr, recv_by_bucket, sent_by_bucket, seed, rhythm_mode="es
         # okno PRZESZLE zdarzeniowe: kompletne kubełki [b-W, b-1] + prefix biezacego b
         recent_recv = set(recv_b.get(b, ()))
         recent_sent = set(sent_b.get(b, ()))
-        for bb in range(max(0, b - WINDOW), b):
+        for bb in range(max(0, b - _ctx_w), b):
             recent_recv |= recv_b.get(bb, set())
             recent_sent |= sent_b.get(bb, set())
         burst = len((cs - {s}) & recent_recv) / max(1, deg_v)
