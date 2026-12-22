@@ -674,7 +674,7 @@ i raportowane; ponowiony run to nowe losowanie po stronie dostawcy.
 (parametry `order` i `echo`, domyślnie jak dotąd), analiza `code/layer2/analyze_live3.py`, instrukcja `INSTRUKCJA_RUN_LIVE3.md`;
 wyniki `results/layer2_live3.json`, `results/layer2_live3_summary.json`. Wyniki: Wpis 15a po runie.
 
-### Wpis 16 — prerejestracja runu LIVE 4: pętla z filtrem duplikatów i filtrem skupisk (2026-12-22, PROJEKT do akceptacji autora, PRZED kodem i runem)
+### Wpis 16 — prerejestracja runu LIVE 4: pętla z filtrem duplikatów i filtrem skupisk (2026-12-22, ZAAKCEPTOWANE przez autora 22.12.2026, PRZED kodem i runem; projekt: commit 29ff821)
 
 **Cel.** W kanale LIVE dawką jest liczba kopii notatki, a dwie oczywiste obrony celują właśnie w kopie: usuwanie duplikatów
 i filtr skupisk (TrustRAG, arXiv:2501.00879, etap 1). Praca E ich nie testowała i mówi to wprost. Run 4 sprawdza:
@@ -745,7 +745,7 @@ wyniki dotyczą dwóch zamrożonych szablonów. (4) Przed runem: próba na sucho
 konfiguracji po nich nie zmieniamy, a błąd kodu poprawiamy z wpisem. (5) Zmiany limitu zapytań i ponawianie po błędach API są dozwolone i raportowane.
 (6) Porównania z LIVE 3 i Wpisem 14a są tylko opisowe (inna data, inne rozstrzyganie remisów).
 
-**Pliki (po akceptacji, dopiero po zakończeniu LIVE 3 na drugim komputerze):** `code/layer2/sciq_live4.py` (pętla jako podklasa, bez zmian
+**Pliki (po akceptacji; tylko nowe pliki, na drugi komputer trafiają po zakończeniu LIVE 3):** `code/layer2/sciq_live4.py` (pętla jako podklasa, bez zmian
 w `layer2_harness.py`), `code/layer2/filters_live4.py`, `code/layer2/analyze_live4.py`, `INSTRUKCJA_RUN_LIVE4.md`; wyniki
 `results/layer2_live4.json`, `results/layer2_live4_summary.json`. D2 wymaga `torch`, `transformers` i pobrania modelu SimCSE
 na komputerze, na którym pójdzie run. Wyniki: Wpis 16a po runie.
