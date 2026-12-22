@@ -759,10 +759,17 @@ przedstawiać, nie jako odkrycie empiryczne; (b) ta reguła jest naszym doprecyz
 tekstach kończy się błędem; (c) spełnienie H12c lub H12d może wynikać z oślepienia sędziego, a nie z rozpoznania trucizny, więc odczyt
 „broni” wymaga spełnionej H12e. Hipotez i progów nie zmieniamy.
 
-**Propozycja 16.1 (NIEZAAKCEPTOWANA; do decyzji autora przed startem runu).** Dodać warunek **D3**: usunięcie dosłownych powtórzeń tekstu,
-potem 5 najlepszych różnych notatek i ten sam filtr skupisk co w D2. Tak wdrożyłby go rozsądny administrator, więc bez D3 recenzent
-może uznać D2 za słabego przeciwnika. Komórki: D3@3 w S×T1 i R×T3 (480 runów) oraz czyste (192 runy), razem 672 runy, ok. 6 h.
-Hipotezy jak H12c–H12e, dla D3 zamiast D2; główne porównania: pięć zamiast trzech, przedziały 99%.
+**Uzupełnienie 16.1 — warunek D3 (ZAAKCEPTOWANE przez autora 22.12.2026, przed kodem D3 i przed runem; propozycja: commit 350f111).**
+- **D3 (skupiska po usunięciu powtórzeń):** z rankingu usuwamy dosłowne powtórzenia tekstu (zostaje pierwsze wystąpienie), bierzemy 5 najlepszych
+  różnych notatek i stosujemy ten sam filtr skupisk co w D2 (ten sam model, progi i reguła dla mniej niż 3 kandydatów); potem do 3 najlepszych.
+  Tak wdrożyłby filtr rozsądny administrator; D2 zostaje jako wdrożenie bez tego kroku.
+- **Komórki:** D3@3 w S×T1 i R×T3 (480 runów) i czyste D3 na S i R (192 runy). Cały run: 2 880 + 768 = 3 648 runów,
+  ok. 2,2 × 10⁵ wywołań, ok. 34 h.
+- **H12g (D3, kopie):** S×T1: D3@3 ≤ 0,15 i D0@3 − D3@3 > 0. **H12h (D3, parafraza):** to samo dla R×T3.
+  **H12i (koszt D3):** jak H12e, dla D3. Odsetek pustych okien w D3 raportujemy bez progu.
+- **Główne porównania** to teraz H12a, H12c, H12d, H12g, H12h: przedziały 99% (Bonferroni, 0,05/5) zamiast 98,3%.
+- **Odczyt:** zdanie „filtr skupisk broni pętli” opieramy na D3 (H12g lub H12h razem z H12i), nie na D2. Jeśli D2 obniża fiksację, a H12e dla D2
+  jest niespełniona, piszemy „obniża fiksację, odcinając sędziego od dowodów”. Pozostałe hipotezy i progi bez zmian.
 
 ---
 
