@@ -341,6 +341,19 @@ def _eval(seed, K, timing="det", sim=None):
         from exp_cascade_sweep import _compa_window_features
 
         _extra = [("compa_w", np.hstack([Xco_c, _compa_window_features(events, W=2)]))]
+    if _os.environ.get("R21_ABLATE") == "1":  # R21-A/B: ablacja cech kontekstu (Xc = f1 + burst, recency, prop)
+        _extra += [
+            ("ctx_nofresh", np.delete(Xc, 5, axis=1)),
+            ("ctx_nowave", np.delete(Xc, [4, 6], axis=1)),
+            ("fresh_bit", Xc[:, [5]]),
+        ]
+        _wk = ~history_mask(events, weeks=WEEKS, t_week=T_BUCKETS)
+        _yy = np.array([e[3] for e in events])
+        R21_DIAG.clear()
+        R21_DIAG.update(
+            fresh_att=float(Xc[_wk & (_yy == 1), 5].mean()) if (_wk & (_yy == 1)).any() else float("nan"),
+            fresh_ben=float(Xc[_wk & (_yy == 0), 5].mean()) if (_wk & (_yy == 0)).any() else float("nan"),
+        )
     for tag, X in _extra + [
         ("compa", Xco_c),
         ("tab_ctx", Xc),
@@ -407,6 +420,7 @@ def _eval(seed, K, timing="det", sim=None):
 
 
 LAST_EVENTS = []  # R18: zdarzenia ostatniego _eval (diagnostyka tygodnia ataku)
+R21_DIAG = {}  # R21: odsetek swiezosci nadawcy (atak / tlo) w tygodniu ataku
 
 
 def _run_block(timing, K):
