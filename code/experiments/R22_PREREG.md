@@ -1,7 +1,7 @@
 # R22_PREREG — wyścig opóźnienia przekazania z oknem cech i położenie ataku w tygodniu
 
-Status: **PROJEKT — do akceptacji przez autora.** Po akceptacji zatwierdzany osobnym commitem PRZED
-pierwszą zmianą kodu (jak w R15, R18–R21).
+Status: **ZAAKCEPTOWANE przez autora 22.12.2026.** Zatwierdzone tym commitem PRZED pierwszą zmianą
+kodu (jak w R15, R18–R21). Projekt: commit 93671e5.
 
 Data projektu: 22.12.2026. Stan startowy: `recenzja-17` ac77cb0 (R21 na main d08a1d3). Gałąź:
 `r22-prereg` → `r22`.
