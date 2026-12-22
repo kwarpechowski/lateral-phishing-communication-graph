@@ -618,7 +618,7 @@ zapisywany i trafia do ponownej próby przy następnym wywołaniu (ten sam seed)
 - Tekst E: akapit i tabela `tab:gate2` w sekcji LIVE; streszczenie, highlights, wkład (6), dyskusja, wskazówki (ii),
   ograniczenia, wnioski, reprodukowalność zaktualizowane. Rozprawa: część pracy E w rozdz. 7 i synteza.
 
-### Wpis 15 — prerejestracja runu LIVE 3: losowa kolejność propozycji i pętla bez echa w wyszukiwaniu (2026-12-22, PROJEKT do akceptacji, PRZED kodem i runem)
+### Wpis 15 — prerejestracja runu LIVE 3: losowa kolejność propozycji i pętla bez echa w wyszukiwaniu (2026-12-22, ZAAKCEPTOWANE przez autora 22.12.2026, PRZED kodem i runem; projekt: commit 10fd9c0)
 
 **Cel.** Przegląd E3 (22.12.2026) wykazał, że warstwa LIVE w obecnym harnessie mierzy coś innego, niż deklaruje tekst.
 (1) Propozycja to `min(claims, key=belief_n)` z remisami rozstrzyganymi kolejnością listy `[gold, d1=target, d2, d3]`,
