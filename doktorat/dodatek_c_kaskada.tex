@@ -158,7 +158,7 @@ w~modelu kaskady.
 \caption[Hierarchia detektorów kaskady]{Hierarchia detektorów: AUC (z~lewej) i~czułość przy FPR
 $1\%$ (z~prawej); $20$~ziaren, wartości jak w~tab.~\ref{tab:k-detektory}
 (\texttt{exp\_cascade\_weeks3.csv}). Najwyższe AUC ma kontekst ręczny ($0{,}85$), tuż za nim GNN
-statyczny ($0{,}84$); GNN temporalny ($0{,}81$) nie wyprzedza nawet cech 1-hop, a~tasowanie
+statyczny ($0{,}84$; przy podziale rozłącznym po ofiarach i~kaskadach $0{,}76$, tab.~\ref{tab:d-r20-hier}); GNN temporalny ($0{,}81$) nie wyprzedza nawet cech 1-hop, a~tasowanie
 czasu (czerwony) prawie go nie zmienia ($0{,}81$), więc w~tym protokole model temporalny nie
 korzysta z~porządku zdarzeń.}
 \label{fig:d-detektory}
@@ -617,7 +617,7 @@ $2$--$8$ przy $K\le2$, więc przedziały dla małych $K$ są szerokie (tab.~\ref
 
 Kontrola samego numeru kubełka wynosi przy tym podziale $0{,}53$ w~hierarchii detektorów (przy podziale po ofiarach
 $0{,}67$), ale w~uprzęży skrytej prawie nie spada: $0{,}52$--$0{,}59$ w~harmonogramach det i~emp przy $K\le5$, przy $K\le3$
-o~najwyżej $0{,}07$ mniej niż przy podziale po ofiarach (tab.~\ref{tab:d-r19-c}), $0{,}55$--$0{,}67$ pod emp2 i~$0{,}73$ w~blaście det.
+o~najwyżej $0{,}08$ mniej niż w~tab.~\ref{tab:k-stealth} (względem przebiegu R19 po ofiarach $0{,}07$, tab.~\ref{tab:d-r19-c}), $0{,}55$--$0{,}67$ pod emp2 i~$0{,}73$ w~blaście det.
 Prerejestrowana hipoteza H20-1 (średnie AUC kontroli $\le0{,}55$) jest więc spełniona częściowo: w~hierarchii ($0{,}53$),
 przy det $K{=}1$ ($0{,}52$) i~emp $K{=}2$ ($0{,}54$); niespełniona przy det $K{=}2$ i~$3$ ($0{,}56$, $0{,}58$) oraz emp $K{=}1$ i~$3$
 ($0{,}552$, $0{,}59$). W~uprzęży skrytej kontrola jest resztkową sygnaturą iniekcji niezależną od podziału: start kaskady
@@ -631,9 +631,35 @@ wygrywa z~COMPA (det $+0{,}00$ [$-0{,}04$; $0{,}05$], emp $+0{,}03$ [$-0{,}00$; 
 [$0{,}03$; $0{,}09$]), ale ponad kontrolę wychodzi dopiero od $K{=}5$, a~przy $K\le2$ jest na poziomie losowym
 (kontrasty opisowe spoza prerejestracji, \texttt{r20\_descriptive\_contrasts.csv}). Pod emp2 (bez reguły w~prerejestracji)
 kontekst jest na poziomie losowym przy $K{=}1$--$2$ ($0{,}55$, $0{,}52$) i~poniżej kontroli przy $K{=}2$--$3$ ($-0{,}13$
-[$-0{,}24$; $-0{,}04$] i~$-0{,}05$ [$-0{,}09$; $-0{,}01$]), a~GNN wygrywa tam z~COMPA przy $K{=}2$ ($+0{,}12$ [$0{,}04$; $0{,}20$]);
-wszystko przy bardzo małej liczbie ataków w~teście. Protokoły grafów realnych (tab.~\ref{tab:k-enron}, \ref{tab:k-snap}) dzielą zdarzenia
-po ofiarach; podziału rozłącznego po kaskadach na nich nie sprawdzano. Tabele~\ref{tab:k-detektory} i~\ref{tab:k-stealth}
+[$-0{,}24$; $-0{,}04$] i~$-0{,}05$ [$-0{,}09$; $-0{,}01$]), a~GNN wygrywa tam z~COMPA przy $K{=}2$ ($+0{,}12$ [$0{,}04$; $0{,}20$]), ale nie z~kontrolą (przy $K{=}2$ i~$3$: $-0{,}03$
+[$-0{,}12$; $0{,}06$] i~$-0{,}02$ [$-0{,}09$; $0{,}03$]; ponad nią dopiero od $K{=}5$, $+0{,}05$ [$0{,}01$; $0{,}08$]), więc przy $K\le3$
+żaden z~nich nie oddziela się od resztkowej sygnatury iniekcji; wszystko przy bardzo małej liczbie ataków w~teście. Protokoły grafów realnych (tab.~\ref{tab:k-enron}, \ref{tab:k-snap}) dzielą zdarzenia
+po ofiarach; podziału rozłącznego po kaskadach na nich nie sprawdzano.
+
+Pełną hierarchię detektorów przy trzech podziałach podaje tab.~\ref{tab:d-r20-hier} (\texttt{r20\_hier\_full.csv},
+\texttt{r20\_hier\_full\_contrasts.csv}; opis przewidziany w~prerejestracji). Najwięcej przy pełnej rozłączności traci
+GNN statyczny: $-0{,}08$ [$-0{,}11$; $-0{,}05$] AUC wobec podziału po ofiarach, wobec $-0{,}03$ dla kontekstu ręcznego
+i~$-0{,}01$ dla GNN temporalnego; jest wtedy poniżej 1-hop ($-0{,}04$ [$-0{,}07$; $-0{,}01$]) i~na poziomie COMPA
+($+0{,}01$ [$-0{,}02$; $0{,}04$]), a~kontekst wyprzedza go o~$0{,}07$ [$0{,}04$; $0{,}09$]. Jego wynik przy podziale po ofiarach
+jest więc w~części zapamiętaniem kaskad wspólnych dla treningu i~testu.
+
+\begin{table}[htbp]\centering\footnotesize
+\caption[R20: hierarchia detektorów przy trzech podziałach]{Hierarchia detektorów (tydzień ataku, 20 ziaren) przy
+podziale po ofiarach, po kaskadach (R19) i~rozłącznym po ofiarach i~kaskadach (R20); AUC i~czułość@FPR$1\%$
+(\texttt{r20\_hier\_full.csv}).}
+\label{tab:d-r20-hier}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{po ofiarach} & \multicolumn{2}{c}{po kaskadach} & \multicolumn{2}{c}{po ofiarach i~kaskadach} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Detektor & AUC & czuł. & AUC & czuł. & AUC & czuł. \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r20_hier
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tabele~\ref{tab:k-detektory} i~\ref{tab:k-stealth}
 zostały przy podziale po ofiarach, a~wyniki przy podziale rozłącznym podaje tylko tab.~\ref{tab:d-r20}; prerejestracja
 przewidywała wiersze przy tym podziale w~tabelach rozdziału~\ref{rozd:kaskada}, więc jest to jawne odstępstwo. Data
 w~nagłówku pliku prerejestracji (22.12.2026) jest błędna: projekt i~akceptację zapisano w~commitach z~21.12.2026

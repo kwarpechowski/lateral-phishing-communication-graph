@@ -28,9 +28,10 @@ z~\RhythmLeakyAUC{} do \RhythmSplitAUC, więc zawyżenie dotyczy głównie punkt
 odczytanego z~zawyżonej krzywej; ranking zostaje zachowany, choć osłabiony. Jest to wielkość zmierzona w~tym ustawieniu --- przy
 ataku zdefiniowanym względem cechy rytmu --- a~nie ogólna miara (sekcja~\ref{sec:m-enron}).
 
-\paragraph{Warunek (b): podział po ofiarach i~organizacjach.} Przebieg kontrolny R19 dodaje do tego
+\paragraph{Warunek (b): podział po ofiarach i~organizacjach.} Przebiegi kontrolne R19 i~R20 dodają do tego
 warunku rozłączność po kaskadach: kaskady wspólne dla treningu i~testu zawyżają kontrolę numeru kubełka
-i~wyniki modelu temporalnego (sekcja~\ref{sec:d-r19}).
+w~hierarchii detektorów ($0{,}67\to0{,}53$), wynik GNN statycznego ($0{,}84\to0{,}76$) i~wyniki modelu temporalnego
+w~reżimie skrytym (sekcje~\ref{sec:d-r19} i~\ref{sec:d-r20}).
 Bez rozłączności ofiar cechy agregujące po otoczeniu ofiary
 wykorzystują zdarzenia ataku z~okresu ewaluacji w~treningu
 (stw.~\ref{prop:split}). Podział indukcyjny po organizacjach
@@ -78,7 +79,9 @@ w~jednym zdaniu. (Pełne odpowiedzi z~liczbami: sekcja
 \item \textbf{RQ1 (sygnał kaskadowy; rozdz.~\ref{rozd:kaskada})} ---
 tak, warunkowo. Przejęte konto wykrywalne jest z~relacji i~czasu kaskady
 (fala odbiorcza utrzymuje się powyżej poziomu losowego pod atakiem
-skrytym na grafie studyjnym i~przy rzadkim tle matched-core), ale replikacja na pełnej gęstości tła
+skrytym na grafie studyjnym --- w~harmonogramach det i~emp ponad kontrolą numeru kubełka także przy pełnej
+rozłączności, ale nie pod emp2 przy $K{\le}3$ --- i~przy rzadkim tle matched-core, gdzie przewaga jest w~pierwszym
+rzędzie sygnaturą iniekcji), ale replikacja na pełnej gęstości tła
 ogranicza twierdzenie --- dominuje detekcja wolumetryczna,
 a~uczciwą granicą panelu jest atakujący adaptacyjny.
 \item \textbf{RQ2 (granice sygnału; rozdz.~\ref{rozd:kaskada})} ---
@@ -146,9 +149,11 @@ silny pod wyrocznią (rhythm-only $0{,}77$ po
 naprawie generatora, tab.~\ref{tab:k-detektory}; etykietowo-ślepa estymacja rytmu daje
 $0{,}70$ w~kaskadzie domyślnej i~$0{,}53$ przy $K{=}1$ (tab.~\ref{tab:k-stealth}), gdzie głodzą ją
 nadawcy bez historii, a~przy większym zasięgu ogranicza ją szum
-estymacji). GNN statyczny rankinguje blisko
-najlepszych detektorów (AUC $0{,}84$, czułość $0{,}12$; tab.~\ref{tab:k-detektory}), ale uczy
-się na cechach krawędzi z~bitem rytmu, więc rozprawa nie rozdziela wkładu samej topologii od
+estymacji). GNN statyczny rankinguje przy podziale po ofiarach blisko
+najlepszych detektorów (AUC $0{,}84$, czułość $0{,}12$; tab.~\ref{tab:k-detektory}), ale przy podziale rozłącznym
+po ofiarach i~kaskadach spada do $0{,}76$, poniżej 1-hop i~na poziomie COMPA (tab.~\ref{tab:d-r20-hier}), więc jego wynik
+jest w~części zapamiętaniem kaskad; uczy
+się też na cechach krawędzi z~bitem rytmu, więc rozprawa nie rozdziela wkładu samej topologii od
 wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji i~bez burstu cechy odbiorcze ręczne i~ścieżkowe nie niosą sygnału (GNN temporalny niestabilny między przebiegami), a~sygnał aktywności nadawcy wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
 szum etykiet (nauczony model degraduje najszybciej), prewalencja
 (triaż, nie autonomiczna obrona).
@@ -210,8 +215,9 @@ komunikacji), \emph{mapy atakującego} (rozdz.~\ref{rozd:multipleks}
 decyzję systemu, który po nich wyszukuje). Ta sama zasada
 występuje w~trzech rolach jako trójkąt: (a)~atak rozłożony
 w~czasie \emph{nie uruchamia} struktury, którą detektor liczy
-(atak skryty --- $K{=}1$ na grafie studyjnym, $K{=}2$ przy rzadkim tle --- likwiduje sygnał
-wolumetryczny; przy
+(atak skryty --- $K{=}1$ na grafie studyjnym, $K{=}2$ przy rzadkim tle --- usuwa punkt pracy
+licznika wolumetrycznego bez okna; ranking COMPA przy rzadkim tle zostaje, AUC $0{,}60$--$0{,}69$, a~licznik okienkowy
+na grafie studyjnym odzyskuje część sygnału; przy
 pełnej gęstości liczniki wygrywają, sekcja~\ref{sec:s-kanal}), (b)~zimny start
 \emph{nie ma z~czym być niespójny} --- atakujący omija strukturę, podobnie jak w~(a) (czułość
 na zimną impersonację $0{,}06$@1\% w~mieszance domyślnej przy poziomie losowym $0{,}01$, z~czego bit

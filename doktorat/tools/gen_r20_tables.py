@@ -37,6 +37,21 @@ def tab_auc():
     (OUT / "tab_r20_auc.tex").write_text("\n".join(rows), encoding="utf-8")
 
 
+def tab_hier():
+    h = pd.read_csv(RES / "r20_hier_full.csv")
+    names = {"time_only": "czas (kontrola)", "tab_ctx": "kontekst ręczny", "tab_1hop": "1-hop",
+             "gnn_static": "GNN statyczny", "gnn_temporal": "GNN temporalny", "compa": "COMPA"}
+    rows = []
+    for m, nm in names.items():
+        c = [nm]
+        for k in ("victim", "cascade", "joint"):
+            r = h[(h.split == k) & (h.model == m)].iloc[0]
+            c += [f(r.auc), f(r.recall_fpr1)]
+        rows.append(" & ".join(c) + " \\\\")
+    (OUT / "tab_r20_hier.tex").write_text("\n".join(rows), encoding="utf-8")
+
+
 if __name__ == "__main__":
     tab_auc()
-    print("ok: tables_a/tab_r20_auc.tex")
+    tab_hier()
+    print("ok: tables_a/tab_r20_auc.tex, tab_r20_hier.tex")
