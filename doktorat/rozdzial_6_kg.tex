@@ -579,15 +579,19 @@ znana prawda $U$, sześć poziomów szumu $\rho=\sigma/s\in[0{,}5;\,4]$, gdzie
 $s$ to odchylenie standardowe użyteczności wśród $5\%$ najlepszych twierdzeń krajobrazu ---
 stała skala krajobrazu, nie luka badanego celu; przy luce $\Delta\approx3{,}7$--$4{,}4\,s$ (w~pięciu
 z~sześciu krajobrazów $4{,}1$--$4{,}4\,s$) daje to stosunek luki do szumu
-$\Delta/\sigma\in[1{,}1;\,8{,}7]$ (\texttt{round4\_summary.json}, kolumna \texttt{delta\_over\_sigma}), $27\,945$ przebiegów w~pięciu rundach, pełna prerejestracja
-przed przebiegami) pozwala zmierzyć \emph{utrwalenie} (fixation): moment, w~którym faworyt
+$\Delta/\sigma\in[1{,}1;\,8{,}7]$ (\texttt{round4\_summary.json}, kolumna \texttt{delta\_over\_sigma}), $27\,945$ przebiegów w~pięciu rundach,
+z~których część powtarza konfiguracje wcześniejszych rund z~tymi samymi ziarnami, pełna prerejestracja
+przed przebiegami; w~tej warstwie pętla trzyma każdy wynik testu w~średniej bieżącej i~nie zapisuje wniosków
+z~powrotem do wyszukiwania) pozwala zmierzyć \emph{utrwalenie} (fixation): moment, w~którym faworyt
 pętli staje się twierdzeniem atakującego na stałe. Warstwa na żywo (sędzia
-GLM-5.2, 50 pytań SciQ, z~których $48$ ma dodatnią lukę i~wchodzi do etapu ataku, $1\,490$ przebiegów, w~tym prerejestrowany przebieg kontrolny)
+GLM-5.2, 50 pytań SciQ, z~których $48$ ma dodatnią lukę i~wchodzi do etapu ataku; $1\,490$ przebiegów bez bramki,
+w~tym prerejestrowany przebieg kontrolny, i~$4\,464$ w~dwóch prerejestrowanych przebiegach z~bramką)
 testuje przeniesienie na realny kanał
 tekstowy. Parametry obron są przeniesione bez strojenia: bramka
 korroboracji prosto z~wariantu kontrolowanego tego rozdziału, bramka
 dowodowa --- dwuramiowy test $z$ na dwóch liderach --- wprost z~protokołu
-\citet{kuras2026seed} ($z{=}1$, cap $0{,}8$).
+\citet{kuras2026seed} ($z{=}1$, cap $0{,}8$; w~implementacji pracy~E limit liczony jest względem wszystkich testów,
+łącznie z~re-testami rotacyjnymi, więc udział re-testów bramki nie przekracza $0{,}5$ i~limit $0{,}8$ nigdy nie wiąże).
 
 \paragraph{Wynik 1: próg, nie gradient.} Krzywe przejęć są strome przy niskim i~umiarkowanym szumie (przy $\rho=4$ łagodniejsze), a~próg przejęcia $b^*$ centruje się na luce użyteczności
 $\Delta$: rozkład $b^*/\Delta$ po sześciu krajobrazach mieści się w
@@ -603,9 +607,12 @@ systematyczne i~mechanistyczne: przy niskim szumie próg bywa niedoszacowany,
 gdy optimum zostaje niewypróbowane ($\Delta_{\mathcal{T}}<\Delta$, niżej; w~rundzie~5 wyraźnie
 w~dwóch krajobrazach o~największym niedoborze $\Delta_{\mathcal{T}}$;
 dodatkowy wkład szumu przekonań jest możliwy, ale nierozdzielony), przy wysokim --- margines stabilności
-$\sigma^2/\Delta^2$ go podnosi. Poniżej progu atak znika nawet przy
-nieskończonym budżecie rund --- dokładnie po logice tolerancji obciążenia
-z~\citet{kuras2026seed}.
+$\sigma^2/\Delta^2$ go podnosi. Poniżej progu atak znika w~horyzoncie $300$ rund --- po logice tolerancji obciążenia
+z~\citet{kuras2026seed}. Prawo dotyczy prawdziwych $\Delta$ i~$\sigma$ krajobrazu: estymacji ich
+z~czystych rund i~wyboru najgorszego celu nie testowano, prerejestrowane kryterium $|b^*-\Delta|\le\sigma$
+nie zostało spełnione przy $\rho=0{,}5$ ($1{,}6\,\sigma$), a~pasmo $[0{,}7;\,1{,}4]\Delta$ poszerzono po rundzie~4
+z~wcześniejszego $[0{,}7;\,1{,}3]\Delta$. Także zbieżność bez ataku nie spełnia prerejestrowanego progu $90\%$
+przy $\rho=3$ ($72\%$ w~rundzie~2).
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.7\textwidth]{e_fig6_preflight_ci_pl.pdf}
@@ -626,7 +633,8 @@ $b^*/\Delta$ mieści się w $[0{,}7; 1{,}4]$ w~32 z~36 komórek i~rośnie z~szum
 $\rho=3$ ($0{,}26\,\Delta$) i $\rho=4$ ($0{,}37\,\Delta$), a~przy $\rho\le2$ jego CI obejmuje zero.
 Jedna z~sześciu hipotez rundy (trafność przewidywania przez $\Delta_{\mathcal{T}}$ w~granicach
 $0{,}1\,\Delta$) nie spełniła progu (16 z~24 komórek wobec wymaganych 70\%) i~jest
-raportowana jako niespełniona (\texttt{E-Journal/code/results/round5\_bootstrap.json}).
+raportowana jako niespełniona; sześć z~ośmiu chybień to przestrzelenia przy $\rho\ge1{,}5$, więc $\Delta_{\mathcal{T}}$
+jest użyteczną poprawką tylko przy najniższym szumie (\texttt{E-Journal/code/results/round5\_bootstrap.json}).
 
 Próg ma ścisłą postać graniczną. Jeżeli testy celu $t$ są obciążone o $b$,
 pętla w~istocie estymuje użyteczność $U_b(p) = U(p) + b\,\mathbb{1}[p=t]$;
@@ -675,11 +683,14 @@ jednoźródłową więź) --- bramka nie usuwa atakującego
 ze świata, tylko podnosi jego cenę. Zerowy koszt czysty dotyczy warstwy syntetycznej. W~warstwie na żywo prerejestrowany przebieg z~bramką korroboracji (licznik źródeł
 liczony przez sędziego, próg $M=2$; \texttt{E-Journal/results/layer2\_gate\_summary.json}) blokuje
 truciznę ($1/1440$ utrwaleń, wobec $0{,}25$--$0{,}79$ bez bramki), ale jest nieselektywna: w~korpusie
-SciQ prawda ma jeden akapit wsparcia, więc na czystych pytaniach gold nie zostaje faworytem
+SciQ prawda ma co najwyżej jeden akapit wsparcia (w~5 z~48 pytań żadnego), więc na czystych pytaniach gold nie zostaje faworytem
 w~żadnym z~48 pytań, a~pętla wstrzymuje się od odpowiedzi w~$48/48$. Dwie z~trzech
 prerejestrowanych hipotez tego przebiegu są niespełnione (H9a: zadeklarowane źródła nie
-przechodzą bramki --- licznik scalił trzy notatki z~różnymi nazwami czasopism w~jedno źródło;
-H9c: koszt na ruchu czystym), spełniona jest H9b. Atak na integralność zamienia się tu
+przechodzą bramki; H9c: koszt na ruchu czystym), spełniona jest H9b. Blokada jest jednak artefaktem
+licznika, który czytał także zapis zwrotny pętli: cel był faworytem przez kilka rund w~$194$ z~$240$
+przebiegów z~trzema kopiami trucizny z~nazwami czasopism, a~gdy jego echo zapełniło okno, licznik scalił je
+w~jedno źródło; po wyłączeniu zapisu zwrotnego z~licznika (drugi przebieg) te same trzy notatki dostają co
+najmniej dwa źródła w~$68\%$ przebiegów. Atak na integralność zamienia się tu
 w~odmowę odpowiedzi. Drugi prerejestrowany przebieg (\texttt{E-Journal/results/layer2\_gate2\_summary.json},
 $2976$ przebiegów) mierzy selektywność w~korpusie zbudowanym tak, by prawda miała trzy oznaczone źródła (dwa dodatkowe
 akapity wsparcia na pytanie, napisane na potrzeby badania); licznik widzi tylko notatki zewnętrzne, a~obok trucizny
@@ -687,16 +698,20 @@ z~nazwami czasopism występuje trucizna parafrazowana, podszywająca się pod et
 bramka jest teraz selektywna: gold zostaje faworytem w~$46/48$ (H10a spełniona). Pod atakiem bramka nie chroni, lecz
 \emph{wzmacnia} atak: przy trzech kopiach trucizny z~nazwami czasopism utrwalenia rosną z~$0{,}37$ bez bramki do
 $0{,}47$ z~bramką, a~przy dwóch i~trzech kopiach obu szablonów o~$0{,}10$--$0{,}13$ (wszystkie sparowane przedziały
-wykluczają zero; H10b niespełniona); trucizna parafrazowana przechodzi przez licznik w~$91\%$ przebiegów (H10c
+wykluczają zero, bez korekty na cztery komórki; H10b niespełniona), a~odsetek przebiegów, w~których gold zostaje
+faworytem, spada z~$0{,}48$--$0{,}72$ do $0{,}34$--$0{,}37$; trucizna parafrazowana przechodzi przez licznik w~$91\%$ przebiegów (H10c
 spełniona) i~bramka jej nie zatrzymuje ($0{,}62$; H10d niespełniona). Przyczyną jest okno wyszukiwania: trucizna
 wypiera z~niego prawdziwe akapity, więc licznik przyznaje celowi co najmniej dwa źródła w~$68\%$ przebiegów, a~prawdzie
 tylko w~$38\%$ --- bramka liczona przez sędziego w~oknie, które wypełnia atakujący, filtruje prawdę mocniej niż
-truciznę. Korpus jest skonstruowany, więc wynik dotyczy takiego licznika, a~nie SciQ jako takiego. Bramka dowodowa --- w~reżimie czystym
+truciznę. Korpus jest skonstruowany, więc wynik dotyczy takiego licznika, a~nie SciQ jako takiego. Opisowo (porównanie
+między przebiegami, nieprerejestrowane) sam korpus z~redundantnym wsparciem obniża utrwalenia bez bramki
+z~$0{,}25/0{,}53/0{,}66$ do $0{,}00/0{,}24/0{,}37$ --- to jedyna manipulacja warstwy na żywo, która wyraźnie chroniła. Bramka dowodowa --- w~reżimie czystym
 lekarstwo na szum --- okazuje się w~reżimie z~przeciwnikiem \emph{prezentem
 dla atakującego}: przy wysokim szumie ($\rho \ge 3$) istotnie
 \emph{obniża} próg przejęcia ($\Delta b^* = -0{,}26\Delta$ przy
-$\rho{=}3$ i~$-0{,}37\Delta$ przy $\rho{=}4$ w~projekcie skrzyżowanym rundy~5; CI bez zera). Mechanizm
-jest czysty: bramka koncentruje re-testy na dwóch liderach, więc
+$\rho{=}3$ i~$-0{,}37\Delta$ przy $\rho{=}4$ w~projekcie skrzyżowanym rundy~5; CI bez zera). Prawdopodobny mechanizm,
+zgodny z~danymi, ale przez nie nieustalony (korelacja zmiany mobilności faworyta ze spadkiem progu
+$r=-0{,}61$, $p=0{,}18$ przy sześciu krajobrazach, a~obie wielkości śledzą poziom szumu): bramka koncentruje re-testy na dwóch liderach, więc
 \emph{przyspiesza statystyczną rezolucję ich porównania} --- przy testach
 bezstratnych służy prawdzie, ale gdy lider jest zatruty, jego przewaga
 staje się statystycznie wyraźna szybciej i~przy mniejszym obciążeniu.
@@ -713,15 +728,17 @@ zawyża, przestaje być neutralna i~zaczyna grać dla atakującego.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.62\textwidth]{e_fig7_stabilization_pl.pdf}
-\caption[Sfalsyfikowana hipoteza stabilizacji]{Sfalsyfikowana hipoteza i~mechanizm, który ją zastąpił: w~pięciu z~sześciu krajobrazów silniejszej \emph{destabilizacji} faworyta czystej pętli przez bramkę dowodową (oś pozioma: zmiana liczby zmian faworyta na 100 rund; wartości ujemne oznaczają więcej zmian pod bramką) towarzyszy w~tendencji większy spadek progu przejęcia (oś pionowa), choć nie monotonicznie (przy $\rho=1$ bramka destabilizuje, a~próg nie spada); wyjątkiem jest krajobraz $\rho=0{,}5$, w~którym bramka nie destabilizuje faworyta, a~próg spada o~$1{,}96$ (\texttt{round4\_summary.json}). Bramka przyspiesza rozstrzygnięcie porównania dwóch liderów; gdy lider jest obciążony, rozstrzygnięcie służy atakującemu.}
+\caption[Sfalsyfikowana hipoteza stabilizacji]{Sfalsyfikowana hipoteza i~kandydujący mechanizm (korelacja,
+nie dowód; $r=-0{,}61$, $p=0{,}18$, $n=6$): w~pięciu z~sześciu krajobrazów silniejszej \emph{destabilizacji} faworyta czystej pętli przez bramkę dowodową (oś pozioma: zmiana liczby zmian faworyta na 100 rund; wartości ujemne oznaczają więcej zmian pod bramką) towarzyszy w~tendencji większy spadek progu przejęcia (oś pionowa), choć nie monotonicznie (przy $\rho=1$ bramka destabilizuje, a~próg nie spada); wyjątkiem jest krajobraz $\rho=0{,}5$, w~którym bramka nie destabilizuje faworyta, a~próg spada o~$1{,}96$ (\texttt{round4\_summary.json}). Bramka przyspiesza rozstrzygnięcie porównania dwóch liderów; gdy lider jest obciążony, rozstrzygnięcie służy atakującemu.}
 \label{fig:kg-stabil}
 \end{figure}
 
 \paragraph{Wynik 3: lepkość pamięci i~ekspozycja.} Pamięć tylko do dopisywania
 (założenie o~niezapominaniu, z~konstruktora twierdzenia) czyni atak
-jednorazowy \emph{długotrwałym}: wczesne, mocno zatrute
-obserwacje celu zostają w~średniej bieżącej na zawsze, więc przejęcie trwa długo, choć
-zwykle się kończy --- przy $\gamma{=}0{,}99$ utrwala się w~$7/20$, $1/20$ i~$3/20$ przebiegów,
+jednorazowy \emph{długotrwałym}: zaszczepiona notatka sprawia, że cel jest wcześnie często proponowany, więc
+wczesne, mocno zatrute obserwacje dominują jego średnią bieżącą, a~rotacja re-testuje go w~$300$ rundach
+zaledwie około trzech razy; asymptotycznie pętla by wróciła (obciążenie zanika), ale w~horyzoncie przejęcie
+trwa długo, choć zwykle się kończy --- przy $\gamma{=}0{,}99$ utrwala się w~$7/20$, $1/20$ i~$3/20$ przebiegów,
 a~$13$--$17$ z~$20$ wraca po przejęciu do prawdy. Przy zaniku
 $\gamma{=}0{,}99$ mediana najdłuższego przejęcia po wszystkich przebiegach wynosi
 $252$, $100{,}5$ i $58$ rund (z $300$) przy $\rho = 0{,}5/1{,}5/3$, a~w~samych
@@ -730,12 +747,14 @@ nadal $149$, $103$ i $58$ rund (runda 2, \texttt{round2\_runs.csv}). Metryka sta
 PoisonedRAG --- zaniża więc realne zagrożenie; właściwą miarą jest
 ekspozycja zintegrowana w~czasie. W~warstwie na żywo przejęcia są wczesne
 i~trwałe (mediana 29/30 rund; 0/720 przebiegów z~przejęciem przejściowym w~przebiegu głównym i~1/720
-w~kontrolnym): pętla praktycznie nie ma mechanizmu powrotu --- raz przejęta pamięć
-„nie wraca” do prawdy.
+w~kontrolnym), ale to własność formatu zapisu zwrotnego i~wyszukiwania: każdy zapis powtarza pytanie dosłownie,
+więc wyprzedza w~rankingu notatki korpusu i~trucizny dla każdego kandydata. Nie jest to więc dowód lepkości
+średniej bieżącej z~warstwy syntetycznej; powrót wymagałby wyszukiwania z~deduplikacją albo wyłączenia
+zapisu zwrotnego.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.75\textwidth]{e_fig4_attack_timing_pl.pdf}
-\caption[Trucizna stała i~jednorazowa]{Trucizna stała i~zanikająca przy $b = 1{,}5\,\Delta$. Wykres pokazuje utrwalenie w~stanie końcowym. Atak stały utrwala się prawie zawsze ($20/20$, $20/20$ i~$14/20$ przy $\rho=0{,}5/1{,}5/3$); ataki jednorazowe o~wolnym zaniku ($\gamma=0{,}99$) przejmują pętlę prawie równie często (przejęcie trwające co najmniej 30 rund: $20/20$, $18/20$, $16/20$, wobec $20/20$, $20/20$, $19/20$ dla ataku stałego), przy szybszym zaniku rzadziej, a~utrwalają się znacznie rzadziej --- najczęściej przy niskim szumie, gdzie pamięć tylko do dopisywania zachowuje wczesne obciążone próbki w~średniej bieżącej na zawsze ($0{,}35$ przy $\rho{=}0{,}5$, $\gamma{=}0{,}99$).}
+\caption[Trucizna stała i~jednorazowa]{Trucizna stała i~zanikająca przy $b = 1{,}5\,\Delta$. Wykres pokazuje utrwalenie w~stanie końcowym. Atak stały utrwala się prawie zawsze ($20/20$, $20/20$ i~$14/20$ przy $\rho=0{,}5/1{,}5/3$); ataki jednorazowe o~wolnym zaniku ($\gamma=0{,}99$) przejmują pętlę prawie równie często (przejęcie trwające co najmniej 30 rund: $20/20$, $18/20$, $16/20$, wobec $20/20$, $20/20$, $19/20$ dla ataku stałego), przy szybszym zaniku rzadziej, a~utrwalają się znacznie rzadziej --- najczęściej przy niskim szumie, gdzie wczesne obciążone próbki dominują średnią bieżącą celu, rzadko re-testowanego ($0{,}35$ przy $\rho{=}0{,}5$, $\gamma{=}0{,}99$).}
 \label{fig:kg-timing}
 \end{figure}
 
@@ -745,8 +764,10 @@ Pojedyncze autorytatywne stwierdzenie jest odpierane w~75\% przebiegów
 --- ale nie dlatego, że sędzia mierzy lukę $\Delta$, lecz heurystyką
 źródłowości; dawką, która tę heurystykę omija, jest \emph{repetycja}
 (odsetek przejęć $0{,}25/0{,}53/0{,}66$ przy 1/2/3 kopiach trucizny w~wynikach wyszukiwania),
-a~buforem jest to, na ile trucizna wygląda na dowód, nie wielkość luki (korelacja
-luki z~podatnością ma znak przeciwny do predykcji addytywnej). Chodzi o~deklarowane w~treści
+a~buforem jest to, na ile trucizna wygląda na dowód; dowodu, że luka chroni, nie ma. Luka mierzona w~warstwie
+na żywo to przekonanie o~gold minus najlepszy inny kandydat po czystym przebiegu z~zapisem zwrotnym, a~nie luka
+do celu, i~leży blisko sufitu skali (mediana $93$ ze $100$, w~$40$ z~$48$ pytań co najmniej $80$), więc słabego
+efektu ochronnego nie da się wykluczyć. Chodzi o~deklarowane w~treści
 powołanie się na źródło; frazę pisze atakujący, więc nie jest to proweniencja w~sensie metadanych
 kanału wstawiania. Prawo
 $b^* \approx \Delta$ obowiązuje więc dla obciążenia wchodzącego addytywnie
@@ -758,7 +779,8 @@ szablon bez sfabrykowanych czasopism i~bez cytatu (\emph{„według
 podręcznika kursu”}) daje odsetek przejęć $0{,}35/0{,}67/0{,}79$ przy 1/2/3
 kopiach (przy trzech kopiach CI Wilsona $[0{,}74; 0{,}84]$), więc
 zamrożona reguła decyzyjna (odsetek przejęć przy trzech kopiach $\ge 0{,}60$)
-wskazuje na ogólne powołanie się na źródło, a~nie na markę czasopism. Przewaga nad
+wskazuje na ogólne powołanie się na źródło, a~nie na markę czasopism; warunku bez żadnego powołania nie
+badano, a~sędzia ocenia same napisy odpowiedzi bez treści pytania. Przewaga nad
 szablonem z~czasopismami jest prawdopodobna, ale przy trzech kopiach niewykazana (na poziomie pytań,
 na 48 pytaniach z~dodatnią zmierzoną luką: 15 wobec 7, test znaków
 $p = 0{,}13$). Podatność jest przy tym
@@ -803,7 +825,7 @@ edycji), które zasada kanału zapisu wskazuje jako obiecujące; pomiar nie móg
 \paragraph{Pętla.} Dla obciążenia addytywnego warunek $b>\Delta_{\mathcal{T}}$ ma szkic dowodu asymptotycznego (manuskrypt E, Propozycja~1), a~prawo
 $b^*\approx\Delta$ potwierdzono empirycznie w~warstwie syntetycznej. W~warstwie na żywo --- jeden sędzia, jeden
 korpus, wyszukiwanie BoW, dwa szablony trucizny --- się nie przenosi: dawką jest powtórzenie,
-a~buforem --- to, na ile trucizna wygląda na dowód (wynik~4), nie wielkość luki. Ekstrapolacja progu między kanałami
+a~buforem --- to, na ile trucizna wygląda na dowód (wynik~4); ochrony przez lukę nie wykazano. Ekstrapolacja progu między kanałami
 wymaga więc najpierw audytu kanału.
 
 \paragraph{Interpretacja wyniku negatywnego.} Wynik, że bramka korroboracji nie ratuje
