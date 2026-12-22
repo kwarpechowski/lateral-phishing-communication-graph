@@ -374,6 +374,10 @@ def _eval(seed, K, timing="det", sim=None):
         out[tag] = (roc_auc_score(y[te], s), _recall_at_fpr(y[te], s))
         if _os.environ.get("R19_EXPSENS") == "1":
             out[tag + "@exp"] = (out[tag][0], _recall_expected(y[te], s))
+    if _os.environ.get("R22_NOGNN") == "1":  # R22: bez GNN (domyslnie GNN liczony jak dotad)
+        oa, ob, oea, oeb, nha, nhb = _tc_stats(events, seed)
+        ks, kp, probe = _timing_stats(events)
+        return out, int(y.sum()), len(y), (oa, ob, oea, oeb, nha, nhb), ks, kp, probe
     Xn = _node_features(events, nbr, idx, n, recv_b, sent_b, tr=tr | hist)
     s_idx = torch.tensor([idx[e[0]] for e in events])
     v_idx = torch.tensor([idx[e[1]] for e in events])
