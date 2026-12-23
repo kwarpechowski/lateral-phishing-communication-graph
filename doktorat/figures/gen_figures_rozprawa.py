@@ -40,18 +40,20 @@ def comma_axis(ax, axis="y", nd=2):
 
 
 def fanout():
-    d = pd.read_csv(RES / "cb_surgical_fanout.csv")
-    series = [("auc_temporalny-GNN", "GNN temporalny", "#1f77b4", "o"),
-              ("auc_COMPA", "wolumetryczny (COMPA)", "#ff7f0e", "s"),
-              ("auc_reczny-kontekst", "kontekst ręczny", "#2ca02c", "^"),
-              ("auc_hopper", "ścieżkowy (Hopper)", "#7f7f7f", "D")]
+    d = pd.read_csv(RES / "r25_C_summary.csv")
+    d = d[d.split == "joint"].pivot(index="fanout", columns="detector", values="auc")
+    series = [("temporalny-GNN", "GNN temporalny", "#1f77b4", "o", "-"),
+              ("COMPA", "wolumetryczny (COMPA)", "#ff7f0e", "s", "-"),
+              ("reczny-kontekst", "kontekst ręczny", "#2ca02c", "^", "-"),
+              ("hopper", "ścieżkowy (Hopper)", "#7f7f7f", "D", "-"),
+              ("time_only", "sam numer kubełka", "black", "x", "--")]
     fig, ax = plt.subplots(figsize=(5.6, 3.4))
-    for col, lab, c, m in series:
-        ax.plot(d["fanout"], d[col], marker=m, color=c, label=lab)
+    for col, lab, c, m, ls in series:
+        ax.plot(d.index, d[col], marker=m, ls=ls, color=c, label=lab)
     ax.axhline(0.5, ls=":", c="grey", lw=0.8)
     ax.set_xlabel("liczba odbiorców wysyłki (fan-out)")
     ax.set_ylabel("AUC")
-    ax.set_xticks(d["fanout"])
+    ax.set_xticks(d.index)
     ax.set_ylim(0.4, 1.0)
     comma_axis(ax, "y")
     ax.legend(frameon=False, fontsize=8, loc="upper left")

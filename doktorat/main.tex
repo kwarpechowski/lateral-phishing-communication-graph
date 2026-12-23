@@ -120,7 +120,9 @@ jest tam w~pierwszym rzędzie sygnaturą iniekcji; przewagę niesie w~det przy $
 ofiary jest wobec niej redundantny), czyli czas przekazania, który wybiera atakujący: wynik zachodzi przy założonym
 w~generatorze opóźnieniu przekazania mieszczącym się w~oknie cech, a~przy opóźnieniu poza oknem kontekst słabnie (ponad położenie
 ataku dodaje $0{,}04$ zamiast $0{,}24$ AUC) i~traci przewagę nad licznikiem okienkowym, którego szersze okno
-nie przekracza. Niespójność międzywarstwowa multipleksu (AUC $\MuxContactAUC\to\MuxFusionAUC$,
+nie przekracza. Na poziomie kampanii, przy podziale rozłącznym i~budżecie jednego fałszywego alarmu na
+$1000$ wiadomości, atak skryty (harmonogram emp) przy $K{\le}3$ pozostaje praktycznie niewykryty (najwyżej $3\%$ kampanii), a~w~kaskadzie
+domyślnej najlepszy pojedynczy detektor (wolumetryczny) wykrywa $35\%$. Niespójność międzywarstwowa multipleksu (AUC $\MuxContactAUC\to\MuxFusionAUC$,
 likwidacja fałszywych alarmów na legalnych nowych nadawcach; obie liczby wynikają w~całości
 z~definicji legalnego nowego nadawcy jako konta obecnego na warstwie OSINT, także margines
 $0{,}05$ AUC z~permutacji OSINT w~mieszance ablacyjnej) jest
@@ -137,7 +139,10 @@ podziałem czasowym, przy zachowanym, choć osłabionym rankingu: AUC $0{,}86\to
 sama rozłączność podziału po ofiarach nie wystarcza: kaskady wspólne dla treningu i~testu zawyżają
 kontrolę numeru kubełka ($0{,}67$ wobec $0{,}53$ przy podziale rozłącznym po ofiarach i~kaskadach; na realnych
 grafach przy podziale po ofiarach sam numer kubełka osiąga AUC do $0{,}99$)
-i~wyniki modelu temporalnego. Odwrotnie, narzucenie
+i~wyniki modelu temporalnego (w~pomocniczym środowisku bez propagacji jego AUC przy fan-oucie $5$ spada
+z~$0{,}93$ do $0{,}51$); osobnym błędem jest liczenie alarmów na zdarzeniach treningowych (średnia rang:
+$0{,}93$ kampanii na całym tygodniu, $0{,}71$ na samym teście, $0{,}59$ przy podziale rozłącznym; ostatnie dwie
+różnice obejmują też mniejszą liczbę zdarzeń na kampanię i~kampanii w~teście). Odwrotnie, narzucenie
 przyczynowości kubełkowej zamiast zdarzeniowej (ślepota
 wewnątrzkubełkowa) jest źródłem zaniżenia, nie zawyżenia wyniku. Po trzecie, gdy graf wiedzy
 staje się narzędziem operacyjnym --- notatnikiem, pamięcią GraphRAG
@@ -193,7 +198,10 @@ independent confirmation, since the advantage there is first of all an injection
 carried by sender freshness (the burst among the victim's neighbours is redundant to it), that is, by the forwarding
 time the attacker chooses: the result holds for the forwarding delay assumed in the generator, which falls inside the
 feature window, and with a delay beyond the window the context weakens (it adds 0.04 instead of 0.24 AUC beyond
-the attack's position) and loses its advantage over the windowed counter, which a wider window does not exceed. The multiplex (AUC
+the attack's position) and loses its advantage over the windowed counter, which a wider window does not exceed. At the
+campaign level, with the disjoint split and a budget of one false alarm per 1000 messages, a stealthy attack (emp schedule) with
+$K{\le}3$ goes practically undetected (at most 3\% of campaigns), and on the default cascade the best single detector
+(volumetric) finds 35\%. The multiplex (AUC
 0.70$\to$0.88, with false alarms on legitimate new senders eliminated; both figures follow entirely from the
 definition of a legitimate new sender as an account present on an OSINT layer, and so does the
 0.05 AUC margin from the OSINT permutation in the ablation mixture)
@@ -212,7 +220,10 @@ inflation is not a general measure), while
 victim-disjoint splits alone are not sufficient: cascades shared between training and test inflate the
 bucket-number control (0.67 against 0.53 with a split disjoint in victims and cascades; on the real graphs, under the victim split,
 the bucket number alone reaches an AUC of up to 0.99) and the temporal
-model's results. Conversely,
+model's results (in the auxiliary environment without propagation its AUC at fan-out 5 falls from 0.93 to 0.51);
+counting alarms on training events is a separate error (rank average: 0.93 of campaigns over the whole week, 0.71
+on the test part only, 0.59 with the disjoint split; the latter differences also reflect fewer events per campaign
+and fewer test campaigns). Conversely,
 imposing bucket-level causality instead of event-level causality
 (within-bucket blindness) is a source of deflation, not inflation,
 of the result. Third, once the
@@ -368,7 +379,7 @@ ograniczony/nieograniczony (sekcja~\ref{sec:k-realne}, tab.~\ref{tab:k-snap}).
 \item[środowisko cb] --- wariant środowiska kaskady bez bitu rytmu
 w~cechach (detektory odniesienia \texttt{cb\_*}; tab.~\ref{tab:k-baselines}).
 \item[fan-out] --- liczba odbiorców pojedynczej wysyłki; martwe
-pole detektorów ręcznych, ścieżkowych i~wolumetrycznych (GNN temporalny niestabilny między przebiegami: $0{,}48$ i~$0{,}57$ [$0{,}51$; $0{,}61$]) to fan-out $1$ bez propagacji (atak chirurgiczny, tab.~\ref{tab:k-fanout}).
+pole wszystkich badanych detektorów to fan-out $1$ bez propagacji (atak chirurgiczny, tab.~\ref{tab:k-fanout}).
 \item[kanał zapisu] --- źródło danych, do którego atakujący może dopisywać; zasada kanału zapisu:
 trwałego sygnału szukać poza kanałem zapisu atakującego, w~kanale, którego nie może on też ominąć (rozdz.~\ref{rozd:podstawy},
 sekcja~\ref{sec:s-kanal}).
