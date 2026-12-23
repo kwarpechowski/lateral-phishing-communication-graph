@@ -12,15 +12,15 @@ z~każdą statyczną relacją jest wykrywalne z~relacji i~czasu kaskady.
 Hierarchia detektorów jest jednoznaczna w~środowisku syntetycznym
 przy ocenie na tygodniu ataku i~podziale po ofiarach (tab.~\ref{tab:k-detektory}:
 1-hop \TabKOnehopAUC; GNN
-statyczny \TabKStaticAUC; \emph{ręczny kontekst} \TabKCtxAUC{} z~czułością
-operacyjną \TabKCtxSens{}@1\%; temporalny GNN \TabKTemporalAUC; COMPA
+statyczny $0{,}83$; \emph{ręczny kontekst} \TabKCtxAUC{} z~czułością
+operacyjną \TabKCtxSens{}@1\%; temporalny GNN $0{,}83$; COMPA
 najsłabsza w~rankingu, \TabKCompaAUC, z~najlepszą czułością \TabKCompaSens):
-nauczony temporalny GNN nie dodaje nic ponad cechy ręczne, a~tasowanie czasu go nie porusza --- nie ma przewagi do
-zniszczenia. Przy podziale rozłącznym po ofiarach i~kaskadach (tab.~\ref{tab:d-r20-hier}) kontrola numeru kubełka
-spada z~$0{,}67$ do $0{,}53$, kontekst ręczny prowadzi nadal ($0{,}83$), a~GNN statyczny traci najwięcej ($0{,}84\to0{,}76$, najpewniej w~części przez zapamiętanie kaskad,
-poniżej 1-hop i~na poziomie COMPA). Pod atakiem skrytym na grafie studyjnym przy pełnej rozłączności
+nauczony temporalny GNN nie dodaje nic ponad cechy ręczne, a~tasowanie czasu go nie porusza (kontrola na starych
+cechach węzłów) --- nie ma przewagi do zniszczenia. Przy podziale rozłącznym po ofiarach i~kaskadach
+(tab.~\ref{tab:d-r20-hier}) kontrola numeru kubełka spada z~$0{,}67$ do $0{,}53$, kontekst ręczny prowadzi nadal
+($0{,}83$), a~GNN statyczny i~temporalny mają $0{,}82$. Pod atakiem skrytym na grafie studyjnym przy pełnej rozłączności
 (sekcja~\ref{sec:d-r20}) kontrola wynosi $0{,}52$--$0{,}59$, kontekst ręczny jest ponad nią od $K{=}1$ w~harmonogramie det
-i~od $K{=}2$ w~emp i~wyprzedza COMPA o~$0{,}13$--$0{,}28$ AUC przy $K{\le}5$ ($0{,}17$--$0{,}28$ w~kontrastach prerejestrowanych), a~model temporalny jest przy $K{\le}2$ na poziomie losowym;
+i~od $K{=}2$ w~emp i~wyprzedza COMPA o~$0{,}13$--$0{,}28$ AUC przy $K{\le}5$ ($0{,}17$--$0{,}28$ w~kontrastach prerejestrowanych), a~model temporalny jest przy $K{\le}2$ na poziomie losowym i~od $K{=}3$ wychodzi ponad liczniki;
 pod generatorem kontrolnym emp2 kontekst nie wyprzedza istotnie COMPA (H18-A2), a~ponad kontrolę wychodzi tylko
 w~wariantach z~gęstszym tłem i~zarazem większym atakiem, więc zgodnie z~prerejestracją wniosek dotyczy harmonogramu det
 --- wariantu o~najsilniejszej sygnaturze odstępów (przy tle $\times3$ KS $0{,}43$--$0{,}53$ wobec $0{,}18$--$0{,}21$ pod emp2).
@@ -29,16 +29,16 @@ wśród sąsiadów ofiary jest wobec niej redundantny), czyli czas przekazania, 
 poza oknem cech kontekst słabnie (ponad położenie ataku $+0{,}04$ zamiast $+0{,}24$ AUC) i~traci przewagę nad
 licznikiem okienkowym, którego szersze okno nie przekracza (R21--R23, sekcje~\ref{sec:d-r21}--\ref{sec:d-r23}).
 Replikacja na realnych grafach --- w~protokole pełnej gęstości tła, przy podziale rozłącznym po ofiarach
-i~kaskadach i~losowej kolejności w~kubełku (R24) ---
+i~kaskadach i~losowej kolejności w~kubełku (R24; Enron i~GNN przeliczone w~R27 po usunięciu kopii wiadomości) ---
 \emph{ogranicza} to twierdzenie zamiast je powielać. Na pełnym
 strumieniu Enronu i~obu grafach SNAP z~prawdziwym zegarem detektor
 wolumetryczny, goły lub okienkowy, ma najwyższe AUC w~$13$ z~$14$ reżimów (w~czternastym różnica jest
 nieistotna), a~przeciw atakującym skrytym wyprzedza kontekst ręczny o~$0{,}16$--$0{,}35$ AUC i~GNN temporalny
-o~$0{,}17$--$0{,}28$. Ten sam przebieg pokazał, że przy podziale po ofiarach sam numer kubełka daje na tych
+o~$0{,}13$--$0{,}27$. Ten sam przebieg pokazał, że przy podziale po ofiarach sam numer kubełka daje na tych
 grafach AUC do $0{,}99$.
 Uczciwa granica panelu to atakujący \emph{adaptacyjny} --- własne
 aktywne kubełki, tylko dawni adresaci --- który na Enronie ścina wolumetryczny
-z~$0{,}98$ do $0{,}90$ i~około pięciokrotnie obniża jego czułość, a~w~wariancie ograniczonym do $7$~dni na
+z~$0{,}95$ do $0{,}72$, a~czułość z~$0{,}34$ do $0{,}04$, a~w~wariancie ograniczonym do $7$~dni na
 SNAP odbiera mu punkt pracy. Protokół ewaluacji (w~tym gęstość tła) okazuje się
 wyborem projektowym pierwszej kolejności. Pod protokołem
 matched-core (w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości tła na kubełek na Enronie, $19$--$42$ na SNAP) ten sam detektor
@@ -52,17 +52,15 @@ w~środowisku bez bitu rytmu; przy fan-oucie $1$
 z~propagacją sygnał istnieje, np.\ kontekst $0{,}72$ przy $K{=}1$ w~harmonogramie deterministycznym);
 propagacja nie jest konieczna (przy $p_{\mathrm{inf}}=0$ i~fan-oucie
 $\ge2$ wykrywalność wraca; przy wysyłkach rozłożonych w~czasie widzi ją tylko detektor wolumetryczny, przez łączną
-aktywność nadawcy --- kontekst ręczny, hopper i~GNN temporalny są losowe przy podziale rozłącznym,
+aktywność nadawcy, i~słabiej GNN temporalny --- kontekst ręczny i~hopper są losowe,
 a~przy prawdziwym burście także fala odbiorcza, sekcja~\ref{sec:d-r18}). Sygnał kontekstu ręcznego nie degraduje ze skalą (przy
 równym budżecie treningu brak dowodu degradacji modelu nauczonego ze skalą),
 a~szum etykiet obniża AUC detektorów ręcznych, ścieżkowych i~wolumetrycznych
 (o~$0{,}04$--$0{,}05$ przy $20\%$; teza, że najszybciej traci model nauczony, upadła --- przy podziale rozłącznym jest on
-w~tym środowisku losowy już bez szumu, tab.~\ref{tab:k-noise}). Na poziomie kampanii, przy budżecie $1$ fałszywego
-alarmu na $1000$ wiadomości, na kampaniach testowych obciętych do ofiar testowych (oszacowanie od dołu) atak skryty
-(emp) przy $K{\le}3$ wykrywany jest najwyżej w~$3\%$, a~w~kaskadzie domyślnej COMPA wykrywa $35\%$ kampanii
-(tab.~\ref{tab:k-kampanie}); na pełnych kampaniach ocena pojedynczych wiadomości wykrywa $12$--$17\%$ przy
-$K{\le}3$ i~$76\%$ w~kaskadzie domyślnej (tab.~\ref{tab:k-kampanie-pelne}; inny protokół i~detektor, wynik
-opisowy). Ze
+w~tym środowisku na poziomie kontroli już bez szumu, tab.~\ref{tab:k-noise}). Na poziomie kampanii, przy budżecie $1$ fałszywego
+alarmu na $1000$ wiadomości, przy treningu na osobnej symulacji, ocenie pełnych kampanii i~progu łączonym po
+przebiegach, atak skryty (emp) przy $K{\le}3$ wykrywany jest najwyżej w~$8\%$ kampanii, a~w~kaskadzie domyślnej
+COMPA wykrywa $55\%$, a~średnia rang $82\%$ (R27, tab.~\ref{tab:k-kampanie}). Ze
 wzrostem skali kontekst ręczny prowadzi w~AUC, a~detektor wolumetryczny (COMPA) w~czułości
 przy FPR $1\%$ (sekcja~\ref{sec:k-stabilnosc}).
 Przy realnej prewalencji
@@ -126,7 +124,8 @@ wykrywa z~konstrukcji (w~kanale przejęć $0{,}055$ przy AUC równym warstwie cz
 warstwy czasowej zostaje przy tym zachowany, choć osłabiony (AUC
 $\RhythmLeakyAUC\to\RhythmSplitAUC$), więc zawyżenie dotyczy głównie punktu pracy. To wielkość zmierzona
 w~tym ustawieniu dla jednobitowej cechy rytmu, nie ogólna miara ceny naruszenia warunku przyczynowości, przy ataku zdefiniowanym
-względem tej cechy, na podzbiorze korpusu Enron.
+względem tej cechy, na podzbiorze korpusu Enron (liczby Enronu w~RQ3 i~RQ4 pochodzą z~maildira z~kopiami wiadomości i~nie zostały
+przeliczone).
 
 \paragraph{RQ5 (granice detekcji fabrykacji).} Fabrykacja losowana
 z~rozkładu łącznego prawdziwych śladów jest krawędziowo
@@ -217,6 +216,11 @@ rozdziału formalnego do pętli (sekcja~\ref{sec:s-towarzyszace}).
 \section{Ograniczenia}
 \label{sec:z-ograniczenia}
 
+Niezależny audyt kodu wykrył w~trakcie pracy trzy błędy (kopie wiadomości w~Enronie, cechy GNN liczone tylko
+z~treningu, start kaskad w~blaście). Przeliczono to, czego dotyczyły tabele główne; część starszych tabel dodatku
+i~wyniki Enronu z~rozdziału~\ref{rozd:multipleks} nadal stoją na wadliwych danych i~są tak oznaczone
+(sekcja~\ref{sec:d-r27}). Błędy te przeszły testy przyczynowości, więc nie można wykluczyć dalszych.
+
 Żaden publiczny korpus nie łączy realnych kont z~etykietowanymi
 przejęciami i~ich propagacją, dlatego złośliwość w~naszych
 eksperymentach jest syntetyczna. Walidujemy w~niej mechanizm ---
@@ -233,7 +237,7 @@ prawdziwy, ataki są wstrzyknięte. Sommer i~Paxson~\citep{sommer2010outside}
 ostrzegają, że dane symulowane wystarczają do sprawdzenia mechanizmu,
 ale nie do oceny skuteczności w~środowisku, i~tak je tu traktujemy.
 Parametry kaskady i~tempo wysyłek są nasze; przeglądy parametrów pokazują, że lider zmienia się
-z~reżimem kaskady (przy $p_{\mathrm{inf}}\le0{,}1$ detektor wolumetryczny zrównuje się z~kontekstem ręcznym, a~przy głębokości $1$ prowadzi;
+z~reżimem kaskady (przeglądy sprzed R27; przy $p_{\mathrm{inf}}\le0{,}1$ detektor wolumetryczny zrównuje się z~kontekstem ręcznym, a~przy głębokości $1$ prowadzi;
 sekcja~\ref{sec:k-stabilnosc}), ale atak na jednego odbiorcę bez propagacji pozostaje poza sygnałem
 wszystkich badanych detektorów. Skala jest ograniczona ($N{=}150$ w~studium;
 realne grafy do $\sim\!2$k węzłów), a~graf studyjny jest gęstszy
@@ -250,10 +254,10 @@ brzegowej sygnatury czasowej iniekcji. Na grafie studyjnym kontrola samego numer
 kubełka utrzymuje AUC \TabKBucketCtlAUC{} przy ocenie wyłącznie na tygodniu ataku
 (tab.~\ref{tab:k-detektory}), ale przebiegi kontrolne R19 i~R20 przypisują to zapamiętywaniu kubełków kaskad
 wspólnych dla treningu i~testu (przy pełnej rozłączności $0{,}53$, sekcje~\ref{sec:d-r19} i~\ref{sec:d-r20}), czyli
-warunkowi (ii); w~uprzęży skrytej kontrola zostaje jednak przy pełnej rozłączności na $0{,}52$--$0{,}59$ (det, emp)
+warunkowi (ii); w~uprzęży skrytej kontrola zostaje jednak przy pełnej rozłączności na $0{,}52$--$0{,}59$ (det, emp, $K{\le}5$; blast po R27 $0{,}56$ i~$0{,}50$)
 i~$0{,}55$--$0{,}67$ (emp2), więc tam warunek (iii) nie jest w~pełni spełniony. Na grafach realnych rozłączenie
 obniża kontrolę z~$0{,}70$--$0{,}99$ do $0{,}41$--$0{,}76$, ale sonda samego czasu wstrzyknięcia nadal rozdziela
-strumienie z~AUC $0{,}76$--$0{,}97$ we wszystkich reżimach (tab.~\ref{tab:d-r24-ctrl}), więc warunek (iii) nie jest
+strumienie z~AUC $0{,}76$--$0{,}92$ we wszystkich reżimach (tab.~\ref{tab:d-r24-ctrl}), więc warunek (iii) nie jest
 tam spełniony i~bezwzględne wyniki na tych grafach nie są oszacowaniem wykrywalności.
 
 Ograniczenia rozdziału~\ref{rozd:kg} wymagają osobnego

@@ -30,7 +30,7 @@ ataku zdefiniowanym względem cechy rytmu --- a~nie ogólna miara (sekcja~\ref{s
 
 \paragraph{Warunek (b): podział po ofiarach i~organizacjach.} Przebiegi kontrolne R19 i~R20 dodają do tego
 warunku rozłączność po kaskadach: kaskady wspólne dla treningu i~testu zawyżają kontrolę numeru kubełka
-w~hierarchii detektorów ($0{,}67\to0{,}53$), najpewniej w~części wynik GNN statycznego ($0{,}84\to0{,}76$; zależność niemonotoniczna, mniejsza próba treningowa) i~wyniki modelu temporalnego
+w~hierarchii detektorów ($0{,}67\to0{,}53$) i~wyniki modelu temporalnego
 w~reżimie skrytym (sekcje~\ref{sec:d-r19} i~\ref{sec:d-r20}).
 Bez rozłączności ofiar cechy agregujące po otoczeniu ofiary
 wykorzystują zdarzenia ataku z~okresu ewaluacji w~treningu
@@ -38,9 +38,9 @@ wykorzystują zdarzenia ataku z~okresu ewaluacji w~treningu
 (sekcja~\ref{sec:k-stabilnosc}) pokazuje dodatkowo, że miarą
 jest wtedy \emph{transfer ryzyka} (z~zastrzeżeniem, że konta firm testowych mogą występować
 w~treningu jako nadawcy, sekcja~\ref{sec:k-stabilnosc}). Ze wzrostem skali najlepiej
-transferuje kontekst ręczny (na każdej skali prowadzi w~AUC), a~model nauczony ma na każdej skali niższy punkt pracy niż kontekst ręczny i~COMPA, ale przy równym budżecie treningu
-brak dowodu jego degradacji ze skalą (czułość@1\% GNN przy 200 firmach niższa o~$0{,}03$ [$-0{,}01$; $0{,}06$] niż przy 19, test prerejestrowany, sekcja~\ref{sec:d-r18};
-przy podziale rozłącznym także po kaskadach $0{,}005$ [$-0{,}03$; $0{,}05$], R25, sekcja~\ref{sec:d-r25})
+transferuje kontekst ręczny (na każdej skali ma AUC nie niższe niż model nauczony), a~model nauczony ma na każdej skali niższy punkt pracy niż COMPA, ale
+brak dowodu jego degradacji ze skalą (przy podziale rozłącznym po ofiarach i~kaskadach różnica czułości@1\% GNN między 19 a~200 firmami to $-0{,}004$
+[$-0{,}05$; $0{,}05$], R27, sekcja~\ref{sec:d-r27})
 --- zmiana
 protokołu zmienia ranking detektorów, więc protokół jest częścią
 wyniku, nie tłem.
@@ -48,7 +48,8 @@ wyniku, nie tłem.
 \paragraph{Warunek (c): usunięcie sygnatury iniekcji.} Sonda czasowa (klasyfikator GBM na historii
 odstępów i~aktywności nadawcy; lemat~\ref{lem:probe} pełni wobec niej rolę heurystyki) mierzy brzeg
 sygnału zależny od czasu wysyłek; w~przebiegu matched-core Enronu zostaje ona po zastąpieniu odstępów
-na $0{,}71$, więc warunek (c) nie jest tam w~pełni spełniony. Po zastąpieniu odstępów iniekcji
+na $0{,}71$, więc warunek (c) nie jest tam w~pełni spełniony (przebieg z~kopiami wiadomości i~starymi cechami GNN,
+nieprzeliczony, sekcja~\ref{sec:d-r27}). Po zastąpieniu odstępów iniekcji
 rozkładem tła detektor temporalny
 zachowuje przewagę $+0{,}10$ AUC nad wolumetrycznym (Enron
 $0{,}79$ wobec $0{,}69$, tab.~\ref{tab:d-rzadkie-tlo}), podczas gdy cechy ręczne spadają blisko
@@ -58,7 +59,7 @@ wynik ($0{,}79$), więc przewaga, która przeżywa, jest sygnałem niezależnym 
 liczona z~całego korpusu, więc także look-ahead strukturalny),
 a~nie interakcyjnym (osłabione tw.~\ref{thm:injection}); to pomiar protokołu rzadkiego
 tła (tło $3{:}1$ do zdarzeń ataku, w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości na kubełek osi) --- przy pełnej gęstości
-wolumetria osiąga $0{,}97$--$0{,}98$ (tab.~\ref{tab:k-enron}).
+wolumetria osiąga $0{,}94$--$0{,}95$ (tab.~\ref{tab:k-enron}).
 
 \paragraph{Warunek (d): realistyczna fabrykacja.} Przegląd poziomów fabrykacji
 sekcji~\ref{sec:m-fabrykacja} pokazuje erozję stopniową
@@ -89,14 +90,13 @@ ogranicza twierdzenie --- dominuje detekcja wolumetryczna,
 a~uczciwą granicą panelu jest atakujący adaptacyjny.
 \item \textbf{RQ2 (granice sygnału; rozdz.~\ref{rozd:kaskada})} ---
 bez propagacji wykrywalność wymaga fan-outu $\ge2$ (przy zerowej zakaźności i~wysyłkach rozłożonych w~czasie łączną
-aktywność nadawcy widzi tylko detektor wolumetryczny, a~ręczne cechy odbiorcze, hopper i~GNN temporalny są na poziomie
+aktywność nadawcy widzą detektor wolumetryczny i, słabiej, GNN temporalny, a~ręczne cechy odbiorcze i~hopper są na poziomie
 losowym; przy prawdziwym burście
 rosną do $0{,}71$--$0{,}84$, sekcja~\ref{sec:d-r18}); przy fan-oucie $1$ sygnał daje
 propagacja; sygnał odbiorczy nie degraduje ze skalą w~kontekście ręcznym
 (przy równym budżecie treningu brak dowodu degradacji modelu nauczonego ze skalą), szum etykiet obniża AUC detektorów ręcznych, ścieżkowych i~wolumetrycznych (model nauczony w~\texttt{cb} jest przy
-podziale rozłącznym losowy już bez szumu), na poziomie kampanii przy budżecie $1/1000$ atak skryty (emp) $K{\le}3$ jest
-wykrywany w~mniejszości kampanii ($12$--$17\%$ na pełnych kampaniach, R26, opisowo; najwyżej $3\%$ na kampaniach
-obciętych, R25), a~przy realnej
+podziale rozłącznym na poziomie kontroli już bez szumu), na poziomie kampanii przy budżecie $1/1000$ atak skryty (emp) $K{\le}3$ jest
+wykrywany w~małej części kampanii (najwyżej $8\%$ kampanii przy progu łączonym, R27), a~przy realnej
 prewalencji pozostaje instrumentem triażu.
 \item \textbf{RQ3 (sygnał międzywarstwowy;
 rozdz.~\ref{rozd:multipleks})} --- tak, warunkowo: multipleks
@@ -149,19 +149,20 @@ odbioru i~wysyłki w~kaskadzie (świeżość nadawcy; burst w~otoczeniu odbiorcy
 atakującego, który nie opóźnia przekazania poza okno cech, sekcja~\ref{sec:s-kanal}) i~spójność międzywarstwowa wobec prawdziwego
 pokrycia nadawcy (rozdz.~\ref{rozd:multipleks}). Składowa porządkowa przeżywa kontrolę
 permutacji w~części reżimów (tab.~\ref{tab:d-permutacje}), ale przy pełnej gęstości tła nie daje istotnej
-wygranej z~wolumetrią w~żadnym reżimie (R24, sekcja~\ref{sec:k-realne}; w~matched-core daje ją w~blaście Enronu: $0{,}93$, po permutacji $0{,}78$, wobec $0{,}87$ wolumetrii;
+wygranej z~wolumetrią w~żadnym reżimie (R24, sekcja~\ref{sec:k-realne}; w~matched-core daje ją w~blaście Enronu: $0{,}93$, po permutacji $0{,}78$, wobec $0{,}87$ wolumetrii, ale to dane z~kopiami
+wiadomości i~stare cechy GNN, nieprzeliczone;
 w~reżimie skrytym GNN wygrywa tam także po permutacji czasu, więc nie dzięki porządkowi). Kontrole permutacji
-na grafach realnych liczono w~protokole z~regułą remisów zależną od etykiety i~R24 ich nie powtarzał. Sam brzeg czasowy jest
+na grafach realnych liczono w~protokole z~regułą remisów zależną od etykiety, na Enronie z~kopiami wiadomości, i~ich nie powtórzono. Sam brzeg czasowy jest
 silny pod wyrocznią (rhythm-only $0{,}77$ po
 naprawie generatora, tab.~\ref{tab:k-detektory}; etykietowo-ślepa estymacja rytmu daje
 $0{,}70$ w~kaskadzie domyślnej i~$0{,}53$ przy $K{=}1$ (tab.~\ref{tab:k-stealth}), gdzie głodzą ją
 nadawcy bez historii, a~przy większym zasięgu ogranicza ją szum
-estymacji). GNN statyczny rankinguje przy podziale po ofiarach blisko
-najlepszych detektorów (AUC $0{,}84$, czułość $0{,}12$; tab.~\ref{tab:k-detektory}), ale przy podziale rozłącznym
-po ofiarach i~kaskadach spada do $0{,}76$, poniżej 1-hop i~na poziomie COMPA (tab.~\ref{tab:d-r20-hier}), więc jego wynik
-jest w~części zapamiętaniem kaskad; uczy
+estymacji). GNN statyczny rankinguje blisko
+najlepszych detektorów (AUC $0{,}83$, czułość $0{,}14$, tab.~\ref{tab:k-detektory}; przy podziale rozłącznym po
+ofiarach i~kaskadach $0{,}82$, tab.~\ref{tab:d-r20-hier}; dawne $0{,}76$ było skutkiem błędu w~cechach węzłów,
+sekcja~\ref{sec:d-r27}); uczy
 się też na cechach krawędzi z~bitem rytmu, więc rozprawa nie rozdziela wkładu samej topologii od
-wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji i~bez burstu cechy odbiorcze ręczne i~ścieżkowe oraz GNN temporalny nie niosą sygnału, a~sygnał aktywności nadawcy wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
+wkładu czasu (sekcja~\ref{sec:k-hierarchia}). Sam sygnał ma mierzalne granice: bez propagacji i~bez burstu cechy odbiorcze ręczne i~ścieżkowe nie niosą sygnału, a~sygnał aktywności nadawcy (wolumetria, GNN temporalny) wymaga fan-outu $\ge2$ (martwe pole: fan-out $1$ bez dalszej kaskady),
 szum etykiet, prewalencja
 (triaż, nie autonomiczna obrona).
 
@@ -266,7 +267,7 @@ leży w~całości w~kanale zapisu atakującego (R21, sekcja~\ref{sec:d-r21}).
 Zasady nie można też odwrócić automatycznie. Znane są \emph{kontrprzykład kierunku odwrotnego i~przypadek, który wymusił warunek ominięcia}: (i)~liczniki po stronie nadawcy
 --- kanał, do którego atakujący \emph{ma} zapis --- wygrywają na
 realnych grafach przy pełnej gęstości tła (Enron: COMPA
-$0{,}97$--$0{,}98$, tab.~\ref{tab:k-enron}); w~reżimach skrytych ($0{,}97$ i~$0{,}98$) mimo zapisu
+$0{,}94$--$0{,}95$, tab.~\ref{tab:k-enron}); w~reżimach skrytych ($0{,}94$ i~$0{,}95$) mimo zapisu
 atakującego jego budżet (jedna wysyłka na kubełek) nie wystarcza
 do podrobienia normalnej wolumetrii, także gdy nosicielami są tylko konta niedawno aktywne (R24); sygnatury
 czasu wstrzyknięcia to jednak nie usuwa (sekcja~\ref{sec:k-ograniczenia}); (ii)~warstwy wewnętrzne
@@ -297,13 +298,14 @@ falę wyborem odbiorców i~czasu wysyłek. Rozkładanie wysyłek w~czasie likwid
 a~bez propagacji likwiduje też sygnał odbiorczy czytany przez cechy ręczne: w~ataku chirurgicznym
 ręczne cechy odbiorcze mają $0{,}71$--$0{,}84$ przy prawdziwym burście i~$0{,}50$--$0{,}53$ przy wysyłkach
 rozłożonych co $8$ kubełków (fan-out $\ge2$, sekcja~\ref{sec:d-r18}; podział po ofiarach). Przy wysyłkach rozłożonych
-i~podziale rozłącznym ślad widzi tylko detektor wolumetryczny ($0{,}66$--$0{,}82$), przez łączną aktywność nadawcy;
-model temporalny jest losowy ($0{,}45$--$0{,}51$), a~jego dawne $0{,}73$--$0{,}93$ przy podziale po ofiarach było
-wyciekiem przez nadawcę wspólnego dla treningu i~testu (R25, tab.~\ref{tab:k-fanout}). Pod atakiem skrytym z~propagacją sygnał odbiorczy niesie
+i~podziale rozłącznym ślad widzą detektory czytające łączną aktywność nadawcy: wolumetryczny ($0{,}66$--$0{,}82$)
+i~GNN temporalny ($0{,}55$--$0{,}75$; przy podziale po ofiarach $0{,}66$--$0{,}82$, więc przez nadawcę wspólnego dla
+treningu i~testu przecieka kilka setnych). Dawny spadek GNN do poziomu losowego był w~większości błędem w~cechach
+węzłów (R27, tab.~\ref{tab:k-fanout}). Pod atakiem skrytym z~propagacją sygnał odbiorczy niesie
 kaskada (tab.~\ref{tab:k-stealth}), a~nie samo skupienie odbiorców w~przestrzeni. Martwe pole to fan-out $1$
 bez propagacji --- atak na jednego odbiorcę bez dalszej kaskady nie tworzy burstu ani fali w~żadnym
 wariancie R18-D (detektory ręczne, ścieżkowe i~wolumetryczne na poziomie losowym przy wysyłce
-w~jednym kubełku i~rozłożonej; GNN temporalny losowy przy podziale rozłącznym, R25).
+w~jednym kubełku i~rozłożonej; GNN temporalny przy fan-oucie $1$ losowy, R27).
 Wniosek: na grafie studyjnym (przy rzadkim tle matched-core przewaga cech odbiorczych jest w~pierwszym rzędzie
 sygnaturą iniekcji, uwaga~\ref{rem:mc-injection}) przewaga kontekstu nad emisjami konta zachodzi
 tylko wobec atakującego, który nie steruje opóźnieniem przekazania: jej nośnik --- świeżość nadawcy --- leży
@@ -311,7 +313,7 @@ w~kanale zapisu atakującego, a~przy opóźnieniu przekazania poza okno cech kon
 AUC) i~traci przewagę nad licznikiem okienkowym, czyli emisjami konta, które dodają ponad położenie $+0{,}06$--$0{,}08$
 także przy $36$\,h; szersze okno podnosi kontekst tylko do ich poziomu (sekcje~\ref{sec:d-r21}--\ref{sec:d-r23}); na tle o~pełnej
 gęstości emisje konta pozostają silniejsze także pod atakiem
-skrytym (COMPA $0{,}97$--$0{,}98$ wobec $0{,}79$--$0{,}80$
+skrytym (COMPA $0{,}94$--$0{,}95$ wobec $0{,}66$--$0{,}67$
 detektora temporalnego;
 tab.~\ref{tab:k-enron}).
 \item \emph{Multipleks OSINT jako mapa atakującego}

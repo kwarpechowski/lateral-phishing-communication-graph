@@ -40,7 +40,7 @@ def comma_axis(ax, axis="y", nd=2):
 
 
 def fanout():
-    d = pd.read_csv(RES / "r25_C_summary.csv")
+    d = pd.read_csv(RES / "r27_fanout_summary.csv")
     d = d[d.split == "joint"].pivot(index="fanout", columns="detector", values="auc")
     series = [("temporalny-GNN", "GNN temporalny", "#1f77b4", "o", "-"),
               ("COMPA", "wolumetryczny (COMPA)", "#ff7f0e", "s", "-"),
@@ -62,7 +62,7 @@ def fanout():
 
 
 def fusion():
-    s = pd.read_csv(RES / "r24_fusion_summary.csv", dtype={"rezym": str})
+    s = pd.read_csv(RES / "r27_fusion_summary.csv", dtype={"rezym": str})
     w = s.pivot(index=["dataset", "rezym"], columns="detector", values="auc")
     syn = [("cascade", "default"), ("legal", "baseline"), ("legal", "legal-easy"), ("legal", "legal-hard"),
            ("legal", "stealth"), ("legal", "stealth+legal-hard")] + [("stealth", k) for k in ("1", "2", "3", "5", "999")]

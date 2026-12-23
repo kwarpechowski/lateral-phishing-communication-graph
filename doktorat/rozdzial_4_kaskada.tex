@@ -51,14 +51,17 @@ $(s,v,b)$ --- nadawca, odbiorca, kubełek --- są realizacją strumienia
 z~definicji~\ref{def:stream}, a~porządek totalny $t(\event)=(b,\rho)$
 i~historia właściwa $H_{\strict\event}$ --- z~rozdziału
 formalnego. Detektory są budowane z~cech
-zdarzeniowo-przyczynowych w~sensie definicji~\ref{def:causal-feature}, z~dwoma wyjątkami: cech węzłów GNN (stopnie z~całej treningowej części tygodnia ataku, łącznie ze
-zdarzeniami ataku i~późniejszymi od ocenianego) oraz --- na Enronie i~grafach SNAP z~prawdziwym zegarem ---
-zbioru kontaktów $N(\cdot)$, który powstaje z~całej osi czasu korpusu (look-ahead strukturalny),
-a~wraz z~nim bitu kontaktu $\mathbf{1}[s\in N(v)]$, stopni, liczników i~mianowników cech fali
-oraz wyboru rdzenia kont według stopnia (na grafach SNAP z~czasem syntetycznym $N(\cdot)$ jest
-strukturą generującą, jak na grafie studyjnym, więc nie jest look-aheadem; \texttt{exp\_cascade\_realtime\_enron.py},
-\texttt{exp\_cascade\_realgraphs\_temporal.py}). Tabele grafów realnych z~przebiegu R24 (sekcja~\ref{sec:k-realne})
-liczą kontekst ręczny ze zbiorem kontaktów wyłącznie z~wcześniejszych kubełków.
+zdarzeniowo-przyczynowych w~sensie definicji~\ref{def:causal-feature}. W~przebiegach naprawczych R27
+(sekcja~\ref{sec:d-r27}) dotyczy to także wejść GNN: zamiast stopni liczonych z~części treningowej model
+dostaje liczby wcześniejszych wysyłek i~odbiorów nadawcy i~odbiorcy, bez etykiet i~tak samo przy każdym
+podziale. Dwa wyjątki pozostają w~wynikach, których R27 nie przeliczył: cechy węzłów GNN (stopnie z~historii
+i~treningowej części tygodnia ataku, łącznie ze zdarzeniami ataku i~późniejszymi od ocenianego) oraz --- na
+Enronie i~grafach SNAP z~prawdziwym zegarem --- zbiór kontaktów $N(\cdot)$ z~całej osi czasu korpusu
+(look-ahead strukturalny), a~wraz z~nim bit kontaktu $\mathbf{1}[s\in N(v)]$, stopnie, liczniki i~mianowniki
+cech fali oraz wybór rdzenia kont według stopnia (na grafach SNAP z~czasem syntetycznym $N(\cdot)$ jest
+strukturą generującą, jak na grafie studyjnym; \texttt{exp\_cascade\_realtime\_enron.py},
+\texttt{exp\_cascade\_realgraphs\_temporal.py}). Tabele grafów realnych (sekcja~\ref{sec:k-realne}) liczą
+kontekst ręczny i~bit kontaktu GNN wyłącznie z~wcześniejszych kubełków.
 Liczniki wolumetryczne i~pamięć modelu temporalnego widzą wyłącznie
 zdarzenia o~\emph{ściśle wcześniejszym} znaczniku czasu; jest to
 konsekwencja napraw wycieków opisanych w~rozdziale~\ref{rozd:wstep}
@@ -80,9 +83,10 @@ ruch:
 reżim bazowy hierarchii detektorów;
 \item \emph{atak skryty} (każdy nosiciel wysyła najwyżej $K$ wiadomości, aż do $K{=}1$, czyli fan-outu $1$
 na nosiciela, po jednej na kubełek; kubełek wysyłki jest liczony modulo długość tygodnia, więc wysyłka
-wypadająca za koniec tygodnia zawija się na jego początek, przed infekcję nosiciela --- przebieg kontrolny
-R18 zmierzył, że dotyczy to najwyżej $2{,}5\%$ wysyłek w~harmonogramie det i~$5{,}3\%$ w~emp,
-tab.~\ref{tab:d-r18-shares}). Burst nadawczy jest rozsmarowany w~czasie --- reżim,
+wypadająca za koniec tygodnia zawija się na jego początek, przed infekcję nosiciela; w~harmonogramach det i~emp
+przy $K{\ge}5$ dotyczy to $2{,}5$--$13{,}5\%$ wysyłek ataku (po R27 kaskady blastu startują później, więc
+zawinięć jest tam więcej; pomiar R18 na dawnym starcie, tab.~\ref{tab:d-r18-shares}, dawał najwyżej $2{,}5\%$
+w~det i~$5{,}3\%$ w~emp). Burst nadawczy jest rozsmarowany w~czasie --- reżim,
 który \emph{łamie} detekcję wolumetryczną liczników bez okna i~osłabia liczniki okienkowe i~izoluje sygnał
 odbiorczy; zgodnie ze stwierdzeniem~\ref{prop:withinbucket} liczniki
 wolumetryczne --- przyczynowe zdarzeniowo --- widzą rozwijający się
@@ -118,7 +122,7 @@ trzy statystyki odbiorcze: burst (odsetek kontaktów ofiary, które dostały poc
 świeżość nadawcy (freshness) i~propagacja (odsetek kontaktów ofiary, które same wysyłają);
 \item \textbf{GNN statyczny}: topologia zagregowanego grafu, bez czasu;
 \item \textbf{GNN temporalny z~pamięcią węzłów}: pamięć aktualizowana
-porcjami zdarzeń, czytana \emph{przed} aktualizacją porcją, do której należy oceniane zdarzenie --- cechy krawędzi i~odczyt pamięci są przyczynowe (def.~\ref{def:causal-feature}), cechy węzłów (stopnie z~treningowej części tygodnia ataku) --- nie; warunku czasowego
+porcjami zdarzeń, czytana \emph{przed} aktualizacją porcją, do której należy oceniane zdarzenie --- cechy krawędzi i~odczyt pamięci są przyczynowe (def.~\ref{def:causal-feature}), wejścia węzłowe w~R27 liczą tylko zdarzenia wcześniejsze (w~przebiegach sprzed R27 stopnie z~treningowej części tygodnia ataku nie były przyczynowe); warunku czasowego
 podziału z~def.~\ref{def:causal-detector}(b) protokół nie realizuje, bo trening i~test pochodzą
 z~tego samego tygodnia ataku i~różnią się ofiarami;
 \item \textbf{COMPA (wolumetryczny)}: trzy liczniki nadawcy bez okna wielokubełkowego ---
@@ -253,8 +257,8 @@ mechanizmu, hierarchia detektorów \\
 (\texttt{synthetic:600} pakietu \texttt{cascadebench}), bez bitu rytmu & te same reżimy kaskady;
 fan-out ataku chirurgicznego, szum etykiet & 20 & panel detektorów odniesienia
 (tab.~\ref{tab:k-baselines}--\ref{tab:k-noise}) \\
-Enron \citep{klimt2004enron} & prawdziwy; obcięte okno 1998--2002, $1{,}67$~mln zdarzeń-doręczeń (bez deduplikacji kopii),
-${\approx}1975$ kont, ${\approx}228$ zdarzeń tła na kubełek & wstrzyknięte, projekt
+Enron \citep{klimt2004enron} & prawdziwy; obcięte okno 1998--2002, kopie wiadomości usunięte ($254\,673$ unikalne wiadomości z~$517\,401$ plików, $1{,}36$~mln zdarzeń-doręczeń w~całym korpusie wobec $3{,}61$~mln przed deduplikacją),
+rdzeń ${\approx}1974$ kont & wstrzyknięte, projekt
 dopasowany, adresaci przyczynowi; reżimy naiwny, skryty ($K{=}2$), adaptacyjny ($K{=}2$) & 20 (GNN: 8) & walidacja przy
 pełnej gęstości tła \\
 \texttt{email-Eu-core} \citep{paranjape2017motifs} & prawdziwy, własne znaczniki czasu &
@@ -268,10 +272,10 @@ jak wyżej & 20 (GNN: 10) & walidacja kierunkowa \\
 \paragraph{Ziarno i~podział.} Ziarno losuje symulację strumienia (konta początkowe kaskad,
 propagację, ruch legalny i~rytm) oraz podział po ofiarach. W~hierarchii detektorów (tab.~\ref{tab:k-detektory}) inicjalizacja GNN nie jest
 ustawiana osobno dla każdego ziarna, ale zmienia się między nimi w~sposób zależny od kolejności;
-w~pozostałych eksperymentach jest ustawiana z~ziarna (sekcja~\ref{sec:k-protokol}). Główne wyniki na grafie studyjnym dotyczą podziału po ofiarach, tabele grafów realnych i~fuzja (R24) ---
+w~pozostałych eksperymentach jest ustawiana z~ziarna (sekcja~\ref{sec:k-protokol}). Główne wyniki na grafie studyjnym dotyczą podziału po ofiarach, tabele grafów realnych i~fuzja (R24, R27) ---
 podziału rozłącznego po ofiarach i~kaskadach, a~walidacja indukcyjna --- podziału po organizacjach. Alarmy na
 poziomie kampanii, atak chirurgiczny, szum etykiet i~walidacja indukcyjna zostały przeliczone przy podziale
-rozłącznym (R25, sekcja~\ref{sec:d-r25}).
+rozłącznym (R27, sekcja~\ref{sec:d-r27}).
 
 \paragraph{Środowisko obliczeniowe.} Wszystkie eksperymenty uruchomiono w~Pythonie na CPU,
 z~wersjami bibliotek przypiętymi w~pliku \texttt{requirements.txt} paczki reprodukcyjnej:
@@ -331,10 +335,11 @@ kontaktu; zdradzają ją wyłącznie czas i~fala po stronie odbiorców.}
 
 Przejęte konto przechodzi każdą relację statyczną, więc sama pozycja
 w~grafie niesie mało sygnału operacyjnego. GNN statyczny osiąga AUC
-$0{,}84$, ale czułość@FPR$1\%$ tylko $0{,}12$
-(tab.~\ref{tab:k-detektory}; przy podziale po ofiarach --- przy podziale rozłącznym po ofiarach i~kaskadach
-$0{,}76$ i~$0{,}08$, poniżej 1-hop i~na poziomie COMPA, a~po samych kaskadach $0{,}62$, tab.~\ref{tab:d-r20-hier}) --- praktycznie tyle co ręczny
-kontekst kaskadowy. Wariant GNN statycznego uczy się tu jednak na
+$0{,}83$, ale czułość@FPR$1\%$ tylko $0{,}14$
+(tab.~\ref{tab:k-detektory}; przy podziale po ofiarach --- przy rozłącznym po ofiarach i~kaskadach
+$0{,}82$ i~$0{,}11$, tab.~\ref{tab:d-r20-hier}). Wcześniejsze $0{,}76$ przy podziale rozłącznym i~$0{,}62$ po
+samych kaskadach były skutkiem błędu w~cechach węzłów (stopnie liczone tylko z~treningu,
+sekcja~\ref{sec:d-r27}), a~nie zapamiętania kaskad. Wariant GNN statycznego uczy się tu na
 cechach krawędzi 1-hop, które zawierają bit rytmu
 (\texttt{exp\_cascade.py}, macierz \texttt{ef}), więc rozprawa
 \emph{nie rozdziela} w~tym miejscu wkładu topologii od wkładu
@@ -347,14 +352,14 @@ na cechy. Lokalne cechy 1-hop rankują ataki, ale nie wyzwalają alarmu
 niżej w~rankingu ($0{,}77$), ale zachowuje najlepszą czułość operacyjną ($0{,}24$),
 a~\emph{ręczny kontekst kaskadowy} prowadzi w~rankingu (AUC $0{,}85$,
 czułość $0{,}12$). Nauczony temporalny GNN z~pamięcią węzłów nie dodaje
-już nic ponad cechy ręczne (AUC $0{,}81$, poniżej kontekstu; kontrola z~wyrocznią $0{,}86$ wobec $0{,}89$ kontekstu). Zgadza się to z~wynikiem
+nic ponad cechy ręczne (AUC $0{,}83$ wobec $0{,}85$; przy podziale rozłącznym $0{,}82$ wobec $0{,}83$). Zgadza się to z~wynikiem
 \citet{cong2023graphmixer}, w~którym prosty model z~ustalonym kodowaniem
 czasu i~najnowszymi sąsiadami dorównuje TGN albo go przewyższa w~predykcji krawędzi. Wcześniejsza przewaga
 modelu nauczonego i~jej spadek po tasowaniu czasu zniknęły po korekcie protokołu, która
 jednocześnie zmieniła zakres oceny, postać tasowania, imputację rytmu w~LightGBM i~rytm
 generatora (dodatek~\ref{dod:ocena}); po
 korekcie protokołu tasowanie czasu nie porusza modelu
-($0{,}81\to0{,}81$) --- nie ma przewagi do zniszczenia, zgodnie z~obserwacją~\ref{prop:shuffle}. Zastrzeżenie do kontroli samej:
+($0{,}81\to0{,}81$; para ze starymi cechami węzłów, tasowania z~cechami R27 nie powtórzono) --- nie ma przewagi do zniszczenia, zgodnie z~obserwacją~\ref{prop:shuffle}. Zastrzeżenie do kontroli samej:
 nawet w~protokole końcowym --- przy ocenie wyłącznie na tygodniu
 ataku --- sam numer kubełka utrzymuje AUC $0{,}67$, więc pozycja
 kubełka w~tygodniu ataku nadal częściowo oddziela atak od tła.
@@ -367,10 +372,10 @@ podziale po ofiarach brzeg czasowy nie został więc usunięty
 w~całości, a~wszystkie detektory w~tab.~\ref{tab:k-detektory} należy czytać względem tego poziomu
 $0{,}67$. Wybór architektury znaczy mniej niż
 paradygmat: biblioteczny TGN \citep{rossi2020temporal} plasuje się na poziomie
-modelu głównego (AUC $0{,}83$; 3 ziarna --- wynik orientacyjny,
+modelu głównego (AUC $0{,}83$, stare cechy węzłów; 3 ziarna --- wynik orientacyjny,
 bez rozrzutu, nie służy do porównań). Bez bitu rytmu kontekst
-zachowuje większość sygnału ($0{,}81$), a~GNN temporalny spada do
-poziomu 1-hop bez rytmu ($0{,}74$); sam bit rytmu to $0{,}70$ estymowany i
+zachowuje większość sygnału ($0{,}81$), a~GNN temporalny ze starymi cechami węzłów (wariantu bez
+rytmu R27 nie przeliczył) spada do poziomu 1-hop bez rytmu ($0{,}74$); sam bit rytmu to $0{,}70$ estymowany i
 $0{,}77$ z~wyroczni.
 
 \begin{table}[htbp]\centering
@@ -380,21 +385,23 @@ Detektor & AUC & czułość@FPR$1\%$ \\
 \midrule
 sam numer kubełka (kontrola) & $0{,}67\pm0{,}04$ & $0{,}00\pm0{,}00$ \\
 1-hop (tabular)            & $0{,}81\pm0{,}02$ & $0{,}02\pm0{,}04$ \\
-GNN statyczny              & $0{,}84\pm0{,}02$ & $0{,}12\pm0{,}06$ \\
+GNN statyczny (R27)        & $0{,}83\pm0{,}02$ & $0{,}14\pm0{,}06$ \\
 \textbf{Ręczny kontekst (tab.)} & $\mathbf{0{,}85\pm0{,}02}$ & $0{,}12\pm0{,}06$ \\
 COMPA (wolumetryczny)      & $0{,}77\pm0{,}02$ & $\mathbf{0{,}24\pm0{,}03}$ \\
-GNN temporalny             & $0{,}81\pm0{,}03$ & $0{,}10\pm0{,}03$ \\
-GNN temporalny (tasowany)   & $0{,}81\pm0{,}02$ & $0{,}09\pm0{,}05$ \\
+GNN temporalny (R27)       & $0{,}83\pm0{,}02$ & $0{,}13\pm0{,}06$ \\
+GNN temporalny (tasowany)$^{\dagger}$ & $0{,}81\pm0{,}02$ & $0{,}09\pm0{,}05$ \\
 kontekst bez bitu rytmu      & $0{,}81\pm0{,}01$ & $0{,}04\pm0{,}02$ \\
-GNN temporalny bez bitu rytmu & $0{,}74\pm0{,}03$ & $0{,}02\pm0{,}02$ \\
+GNN temporalny bez bitu rytmu$^{\dagger}$ & $0{,}74\pm0{,}03$ & $0{,}02\pm0{,}02$ \\
 bit rytmu (est./wyrocznia)   & $0{,}70\pm0{,}03$/$0{,}77\pm0{,}03$ & $0{,}00\pm0{,}00$ \\
-TGN biblioteczny (3 ziarna) & $0{,}83$ & $0{,}08$ \\
+TGN biblioteczny (3 ziarna)$^{\dagger}$ & $0{,}83$ & $0{,}08$ \\
 \bottomrule
 \end{tabular}
 \caption[Hierarchia detektorów kaskady na grafie studyjnym]{Hierarchia detektorów kaskady na grafie studyjnym (podział
 po ofiarach, 20 ziaren, środowisko wielotygodniowe, ocena wyłącznie na
 tygodniu ataku; średnia $\pm$ odchylenie standardowe po ziarnach,
-\texttt{exp\_cascade\_weeks3\_perseed.csv}). Ręczny kontekst
+\texttt{exp\_cascade\_weeks3\_perseed.csv}; wiersze GNN oznaczone R27: \texttt{r27\_hier\_summary.csv}).
+$^{\dagger}$~Liczone ze stopniami węzłów z~części treningowej (błąd opisany w~sekcji~\ref{sec:d-r27}) i~nieprzeliczone;
+nie porównywać wprost z~wierszami R27. Ręczny kontekst
 kaskadowy łączy najwyższy AUC z~miarą czułości operacyjnej; COMPA ma
 najwyższą czułość na tym reżimie, bo jej przyczynowo-zdarzeniowe
 liczniki widzą rozwijający się burst (stw.~\ref{prop:withinbucket}),
@@ -412,25 +419,49 @@ bez rozrzutu) jest orientacyjny i~nie służy do porównań.}
 Uprząż ataku skrytego (\texttt{exp\_cascade\_stealth.py}) różni się od uprzęży
 tab.~\ref{tab:k-detektory}: ma $30$ kaskad, a~tło liczy trzykrotność liczby zdarzeń ataku, rozłożoną
 na trzy tygodnie, więc w~tygodniu oceny prewalencja wynosi ok.~$50\%$, a~tło jest tym rzadsze, im
-mniejsze $K$. Kontrast tab.~\ref{tab:k-detektory} i~tab.~\ref{tab:k-stealth} miesza więc zmianę ataku
+mniejsze $K$. Trzykrotność (w~przeglądzie gęstości trzydziestokrotność) liczona jest po całym trzytygodniowym
+strumieniu; w~samym ocenianym tygodniu ruch legalny to około $1\times$ ($10\times$) objętości ataku. Kontrast tab.~\ref{tab:k-detektory} i~tab.~\ref{tab:k-stealth} miesza więc zmianę ataku
 ze zmianą gęstości tła; załamania COMPA w~reżimie skrytym nie można przypisać wyłącznie
 brakowi burstu. Przebieg kontrolny R18 rozdziela oba czynniki (sekcja~\ref{sec:d-r18}): gęstsze tło
 (trzydziestokrotność ataku zamiast trzykrotności) podnosi AUC COMPA przy $K{=}2$ i~$K{=}3$ o~$0{,}06$--$0{,}07$,
 a~przy tle stałym, równym dla każdego $K$, kontekst ręczny nadal wyprzedza COMPA przy $K{=}2$
 o~$0{,}18$ [$0{,}16$; $0{,}20$] --- kontrast odbiorczy nie jest więc artefaktem zmiennej gęstości tła.
+Oba te pomiary dotyczą podziału po ofiarach. Przy podziale rozłącznym (R27, tab.~\ref{tab:k-gestosc}) tło
+dziesięciokrotnie większe ($30\times$ zamiast $3\times$ objętości ataku) podnosi COMPA o~$0{,}07$, a~kontekst ręczny
+obniża o~$0{,}13$ ($K{=}2$) i~$0{,}05$ ($K{=}3$). Kontekst nadal wyprzedza COMPA, ale o~$0{,}08$ i~$0{,}07$ zamiast
+$0{,}29$ i~$0{,}19$. Przy obu gęstościach kontekst pozostaje wyżej niż COMPA; maleje tylko jego przewaga.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lcccccccc}
+\toprule
+& \multicolumn{4}{c}{po ofiarach} & \multicolumn{4}{c}{po ofiarach i~kaskadach} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+& \multicolumn{2}{c}{$K{=}2$} & \multicolumn{2}{c}{$K{=}3$} & \multicolumn{2}{c}{$K{=}2$} & \multicolumn{2}{c}{$K{=}3$} \\
+Detektor & $3\times$ & $30\times$ & $3\times$ & $30\times$ & $3\times$ & $30\times$ & $3\times$ & $30\times$ \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r27_dens
+\bottomrule
+\end{tabular}
+\caption[Gęstość tła przy podziale rozłącznym]{Gęstość tła w~uprzęży skrytej (harmonogram det, AUC, 20 ziaren;
+tło jako wielokrotność objętości ataku w~całym trzytygodniowym strumieniu, czyli ok.~$1\times$ i~$10\times$
+w~ocenianym tygodniu; \texttt{r27\_dens\_summary.csv}).}
+\label{tab:k-gestosc}
+\end{table}
 
 Tabela~\ref{tab:k-stealth} jest testem głównym T1: atakujący skryty
 łamie detekcję wolumetryczną liczników bez okna i~osłabia liczniki okienkowe, a~sygnał utrzymuje się powyżej
 poziomu losowego --- przy najściślejszym wariancie ($K{=}1$)
 utrzymuje się już tylko kontekst ręczny, model nauczony jest
-wtedy na poziomie losowym. Względem kontroli samego numeru kubełka (resztkowa sygnatura iniekcji albo zapamiętane kubełki kaskad)
+wtedy na poziomie losowym. Wartości modelu temporalnego i~wiersz blast pochodzą z~R27
+(sekcja~\ref{sec:d-r27}). Względem kontroli samego numeru kubełka (resztkowa sygnatura iniekcji albo zapamiętane kubełki kaskad)
 obraz jest ostrzejszy: w~wariancie głównym (odstępy z~tła) kontekst ręczny przy $K{=}1$ się od niej
 nie odróżnia ($0{,}61$ wobec $0{,}60$, $p=0{,}53$) i~wychodzi ponad nią dopiero od $K{=}2$
-($+0{,}09$), a~model temporalny od $K{=}3$; w~harmonogramie deterministycznym kontekst jest ponad
+($+0{,}09$), a~model temporalny od $K{=}3$ (przy podziale po ofiarach); w~harmonogramie deterministycznym kontekst jest ponad
 kontrolą już przy $K{=}1$ ($+0{,}21$; Wilcoxon po 20 ziarnach, \texttt{exp\_cascade\_stealth\_weeks3\_vs\_time\_only.csv}).
 Przy podziale rozłącznym po kaskadach kontrola spada do $0{,}50$--$0{,}58$, a~kontekst ręczny jest ponad
 nią od $K{=}1$ w~obu harmonogramach (det $+0{,}21$, emp $+0{,}12$ [$0{,}05$; $0{,}20$]; sekcja~\ref{sec:d-r19}); model temporalny
-traci przy tym podziale wyraźnie więcej (det: $0{,}58$--$0{,}74\to0{,}49$--$0{,}65$), więc część jego wyników przy
+traci przy tym podziale wyraźnie więcej (det: $0{,}58$--$0{,}74\to0{,}49$--$0{,}65$; liczby R19 ze starymi cechami węzłów,
+R27 nie liczył podziału po samych kaskadach), więc część jego wyników przy
 podziale po ofiarach pochodzi z~kaskad wspólnych dla treningu i~testu. Przy podziale rozłącznym jednocześnie po ofiarach
 i~kaskadach (R20) kontrola wynosi $0{,}52$--$0{,}59$ (wobec podziału po ofiarach w~tym samym przebiegu istotnie niżej tylko w~emp przy $K{=}2$,
 o~$0{,}07$); przy $K{=}1$ jest na poziomie losowym albo blisko niego, a~przy $K{=}2$--$3$ zostaje $0{,}04$--$0{,}09$ ponad $0{,}5$ jako
@@ -440,20 +471,22 @@ umieszcza pierwszą wysyłkę nosiciela w~kubełku jego infekcji (opóźnienie $
 a~kolejne po odstępach z~tła; przy $K{=}1$ cała kaskada mieści się więc w~jednym kubełku,
 a~udział wysyłek w~kubełku infekcji maleje z~$K$. Wariant emp przy $K{=}1$ nie rozkłada zatem
 wysyłek w~czasie, tylko skupia je w~jednym kubełku. Wiersz „blast'' tej tabeli to $K{=}\infty$
-przy jednej wysyłce na kubełek, ze startem kaskady zawsze w~kubełku $0$ tygodnia ataku. Przy
+przy jednej wysyłce na kubełek. Dawniej wszystkie jego kaskady startowały w~kubełku $0$ tygodnia ataku
+(błąd zakresu startu); R27 losuje start jak przy $K{=}5$, a~kontrola numeru kubełka w~blaście det
+przy podziale rozłącznym spadła z~$0{,}73$ do $0{,}56$. Przy
 atakującym, który ogranicza się do najwyżej $K$ wysyłek na nosiciela, detektor wolumetryczny nie ma z~czego liczyć sygnału:
-AUC $0{,}49$--$0{,}60$ przy czułości ${\le}0{,}03$ na każdym poziomie
+AUC $0{,}49$--$0{,}63$ przy czułości ${\le}0{,}03$ na każdym poziomie
 $K$ --- jedna wysyłka nosiciela na kubełek nie tworzy burstu w~jego oknie przyczynowym
 --- podczas gdy \emph{ręczny kontekst} prowadzi w~najgłębszym ukryciu
 ($K{=}1$: $0{,}72$ det, $0{,}61$ emp), a~czyta w~det przy $K{=}2$--$3$ przede wszystkim świeżość
 nadawcy, czyli następstwo odbiór$\to$wysyłka, w~emp przy $K{=}1$ zaś burst (sekcja~\ref{sec:d-r21}); model temporalny (przy podziale po ofiarach) wyrównuje go od $K{=}3$ i~wyprzedza od
 $K{=}5$ wzwyż ($0{,}77$ wobec $0{,}73$; blast $0{,}82$ wobec
 $0{,}79$), a~przy $K{=}2$ to kontekst wyraźnie prowadzi ($0{,}71$
-wobec $0{,}63$). Przy $K\to$blast atak jest znów w~pełni widoczny.
+wobec $0{,}62$). Przy $K\to$blast atak jest znów w~pełni widoczny.
 Pod deterministycznym harmonogramem ataku kontrast parowany jest
 silniejszy na każdym poziomie: kontekst wobec COMPA $+0{,}15$--$0{,}27$
-AUC (Wilcoxon $p<10^{-3}$, $\delta\ge0{,}89$), model temporalny
-$+0{,}08$--$0{,}25$ (przy $K{=}1$ nieistotnie: $p_{\mathrm{Holm}}=0{,}09$, $\delta=0{,}46$).
+AUC (Wilcoxon $p<10^{-3}$, $\delta\ge0{,}89$; w~blaście po R27 $+0{,}14$), model temporalny
+$+0{,}06$--$0{,}17$ (przy $K{=}1$ nieistotnie: $p_{\mathrm{Holm}}=0{,}097$, $\delta=0{,}39$).
 
 Sam \emph{bit rytmu} --- w~protokole końcowym (rytm bieżącego ziarna,
 ruch legalny $85/15$ zgodnie z~metodologią) --- jest silnym sygnałem:
@@ -523,7 +556,7 @@ statystyce wolumetrycznej. Przy $K{=}1$ około $45\%$ wysyłek ataku i~$42$--$44
 legalnego pochodzi od nadawców bez historii, więc profil nadawcy nie rozdziela klas. Wielkość
 załamania zależy przy tym także od gęstości tła uprzęży: trzydziestokrotne tło podnosi COMPA
 przy $K{=}2$--$3$ o~$0{,}06$--$0{,}07$ (sekcja~\ref{sec:d-r18}), a~przy pełnej gęstości Enronu ten sam atak
-($K{=}2$) daje COMPA $0{,}97$--$0{,}98$ (tab.~\ref{tab:k-enron}). To jest właśnie ten
+($K{=}2$) daje COMPA $0{,}94$--$0{,}95$ (tab.~\ref{tab:k-enron}). To jest właśnie ten
  mechanizm, który panel detektorów odniesienia potwierdza niezależnie
 (tab.~\ref{tab:k-baselines}). COMPA nie ma okna ani progu
 do strojenia, ale nie ma też okna wielokubełkowego (detektory odbiorcze mają $W{=}2$), więc załamanie
@@ -533,12 +566,12 @@ kontekst ręczny wygrywa także z~nim ($+0{,}15$ i~$+0{,}06$; sekcja~\ref{sec:d-
 
 \paragraph{Skąd ten wynik: czemu sygnał odbiorczy przeżywa.}
 Ten akapit dotyczy podziału po ofiarach. Przy podziale rozłącznym po ofiarach i~kaskadach model temporalny jest przy
-$K{\le}2$ na poziomie losowym ($0{,}53$ i~$0{,}52$), a~ponad kontrolę numeru kubełka wychodzi dopiero od $K{=}5$ (sekcja~\ref{sec:d-r20}),
+$K{\le}2$ na poziomie losowym ($0{,}55$ i~$0{,}53$ w~det i~emp przy $K{=}2$), a~ponad kontrolę numeru kubełka wychodzi od $K{=}3$ (sekcja~\ref{sec:d-r27}),
 więc opisany niżej mechanizm pamięci tłumaczy w~części sygnał kaskad wspólnych dla treningu i~testu.
 Symetryczne pytanie dotyczy drugiej strony kontrastu, czyli czemu model
 temporalny, zasilany tym samym rozsmarowanym strumieniem, nie traci
-całego sygnału od $K{=}3$ (w~wariancie głównym przy $K{=}2$ jego $0{,}63$ nie odróżnia się od
-kontroli samego numeru kubełka, a~przy $K{=}1$ wynosi $0{,}52$; w~harmonogramie deterministycznym
+całego sygnału od $K{=}3$ (w~wariancie głównym przy $K{=}2$ jego $0{,}62$ nie odróżnia się od
+kontroli samego numeru kubełka, a~przy $K{=}1$ wynosi $0{,}53$; w~harmonogramie deterministycznym
 wychodzi ponad kontrolę już od $K{=}2$; wszystko przy podziale po ofiarach)? Odpowiedź leży w~\emph{geometrii} fali, nie w~jej
 wolumenie. Rozsmarowanie wysyłek w~czasie kasuje burst
 \emph{nadawczy}, ale nie kasuje fali \emph{odbiorczej}: wielu nosicieli tej samej kaskady
@@ -551,13 +584,12 @@ porcja po porcji i~odczytywana \emph{sprzed} aktualizacji
 (równ.~\eqref{eq:k-tempscore}), więc świeżość trafień sąsiadów
 i~nadawców jest w~niej zakodowana niezależnie od tego, jak
 rzadko nadawcy piszą. Jest to jednak hipoteza: w~reżimie skrytym na grafie studyjnym nie mierzono kontroli
-permutacji; na grafie studyjnym (tab.~\ref{tab:k-detektory}) GNN nie zależy od porządku
-($0{,}81$ wobec $0{,}81$), natomiast na grafach realnych (tab.~\ref{tab:d-permutacje}) jego
-składowa porządku bywa istotna (np. Enron w~blaście $+0{,}076$, SNAP matched-core w~reżimie
-skrytym det $+0{,}13$), choć przy pełnej gęstości tła nie daje mu istotnej wygranej z~wolumetrią w~żadnym
-reżimie (R24, sekcja~\ref{sec:k-realne}; w~matched-core daje ją w~blaście Enronu: $0{,}93$, po permutacji $0{,}78$, wobec $0{,}87$ wolumetrii;
-w~reżimie skrytym GNN wygrywa tam także po permutacji czasu, więc nie dzięki porządkowi); od $K{=}3$ część zysku pochodzi przy tym z~bitu rytmu i~cech
-1-hop.
+permutacji; na grafie studyjnym (tab.~\ref{tab:k-detektory}) GNN nie zależał od porządku
+($0{,}81$ wobec $0{,}81$, stare cechy węzłów), a~na grafach realnych jego składowa porządku bywała istotna
+(tab.~\ref{tab:d-permutacje}; te kontrole liczono na Enronie z~kopiami wiadomości i~ze stopniami
+węzłów z~treningu i~ich nie powtórzono). Przy pełnej gęstości tła GNN nie wygrywa istotnie z~lepszym
+z~liczników wolumetrycznych w~żadnym reżimie (sekcja~\ref{sec:k-realne}); od $K{=}3$ część zysku pochodzi
+przy tym z~bitu rytmu i~cech 1-hop.
 
 \begin{table}[htbp]\centering
 \resizebox{\textwidth}{!}{%
@@ -567,14 +599,16 @@ w~reżimie skrytym GNN wygrywa tam także po permutacji czasu, więc nie dzięki
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-8}
 Poziom & AUC & cz.@1\% & AUC & cz.@1\% & AUC & cz.@1\% & AUC \\
 \midrule
-$K{=}1$ (ekstremalnie skryty) & $0{,}49$ & $0{,}000$ & $0{,}52$ & $0{,}05$ & $\mathbf{0{,}61}$ & $0{,}04$ & $0{,}53$/$0{,}79$ \\
-$K{=}2$ & $0{,}51$ & $0{,}01$ & $0{,}63$ & $0{,}02$ & $\mathbf{0{,}71}$ & $\mathbf{0{,}06}$ & $0{,}57$/$0{,}77$ \\
-$K{=}3$ & $0{,}54$ & $0{,}01$ & $\mathbf{0{,}71}$ & $\mathbf{0{,}04}$ & $\mathbf{0{,}71}$ & $0{,}04$ & $0{,}63$/$0{,}77$ \\
-$K{=}5$ & $0{,}60$ & $0{,}02$ & $\mathbf{0{,}77}$ & $\mathbf{0{,}06}$ & $0{,}73$ & $0{,}06$ & $0{,}67$/$0{,}77$ \\
-blast & $0{,}59$ & $0{,}03$ & $\mathbf{0{,}82}$ & $\mathbf{0{,}08}$ & $0{,}79$ & $0{,}08$ & $0{,}69$/$0{,}78$ \\
+$K{=}1$ (ekstremalnie skryty) & $0{,}49$ & $0{,}000$ & $0{,}53$ & $0{,}04$ & $\mathbf{0{,}61}$ & $0{,}04$ & $0{,}53$/$0{,}79$ \\
+$K{=}2$ & $0{,}51$ & $0{,}01$ & $0{,}62$ & $0{,}03$ & $\mathbf{0{,}71}$ & $\mathbf{0{,}06}$ & $0{,}57$/$0{,}77$ \\
+$K{=}3$ & $0{,}54$ & $0{,}01$ & $0{,}70$ & $\mathbf{0{,}05}$ & $\mathbf{0{,}71}$ & $0{,}04$ & $0{,}63$/$0{,}77$ \\
+$K{=}5$ & $0{,}60$ & $0{,}02$ & $\mathbf{0{,}77}$ & $\mathbf{0{,}08}$ & $0{,}73$ & $0{,}06$ & $0{,}67$/$0{,}77$ \\
+blast & $0{,}63$ & $0{,}03$ & $\mathbf{0{,}82}$ & $\mathbf{0{,}13}$ & $0{,}79$ & $0{,}08$ & $0{,}69$/$0{,}78$$^{\dagger}$ \\
 \bottomrule
 \end{tabular}}
-\caption[Atakujący skryty na grafie studyjnym]{Atakujący skryty na grafie studyjnym (najwyżej
+\caption[Atakujący skryty na grafie studyjnym]{Atakujący skryty na grafie studyjnym (podział po ofiarach; GNN
+i~wiersz blast z~R27, \texttt{r27\_stealth\_summary.csv}; $^{\dagger}$~kolumna rhythm-only w~blaście pochodzi
+sprzed poprawki startu kaskad; najwyżej
 $K$ wysyłek na nosiciela; w~wariancie emp pierwsza w~kubełku infekcji, przy $K{=}1$ cała kaskada
 w~jednym kubełku; 20 ziaren; \texttt{exp\_cascade\_stealth\_weeks3.csv},
 odstępy ataku z~puli odstępów jednotygodniowego pilota tła --- wariant główny; wariant emp2 z~odstępami
@@ -582,10 +616,10 @@ z~tła tego przebiegu: sekcja~\ref{sec:d-r18}; kolumna
 rhythm-only: estymacja/wyrocznia). Detektor
 wolumetryczny nigdy nie prowadzi: przy $K{=}1$ jego czułość to
 $0{,}000$ (jedna wysyłka na kubełek nie tworzy burstu w~żadnym oknie przyczynowym),
-a~model temporalny ma przy $K{=}1$ czułość $0{,}05$, ale przy AUC $0{,}52$, więc jest to
+a~model temporalny ma przy $K{=}1$ czułość $0{,}04$, ale przy AUC $0{,}53$, więc jest to
 ogon rozkładu wyników, a~nie użyteczny sygnał; w~rankingu przy $K{=}2$
 prowadzi kontekst ręczny (kolumna powyżej: $0{,}71$ wobec
-$0{,}63$), przy $K{=}3$ remis, od $K{=}5$ prowadzi model temporalny (przy podziale po ofiarach). Rhythm-only z~rytmem z~wyroczni oznacza atak na
+$0{,}62$), przy $K{=}3$ remis, od $K{=}5$ prowadzi model temporalny (przy podziale po ofiarach). Rhythm-only z~rytmem z~wyroczni oznacza atak na
 każdym poziomie ($0{,}77$--$0{,}79$), a~jego estymacja pozostaje
 nisko ($0{,}53$--$0{,}69$) jako marker nadawcy uśpionego
 (podsekcja powyżej).}
@@ -596,10 +630,10 @@ nisko ($0{,}53$--$0{,}69$) jako marker nadawcy uśpionego
 \includegraphics[width=0.9\textwidth]{rc_skrytosc.pdf}
 \caption[Skrytość a~granica wolumetryczna]{Skrytość a~granica wolumetryczna (wariant
 \texttt{emp}, jak w~tab.~\ref{tab:k-stealth}): detekcja
-wolumetryczna wspina się z~zasięgiem ataku ($0{,}49\to0{,}59$), ale
+wolumetryczna wspina się z~zasięgiem ataku ($0{,}49\to0{,}63$), ale
 na żadnym poziomie skrytości nie wyprzedza sygnału odbiorczego (przy podziale po ofiarach)
-(temporalna sieć GNN $0{,}52\to0{,}82$; kontekst ręczny
-$0{,}61\to0{,}79$; dane \texttt{exp\_cascade\_stealth\_weeks3.csv}).}
+(temporalna sieć GNN $0{,}53\to0{,}82$; kontekst ręczny
+$0{,}61\to0{,}79$; dane \texttt{exp\_cascade\_stealth\_weeks3.csv}, GNN i~blast z~\texttt{r27\_stealth\_summary.csv}).}
 \label{fig:k-stealth}
 \end{figure}
 
@@ -615,13 +649,15 @@ kaskadzie masowej hopper wraca ($0{,}82$), bo atak z~szerokim
 zasięgiem jest znowu widoczny. Temporalny GNN nie ma reżimu
 załamania w~tym panelu --- w~przedziale
 $0{,}63$--$0{,}85$ przez wszystkie poziomy, na prowadzeniu od
-$K{=}2$ --- wszystko to przy podziale po ofiarach. Przy podziale rozłącznym po ofiarach i~kaskadach (R25,
-sekcja~\ref{sec:d-r25}; przeliczony tylko $K{=}3$) obraz się nie utrzymuje: GNN ma $0{,}49$ [$0{,}47$; $0{,}51$]
-zamiast $0{,}70$, czyli nie więcej niż losowo i~mniej niż COMPA ($0{,}60$), kontekst ręczny ($0{,}60$) oraz sam numer
-kubełka ($0{,}54$). Braku reżimu załamania modelu temporalnego nie można więc z~tego panelu wyprowadzić. Zastrzeżenie: dotyczy to środowiska \texttt{cb}
+$K{=}2$ --- wszystko to przy podziale po ofiarach i~ze stopniami węzłów GNN z~części treningowej
+(cała kolumna temporalna tej tabeli nie została przeliczona i~jest obciążona błędem z~sekcji~\ref{sec:d-r27}). Przy podziale rozłącznym po ofiarach i~kaskadach (R27,
+sekcja~\ref{sec:d-r27}; przeliczony tylko $K{=}3$, poprawione cechy) GNN ma $0{,}54$ wobec $0{,}60$ przy podziale
+po ofiarach, przy COMPA $0{,}60$, kontekście ręcznym $0{,}60$ i~samym numerze kubełka $0{,}54$, więc nie wychodzi
+ponad tę kontrolę. Wcześniejszy zapis o~spadku $0{,}70\to0{,}49$ był w~większości skutkiem błędu w~cechach węzłów.
+Braku reżimu załamania modelu temporalnego nie można więc z~tego panelu wyprowadzić. Zastrzeżenie: dotyczy to środowiska \texttt{cb}
 (tab.~\ref{tab:k-baselines}); w~środowisku głównym
 (tab.~\ref{tab:k-stealth}) przy $K{=}1$ model temporalny jest
-na poziomie losowym ($0{,}52$).
+na poziomie losowym ($0{,}53$).
 
 \begin{table}[htbp]\centering\small
 \begin{tabular}{lcccccc}
@@ -644,8 +680,8 @@ $K\ge2$ harmonogram różni się od tab.~\ref{tab:k-stealth}). Hopper i~ręczny 
 $K{=}1$; hopper degraduje w~środkowym zakresie skrytości
 (prekursor niesie jego sygnał: $0{,}66\to0{,}51$ po ablacji),
 przy kaskadzie masowej wraca ($0{,}82$);
-temporalny GNN nie ma tu reżimu załamania tylko przy podziale po ofiarach: przy rozłącznym po ofiarach i~kaskadach, przeliczonym
-dla $K{=}3$, ma $0{,}49$ zamiast $0{,}70$ (tab.~\ref{tab:k-noise}).}
+kolumna temporalna pochodzi sprzed poprawki cech węzłów (sekcja~\ref{sec:d-r27}); przy $K{=}3$ po poprawce
+GNN ma $0{,}60$ po ofiarach i~$0{,}54$ przy podziale rozłącznym (tab.~\ref{tab:k-noise}).}
 \label{tab:k-baselines}
 \end{table}
 
@@ -654,33 +690,32 @@ na 20 ziarnach testem Wilcoxona i~miarą $\delta$ Cliffa
 \citep{cliff1993dominance} (po ziarnach; \texttt{exp\_cascade\_stealth\_weeks3\_perseed.csv};
 punkt kontrastu $K{=}2$). Punkt $K{=}2$ to najgłębsze ukrycie poza $K{=}1$, przy którym model
 temporalny przy podziale po ofiarach wyraźnie odrywa się od $0{,}5$ w~obu harmonogramach (przy podziale rozłącznym po ofiarach
-i~kaskadach, R20, ma przy $K{=}2$ tylko $0{,}53$ i~$0{,}52$, a~przy $K{=}1$ też $0{,}53$ i~$0{,}52$, wobec
-$0{,}58$ i~$0{,}52$ przy podziale po ofiarach; w~wariancie z~odstępami z~tła nie odrywa się jednak przy $K{=}2$ od kontroli
+i~kaskadach ma przy $K{=}2$ tylko $0{,}55$ i~$0{,}53$, a~przy $K{=}1$ $0{,}51$ i~$0{,}53$, wobec
+$0{,}57$ i~$0{,}53$ przy podziale po ofiarach; w~wariancie z~odstępami z~tła nie odrywa się jednak przy $K{=}2$ od kontroli
 samego numeru kubełka), i~dlatego przedstawiamy go szczegółowo. Pełny panel
 dwudziestu porównań (oba harmonogramy, wszystkie $K$, poprawka Holma;
 \texttt{exp\_cascade\_stealth\_weeks3\_contrasts.csv}) pokazuje, że kontekst ręczny wyprzedza
 detekcję wolumetryczną na każdym poziomie ($p_{\mathrm{Holm}}\le0{,}015$), a~model temporalny
-na każdym poziomie z~wyjątkiem $K{=}1$ ($p_{\mathrm{Holm}}=0{,}09$ dla harmonogramu
-deterministycznego i~$0{,}57$ dla odstępów z~tła). Wszystkie te kontrasty liczono przy podziale po ofiarach. Przy podziale po kaskadach (przebieg kontrolny R19, sekcja~\ref{sec:d-r19}) GNN temporalny w~harmonogramie det przy $K\le2$ nie wychodzi ponad COMPA ani ponad kontrolę numeru kubełka (w~emp przy $K{=}2$ ma $0{,}55$ wobec $0{,}50$ COMPA; det $K{=}2$: $0{,}56$ wobec $0{,}54$ i~$0{,}54$; $K{=}1$: $0{,}49$), a~przy $K{=}3$ jest poniżej kontekstu ręcznego ($0{,}65$ wobec $0{,}72$); ten podział nie jest jednak rozłączny po ofiarach. Przy podziale rozłącznym
-jednocześnie po ofiarach i~kaskadach (przebieg R20, sekcja~\ref{sec:d-r20}) kontrast kontekst $-$ COMPA przeżywa z~zapasem
-(det $K{=}2$: $+0{,}28$, $K{=}3$: $+0{,}17$; emp $K{=}2$: $+0{,}20$), a~GNN temporalny przy $K{=}2$ z~COMPA nie wygrywa
-(det $+0{,}00$, emp $+0{,}03$, oba nieistotne). Przy $K{=}3$ wyprzedza ją nieznacznie (det $+0{,}06$ [$0{,}01$; $0{,}10$], emp $+0{,}06$
-[$0{,}03$; $0{,}09$]), ale nie kontrolę numeru kubełka, ponad którą wychodzi dopiero od $K{=}5$; przy $K{\le}2$ jest na
-poziomie losowym (kontrasty opisowe spoza prerejestracji, \texttt{r20\_descriptive\_contrasts.csv}). Przewaga GNN w~reżimie skrytym
-przy podziale po ofiarach była więc efektem kaskad wspólnych dla treningu i~testu.
-Wszystkie poniższe kontrasty liczono przy podziale po ofiarach, także w~środowisku \texttt{cb}; liczby GNN są w~nich
-zawyżone (det i~emp, R20) albo mogą być zawyżone (\texttt{cb}). W~środowisku \texttt{cb} R25 potwierdził to zawyżenie
-dla $K{=}3$ (GNN $0{,}70\to0{,}49$); kontrastów przy $K{=}2$ cytowanych niżej dla \texttt{cb} przy podziale rozłącznym
-nie przeliczono i~nie należy ich traktować jako potwierdzonych.
+na każdym poziomie z~wyjątkiem $K{=}1$ ($p_{\mathrm{Holm}}=0{,}097$ dla obu harmonogramów; liczby GNN z~R27). Wszystkie te kontrasty liczono przy podziale po ofiarach. Przy podziale rozłącznym
+jednocześnie po ofiarach i~kaskadach (R20, GNN przeliczony w~R27, sekcja~\ref{sec:d-r27}) kontrast kontekst $-$ COMPA
+przeżywa z~zapasem (det $K{=}2$: $+0{,}28$, $K{=}3$: $+0{,}17$; emp $K{=}2$: $+0{,}20$), a~GNN temporalny przy $K{=}2$
+z~COMPA nie wygrywa istotnie (det $+0{,}02$ [$-0{,}03$; $0{,}08$], emp $+0{,}04$ [$-0{,}00$; $0{,}07$]) ani
+z~kontrolą numeru kubełka. Od $K{=}3$ wyprzedza COMPA (det $+0{,}10$, emp $+0{,}13$) i~kontrolę ($+0{,}09$ i~$+0{,}08$),
+ale jest poniżej kontekstu ręcznego w~det ($-0{,}07$) i~nieodróżnialny od niego w~emp; od $K{=}5$ lekko go wyprzedza
+($+0{,}01$ i~$+0{,}04$; kontrasty opisowe). Przewaga GNN przy $K{\le}2$ przy podziale po ofiarach była więc efektem
+kaskad wspólnych dla treningu i~testu (det $K{=}2$: $0{,}70\to0{,}55$).
+Wszystkie poniższe kontrasty liczono przy podziale po ofiarach, także w~środowisku \texttt{cb}; liczby GNN
+w~\texttt{cb} przy $K{=}2$ pochodzą ze starych cech węzłów, nie przeliczono ich i~nie należy ich traktować jako
+potwierdzonych.
 Przy podziale po ofiarach sygnał odbiorczy bije detekcję wolumetryczną istotnie pod każdym
 z~poniższych protokołów (z~jednym wyjątkiem dla kontekstu ręcznego, zob. niżej; w~\texttt{cb} przy $K{=}3$ i~podziale
 rozłącznym kontekst ręczny nie wyprzedza COMPA: $+0{,}00$ [$-0{,}02$; $0{,}03$]): pod harmonogramem deterministycznym temporalny GNN
-$+0{,}175$ ($p<0{,}001$, $\delta=1{,}00$), a~\emph{kontekst ręczny}
+$+0{,}155$ ($p<0{,}001$, $\delta=1{,}00$; R27), a~\emph{kontekst ręczny}
 $+0{,}265$ ($\delta=1{,}00$); pod
-odstępami ataku z~puli pilota tła $+0{,}114$, odpowiednio
-$+0{,}200$ ($p<0{,}001$, $\delta$ odpowiednio $0{,}89$ i $1{,}00$); pod generatorem emp2 z~przebiegu
+odstępami ataku z~puli pilota tła $+0{,}106$, odpowiednio
+$+0{,}200$ ($p<0{,}001$, $\delta$ odpowiednio $0{,}81$ i $1{,}00$); pod generatorem emp2 z~przebiegu
 kontrolnego R18 (odstępy z~tła tego samego przebiegu, sekcja~\ref{sec:d-r18}) przewaga GNN zostaje
-($+0{,}21$ [$0{,}16$; $0{,}26$] przy $K{=}2$, przy podziale po ofiarach), a~przewaga kontekstu ręcznego przy tle trzykrotności ataku det przestaje być istotna ($+0{,}04$
+($+0{,}21$ [$0{,}16$; $0{,}26$] przy $K{=}2$, przy podziale po ofiarach i~ze starymi cechami węzłów, nieprzeliczone), a~przewaga kontekstu ręcznego przy tle trzykrotności ataku det przestaje być istotna ($+0{,}04$
 [$-0{,}01$; $0{,}09$]; atak emp2 jest tam ponad czterokrotnie mniejszy, $61$ wobec $278$ zdarzeń, a~prewalencja
 $0{,}18$), przy tle stałym zaś pozostaje ($+0{,}08$ [$0{,}06$; $0{,}09$]) --- prerejestrowany test H18-A2
 zawęża ten kontrast do harmonogramu det i~tak formułujemy T1(a), choć utraty istotności nie da się przypisać samemu generatorowi;
@@ -689,8 +724,8 @@ legalny z~parametrem \texttt{off\_\allowbreak hours}${=}0$, czyli kubełki jedno
 ($p=4{\cdot}10^{-4}$, $\delta=0{,}73$), kontekst $+0{,}046$
 ($p=0{,}001$, $\delta=0{,}62$). Temporalny GNN wobec
 kontekstu ręcznego: kontekst wyżej w~środowisku głównym
-($-0{,}090$ det, $\delta=-0{,}92$; $-0{,}086$ emp,
-$\delta=-0{,}81$; oba $p<0{,}001$), remis w~środowisku \texttt{cb}
+($-0{,}110$ det, $\delta=-0{,}98$; $-0{,}094$ emp,
+$\delta=-0{,}78$; oba $p<0{,}001$; R27), remis w~środowisku \texttt{cb}
 ($+0{,}026$, $p=0{,}20$); przy \texttt{off\_\allowbreak hours}${=}0{,}15$, jak w~tab.~\ref{tab:k-baselines}
 (\texttt{cb\_hopper\_stealth\_perseed.csv}, det, $K{=}2$), GNN wyprzedza kontekst ($+0{,}040$,
 $16/20$ ziaren, Wilcoxon $p=0{,}006$) ---
@@ -700,7 +735,7 @@ zależy od przebiegu (oba ustawienia mają co najmniej ok.~$80\%$ ruchu legalneg
 rytmu to on prowadzi reżim skryty ($0{,}79$ wobec $0{,}66$
 temporalnego; $+0{,}126$, $p<10^{-4}$, $\delta=0{,}92$) ---
 przypomnienie, że przewaga modelu nauczonego jest własnością
-środowiska, nie prawa. Załamanie wolumetryczne nie jest artefaktem strojenia.
+środowiska, nie prawa (liczby GNN w~\texttt{cb} nieprzeliczone). Załamanie wolumetryczne nie jest artefaktem strojenia.
 COMPA nie ma okna ani progu do strojenia --- jej trzy cechy to
 liczniki na obserwowanym strumieniu, podawane temu samemu modelowi uczącemu
 co każda inna metoda tabularna --- więc załamanie jest własnością
@@ -711,22 +746,22 @@ też od gęstości tła (sekcja~\ref{sec:d-r18}).
 \label{sec:k-granice}
 
 Tabela~\ref{tab:k-fanout} wyznacza mierzalną dolną granicę tego, co
-detektory widzą (RQ2), przy podziale rozłącznym po ofiarach i~kaskadach (R25, sekcja~\ref{sec:d-r25}; bez
+detektory widzą (RQ2), przy podziale rozłącznym po ofiarach i~kaskadach (R27, sekcja~\ref{sec:d-r27}; bez
 propagacji „kaskadą” jest kampania jednego nadawcy, więc podział rozdziela też nadawców ataku). W~reżimie
 chirurgicznym ($p_{\mathrm{inf}}=0$, bez jakiejkolwiek propagacji) atak na jednego odbiorcę jest
 niewidoczny dla wszystkich badanych detektorów w~środowisku \texttt{cb} (bez bitu rytmu): COMPA i~hopper
-$0{,}50$, kontekst ręczny $0{,}52$ [$0{,}47$; $0{,}56$], GNN temporalny $0{,}50$. Przy fan-oucie $\ge2$ atak bez
-propagacji widzi \emph{tylko detektor wolumetryczny} ($0{,}66$--$0{,}82$, ponad samym numerem kubełka
-o~$0{,}18$--$0{,}33$), bo kilka wysyłek do różnych odbiorców podnosi łączną aktywność nadawcy (wysyłki są
-rozłożone co $8$ kubełków, \texttt{exp\_cb\_stealth.py}, więc nie tworzą burstu w~jednym kubełku). GNN temporalny
-($0{,}45$--$0{,}51$), kontekst ręczny ($0{,}47$--$0{,}51$) i~hopper ($0{,}48$--$0{,}50$) są na poziomie losowym przy
-każdym fan-oucie (hipoteza H25-5 spełniona dla COMPA, niespełniona dla GNN).
+$0{,}50$, kontekst ręczny $0{,}52$, GNN temporalny $0{,}47$. Przy fan-oucie $2,3,5$ atak bez propagacji widzą
+detektor wolumetryczny ($0{,}66$, $0{,}74$, $0{,}82$) i~GNN temporalny ($0{,}55$, $0{,}67$, $0{,}75$), bo obydwa
+czytają łączną aktywność nadawcy (wysyłki są rozłożone co $8$ kubełków, \texttt{exp\_cb\_stealth.py}, więc nie
+tworzą burstu w~jednym kubełku); kontekst ręczny ($0{,}47$--$0{,}51$) i~hopper ($0{,}48$--$0{,}50$) są na poziomie
+losowym.
 
-Wcześniejsza wersja tego wyniku, liczona przy podziale po ofiarach, przypisywała modelowi temporalnemu AUC
-$0{,}73$--$0{,}93$ przy fan-oucie $2$--$5$ i~wniosek, że czyta on aktywność nadawcy przez pamięć węzła. Był to
-\textbf{wyciek przez nadawcę}: wysyłki tego samego nosiciela trafiały do ofiar treningowych i~testowych
-(uwaga~\ref{rem:cascade-leak}). Przy fan-oucie $5$ AUC spada z~$0{,}93$ do $0{,}51$; w~tym zadaniu GNN
-w~środowisku \texttt{cb} działał wyłącznie dzięki przeciekowi.
+Wcześniejsza wersja tego wyniku podawała przy fan-oucie $5$ spadek GNN z~$0{,}93$ (podział po ofiarach) do
+$0{,}51$ (rozłączny) i~przypisywała go wyciekowi przez nadawcę. Większość tego spadku była \textbf{błędem}: stopnie
+węzłów liczono tylko ze zdarzeń treningowych, więc przy podziale rozłącznym stopień testowego napastnika
+zależał od etykiety (sekcja~\ref{sec:d-r27}). Po poprawce GNN ma $0{,}82$ po ofiarach i~$0{,}75$ przy podziale
+rozłącznym, czyli przez nadawcę wspólnego dla treningu i~testu przecieka $+0{,}07$ [$0{,}03$; $0{,}11$]
+(prerejestrowany próg H27-3, górna granica poniżej $0{,}10$, minimalnie przekroczony).
 
 Przy $p_{\mathrm{inf}}=0$ sygnał wymaga więc fan-outu $\ge2$ \emph{i} detektora czytającego aktywność nadawcy;
 przy fan-oucie $1$ sygnał daje dopiero
@@ -745,14 +780,14 @@ bo to ona pozwala atakującemu skrytemu dotrzeć do wielu ofiar
 \cmidrule(lr){2-6}\cmidrule(lr){7-7}
 Fan-out & COMPA & hopper & ręczny & temporalny & kubełek & temporalny \\
 \midrule
-\csname @@input\endcsname tables_a/tab_r25_fanout
+\csname @@input\endcsname tables_a/tab_r27_fanout
 \bottomrule
 \end{tabular}
 \caption[Atak chirurgiczny bez propagacji, po fan-oucie]{Atak chirurgiczny bez propagacji ($p_{\mathrm{inf}}=0$),
-po fan-oucie (AUC, 20 ziaren; \texttt{r25\_C\_summary.csv}). Przy podziale rozłącznym po ofiarach i~kaskadach
+po fan-oucie (AUC, 20 ziaren; \texttt{r27\_fanout\_summary.csv}). Przy podziale rozłącznym po ofiarach i~kaskadach
 atak na jednego odbiorcę jest martwym polem wszystkich detektorów, a~przy fan-oucie $\ge2$ ponad poziom losowy
-wychodzi tylko detektor wolumetryczny. Kolumna „kubełek” to kontrola samego numeru kubełka; ostatnia kolumna
-(podział po ofiarach) pokazuje wielkość przecieku modelu temporalnego.}
+wychodzą detektor wolumetryczny i~GNN temporalny. Kolumna „kubełek” to kontrola samego numeru kubełka; ostatnia
+kolumna to GNN przy podziale po ofiarach.}
 \label{tab:k-fanout}
 \end{table}
 
@@ -760,8 +795,8 @@ wychodzi tylko detektor wolumetryczny. Kolumna „kubełek” to kontrola samego
 \includegraphics[width=0.72\textwidth]{r_fanout.pdf}
 \caption[AUC wobec fan-outu ataku chirurgicznego]{Atak chirurgiczny bez propagacji: AUC detektorów
 w~funkcji liczby odbiorców wysyłki przy podziale rozłącznym po ofiarach i~kaskadach (20 ziaren;
-\texttt{r25\_C\_summary.csv}, wartości jak w~tab.~\ref{tab:k-fanout}). Od dwóch odbiorców ślad widzi
-tylko detektor wolumetryczny; pozostałe detektory, w~tym GNN temporalny, są na poziomie losowym.}
+\texttt{r27\_fanout\_summary.csv}, wartości jak w~tab.~\ref{tab:k-fanout}). Od dwóch odbiorców ślad widzą
+detektor wolumetryczny i~GNN temporalny; pozostałe detektory są na poziomie losowym.}
 \label{fig:k-fanout}
 \end{figure}
 
@@ -772,31 +807,29 @@ Trzy kontrole ograniczają odczyt T1. \emph{Przegląd parametrów kaskady}
 (\texttt{exp\_cascade\_sweep.csv}, środowisko wielotygodniowe).
 Sygnał odbiorczy trzyma się
 w~całym zakresie $p_{\mathrm{inf}}\in[0{,}05;\,0{,}9]$ (kontekst ręczny $0{,}80$--$0{,}88$; GNN
-temporalny $0{,}71$--$0{,}86$; COMPA $0{,}74$--$0{,}81$), przy czym od $p_{\mathrm{inf}}=0{,}2$
+temporalny $0{,}71$--$0{,}86$, ze starymi cechami węzłów i~nieprzeliczony; COMPA $0{,}74$--$0{,}81$), przy czym od $p_{\mathrm{inf}}=0{,}2$
 prowadzi kontekst ręczny, przy $p_{\mathrm{inf}}\le0{,}1$ COMPA i~kontekst ręczny są na tym samym poziomie
 ($0{,}80$--$0{,}81$ wobec $0{,}80$, przedziały się pokrywają), a~przy głębokości $1$ prowadzi COMPA
 (kontekst $0{,}76$--$0{,}86$ dla $\mathrm{max\_hops}\in[1{,}5]$). Względem kontroli samego czasu
 ($0{,}67$--$0{,}79$, przy podziale po ofiarach, przy którym kontrola jest zawyżona, sekcja~\ref{sec:d-r19}) kontekst ręczny wychodzi ponad nią przy każdym $p_{\mathrm{inf}}$ ($+0{,}05$--$0{,}07$
 przy $p_{\mathrm{inf}}\le0{,}1$), ale nie przy głębokości $1$ ($0{,}76$ wobec $0{,}79$); GNN temporalny
 przy $p_{\mathrm{inf}}\le0{,}1$ i~przy głębokości $1$ nie przekracza kontroli. Lider zmienia się więc
-z~reżimem kaskady. \emph{Szum etykiet} (R25, tab.~\ref{tab:k-noise}). Odwracamy rosnącą frakcję etykiet
-treningowych. Przy podziale po ofiarach najszybciej degradował model nauczony ($0{,}70\to0{,}60$ przy $20\%$
-szumu, COMPA $0{,}61\to0{,}57$), ale przy podziale rozłącznym po ofiarach i~kaskadach GNN temporalny jest
-losowy już \emph{bez szumu} ($0{,}49$), więc nie ma czego tracić (H25-3 niespełniona, $-0{,}06$
-[$-0{,}08$; $-0{,}04$]). Tracą COMPA ($0{,}60\to0{,}56$), kontekst ręczny ($0{,}60\to0{,}55$) i~hopper
-($0{,}58\to0{,}53$); przy $20\%$ żaden z~nich nie wychodzi istotnie ponad sam numer kubełka ($0{,}54$).
+z~reżimem kaskady. \emph{Szum etykiet} (R27, tab.~\ref{tab:k-noise}). Odwracamy rosnącą frakcję etykiet
+treningowych. Przy podziale rozłącznym po ofiarach i~kaskadach wszystkie detektory są tu słabe już bez szumu
+(COMPA $0{,}60$, kontekst ręczny $0{,}60$, hopper $0{,}58$, GNN $0{,}54$, numer kubełka $0{,}54$); przy $20\%$ szumu
+COMPA spada do $0{,}56$, kontekst do $0{,}55$, hopper do $0{,}53$, a~GNN zostaje na poziomie kontroli ($0{,}54$).
 Twierdzenie, że pod szumem etykiet przewaga modelu nauczonego znika najszybciej, upada --- tej przewagi
-nie ma. \emph{Podział indukcyjny po organizacjach, rozłączny także po kaskadach} (R25,
+nie ma. \emph{Podział indukcyjny po organizacjach, rozłączny także po kaskadach} (R27,
 tab.~\ref{tab:d-r25-org}; test: ofiary z~firm testowych i~kaskady testowe, trening: pozostałe; $120$ epok,
-$10$ ziaren przy $19$, $30$ i~$200$ firmach). Kontekst ręczny ma najwyższe AUC na każdej skali
-($0{,}83$; $0{,}83$; $0{,}86$) wobec $0{,}81$; $0{,}80$; $0{,}80$ GNN temporalnego i~$0{,}74$; $0{,}75$; $0{,}79$
-COMPA; przy $19$ firmach różnica kontekst $-$ GNN nie jest istotna ($+0{,}02$ [$-0{,}00$; $0{,}05$]), przy
-$200$ jest ($+0{,}063$ [$0{,}060$; $0{,}067$], H25-6). Czułość@1\% GNN nie spada istotnie od $19$ do $200$
-firm (różnica $19 - 200$: $+0{,}005$ [$-0{,}03$; $0{,}05$], H25-7), ale jest na każdej skali najniższa
-($0{,}054$--$0{,}071$ wobec $0{,}101$--$0{,}148$ kontekstu i~$0{,}189$--$0{,}253$ COMPA). Wnioski z~podziału po
-organizacjach (rozłącznego tylko po ofiarach, tab.~\ref{tab:d-skala} i~\ref{tab:d-r18-c}) się nie zmieniają:
-nauczona część sygnału ma niższy punkt pracy niż kontekst ręczny i~COMPA na każdej skali, a~benchmarkiem
-transferu pozostaje czułość wolumetryczna.
+$10$ ziaren przy $19$, $30$ i~$200$ firmach). Kontekst ręczny ma AUC $0{,}83$; $0{,}83$; $0{,}86$, GNN temporalny
+$0{,}82$; $0{,}80$; $0{,}82$, a~COMPA $0{,}74$; $0{,}75$; $0{,}79$. Różnica kontekst $-$ GNN nie jest istotna przy
+$19$ firmach ($+0{,}01$ [$-0{,}00$; $0{,}02$]), jest przy $30$ ($+0{,}03$ [$0{,}01$; $0{,}05$]) i~$200$
+($+0{,}047$ [$0{,}040$; $0{,}053$]). Czułość@1\% GNN nie zmienia się istotnie od $19$ do $200$ firm ($-0{,}004$
+[$-0{,}05$; $0{,}05$]) i~wynosi $0{,}105$--$0{,}126$ wobec $0{,}101$--$0{,}148$ kontekstu; najwyższą czułość na każdej
+skali ma COMPA ($0{,}189$--$0{,}253$). Wcześniejszy zapis, że GNN ma czułość najniższą na każdej skali, nie
+utrzymuje się (przy $30$ firmach jest nad kontekstem, różnica nieistotna). Tabele podziału po organizacjach
+rozłącznego tylko po ofiarach (\ref{tab:d-skala}, \ref{tab:d-r18-c}) liczono ze starymi cechami węzłów
+i~nie przeliczono; benchmarkiem transferu pozostaje czułość wolumetryczna.
 
 \begin{table}[htbp]\centering\small
 \begin{tabular}{lcccccc}
@@ -805,23 +838,22 @@ transferu pozostaje czułość wolumetryczna.
 \cmidrule(lr){2-6}\cmidrule(lr){7-7}
 Szum etykiet & COMPA & hopper & ręczny & temporalny & kubełek & temporalny \\
 \midrule
-\csname @@input\endcsname tables_a/tab_r25_noise
+\csname @@input\endcsname tables_a/tab_r27_noise
 \bottomrule
 \end{tabular}
 \caption[Szum etykiet treningowych]{Szum etykiet treningowych (AUC, średnia po 20 ziarnach;
-\texttt{r25\_B\_summary.csv}, środowisko bez bitu rytmu, \texttt{off\_\allowbreak hours}${=}0{,}15$, reżim skryty
+\texttt{r27\_noise\_summary.csv}, środowisko bez bitu rytmu, \texttt{off\_\allowbreak hours}${=}0{,}15$, reżim skryty
 $K{=}3$, harmonogram deterministyczny). Przy podziale rozłącznym po ofiarach i~kaskadach model temporalny jest
-losowy przy każdym poziomie szumu; jego degradację i~przewagę widać tylko przy podziale po ofiarach (ostatnia
-kolumna).}
+przy każdym poziomie szumu na poziomie samego numeru kubełka; jego przewagę i~degradację widać tylko przy
+podziale po ofiarach (ostatnia kolumna).}
 \label{tab:k-noise}
 \end{table}
 
 \section{Walidacja na realnych grafach komunikacji}
 \label{sec:k-realne}
 
-% Liczby: prerejestrowany przebieg R24 (R24_PREREG.md, zaakceptowana przed kodem; code/results/r24_*.csv).
-% Tabele generuje tools/gen_r24_tables.py. Poprzedni protokol (podzial po ofiarach, ataki na koncu
-% kubelka) zostal w dodatku C, sekcja sec:d-realne-stare.
+% Liczby: przebieg R24 (protokol) i przebiegi naprawcze R27 (Enron bez kopii, cechy GNN z przeszlosci).
+% Tabele generuje tools/gen_r27_tables.py. Starsze protokoly zostaly w dodatku C.
 Realne grafy (Enron \citep{klimt2004enron}, dwa grafy SNAP:
 \texttt{email-Eu-core} \citep{paranjape2017motifs} i
 \texttt{CollegeMsg} \citep{panzarasa2009patterns}) służą walidacji
@@ -829,12 +861,15 @@ mechanizmu tam, gdzie struktura i~rytmy są prawdziwe. Etykiety ataku
 to kontrolowane iniekcje pod projektem dopasowanym: przejęte konto pisze wyłącznie do
 swoich dawnych kontaktów, więc atak nie wprowadza nowych krawędzi. Projekt nie wyrównuje
 jednak aktywności nadawców ani czasu wstrzyknięcia.
-\emph{Pełna gęstość tła}: na Enronie każda para nadawca--adresat z~każdego pliku maildir w~obciętym oknie
-1998--2002 ($1{,}67$~mln zdarzeń-doręczeń; kopie tej samej wiadomości w~różnych folderach i~skrzynkach nie
-są deduplikowane, więc gęstość jest liczona z~powtórzeniami; ${\approx}228$ zdarzeń tła na kubełek
-sześciogodzinny wobec $0{,}03$--$0{,}06$ w~reżimie skrytym protokołu matched-core). Pełny strumień zasila
-historię cech, ale zbiór oceniany to zdarzenia ataku i~próba prawdziwych wiadomości w~proporcji $3{:}1$,
-losowana ze zwracaniem.
+\emph{Pełna gęstość tła}: na Enronie każda para nadawca--adresat z~każdej \emph{unikalnej} wiadomości w~obciętym
+oknie 1998--2002. Ta sama wiadomość leży w~maildirze w~wielu folderach i~skrzynkach, a~kopie ma prawie tylko ruch
+legalny, więc liczniki wolumetryczne mogły po nich rozpoznawać atak; R27 liczy jedną wiadomość na nadawcę, czas,
+temat i~treść ($517\,401$ plików, $254\,673$ unikalne wiadomości, zdarzeń-doręczeń $3{,}61\to1{,}36$~mln).
+Wszystkie liczby Enronu w~tym rozdziale pochodzą z~danych bez kopii. Pełny strumień zasila
+historię cech, ale zbiór oceniany to zdarzenia ataku oraz \emph{wszystkie} prawdziwe zdarzenia o~tej samej
+trójce (nadawca, odbiorca, kubełek) co zdarzenia wylosowanej ze zwracaniem próby trzykrotnie większej od ataku ---
+w~praktyce $4$--$12$ razy więcej niż zdarzeń ataku, a~nie $3{:}1$; w~testach podziału rozłącznego jest ich
+$13$--$42$ na jedno zdarzenie ataku, bo podział odrzuca mieszane zdarzenia ataku, a~zachowuje legalne.
 \emph{Prawdziwy zegar SNAP}: oba grafy odtwarzane z~ich własnych znaczników czasu.
 \emph{Adresaci przyczynowi}: przejęte konto pisze do odbiorców, do których pisało przed kubełkiem wysyłki
 (z~dwoma wyjątkami: reżim adaptacyjny Enronu, w~którym $4$--$13\%$ wysyłek trafia do adresata poznanego
@@ -853,64 +888,62 @@ podział po ofiarach z~\emph{rozłącznym} jednocześnie po ofiarach i~kaskadach
 rozłączność sprawdza asercja). Liczy też dwa warianty kontrolne: \emph{strict} (zbiór kontaktów, stopnie
 i~mianowniki cech fali tylko z~wcześniejszych kubełków) i~\emph{active} (konta początkowe i~nosiciele tylko
 spośród kont, które wysłały coś w~poprzednich $28$ kubełkach). Detektory tabelaryczne mają $20$~ziaren, GNN
-temporalny $10$ (SNAP) i~$8$ (Enron), tylko przy kolejności losowej. Na SNAP ziarno kontrolne odtwarza
-dotychczasowe wyniki co do czwartej cyfry; na Enronie stare liczby się nie odtwarzają (średnia
-$|\Delta\mathrm{AUC}|$ po ziarnach $0$--$7$: $0{,}017$ dla COMPA, $0{,}043$ dla kontekstu, $0{,}078$ dla
-1-hop), bo stary przebieg korzystał z~innego parsowania maildira, dlatego wszystkie porównania niżej są
-wewnątrz R24. Tab.~\ref{tab:k-enron} i~\ref{tab:k-snap} pokazują komórkę „kolejność losowa, podział
+temporalny $10$ (SNAP) i~$8$ (Enron), tylko przy kolejności losowej. R27 (sekcja~\ref{sec:d-r27}) policzył od nowa
+cały Enron i~GNN na wszystkich grafach, z~cechami liczonymi tylko z~przeszłości; detektory tablicowe na SNAP
+pochodzą z~R24. GNN na grafach realnych dostaje bit kontaktu i~liczności kontaktów wyłącznie z~wcześniejszych
+kubełków oraz liczniki wcześniejszych wysyłek i~odbiorów; nie ma bitu rytmu ani statycznych cech węzłów.
+Tab.~\ref{tab:k-enron} i~\ref{tab:k-snap} pokazują komórkę „kolejność losowa, podział
 rozłączny” --- kontekst ręczny w~wariancie \emph{strict}, bo prerejestrowana hipoteza o~małym wpływie
-look-ahead kontaktów (H24-6) nie została spełniona; GNN używa nadal stopni z~treningowej części tygodnia
-ataku i~kontaktów z~całego korpusu. Obok stoi kontrola samego numeru kubełka przy obu podziałach.
+look-ahead kontaktów (H24-6) nie została spełniona. Ten wariant, z~kontaktami tylko z~przeszłości, jest
+podstawowy (tak przewidywała prerejestracja R24 po niespełnieniu H24-6); wszystkie liczby z~„kontaktami z~całego
+korpusu” widzą przyszłość i~są podane tylko dla porównania. Obok stoi kontrola samego numeru kubełka przy obu
+podziałach.
 
 \paragraph{Podział: numer kubełka niemal rozwiązuje zadanie.} Przy podziale po ofiarach sam numer kubełka
 daje na realnych grafach AUC $0{,}70$--$0{,}99$ (średnie po reżimach; w~blaście Enronu i~\texttt{email-Eu-core}
 $0{,}99$, na \texttt{CollegeMsg} $0{,}98$), a~przy rozłącznym $0{,}41$--$0{,}76$. Kaskady zajmują na długiej
 osi czasu własne kubełki, które podział po ofiarach przenosi do testu. Kontrola nie spada jednak do poziomu
 losowego we wszystkich reżimach: najwyższe wartości przy rozłącznym mają reżimy adaptacyjne
-nieograniczone ($0{,}72$--$0{,}76$). Detektory, które numeru kubełka nie dostają, tracą przy rozłączeniu znacznie mniej:
-COMPA średnio $0{,}02$ AUC (zmiany od $-0{,}09$ do $0{,}00$), kontekst z~kontaktami z~całego korpusu $0{,}07$
-($-0{,}13$ do $-0{,}03$), GNN $0{,}02$, przy czym ta średnia kryje zmiany od $-0{,}20$ do $+0{,}07$.
-Prerejestrowana hipoteza, że podział po ofiarach zawyża GNN w~reżimach skrytych (H24-2), zachodzi tylko
-w~jednej z~sześciu komórek (\texttt{CollegeMsg} emp, $-0{,}08$; po poprawce Holma $p=0{,}08$). Potencjał
+nieograniczone ($0{,}69$--$0{,}76$). Detektory, które numeru kubełka nie dostają, tracą przy rozłączeniu znacznie
+mniej: COMPA średnio $0{,}03$ AUC (zmiany od $-0{,}09$ do $-0{,}01$), kontekst z~kontaktami z~całego korpusu
+$0{,}06$ ($-0{,}12$ do $-0{,}03$), GNN $0{,}05$ ($-0{,}13$ do $0{,}00$). W~sześciu komórkach skrytych spadek GNN
+ma przedział poniżej zera na Enronie (emp) i~\texttt{CollegeMsg} (det), w~pozostałych nie (opisowo). Potencjał
 przecieku jest więc duży, a~wykorzystany w~niewielkiej części.
 
-\paragraph{Kolejność w~kubełku: efektu na wolumetrię nie stwierdzono.} Hipoteza H24-1 (dopisywanie ataków
-zawyża COMPA) zachodzi w~jednym z~trzech reżimów Enronu, i~to o~$0{,}0004$ (blast); w~det różnica wynosi
-$0{,}000$, w~emp $+0{,}003$. Po wszystkich reżimach i~grafach zmiana AUC COMPA po wylosowaniu kolejności
-mieści się od $-0{,}04$ do $+0{,}02$. Dopisywanie zawyżało natomiast kontekst ręczny w~części reżimów
-\texttt{email-Eu-core}, do $0{,}08$.
+\paragraph{Kolejność w~kubełku.} Po wszystkich reżimach i~grafach zmiana AUC COMPA po wylosowaniu kolejności
+mieści się od $-0{,}01$ do $+0{,}02$, więc dopisywanie ataków na końcu kubełka wolumetrii praktycznie nie pomagało.
+Zawyżało natomiast kontekst ręczny w~części reżimów \texttt{email-Eu-core}, do $0{,}08$.
 
 \paragraph{Wolumetria prowadzi.} Po obu poprawkach licznik wolumetryczny --- goły albo okienkowy --- ma
 najwyższe AUC w~$13$ z~$14$ reżimów. Przeciw atakującym skrytym goła COMPA wyprzedza kontekst
 z~tab.~\ref{tab:k-enron} i~\ref{tab:k-snap} o~$0{,}16$--$0{,}35$ AUC, kontekst z~kontaktami z~całego korpusu
-o~$0{,}26$--$0{,}32$ (H24-3, spełniona w~sześciu z~sześciu komórek), a~GNN temporalny o~$0{,}17$--$0{,}28$
-(H24-4, sześć z~sześciu); wszystkie przedziały leżą powyżej zera. Jedynym reżimem, w~którym najwyższe AUC ma
-co innego, jest adaptacyjny ograniczony na \texttt{CollegeMsg} (kontekst $0{,}74$, licznik okienkowy
-$0{,}71$; różnica $0{,}03$ [$-0{,}09$; $0{,}16$], nieistotna). Dawna wygrana GNN w~blaście \texttt{CollegeMsg}
-nie utrzymuje się: GNN ma $0{,}86$ wobec $0{,}85$ gołej COMPA (różnica nieistotna) i~$0{,}94$ licznika
-okienkowego.
+o~$0{,}26$--$0{,}33$ (ten wariant widzi przyszłość), a~GNN temporalny o~$0{,}13$--$0{,}27$ (H27-4, sześć z~sześciu); wszystkie przedziały leżą
+powyżej zera. Jedynym reżimem, w~którym najwyższe AUC ma co innego, jest adaptacyjny ograniczony na
+\texttt{CollegeMsg} (kontekst $0{,}74$, licznik okienkowy $0{,}71$). GNN temporalny nie wygrywa istotnie z~lepszym
+z~liczników w~żadnym reżimie; w~blaście \texttt{CollegeMsg} wyprzedza gołą COMPA ($0{,}89$ wobec $0{,}85$,
+$+0{,}04$ [$0{,}01$; $0{,}06$]), ale nie licznik okienkowy ($0{,}94$).
 
 \paragraph{Atakujący adaptacyjny.} Na Enronie przejście od atakującego skrytego (emp) do adaptacyjnego
-obniża COMPA z~$0{,}98$ do $0{,}90$, a~czułość@1\% z~$0{,}82$ do $0{,}16$, około pięciokrotnie. Na SNAP
+obniża COMPA z~$0{,}95$ do $0{,}72$, a~czułość@1\% z~$0{,}34$ do $0{,}04$. Na SNAP
 w~wariancie ograniczonym detektor wolumetryczny ma AUC $0{,}69$ (\texttt{CollegeMsg}) i~$0{,}63$
 (\texttt{email-Eu-core}) przy czułości $0{,}01$, czyli praktycznie bez punktu pracy, i~żaden detektor panelu
-go nie odzyskuje.
+go nie odzyskuje. Na Enronie także poziom w~reżimach skrytych jest niższy niż podawany przed usunięciem kopii:
+AUC $0{,}94$--$0{,}95$ przy czułości $0{,}32$--$0{,}34$ (przed: $0{,}97$--$0{,}98$ i~ok.~$0{,}8$; H27-2).
 
 \paragraph{Kontakty z~przyszłości i~uśpieni nosiciele.} COMPA nie korzysta ze zbioru kontaktów, więc wariant
 \emph{strict} jej nie zmienia (sześć zerowych komórek H24-6 dla COMPA jest zerowych z~konstrukcji; to błąd
-projektu hipotezy). Dla kontekstu ręcznego wpływ nie jest mały w~żadnej z~sześciu komórek: na
-\texttt{CollegeMsg} kontakty z~przyszłości mu \emph{szkodziły} (\emph{strict} $-$ podstawowy $+0{,}13$ det
-i~$+0{,}16$ emp), na Enronie różnica wynosi $+0{,}00$ i~$+0{,}05$, na \texttt{email-Eu-core} $-0{,}03$
-i~$-0{,}02$ (przedziały obejmują zero). W~reżimach blast i~skrytych $19$--$67\%$ wysyłek ataku pochodzi od
-kont bez wysyłki w~poprzednim tygodniu; po ograniczeniu nosicieli do kont niedawno aktywnych (\emph{active})
-COMPA nadal wyprzedza kontekst (z~kontaktami z~całego korpusu) o~$0{,}28$--$0{,}34$ w~reżimach skrytych
-(H24-7, sześć z~sześciu). Przewaga wolumetrii nie stoi więc na uśpieniu nosicieli.
+projektu hipotezy). Dla kontekstu ręcznego wpływ nie jest mały na \texttt{CollegeMsg}, gdzie kontakty
+z~przyszłości mu \emph{szkodziły} (\emph{strict} $-$ podstawowy $+0{,}13$ det i~$+0{,}16$ emp); na Enronie różnica
+wynosi $+0{,}02$ i~$0{,}00$, na \texttt{email-Eu-core} $-0{,}03$ i~$-0{,}02$ (przedziały obejmują zero). W~reżimach
+blast i~skrytych $19$--$71\%$ wysyłek ataku pochodzi od kont bez wysyłki w~poprzednim tygodniu; po ograniczeniu
+nosicieli do kont niedawno aktywnych (\emph{active}) COMPA nadal wyprzedza kontekst (w~tym wariancie liczony tylko z~kontaktami z~całego
+korpusu, więc z~dostępem do przyszłości) o~$0{,}28$--$0{,}36$ w~reżimach skrytych. Przewaga wolumetrii nie stoi więc na uśpieniu nosicieli.
 
 \paragraph{Granice tych liczb.} Sonda widząca tylko czas wstrzyknięcia nadal rozdziela klasy (AUC
-$0{,}76$--$0{,}97$), więc wyniki na realnych grafach nie są czystym oszacowaniem wykrywalności. W~przyroście
+$0{,}76$--$0{,}92$), więc wyniki na realnych grafach nie są czystym oszacowaniem wykrywalności. W~przyroście
 ponad sam numer kubełka (detektor z~numerem kubełka minus sam numer kubełka) licznik okienkowy daje
-w~reżimach skrytych $+0{,}28$--$0{,}42$, a~kontekst ręczny tylko $+0{,}04$--$0{,}13$, na \texttt{CollegeMsg}
-emp nieistotnie (H24-5, $11$ z~$12$ komórek). Poza blastem w~teście jest średnio $5$--$16$ zdarzeń ataku na
+w~reżimach skrytych $+0{,}28$--$0{,}45$, a~kontekst ręczny tylko $+0{,}04$--$0{,}13$, na \texttt{CollegeMsg}
+emp nieistotnie. Poza blastem w~teście jest średnio $5$--$16$ zdarzeń ataku na
 ziarno, więc czułość@1\% ma grubą rozdzielczość, a~przedziały są szerokie. Pełny układ $2\times2$ i~warianty
 kontrolne podają tab.~\ref{tab:d-r24-2x2} i~\ref{tab:d-r24-ctrl}.
 
@@ -921,27 +954,27 @@ tabele w~paczce reprodukcyjnej: \texttt{exp\_cascade\_realtime\_enron.csv},
 operacyjny w~reżimie skrytym (czułość $0{,}000$ na Enronie, $\le0{,}003$ na grafach SNAP; przy regule deterministycznej bez dzielenia remisów, ranking COMPA pozostaje: AUC $0{,}67$--$0{,}69$ na Enronie, $0{,}60$--$0{,}63$ na SNAP) i~sygnał
 odbiorczy wyglądał na jedynego ocalałego; pod pełną gęstością, jaką
 realny strumień faktycznie zapewnia, prowadzi wolumetria. Porównanie to jest tylko orientacyjne:
-matched-core liczono przy podziale po ofiarach i~dopisywanych atakach, a~protokoły różnią się też
+matched-core liczono przy podziale po ofiarach, dopisywanych atakach, na Enronie z~kopiami wiadomości i~ze starymi cechami GNN
+(nie przeliczono go), a~protokoły różnią się też
 generatorem i~rdzeniem kont.
 Możliwy mechanizm jest licznikowy. Cechy COMPA mierzą
 odchyłkę od \emph{profilu} nadawcy, a~jakość profilu rośnie z~tłem,
 na którym jest budowany; w~strumieniu o~pełnej gęstości
 profil legalnej aktywności jest gęsty i~powtarzalny. Uśpienie nosicieli nie tłumaczy przewagi (wariant
 \emph{active} wyżej), ale sygnatura czasu wstrzyknięcia pozostaje. Graf studyjny potwierdza kierunek
-wyjaśnienia gęstościowego: w~przebiegu kontrolnym R18 trzydziestokrotne tło podnosi AUC COMPA w~reżimie
-skrytym o~$0{,}06$--$0{,}07$, do $0{,}60$--$0{,}62$ przy $99$--$192$ wiadomościach tła na kubełek (det,
-$K{=}2$, $3$; sekcja~\ref{sec:d-r18}) --- daleko od $0{,}97$--$0{,}98$ na Enronie, więc sama gęstość nie tłumaczy
-całej różnicy.
+wyjaśnienia gęstościowego (tab.~\ref{tab:k-gestosc}): tło dziesięciokrotnie większe podnosi AUC COMPA w~reżimie
+skrytym o~$0{,}07$, do $0{,}59$--$0{,}62$ przy podziale rozłącznym --- daleko od $0{,}94$--$0{,}95$ na Enronie, więc
+sama gęstość nie tłumaczy całej różnicy.
 Protokół ewaluacji (gęstość tła, zegar, generator adresatów, podział, reguła remisów) jest wyborem
 projektowym pierwszej kolejności: detektor walidowany wyłącznie w~jednym protokole może zostać błędnie
 odrzucony albo błędnie certyfikowany. Praktyczny wniosek jest trójczłonowy: przewaga sygnału
-wolumetrycznego zmienia się z~protokołem; atakujący adaptacyjny obniża na Enronie jego AUC o~${\approx}0{,}08$
-i~punkt operacyjny około pięciokrotnie; a~wyuczone cechy temporalne przy pełnej gęstości tła nie wygrywają
-z~licznikiem w~żadnym reżimie w~sposób istotny.
+wolumetrycznego zmienia się z~protokołem; atakujący adaptacyjny obniża na Enronie jego AUC o~${\approx}0{,}23$
+i~czułość z~$0{,}34$ do $0{,}04$; a~wyuczone cechy temporalne przy pełnej gęstości tła nie wygrywają
+z~lepszym z~liczników w~żadnym reżimie w~sposób istotny.
 
 \begin{table}[htbp]\centering\footnotesize
 \caption[Realny graf Enron: podział rozłączny, losowa kolejność]{Realny graf Enron przy pełnej gęstości tła
-(${\approx}1975$ kont), kolejność losowa w~kubełku (R24; \texttt{r24\_perseed.csv}). Kontrola samego numeru
+(rdzeń ${\approx}1974$ kont, bez kopii wiadomości), kolejność losowa w~kubełku (R27; \texttt{r27\_real\_perseed.csv}). Kontrola samego numeru
 kubełka przy podziale po ofiarach i~przy rozłącznym; detektory przy rozłącznym: AUC, w~nawiasie
 czułość@FPR$1\%$. Kontekst: kontakty tylko z~wcześniejszych kubełków. $20$~ziaren (GNN: $8$).}
 \label{tab:k-enron}
@@ -951,14 +984,14 @@ czułość@FPR$1\%$. Kontekst: kontakty tylko z~wcześniejszych kubełków. $20$
 & \multicolumn{2}{c}{numer kubełka} & & COMPA & kontekst & GNN \\
 Reżim & po ofiarach & rozłączny & COMPA & okienkowa & ręczny & temporalny \\
 \midrule
-\csname @@input\endcsname tables_a/tab_r24_enron
+\csname @@input\endcsname tables_a/tab_r27_enron
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \begin{table}[htbp]\centering\footnotesize
 \caption[Dwa grafy SNAP: podział rozłączny, losowa kolejność]{Dwa grafy SNAP z~prawdziwymi znacznikami czasu,
-kolejność losowa w~kubełku (R24; \texttt{r24\_perseed.csv}). Układ jak w~tab.~\ref{tab:k-enron}. $20$~ziaren
+kolejność losowa w~kubełku (detektory tablicowe R24, GNN R27). Układ jak w~tab.~\ref{tab:k-enron}. $20$~ziaren
 (GNN: $10$; \texttt{CollegeMsg} $\le7$~d przy rozłącznym: $19$).}
 \label{tab:k-snap}
 \resizebox{\textwidth}{!}{%
@@ -967,7 +1000,7 @@ kolejność losowa w~kubełku (R24; \texttt{r24\_perseed.csv}). Układ jak w~tab
 & \multicolumn{2}{c}{numer kubełka} & & COMPA & kontekst & GNN \\
 Reżim & po ofiarach & rozłączny & COMPA & okienkowa & ręczny & temporalny \\
 \midrule
-\csname @@input\endcsname tables_a/tab_r24_snap
+\csname @@input\endcsname tables_a/tab_r27_snap
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -978,7 +1011,8 @@ Reżim & po ofiarach & rozłączny & COMPA & okienkowa & ręczny & temporalny \\
 Trzy detektory czytają komplementarne sygnały, więc testujemy nadzorowaną
 fuzję: regresja logistyczna na rangach percentylowych trzech wyników (COMPA, kontekst ręczny, GNN
 temporalny), uczona na wynikach out-of-fold części treningowej tygodnia ataku;
-bezetykietowa średnia rang służy jako punkt odniesienia. Obowiązują liczby z~prerejestrowanego przebiegu R24
+bezetykietowa średnia rang służy jako punkt odniesienia. Obowiązują liczby z~przebiegu R27 (protokół R24,
+poprawione cechy GNN i~start kaskad w~blaście)
 przy podziale rozłącznym po ofiarach i~kaskadach (wyniki out-of-fold w~układzie $3\times3$ po ofiarach
 i~kaskadach treningowych; na SNAP dodatkowo losowa kolejność w~kubełku, a~kontekst z~kontaktami z~całego
 korpusu): $11$ reżimów syntetycznych po $20$ ziaren i~$10$ reżimów SNAP po $10$ ziaren. Enron nie wchodzi do
@@ -988,28 +1022,28 @@ Kryterium --- fuzja najlepsza albo w~przedziale niepewności najlepszego w~\emph
 dolna granica 95\%~CI sparowanej różnicy „najlepszy pojedynczy minus fuzja” $\le0$) --- \emph{nie jest
 spełnione}: zachodzi w~$16$ z~$21$ reżimów. Niech $\Delta\mathrm{AUC}$ oznacza
 $\mathrm{AUC}(\text{najlepszy pojedynczy})-\mathrm{AUC}(\text{fuzja})$, więc wartość dodatnia znaczy, że
-fuzja jest gorsza. Istotnie gorsza jest od kontekstu ręcznego w~syntetycznych reżimach skrytych $K{=}2$
-i~$K{=}3$ ($\Delta\mathrm{AUC}=+0{,}03$ i~$+0{,}02$) oraz od detektora wolumetrycznego w~trzech reżimach
-SNAP: \texttt{CollegeMsg} skryty emp ($+0{,}02$), \texttt{CollegeMsg} adaptacyjny ograniczony ($+0{,}19$)
-i~\texttt{email-Eu-core} skryty det ($+0{,}02$). Przy $K{=}1$ ma $0{,}57$ wobec $0{,}64$ kontekstu, ale różnica
-nie jest istotna ($+0{,}07$ [$-0{,}03$; $0{,}16$]). Pomaga w~kaskadzie domyślnej ($0{,}87$ wobec $0{,}83$
-kontekstu) i~w~blaście \texttt{CollegeMsg} ($0{,}92$ wobec $0{,}86$ GNN). Średnia rang bez uczenia spełnia to
-samo kryterium w~$12$ z~$21$ reżimów (porównanie opisowe). Kryterium jest przy tym słabe: brak istotnej różnicy
-nie dowodzi równoważności. Fuzji \emph{nie zalecamy} jako domyślnego elementu potoku. Wartości wszystkich
+fuzja jest gorsza. Istotnie gorsza jest od kontekstu ręcznego w~syntetycznym reżimie skrytym $K{=}2$
+($\Delta\mathrm{AUC}=+0{,}03$) oraz w~czterech reżimach SNAP: \texttt{CollegeMsg} adaptacyjny ograniczony
+($+0{,}18$ od COMPA), \texttt{email-Eu-core} skryty det i~emp (poniżej $0{,}015$ od COMPA) i~adaptacyjny
+ograniczony ($+0{,}17$ od GNN). Przy $K{=}1$ ma $0{,}56$ wobec $0{,}64$ kontekstu, ale różnica nie jest istotna.
+Pomaga w~kaskadzie domyślnej ($0{,}87$ wobec $0{,}83$ kontekstu) i~w~blaście \texttt{CollegeMsg} ($0{,}94$ wobec
+$0{,}89$ GNN). Średnia rang bez uczenia spełnia to samo kryterium w~$13$ z~$21$ reżimów (porównanie opisowe).
+Kryterium jest przy tym słabe: brak istotnej różnicy nie dowodzi równoważności. Fuzji \emph{nie zalecamy} jako domyślnego elementu potoku. Wartości wszystkich
 detektorów i~werdykty dla każdego reżimu są w~tab.~\ref{tab:a-fuzja} w~dodatku~A.
 
 \paragraph{Legalne fale rozsyłkowe.} Legalna kaskada (firmowa rozsyłka przekazywana dalej) ma ten sam kształt
-co atakująca, więc w~przebiegu R24 (podział rozłączny, $20$ ziaren; \texttt{r24\_fusion\_perseed.csv},
+co atakująca, więc w~przebiegu R27 (podział rozłączny, $20$ ziaren; \texttt{r27\_fusion\_perseed.csv},
 tab.~\ref{tab:a-fuzja}) do strumienia dodano fale legalne (dodatek~\ref{dod:fuzja}). Fale łagodne zmieniają AUC
-o~najwyżej $0{,}01$ (czułość@1\% COMPA spada jednak z~$0{,}23$ do $0{,}18$), a~trudne (szerokie i~poza rytmem) obniżają AUC i~punkt pracy: względem tego samego modułu bez fal
-kontekst ręczny ma $0{,}80$ zamiast $0{,}83$ (czułość@1\% $0{,}06$ zamiast $0{,}10$), COMPA $0{,}73$ zamiast
-$0{,}75$ ($0{,}17$ zamiast $0{,}23$), GNN temporalny $0{,}79$ zamiast $0{,}81$ ($0{,}03$ zamiast $0{,}08$). W~reżimie
-skrytym $K{=}2$ AUC kontekstu spada z~$0{,}72$ do $0{,}70$, a~GNN z~$0{,}73$ do $0{,}70$. Fale legalne nie znoszą więc
-rankingu sygnału, ale obniżają punkt pracy wszystkich trzech detektorów, w~GNN najsilniej.
+o~najwyżej $0{,}01$ (czułość@1\% COMPA spada jednak z~$0{,}23$ do $0{,}18$), a~trudne (szerokie i~poza rytmem)
+obniżają AUC i~częściowo punkt pracy: względem tego samego modułu bez fal kontekst ręczny ma $0{,}80$ zamiast
+$0{,}83$ (czułość@1\% $0{,}06$ zamiast $0{,}10$), COMPA $0{,}73$ zamiast $0{,}75$ ($0{,}17$ zamiast $0{,}23$), a~GNN
+temporalny $0{,}81$ zamiast $0{,}82$ przy czułości bez zmian ($0{,}11$). W~reżimie skrytym $K{=}2$ AUC kontekstu spada
+z~$0{,}72$ do $0{,}70$, a~GNN z~$0{,}74$ do $0{,}70$. Fale legalne nie znoszą więc rankingu sygnału, ale obniżają punkt
+pracy detektorów ręcznych i~wolumetrycznych.
 
 Wcześniejszy panel fuzji (R15, podział po ofiarach, \texttt{R15\_PREREG.md}) dawał $23$ z~$26$ reżimów
 i~nie potwierdzał swoich hipotez $H_3$--$H_5$ (numeracja z~prerejestracji pracy~A, niezwiązana z~hipotezami
-pracy~F w~rozdziale~\ref{rozd:synteza}); jego liczby zastępuje R24, a~metrykę incydentową --- R25
+pracy~F w~rozdziale~\ref{rozd:synteza}); jego liczby zastępują R24 i~R27, a~metrykę incydentową --- R27
 (sekcja~\ref{sec:k-kampanie}).
 
 \begin{figure}[htbp]\centering
@@ -1017,7 +1051,7 @@ pracy~F w~rozdziale~\ref{rozd:synteza}); jego liczby zastępuje R24, a~metrykę 
 \caption[Fuzja wobec najlepszego detektora w~21 reżimach]{Fuzja wobec najlepszego pojedynczego
 detektora w~każdym z~21 reżimów (11 symulacyjnych, 10 na grafach SNAP): różnica AUC fuzji
 nadzorowanej (kropki) i~średniej rang (krzyżyki) względem najlepszego z~trzech detektorów
-(\texttt{r24\_fusion\_summary.csv}; podział rozłączny po ofiarach i~kaskadach). Znak: AUC fuzji minus AUC
+(\texttt{r27\_fusion\_summary.csv}; podział rozłączny po ofiarach i~kaskadach). Znak: AUC fuzji minus AUC
 najlepszego detektora (odwrotnie niż $\Delta$AUC w~tekście). Rysunek pokazuje estymaty punktowe; werdykty
 z~przedziałami ufności podaje panel fuzji w~dodatku~\ref{dodatek:a}. Skróty w~etykietach: \emph{det} ---
 harmonogram ataku deterministyczny, \emph{emp} --- odstępy losowane z~empirycznego rozkładu tła.}
@@ -1028,71 +1062,40 @@ harmonogram ataku deterministyczny, \emph{emp} --- odstępy losowane z~empiryczn
 \label{sec:k-kampanie}
 
 Zespół bezpieczeństwa potrzebuje jednego alarmu na kampanię, więc obok metryk zdarzeniowych liczymy odsetek
-kampanii testowych z~co najmniej jednym wykryciem przy budżecie $1$ fałszywego alarmu na $1000$ wiadomości
-legalnych (tab.~\ref{tab:k-kampanie}; R25, podział rozłączny po ofiarach i~kaskadach, $20$ ziaren; konwencja
-oczekiwanego budżetu; próg ze zbioru testowego, łączony po ziarnach, gdy ziarno ma mniej niż $1000$ wiadomości
-legalnych).
+kampanii z~co najmniej jednym wykryciem przy budżecie $1$ fałszywego alarmu na $1000$ wiadomości legalnych
+(tab.~\ref{tab:k-kampanie}; R27, sekcja~\ref{sec:d-r27}). Każdy detektor uczy się na jednej symulacji, a~ocenia
+\emph{całe} kampanie innej ($40$ ziaren), więc żadnej kampanii nie obcina podział. Próg jest łączony po
+przebiegach, a~konwencja to oczekiwany budżet: tygodnie testowe w~reżimie skrytym mają tylko $64$--$535$ wiadomości
+legalnych ($K{=}1$--$3$), a~prerejestracja R25 wymagała łączenia poniżej $1000$. Prerejestracja R27 (P4) zmieniła to
+na próg w~każdym przebiegu; te liczby podajemy jako drugorzędne (tab.~\ref{tab:d-r27-kampanie}).
 
 \begin{table}[htbp]\centering\small
 \begin{tabular}{lcccccc}
 \toprule
 Reżim (emp) & COMPA & ręczny & temporalny & średnia rang & kubełek & kampanie \\
 \midrule
-\csname @@input\endcsname tables_a/tab_r25_incident
+\csname @@input\endcsname tables_a/tab_r27_incident
 \bottomrule
 \end{tabular}
-\caption[Kampanie wykryte przy budżecie 1/1000]{Odsetek kampanii testowych wykrytych przy budżecie $1$
-fałszywego alarmu na $1000$ wiadomości legalnych, podział rozłączny po ofiarach i~kaskadach
-(\texttt{r25\_incident\_summary.csv}; ostatnia kolumna: średnia liczba kampanii testowych na ziarno; „średnia
-rang” łączy trzy detektory bez etykiet; kaskada domyślna ma własny harmonogram, „emp” dotyczy wierszy
-skrytych). Kampanie testowe są obcięte do ofiar testowych (około jednej trzeciej wiadomości każdej kampanii), więc
-udziały należy czytać jako oszacowanie od dołu.}
+\caption[Kampanie wykryte przy budżecie 1/1000]{Odsetek pełnych kampanii wykrytych przy budżecie $1$ fałszywego
+alarmu na $1000$ wiadomości legalnych, trening i~test na osobnych symulacjach, $40$ ziaren
+(próg łączony po przebiegach; \texttt{r27\_incident\_summary.csv}; „średnia rang” łączy trzy detektory bez etykiet; kaskada domyślna ma własny
+harmonogram, „emp” dotyczy wierszy skrytych).}
 \label{tab:k-kampanie}
 \end{table}
 
-Podział rozłączny obcina kampanie testowe do ofiar testowych: w~teście zostaje około jednej trzeciej wiadomości
-każdej kampanii, a~więc mniej okazji do alarmu. Udziały z~tab.~\ref{tab:k-kampanie} są dlatego oszacowaniem od dołu
-i~odnoszą się do kampanii obciętych. W~kaskadzie domyślnej COMPA wykrywa $35\%$ kampanii, więcej niż kontekst
-ręczny ($11\%$) i~GNN temporalny ($7\%$; H25-1: $+0{,}24$ [$0{,}14$; $0{,}35$] i~$+0{,}28$ [$0{,}15$; $0{,}41$]),
-a~bezetykietowa średnia rang $59\%$. W~reżimie skrytym na tych obciętych kampaniach przy $K{\le}2$ żaden detektor,
-także średnia rang, nie wykrywa więcej niż $1\%$ (H25-2), a~przy $K{=}3$ --- więcej niż $3\%$; w~blaście najwięcej ma
-średnia rang ($15\%$).
+W~kaskadzie domyślnej COMPA wykrywa $55\%$ kampanii, więcej niż kontekst ręczny ($29\%$) i~GNN temporalny
+($15\%$), a~bezetykietowa średnia rang $82\%$. W~reżimie skrytym przy $K{\le}3$ żaden detektor ani średnia rang nie
+przekracza $8\%$ kampanii. W~blaście najwięcej ma średnia rang ($38\%$), potem GNN ($20\%$). Przy progu w~każdym
+przebiegu (wynik drugorzędny) jest to: kaskada domyślna COMPA $65\%$ i~średnia rang $81\%$, a~przy $K{\le}3$
+najwyżej $14\%$.
 
-Obok tych liczb podajemy wynik na \emph{pełnych} kampaniach (tab.~\ref{tab:k-kampanie-pelne}; R26,
-sekcja~\ref{sec:d-r26}). Jest to wynik opisowy, poza hipotezami tego przebiegu: detektor (LightGBM na
-sklejonych cechach wolumetrii, wolumetrii z~oknem i~kontekstu ręcznego) i~protokół (trening na osobnej symulacji,
-test na całym tygodniu ataku innej) są inne niż w~R25, więc liczb z~obu tabel nie należy porównywać wprost.
-
-\begin{table}[htbp]\centering\small
-\begin{tabular}{lcccc c}
-\toprule
-Reżim (emp) & wolumetria i~kontekst & sama wolumetria & kubełek & losowy & kampanie \\
-\midrule
-kaskada domyślna & $76\%$ & $68\%$ & $0{,}5\%$ & $4{,}9\%$ & $18$ \\
-skryty $K{=}1$ & $12\%$ & $2\%$ & $0{,}3\%$ & $3{,}3\%$ & $30$ \\
-skryty $K{=}2$ & $15\%$ & $8\%$ & $0{,}6\%$ & $3{,}2\%$ & $30$ \\
-skryty $K{=}3$ & $17\%$ & $10\%$ & $0{,}9\%$ & $3{,}7\%$ & $30$ \\
-skryty blast & $45\%$ & $24\%$ & $2{,}4\%$ & $6{,}3\%$ & $30$ \\
-\bottomrule
-\end{tabular}
-\caption[Pełne kampanie wykryte przy budżecie 1/1000]{Odsetek \emph{pełnych} kampanii wykrytych przez ocenę
-pojedynczych wiadomości przy budżecie $1$ fałszywego alarmu na $1000$ wiadomości legalnych (R26, $40$ ziaren,
-\texttt{r26\_summary.csv}; wynik opisowy). „Sama wolumetria” obejmuje cechy wolumetryczne z~oknem i~bez;
-„kubełek” i~„losowy” to kontrole (model na samym numerze kubełka i~wynik losowy).}
-\label{tab:k-kampanie-pelne}
-\end{table}
-
-Na pełnych kampaniach przy $K{\le}3$ większość kampanii nadal pozostaje niewykryta, ale udział wykrytych nie
-zatrzymuje się na $3\%$. Stwierdzenie o~co najwyżej $3\%$ dotyczy więc tylko kampanii obciętych.
-
-Wcześniejsza tabela alarmów liczyła kampanie i~próg na całym tygodniu ataku, \textbf{łącznie ze zdarzeniami
-treningowymi} ocenianymi przez model na nich uczony. W~kaskadzie domyślnej dla COMPA daje to po przeliczeniu
-$0{,}84$; po ograniczeniu do testu przy podziale po ofiarach $0{,}44$; przy podziale rozłącznym $0{,}35$. Dla
-średniej rang: $0{,}93\to0{,}71\to0{,}59$ (dawne „$94\%$ kampanii” z~R15 należy do pierwszej z~tych liczb). Trzech
-wartości nie można porównywać wprost: ograniczenie do testu to także mniej zdarzeń na kampanię (a~więc mniej
-okazji do alarmu), a~podział rozłączny dodatkowo zostawia około jednej trzeciej kampanii ($6$ zamiast $18$).
-Spadki mieszają więc efekt oceny na treningu z~efektem liczby zdarzeń; wartości dla wszystkich komórek
-i~budżetów $1$ i~$10$ są w~tab.~\ref{tab:d-r25-komorki}.
+Wcześniejsze tabele alarmów zostały zastąpione. Wersja z~R25 liczyła kampanie testowe obcięte do ofiar testowych
+(około jednej trzeciej wiadomości kampanii) ze starymi cechami GNN i~stąd podawała najwyżej $3\%$ przy $K{\le}3$;
+jeszcze wcześniejsza liczyła kampanie i~próg na całym tygodniu ataku, łącznie ze zdarzeniami treningowymi
+(dla COMPA w~kaskadzie domyślnej $0{,}84$ wobec $0{,}44$ na samym teście i~$0{,}35$ przy podziale rozłącznym,
+tab.~\ref{tab:d-r25-komorki}). Osobny przebieg R26 (sekcja~\ref{sec:d-r26}) sprawdzał łączenie wiadomości w~przypadki
+i~nie znalazł zysku na grafie studyjnym.
 
 \section{Rygor: co oznacza, że detektor działa}
 \label{sec:k-rygor}
@@ -1101,11 +1104,11 @@ i~budżetów $1$ i~$10$ są w~tab.~\ref{tab:d-r25-komorki}.
 od prewalencji, ale precyzja spada, gdy atak jest rzadki. Wynika to z~arytmetyki Bayesa (stw. o~bazie, rozdz.~\ref{rozd:formalny}). Przy
 punkcie pracy (czułość $r{=}0{,}24$ --- najlepszy punkt pracy
 pojedynczego detektora w~kaskadzie domyślnej, należący do COMPA; detektory odbiorcze pracują
-niżej, $r{=}0{,}10$--$0{,}12$, FPR $\alpha{=}1\%$) i~realnej
+niżej, $r{=}0{,}10$--$0{,}14$, FPR $\alpha{=}1\%$) i~realnej
 prewalencji $1{:}10^4$ każde wykryte zdarzenie ataku niesie
 ${\sim}4{,}2\cdot10^2$ fałszywych alarmów (liczba fałszywych alarmów na wykrycie to
 $\alpha/(r\cdot\pi)$ przy prewalencji $\pi$). W~reżimie skrytym przy $K\le2$ najlepsza czułość
-wynosi $0{,}04$--$0{,}06$ (tab.~\ref{tab:k-stealth}; wartość $0{,}05$ modelu temporalnego przy
+wynosi $0{,}04$--$0{,}06$ (tab.~\ref{tab:k-stealth}; wartość $0{,}04$ modelu temporalnego przy
 $K{=}1$ pochodzi z~detektora na poziomie losowym), więc na każde wykrycie przypada
 ${\sim}1{,}7$--$2{,}5\cdot10^3$ fałszywych alarmów. Nasz punkt pracy ($\alpha=10^{-2}$) jest przy tym
 \emph{liberalny} wobec progu operacyjnego realnej poczty
@@ -1195,21 +1198,27 @@ obrona przed takim atakiem wymaga innego kanału (kontroli procesowej, weryfikac
 \paragraph{Sygnatura iniekcji.} Kontrola samego numeru kubełka zachowuje przy podziale po ofiarach część sygnału, ale
 przebiegi kontrolne R19 i~R20 przypisują to w~hierarchii detektorów zapamiętywaniu kubełków kaskad ($0{,}67\to0{,}53$
 przy pełnej rozłączności), a~w~uprzęży skrytej kontrola zostaje przy pełnej rozłączności na $0{,}52$--$0{,}59$ (det, emp,
-$K{\le}5$), $0{,}55$--$0{,}67$ (emp2) i~$0{,}73$ (blast det), więc od $K{=}2$, pod emp2 i~w~blaście jest tam resztkową sygnaturą iniekcji i~warunek (iii)
+$K{\le}5$), $0{,}55$--$0{,}67$ (emp2) i~$0{,}56$ (blast det po R27), więc od $K{=}2$, pod emp2 i~w~blaście jest tam resztkową sygnaturą iniekcji i~warunek (iii)
 nie jest spełniony w~pełni (sekcje~\ref{sec:d-r19} i~\ref{sec:d-r20}). Na grafach realnych podział po ofiarach
 zawyża tę kontrolę aż do $0{,}99$; przy rozłącznym spada ona do $0{,}41$--$0{,}76$, ale sonda samego czasu
-wstrzyknięcia nadal rozdziela klasy z~AUC $0{,}76$--$0{,}97$ (tab.~\ref{tab:d-r24-ctrl}). Warunek (iii) nie jest
+wstrzyknięcia nadal rozdziela klasy z~AUC $0{,}76$--$0{,}92$ (tab.~\ref{tab:d-r24-ctrl}). Warunek (iii) nie jest
 więc na grafach realnych spełniony w~żadnym reżimie, a~bezwzględnych AUC z~tab.~\ref{tab:k-enron}
 i~\ref{tab:k-snap} nie należy czytać jako oszacowań wykrywalności.
 
 \paragraph{Uśpieni nosiciele i~porządek w~kubełku (grafy realne).} Poprzedni protokół miał dwie cechy,
 które mogły sztucznie pomagać detektorowi wolumetrycznemu: dużą frakcję wysyłek ataku od kont uśpionych
 i~zdarzenia ataku dopisywane na końcu kubełka, czyli regułę remisów $\rho$ zależną od etykiety, co narusza
-wymóg sformułowany po def.~\ref{def:stream}. Przebieg R24 zmierzył oba efekty
-(sekcja~\ref{sec:k-realne}): losowa kolejność zmienia AUC COMPA o~$-0{,}04$ do $+0{,}02$, a~ograniczenie
-nosicieli do kont niedawno aktywnych zostawia przewagę COMPA nad kontekstem $0{,}28$--$0{,}34$ w~reżimach
-skrytych. Żaden z~tych efektów nie tłumaczy więc przewagi wolumetrii. Pozostają: sygnatura czasu
-wstrzyknięcia i~to, że cechy węzłów GNN korzystają z~kontaktów i~stopni nieprzyczynowych.
+wymóg sformułowany po def.~\ref{def:stream}. Przebiegi R24 i~R27 zmierzyły oba efekty
+(sekcja~\ref{sec:k-realne}): losowa kolejność zmienia AUC COMPA o~$-0{,}01$ do $+0{,}02$, a~ograniczenie
+nosicieli do kont niedawno aktywnych zostawia przewagę COMPA nad kontekstem $0{,}28$--$0{,}36$ w~reżimach
+skrytych. Żaden z~tych efektów nie tłumaczy więc przewagi wolumetrii. Trzeci efekt, kopie wiadomości
+w~Enronie, tłumaczył dużą część jej czułości i~został usunięty. Pozostaje sygnatura czasu wstrzyknięcia.
+
+\paragraph{Błędy znalezione w~audycie.} Niezależny audyt kodu (po zakończeniu przebiegów R24--R26) znalazł trzy
+błędy, które zmieniały wyniki tego rozdziału: kopie wiadomości w~Enronie, cechy węzłów GNN liczone tylko ze zdarzeń
+treningowych i~start wszystkich kaskad $K{=}\infty$ w~jednym kubełku. Przebiegi naprawcze R27 i~lista tego, czego nie
+przeliczono, są w~sekcji~\ref{sec:d-r27}. Żaden z~tych błędów nie był widoczny dla testów przyczynowości ani kontroli
+permutacji; wykrył je dopiero przegląd kodu przez osobnego recenzenta.
 
 \paragraph{Punkt pracy.} Nawet najlepszy punkt pracy detektorów rozdziału leży rzędy wielkości od
 progu produkcyjnego wyznaczonego przez \citet{ho2019detecting} (mniej niż 4 fałszywe alarmy na
@@ -1224,18 +1233,16 @@ relacją jest wykrywalne z~relacji i~czasu kaskady. Kontekst kaskady,
 czytany przez cechy ręczne (w~det przy $K{=}2$--$3$ głównie świeżość nadawcy), utrzymuje się pod atakującym skrytym powyżej poziomu
 losowego, gdy detekcja wolumetryczna traci cały sygnał
 operacyjny (czułość $0{,}000$ przy $K{=}1$); przy $K{=}1$ sam model
-temporalny jest na poziomie losowym (AUC $0{,}52$), a~ponad losowy
+temporalny jest na poziomie losowym (AUC $0{,}53$), a~ponad losowy
 wynik utrzymuje dopiero kontekst ręczny ($0{,}61$), choć w~wariancie głównym nie wychodzi on wtedy
 ponad kontrolę samego numeru kubełka ($0{,}60$); ponad tę kontrolę (przy podziale po ofiarach) kontekst wychodzi od $K{=}1$ w~harmonogramie
 det i~od $K{=}2$ pod dotychczasowym generatorem emp; przy podziale rozłącznym po ofiarach i~kaskadach --- przy którym kontrola wynosi $0{,}52$--$0{,}59$ ---
 od $K{=}1$ w~det i~od $K{=}2$ w~emp (sekcja~\ref{sec:d-r20}). Pod generatorem emp2 z~przebiegu kontrolnego R18 przewaga
 kontekstu nad COMPA nie jest istotna przy tle trzykrotności ataku det, a~przy $K{=}2$--$3$ kontekst jest poniżej
-kontroli numeru kubełka; przewagę nad COMPA utrzymuje tam GNN temporalny ($+0{,}21$--$0{,}22$,
-sekcja~\ref{sec:d-r18}), z~tym że kontrolę i~oba kontrasty liczono przy podziale po ofiarach, przy którym
-kontrola jest zawyżona, a~GNN korzysta z~kaskad wspólnych dla treningu i~testu (sekcja~\ref{sec:d-r19}); przy podziale rozłącznym po
-ofiarach i~kaskadach (sekcja~\ref{sec:d-r20}) w~harmonogramach det i~emp GNN przy $K{=}2$ z~COMPA nie wygrywa, a~kontekst
-ręczny tak; pod emp2 GNN wyprzedza COMPA ($0{,}63$ wobec $0{,}51$ przy $K{=}2$), ale ani GNN, ani kontekst ręczny ($0{,}52$) nie wychodzą
-przy $K{\le}3$ ponad kontrolę numeru kubełka ($0{,}55$ przy $K{=}1$, $0{,}65$--$0{,}66$ przy $K{=}2$--$3$); ponad nią wychodzi tylko GNN od $K{=}5$ (ok.~$2$--$14$ ataków w~teście na ziarno przy $K\le3$, ok.~$28$ przy $K{=}5$). Przewaga nad
+kontroli numeru kubełka; przewagę nad COMPA ma tam GNN temporalny ($+0{,}21$--$0{,}22$ przy podziale po ofiarach,
+ze starymi cechami węzłów, sekcja~\ref{sec:d-r18}; wariantu emp2 R27 nie przeliczył, więc tych liczb GNN nie
+traktujemy jako potwierdzonych). W~harmonogramach det i~emp przy podziale rozłącznym GNN (R27) przy $K{=}2$ z~COMPA
+nie wygrywa istotnie, a~kontekst ręczny tak (ok.~$2$--$14$ ataków w~teście na ziarno przy $K\le3$ pod emp2). Przewaga nad
 detekcją wolumetryczną \emph{zależy od protokołu} --- na grafie studyjnym i~w~protokole
 matched-core utrzymuje się pod atakiem skrytym, a~w~protokole pełnej gęstości (Enron i~grafy SNAP z~prawdziwym zegarem, podział rozłączny, losowa
 kolejność) hierarchia się odwraca i~wolumetria ma najwyższe AUC w~$13$ z~$14$ reżimów (w~czternastym,
@@ -1257,22 +1264,20 @@ tłumaczyć część inwersji w~blaście.
 \paragraph{RQ2 (granice).} Bez propagacji sygnał wymaga fan-outu $\ge2$; atak
 chirurgiczny na jednego odbiorcę bez propagacji jest martwym polem
 wszystkich badanych detektorów (środowisko bez bitu rytmu); przy fan-oucie $\ge2$ i~wysyłkach rozłożonych co $8$
-kubełków widzi go tylko detektor wolumetryczny, przez łączną aktywność nadawcy (kontekst ręczny, hopper i~GNN
-temporalny są losowe przy podziale rozłącznym), a~przy prawdziwym burście także fala odbiorcza (sekcja~\ref{sec:d-r18},
-podział po ofiarach). Na poziomie kampanii przy budżecie $1/1000$ na pełnych kampaniach ocena pojedynczych wiadomości
-wykrywa $12$--$17\%$ kampanii skrytych (emp) przy $K{\le}3$ (R26, opisowo); na kampaniach obciętych przez podział
-rozłączny najwyżej $3\%$ (R25; sekcja~\ref{sec:k-kampanie}). Przewaga kontekstu ręcznego nie degraduje ze skalą (przy równym budżecie
-punkt pracy modelu nauczonego też nie słabnie istotnie ze skalą, sekcja~\ref{sec:d-r18}). Pod szumem etykiet tracą COMPA, kontekst i~hopper
-($0{,}60\to0{,}56$, $0{,}60\to0{,}55$, $0{,}58\to0{,}53$ przy $20\%$), a~GNN temporalny jest w~tym środowisku losowy już
-bez szumu (podział rozłączny, tab.~\ref{tab:k-noise}); między organizacjami kontekst ręczny
-prowadzi w~AUC na każdej skali, a~COMPA ma najlepszą czułość. Przy
-realnej prewalencji detektory są instrumentem triażu (rzędu
+kubełków widzą go detektory czytające łączną aktywność nadawcy --- wolumetryczny ($0{,}66$--$0{,}82$) i~GNN temporalny
+($0{,}55$--$0{,}75$) --- a~kontekst ręczny i~hopper nie, natomiast przy prawdziwym burście widać także falę odbiorczą
+(sekcja~\ref{sec:d-r18}, podział po ofiarach). Na poziomie kampanii przy budżecie $1/1000$ ocena pojedynczych
+wiadomości wykrywa przy $K{\le}3$ najwyżej $8\%$ kampanii skrytych, a~w~kaskadzie domyślnej $55\%$ (COMPA) i~$82\%$
+(średnia rang; próg łączony, R27). Przewaga kontekstu ręcznego nad COMPA maleje z~gęstością tła, ale nie zmienia znaku (tab.~\ref{tab:k-gestosc}).
+Pod szumem etykiet tracą COMPA, kontekst i~hopper ($0{,}60\to0{,}56$, $0{,}60\to0{,}55$, $0{,}58\to0{,}53$ przy $20\%$), a~GNN
+temporalny jest w~tym środowisku na poziomie kontroli już bez szumu; między organizacjami kontekst ręczny ma AUC nie
+niższe niż GNN, a~COMPA ma najlepszą czułość. Przy realnej prewalencji detektory są instrumentem triażu (rzędu
 $10^2$--$10^3$ fałszywych alarmów na wykrycie).
 
 \paragraph{Fuzja (dopełnienie RQ1).} Fuzja trzech detektorów
 (sekcja~\ref{sec:k-fuzja}) przy podziale rozłącznym jest najlepsza albo nieistotnie gorsza od najlepszego
 w~$16$ z~$21$ reżimów; pomaga w~kaskadzie domyślnej, a~przegrywa z~kontekstem w~syntetycznych reżimach
-skrytych $K{=}2$--$3$ i~z~wolumetrią w~trzech reżimach SNAP. Kryterium „w~każdym reżimie” nie jest
+skrytych $K{=}2$ i~w~czterech reżimach SNAP. Kryterium „w~każdym reżimie” nie jest
 spełnione, więc fuzji nie zalecamy jako domyślnej.
 
 \paragraph{Wnioski graniczne dla RQ1--RQ2.} Zestawienie wyników
@@ -1281,25 +1286,24 @@ wprost. Dla RQ1: (i) sygnał odbiorczy jest realny, ale jego
 przewaga nad detekcją wolumetryczną \emph{zależy od protokołu} ---
 w~protokole pełnej gęstości (Enron i~grafy SNAP z~prawdziwym zegarem) hierarchia się odwraca
 i~wolumetria dominuje we wszystkich reżimach atakującego skrytego o~$0{,}16$--$0{,}35$ AUC nad kontekstem
-ręcznym i~o~$0{,}17$--$0{,}28$ nad GNN temporalnym;
+ręcznym i~o~$0{,}13$--$0{,}27$ nad GNN temporalnym;
 (ii) znaczna część tego, co czyta wyuczona pamięć, to
 sygnał niezależny od czasu, nie porządek --- komponent porządku mierzony kontrolą permutacji
-(poprzedni protokół grafów realnych, podział po ofiarach) jest w~blaście na Enronie mniejszy niż przy rzadkim tle (GNN $0{,}15\to0{,}08$, kontekst
+(poprzedni protokół grafów realnych, podział po ofiarach; Enron z~kopiami, nieprzeliczony) jest w~blaście na Enronie mniejszy niż przy rzadkim tle (GNN $0{,}15\to0{,}08$, kontekst
 $0{,}22\to0{,}06$; dla rzadkiego tła średnie bez CI: GNN tab.~\ref{tab:d-rzadkie-tlo},
 kontekst \texttt{exp\_cascade\_realtime\_enron.csv}), natomiast na \texttt{CollegeMsg} większy ($0{,}05\to0{,}24$), i~obciążony zastrzeżeniem reguły remisów; (iii) w~podziale indukcyjnym po
-organizacjach model nauczony ma na każdej skali niższy punkt pracy niż kontekst ręczny i~COMPA (przy równym budżecie
-bez istotnego spadku ze skalą, sekcja~\ref{sec:d-r18}), podczas gdy kontekst ręczny prowadzi w~AUC na
-każdej skali (sekcja~\ref{sec:k-stabilnosc}); model temporalny
+organizacjach model nauczony ma na każdej skali niższy punkt pracy niż COMPA (i~bez istotnego spadku ze skalą,
+sekcja~\ref{sec:k-stabilnosc}), a~kontekst ręczny ma na każdej skali AUC nie niższe niż model nauczony (sekcja~\ref{sec:k-stabilnosc}); model temporalny
 pozostaje detektorem operacyjnym w~rozkładzie, nie narzędziem porządkowania między
 organizacjami. Dla RQ2: (i) martwe pole fan-out 1 bez propagacji jest granicą
 \emph{modelu zagrożeń} dla detektorów ręcznych, ścieżkowych i~wolumetrycznych (także dla GNN temporalnego) --- w~środowisku bez bitu
 rytmu żaden z~badanych detektorów nie widzi pojedynczej wysyłki, a~sygnał rytmu przebija tę granicę tylko słabo;
 (ii) atakujący adaptacyjny (własne kubełki, tylko dawni adresaci)
-obniża wolumetrię na Enronie z~poziomu bliskiego maksimum do użytecznego, lecz zawodnego, a~w~wariancie
+obniża wolumetrię na Enronie z~AUC $0{,}95$ i~czułości $0{,}34$ do $0{,}72$ i~$0{,}04$, a~w~wariancie
 ograniczonym do $7$~dni na SNAP odbiera jej punkt pracy; żaden detektor panelu go nie odzyskuje ---
 to uczciwa granica całej klasy metod; (iii) szum etykiet
-obniża AUC detektorów ręcznych, ścieżkowych i~wolumetrycznych (model nauczony w~\texttt{cb} nie ma przy podziale
-rozłącznym czego tracić), a~setki--tysiące
+obniża AUC detektorów ręcznych, ścieżkowych i~wolumetrycznych (model nauczony w~\texttt{cb} nie wychodzi przy podziale
+rozłącznym ponad kontrolę), a~setki--tysiące
 fałszywych alarmów na wykrycie oznacza, że nawet najlepszy
 odczyt RQ1 jest instrumentem triażu, nie decyzji. Granica
 między „sygnał istnieje” a~„sygnał jest użyteczny” przebiega
