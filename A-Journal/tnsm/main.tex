@@ -62,8 +62,8 @@ remove it?
 
 Our contributions are:
 \begin{enumerate}
-\item A leakage audit of graph-based lateral-phishing detection. Splitting by victim alone, a common safeguard,
-leaves cascades shared between training and test; a bucket-number control exposes it, and part of the advantage of
+\item A leakage audit of graph-based lateral-phishing detection. Holding out victims can look like a sufficient
+safeguard, but it leaves cascades shared between training and test; a bucket-number control exposes it, and part of the advantage of
 learned graph models on the synthetic organization disappears under a doubly disjoint split (Section~\ref{sec:leak}).
 \item An ablation that identifies the carrier of the hand-crafted cascade signal as the receive-then-send
 succession of the sender, and shows that the neighborhood wave is largely redundant with it under a deterministic
@@ -98,7 +98,15 @@ cheng2014cascades}. It classifies a cascade or locates its source, whereas a mai
 in security machine learning; TESSERACT addresses temporal and spatial bias~\citep{pendlebury2019tesseract}; and
 \citet{sommer2010outside} warn that a detector tested on simulated traffic may be right for the wrong reason.
 Edge-memorizing baselines can rival temporal graph models under naive negative sampling~\citep{poursafaei2022towards}.
-Our audit applies these concerns to a cascade setting, where one attack produces many correlated events.
+\citet{kapoor2022leakage} list non-independent training and test samples among the forms of leakage.
+
+That one attack can leak across a split is already known. Business email compromise classifiers have been evaluated
+on a random half split of labeled emails~\citep{cidon2019high}; for network intrusion detection,
+\citet{vanlangendonck2024pptgnn} warn that random sampling places flows of the same attack in different splits, and
+\citet{campos2026validation} holds out whole attack campaigns. \citet{larroche2026fair} shows that graph-based
+lateral movement detectors are trained and tested on differing splits and recommends temporal separation. We do not
+claim the principle. We measure it in a cascade setting, where one attack produces many correlated events across
+many victims, with a split that is disjoint in victims and campaigns at once and a control that sees only time.
 
 \section{System Model and Detectors}
 \subsection{Graph, Threat and Scoring Task}
@@ -444,7 +452,7 @@ it only suggests that results from a sparsified background should not be carried
 \subsection{Base Rate and Alert Budget}
 \begin{table}[t]
 \centering
-\caption{Share of Test Campaigns Alarmed Within a Budget of One False Alarm per 1000 Legitimate Messages (Joint Split, 20 Seeds)}
+\caption{Lower Estimate: Share of Test Campaigns, Restricted to Test Victims, Alarmed Within a Budget of One False Alarm per 1000 Legitimate Messages (Joint Split, 20 Seeds)}
 \label{tab:incident}
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}lccccc@{}}
@@ -463,18 +471,24 @@ Mean rank & 0.59 & 0.00 & 0.00 & 0.03 & 0.16\\
 At the sensitivity of volume on the default cascade (joint split), $r=0.23$, and FPR $\alpha=1\%$, a prevalence
 $\pi=10^{-4}$ gives $\alpha(1-\pi)/(r\pi)\approx 4.3\times10^{2}$ false alarms per detected attack event. Production
 systems work at FPRs thousands of times lower~\citep{ho2019detecting}. The detectors can order an analyst's queue
-but cannot block mail or disable accounts on their own. At a campaign level (Table~\ref{tab:incident}) volume
-alarms about a third of the default cascades and the mean of the three ranks more than half; against stealthy
-attackers with $K\le3$ no detector finds more than 3\%. A test seed holds only 3--10 campaigns, thresholds are set
-on the legitimate test traffic pooled over seeds, and a test campaign contains only the events sent to test victims
-(about a third of it), so these shares understate what a monitor scoring every message would alarm. An earlier
-version scored whole campaigns including events the models had been trained on and reported 0.87 for volume on the
-default cascade (0.84 when recomputed here), against 0.44 on test events only and 0.35 with the joint split. The
-first step reflects both training-set scoring and the smaller number of events per campaign.
+but cannot block mail or disable accounts on their own. Table~\ref{tab:incident} gives a \emph{lower} estimate at the campaign level. A test campaign there contains only the
+events sent to test victims, about a third of it, and a seed holds 3--10 such campaigns; thresholds are set on the
+legitimate test traffic pooled over seeds. Within that restriction volume alarms about a third of the default
+cascades, the mean of the three ranks more than half, and no detector more than 3\% of the stealthy campaigns with
+$K\le3$. A further preregistered run trained on one simulation and scored the complete campaigns of another, with
+per-message alarms under the same budget. Volume counters (plain and windowed) then alarm 68\% of default cascades,
+2\%, 8\% and 10\% of stealthy campaigns at $K=1,2,3$ and 24\% at $K=\infty$; a detector that adds the context features
+alarms 76\%, 12\%, 15\%, 17\% and 45\%. These figures are descriptive and come from a different protocol and feature
+set, so they are not directly comparable with the table. The same run found that merging related high-scoring
+messages into campaign cases did \emph{not} help at equal analyst effort.
+
+An earlier version scored whole campaigns including events the models had been trained on and reported 0.87 for
+volume on the default cascade (0.84 when recomputed), against 0.44 on test events only and 0.35 with the joint split.
+The first step reflects both training-set scoring and the smaller number of events per campaign.
 
 \subsection{Guidance}
 \begin{enumerate}
-\item \emph{Split by campaign as well as by victim}, and report a bucket-number control. Under a victim split alone
+\item \emph{Split by campaign as well as by victim}~\citep{campos2026validation,vanlangendonck2024pptgnn}, and report a bucket-number control. Under a victim split alone
 that control reached 0.99 on real graphs.
 \item \emph{Test with the background that will be monitored.} Background density changed how strong volume counting
 is.
@@ -508,8 +522,8 @@ single detector. Validation on labeled real compromises remains the necessary ne
 
 \section*{Data Availability}
 The generator, experiment code and results of the detector comparison are archived on
-Zenodo~\citep{warpechowski2026zenodo}. The control experiments reported here (joint split, ablation, delay, real graphs, fusion, campaign alerts and
-robustness), with
+Zenodo~\citep{warpechowski2026zenodo}. The control experiments reported here (joint split, ablation, delay, real graphs, fusion, campaign alerts, case
+grouping and robustness), with
 their preregistrations and per-seed results, are in the project repository and will be added to a new version of the
 archive. The older timing generator \emph{emp} and the matched-core protocol depend on the Python hash seed, so
 their published figures are not reproducible bit for bit. Enron figures also depend on how the corpus is parsed.

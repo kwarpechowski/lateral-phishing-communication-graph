@@ -1045,16 +1045,45 @@ Reżim (emp) & COMPA & ręczny & temporalny & średnia rang & kubełek & kampani
 fałszywego alarmu na $1000$ wiadomości legalnych, podział rozłączny po ofiarach i~kaskadach
 (\texttt{r25\_incident\_summary.csv}; ostatnia kolumna: średnia liczba kampanii testowych na ziarno; „średnia
 rang” łączy trzy detektory bez etykiet; kaskada domyślna ma własny harmonogram, „emp” dotyczy wierszy
-skrytych).}
+skrytych). Kampanie testowe są obcięte do ofiar testowych (około jednej trzeciej wiadomości każdej kampanii), więc
+udziały należy czytać jako oszacowanie od dołu.}
 \label{tab:k-kampanie}
 \end{table}
 
-W~kaskadzie domyślnej COMPA wykrywa $35\%$ kampanii, więcej niż kontekst ręczny ($11\%$) i~GNN temporalny
-($7\%$; H25-1: $+0{,}24$ [$0{,}14$; $0{,}35$] i~$+0{,}28$ [$0{,}15$; $0{,}41$]), a~bezetykietowa średnia rang $59\%$.
-W~reżimie skrytym przy $K{\le}2$ żaden detektor, także średnia rang, nie wykrywa więcej niż $1\%$ kampanii
-(H25-2), a~przy $K{=}3$ --- więcej niż $3\%$; w~blaście najwięcej ma średnia rang ($15\%$). Przewaga AUC
-kontekstu ręcznego pod atakiem skrytym (sekcja~\ref{sec:k-stealth}) nie przekłada się więc przy tym budżecie na
-wykrywanie kampanii.
+Podział rozłączny obcina kampanie testowe do ofiar testowych: w~teście zostaje około jednej trzeciej wiadomości
+każdej kampanii, a~więc mniej okazji do alarmu. Udziały z~tab.~\ref{tab:k-kampanie} są dlatego oszacowaniem od dołu
+i~odnoszą się do kampanii obciętych. W~kaskadzie domyślnej COMPA wykrywa $35\%$ kampanii, więcej niż kontekst
+ręczny ($11\%$) i~GNN temporalny ($7\%$; H25-1: $+0{,}24$ [$0{,}14$; $0{,}35$] i~$+0{,}28$ [$0{,}15$; $0{,}41$]),
+a~bezetykietowa średnia rang $59\%$. W~reżimie skrytym na tych obciętych kampaniach przy $K{\le}2$ żaden detektor,
+także średnia rang, nie wykrywa więcej niż $1\%$ (H25-2), a~przy $K{=}3$ --- więcej niż $3\%$; w~blaście najwięcej ma
+średnia rang ($15\%$).
+
+Obok tych liczb podajemy wynik na \emph{pełnych} kampaniach (tab.~\ref{tab:k-kampanie-pelne}; R26,
+sekcja~\ref{sec:d-r26}). Jest to wynik opisowy, poza hipotezami tego przebiegu: detektor (LightGBM na
+sklejonych cechach wolumetrii, wolumetrii z~oknem i~kontekstu ręcznego) i~protokół (trening na osobnej symulacji,
+test na całym tygodniu ataku innej) są inne niż w~R25, więc liczb z~obu tabel nie należy porównywać wprost.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lcccc c}
+\toprule
+Reżim (emp) & wolumetria i~kontekst & sama wolumetria & kubełek & losowy & kampanie \\
+\midrule
+kaskada domyślna & $76\%$ & $68\%$ & $0{,}5\%$ & $4{,}9\%$ & $18$ \\
+skryty $K{=}1$ & $12\%$ & $2\%$ & $0{,}3\%$ & $3{,}3\%$ & $30$ \\
+skryty $K{=}2$ & $15\%$ & $8\%$ & $0{,}6\%$ & $3{,}2\%$ & $30$ \\
+skryty $K{=}3$ & $17\%$ & $10\%$ & $0{,}9\%$ & $3{,}7\%$ & $30$ \\
+skryty blast & $45\%$ & $24\%$ & $2{,}4\%$ & $6{,}3\%$ & $30$ \\
+\bottomrule
+\end{tabular}
+\caption[Pełne kampanie wykryte przy budżecie 1/1000]{Odsetek \emph{pełnych} kampanii wykrytych przez ocenę
+pojedynczych wiadomości przy budżecie $1$ fałszywego alarmu na $1000$ wiadomości legalnych (R26, $40$ ziaren,
+\texttt{r26\_summary.csv}; wynik opisowy). „Sama wolumetria” obejmuje cechy wolumetryczne z~oknem i~bez;
+„kubełek” i~„losowy” to kontrole (model na samym numerze kubełka i~wynik losowy).}
+\label{tab:k-kampanie-pelne}
+\end{table}
+
+Na pełnych kampaniach przy $K{\le}3$ większość kampanii nadal pozostaje niewykryta, ale udział wykrytych nie
+zatrzymuje się na $3\%$. Stwierdzenie o~co najwyżej $3\%$ dotyczy więc tylko kampanii obciętych.
 
 Wcześniejsza tabela alarmów liczyła kampanie i~próg na całym tygodniu ataku, \textbf{łącznie ze zdarzeniami
 treningowymi} ocenianymi przez model na nich uczony. W~kaskadzie domyślnej dla COMPA daje to po przeliczeniu
@@ -1230,8 +1259,9 @@ chirurgiczny na jednego odbiorcę bez propagacji jest martwym polem
 wszystkich badanych detektorów (środowisko bez bitu rytmu); przy fan-oucie $\ge2$ i~wysyłkach rozłożonych co $8$
 kubełków widzi go tylko detektor wolumetryczny, przez łączną aktywność nadawcy (kontekst ręczny, hopper i~GNN
 temporalny są losowe przy podziale rozłącznym), a~przy prawdziwym burście także fala odbiorcza (sekcja~\ref{sec:d-r18},
-podział po ofiarach). Na poziomie kampanii przy budżecie $1/1000$ atak skryty (emp) przy $K{\le}3$ pozostaje praktycznie
-niewykryty (najwyżej $3\%$ kampanii, sekcja~\ref{sec:k-kampanie}). Przewaga kontekstu ręcznego nie degraduje ze skalą (przy równym budżecie
+podział po ofiarach). Na poziomie kampanii przy budżecie $1/1000$ na pełnych kampaniach ocena pojedynczych wiadomości
+wykrywa $12$--$17\%$ kampanii skrytych (emp) przy $K{\le}3$ (R26, opisowo); na kampaniach obciętych przez podział
+rozłączny najwyżej $3\%$ (R25; sekcja~\ref{sec:k-kampanie}). Przewaga kontekstu ręcznego nie degraduje ze skalą (przy równym budżecie
 punkt pracy modelu nauczonego też nie słabnie istotnie ze skalą, sekcja~\ref{sec:d-r18}). Pod szumem etykiet tracą COMPA, kontekst i~hopper
 ($0{,}60\to0{,}56$, $0{,}60\to0{,}55$, $0{,}58\to0{,}53$ przy $20\%$), a~GNN temporalny jest w~tym środowisku losowy już
 bez szumu (podział rozłączny, tab.~\ref{tab:k-noise}); między organizacjami kontekst ręczny
