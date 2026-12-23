@@ -1,6 +1,7 @@
 """Rysunki dodane w rozprawie (nie występują w artykułach). Uruchomienie z katalogu repozytorium:
     python doktorat/figures/gen_figures_rozprawa.py
 Wejście: wyłącznie pliki code/results/*.csv. Wyjście: doktorat/figures/r_*.pdf."""
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -24,10 +25,10 @@ SYN = {("cascade", "default"): "kaskada domyślna",
        ("stealth", "2"): "atak skryty, K=2",
        ("stealth", "3"): "atak skryty, K=3",
        ("stealth", "5"): "atak skryty, K=5",
-       ("stealth", "blast(K=999)"): "blast (wszyscy odbiorcy)"}
+       ("stealth", "999"): "blast (wszyscy odbiorcy)"}
 DS = {"enron": "Enron", "college": "CollegeMsg", "eu_temporal": "email-Eu-core"}
 REG = {"adaptive_bounded": "adaptacyjny ograniczony", "adaptive_unbounded": "adaptacyjny nieograniczony",
-       "blast": "blast", "stealthy": "skryty"}
+       "blast_det": "blast", "stealthy_det": "skryty (det)", "stealthy_emp": "skryty (emp)"}
 
 
 def comma_axis(ax, axis="y", nd=2):
@@ -59,12 +60,16 @@ def fanout():
 
 
 def fusion():
-    syn = pd.read_csv(RES / "r15_summary_auc.csv")
-    syn["label"] = ["symulacja: " + SYN[(m, str(g))] for m, g in zip(syn["mode"], syn["regime"])]
-    real = pd.read_csv(RES / "r15_real_summary_auc.csv")
-    real["label"] = [f"{DS[a]}: {REG[b]} ({c})" for a, b, c in zip(real["dataset"], real["rezym"], real["timing"])]
-    d = pd.concat([syn[["label", "compa", "ctx", "gnn", "fusion_oof", "rank_fusion"]],
-                   real[["label", "compa", "ctx", "gnn", "fusion_oof", "rank_fusion"]]], ignore_index=True)
+    s = pd.read_csv(RES / "r24_fusion_summary.csv", dtype={"rezym": str})
+    w = s.pivot(index=["dataset", "rezym"], columns="detector", values="auc")
+    syn = [("cascade", "default"), ("legal", "baseline"), ("legal", "legal-easy"), ("legal", "legal-hard"),
+           ("legal", "stealth"), ("legal", "stealth+legal-hard")] + [("stealth", k) for k in ("1", "2", "3", "5", "999")]
+    real = [(a, b) for a in ("college", "eu_temporal")
+            for b in ("blast_det", "stealthy_det", "stealthy_emp", "adaptive_unbounded", "adaptive_bounded")]
+    labels = ["symulacja: " + SYN[k] for k in syn] + [f"{DS[a]}: {REG[b]}" for a, b in real]
+    assert len(labels) == len(w) == 21
+    d = w.loc[syn + real, ["compa", "ctx", "gnn", "fusion_oof", "rank_fusion"]].reset_index(drop=True)
+    d["label"] = labels
     best = d[["compa", "ctx", "gnn"]].max(axis=1)
     d["sup"] = d["fusion_oof"] - best
     d["rank"] = d["rank_fusion"] - best
@@ -78,7 +83,7 @@ def fusion():
     ax.set_yticklabels(d["label"], fontsize=7)
     ax.set_xlabel("AUC fuzji − AUC najlepszego pojedynczego detektora", fontsize=9)
     comma_axis(ax, "x")
-    ax.legend(frameon=False, fontsize=8, loc="lower right")
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
     fig.tight_layout()
     fig.savefig(OUT / "r_fusion_regimes.pdf")
 
@@ -108,5 +113,7 @@ def exposure():
 
 
 if __name__ == "__main__":
-    fanout(); fusion(); exposure()
+    fns = {"fanout": fanout, "fusion": fusion, "exposure": exposure}
+    for name in sys.argv[1:] or fns:
+        fns[name]()
     print("ok")

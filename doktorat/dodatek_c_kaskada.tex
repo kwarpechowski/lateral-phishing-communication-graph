@@ -136,12 +136,12 @@ Skrypt & Wyniki & Epoki \\
 \texttt{exp\_cascade\_fpr.py} & krzywa czułości wobec FPR (rys.~\ref{fig:d-fpr}) & $100$ \\
 \texttt{exp\_cascade\_arch.py} & kontrola architektury (TGN-lite, TGAT-lite) & $120$ \\
 \texttt{exp\_cascade\_tgn.py} & biblioteczny TGN & $50$ \\
-\texttt{exp\_cascade\_realtime\_enron\_full.py}, \texttt{exp\_cascade\_realgraphs\_temporal.py} & grafy realne, pełna gęstość (tab.~\ref{tab:k-enron}, \ref{tab:k-snap}) & $80$ \\
+\texttt{exp\_cascade\_realtime\_enron\_full.py}, \texttt{exp\_cascade\_realgraphs\_temporal.py}, \texttt{exp\_r24\_real.py} & grafy realne, pełna gęstość (tab.~\ref{tab:k-enron}, \ref{tab:k-snap}) & $80$ \\
 \texttt{exp\_cascade\_realgraphs.py} & grafy SNAP, rzadkie tło (tab.~\ref{tab:d-rzadkie-tlo}) & $90$ \\
 \texttt{exp\_cascade\_realtime\_enron.py} & Enron, rzadkie tło (rys.~\ref{fig:d-enron}) & $80$ \\
 \texttt{exp\_cascade\_enron.py} & Enron, tydzień złożony (uwagi w~rozdz.~\ref{rozd:formalny} i~sekcja~\ref{sec:k-podsumowanie}) & $80$ \\
 \texttt{cascadebench/detect.py} & panel detektorów odniesienia, szum etykiet (tab.~\ref{tab:k-baselines}, \ref{tab:k-noise}) & $100$ \\
-\texttt{exp\_r15.py} & fuzja detektorów (tab.~\ref{tab:a-fuzja}) & $200$ (kaskada) / $100$ \\
+\texttt{exp\_r15.py}, \texttt{exp\_r24\_fusion\_syn.py} & fuzja detektorów (tab.~\ref{tab:a-fuzja}) & $200$ (kaskada) / $100$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -228,7 +228,7 @@ Detektor wolumetryczny prowadzi przy każdej skali, kontekst ręczny rośnie ze 
 \label{sec:d-rzadkie-tlo}
 
 Rozdział~\ref{rozd:kaskada} raportuje wyniki na grafach realnych przy pełnej gęstości tła
-(tab.~\ref{tab:k-enron} i~\ref{tab:k-snap}). Poniżej zachowano protokół \emph{rzadkiego tła} (matched-core: tło to próbka prawdziwych wiadomości w~proporcji $3{:}1$ do zdarzeń ataku i~jedyne źródło historii cech, więc jego gęstość rośnie z~liczbą ataków: w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości na kubełek osi na Enronie i~$19$--$42$ na grafach SNAP (oś $28$ kubełków), w~blaście SNAP $695$--$1184$, tab.~\ref{tab:d-r18-e}; Enron z~obciętego rdzenia, SNAP z~czasem syntetycznym) jako
+(tab.~\ref{tab:k-enron} i~\ref{tab:k-snap}; poprzedni protokół: sekcja~\ref{sec:d-realne-stare}). Poniżej zachowano protokół \emph{rzadkiego tła} (matched-core: tło to próbka prawdziwych wiadomości w~proporcji $3{:}1$ do zdarzeń ataku i~jedyne źródło historii cech, więc jego gęstość rośnie z~liczbą ataków: w~reżimie skrytym $0{,}03$--$0{,}06$ wiadomości na kubełek osi na Enronie i~$19$--$42$ na grafach SNAP (oś $28$ kubełków), w~blaście SNAP $695$--$1184$, tab.~\ref{tab:d-r18-e}; Enron z~obciętego rdzenia, SNAP z~czasem syntetycznym) jako
 kontrast gęstości. Odwrócenie kolejności detektorów między tymi protokołami współwystępuje ze
 zmianą gęstości tła, ale protokoły różnią się też innymi elementami (zegar SNAP, generator
 adresatów, odsetek uśpionych nosicieli, reguła remisów), więc gęstość nie jest jedynym
@@ -236,7 +236,7 @@ możliwym wyjaśnieniem.
 
 \begin{table}[htbp]\centering\small
 \caption[Grafy realne przy rzadkim tle]{Protokół rzadkiego tła (matched-core) jako kontrast do
-pełnej gęstości z~tab.~\ref{tab:k-enron} i~\ref{tab:k-snap} (\texttt{exp\_cascade\_realtime\_enron.csv},
+pełnej gęstości z~tab.~\ref{tab:d-k-enron-stary} i~\ref{tab:d-k-snap-stary} (\texttt{exp\_cascade\_realtime\_enron.csv},
 \texttt{exp\_cascade\_realgraphs.csv}). Przy rozrzedzonym tle detektor wolumetryczny traci cały
 punkt pracy w~reżimie skrytym (czułość $0{,}000$ na Enronie, ${\le}0{,}003$ na SNAP; przy regule deterministycznej, a~AUC COMPA
 $0{,}60$--$0{,}69$); prowadzą kontekst ręczny (przy iniekcji
@@ -277,9 +277,102 @@ maksimum ($0{,}99$), przed GNN temporalnym ($0{,}93$) i~detektorem wolumetryczny
 atakującego skrytego z~iniekcją deterministyczną nadal prowadzi kontekst ręczny ($0{,}87$); przy
 odstępach losowanych z~tła kontekst ręczny spada do $0{,}73$, prowadzi GNN temporalny ($0{,}79$),
 ale jego kontrola z~permutacją czasu daje tyle samo ($0{,}79$). Wolumen zostaje na
-$0{,}67$--$0{,}69$. Przy pełnej gęstości tła (tab.~\ref{tab:k-enron}) ta kolejność się odwraca.}
+$0{,}67$--$0{,}69$. Przy pełnej gęstości tła (tab.~\ref{tab:k-enron}, \ref{tab:d-k-enron-stary}) ta kolejność się odwraca.}
 \label{fig:d-enron}
 \end{figure}
+
+\section{Grafy realne: poprzedni protokół}
+\label{sec:d-realne-stare}
+
+Tab.~\ref{tab:d-k-enron-stary} i~\ref{tab:d-k-snap-stary} pochodzą z~protokołu, który dzielił zdarzenia po
+ofiarach i~dopisywał ataki na końcu kubełka. Rozdział~\ref{rozd:kaskada} zastąpił je przebiegiem R24
+(sekcja~\ref{sec:d-r24}). Zostają, bo tylko dla nich liczono kontrole permutacji czasu, na które powołują się
+dalsze miejsca rozprawy, i~bo do nich odnosi się porównanie z~matched-core. Na Enronie nie odtwarzają się one
+co do liczby w~R24 (inne parsowanie maildira).
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{llcc}
+\toprule
+Reżim & Detektor & AUC & czułość@1\% \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{(a) blast --- kaskada naiwna, pełna gęstość tła, 8 ziaren}} \\
+ & 1-hop (tabular)          & $0{,}85$ & $0{,}07$ \\
+      & Ręczny kontekst (tab.)    & $0{,}94$ & $0{,}23$ \\
+      & Kontekst (pełna permutacja) & $0{,}88$ & $0{,}12$ \\
+      & COMPA (wolumetryczny)     & $\mathbf{0{,}98}$ & $\mathbf{0{,}52}$ \\
+      & GNN temporalny            & $0{,}84$ & $0{,}08$ \\
+      & GNN temporalny (permut.) & $0{,}77$ & $0{,}05$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{(b) stealthy det --- atakujący skryty ($K{=}2$), 8 ziaren}} \\
+      & 1-hop (tabular)           & $0{,}70$ & $0{,}10$ \\
+      & Ręczny kontekst (tab.)    & $0{,}79$ & $0{,}16$ \\
+      & COMPA (wolumetryczny)     & $\mathbf{0{,}98}$ & $\mathbf{0{,}85}$ \\
+      & GNN temporalny            & $0{,}82$ & $0{,}05$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{(c) stealthy emp --- odstępy z~tła, 8 ziaren}} \\
+      & 1-hop (tabular)           & $0{,}74$ & $0{,}07$ \\
+      & Ręczny kontekst (tab.)    & $0{,}79$ & $0{,}24$ \\
+      & COMPA (wolumetryczny)     & $\mathbf{0{,}99}$ & $\mathbf{0{,}81}$ \\
+      & GNN temporalny            & $0{,}79$ & $0{,}05$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{(d) adaptive --- własne kubełki, tylko dawni adresaci, 6 ziaren}} \\
+      & 1-hop (tabular)           & $0{,}62$ & $0{,}09$ \\
+      & Ręczny kontekst (tab.)    & $0{,}75$ & $0{,}11$ \\
+      & \textbf{COMPA (wolumetryczny)} & $\mathbf{0{,}86}$ & $\mathbf{0{,}22}$ \\
+      & GNN temporalny            & $0{,}71$ & $0{,}08$ \\
+\bottomrule
+\end{tabular}
+\caption[Enron, poprzedni protokół]{Poprzedni protokół (podział po ofiarach, ataki na końcu kubełka), zastąpiony
+przez tab.~\ref{tab:k-enron}: Enron w~protokole
+pełnej gęstości (${\approx}1975$ kont, pełny obcięty rdzeń 1998--2002,
+${\approx}228$ zdarzeń tła na kubełek, adresaci przyczynowi;
+\texttt{exp\_cascade\_realtime\_enron\_full.csv}). Przeciw zwykłemu
+atakującemu wolumetryczny jest blisko maksimum w~każdym reżimie;
+reżim adaptacyjny ścina go do $0{,}86$ i~prawie czterokrotnie obniża punkt
+operacyjny.}
+\label{tab:d-k-enron-stary}
+\end{table}
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{llcc}
+\toprule
+Graf (reżim) & Detektor & AUC & czułość@1\% \\
+\midrule
+\texttt{CollegeMsg} (blast) & COMPA / temporalny & $0{,}87$ / $\mathbf{0{,}90}$ & $0{,}11$ / $\mathbf{0{,}19}$ \\
+\texttt{CollegeMsg} (skryty emp) & COMPA / temporalny & $\mathbf{0{,}92}$ / $0{,}71$ & $\mathbf{0{,}22}$ / $0{,}04$ \\
+\texttt{CollegeMsg} (adapt. nieogran.) & COMPA / temporalny & $\mathbf{0{,}82}$ / $0{,}78$ & $\mathbf{0{,}12}$ / $0{,}05$ \\
+\texttt{CollegeMsg} (adapt. ograniczony) & COMPA / temporalny & $\mathbf{0{,}78}$ / $0{,}72$ & $0{,}08$ / $\mathbf{0{,}09}$ \\
+\texttt{email-Eu-core} (blast) & COMPA / temporalny & $\mathbf{0{,}92}$ / $0{,}71$ & $\mathbf{0{,}29}$ / $0{,}03$ \\
+\texttt{email-Eu-core} (skryty emp) & COMPA / temporalny & $\mathbf{0{,}92}$ / $0{,}67$ & $\mathbf{0{,}24}$ / $0{,}08$ \\
+\texttt{email-Eu-core} (adapt. nieogran.) & COMPA / temporalny & $\mathbf{0{,}87}$ / $0{,}64$ & $\mathbf{0{,}17}$ / $0{,}04$ \\
+\texttt{email-Eu-core} (adapt. ograniczony) & COMPA / temporalny & $\mathbf{0{,}75}$ / $0{,}62$ & $\mathbf{0{,}05}$ / $0{,}03$ \\
+\bottomrule
+\end{tabular}
+\caption[Dwa grafy SNAP, poprzedni protokół]{Poprzedni protokół (podział po ofiarach, ataki na końcu kubełka), zastąpiony
+przez tab.~\ref{tab:k-snap}: dwa grafy SNAP z~prawdziwymi znacznikami
+czasu (10 ziaren). Wiersze adaptacyjne pochodzą
+z~\texttt{exp\_cascade\_realgraphs\_temporal.csv}. Wiersze blast i~skryty pochodzą
+z~wyników per ziarno przebiegu fuzji na tych samych ziarnach i~tym samym generatorze
+(\texttt{r15\_real1.tgz}, agregat AUC w~\texttt{r15\_real\_summary\_auc.csv}), bo obecna
+wersja pierwszego pliku zawiera już tylko reżimy adaptacyjne. Kontrola permutacji czasu dla
+blastu \texttt{CollegeMsg} ($0{,}66$) jest zapisana wyłącznie we wcześniejszej wersji
+\texttt{exp\_cascade\_realgraphs\_temporal.csv} (commit \texttt{dea37f4}). Wolumetryczny wygrywa wszystkie bloki oprócz blastu
+\texttt{CollegeMsg}, gdzie temporalny GNN prowadzi
+($0{,}90$, kontrola permutacji $0{,}66$ --- wynik zgodny z~sygnałem porządku, z~zastrzeżeniem
+reguły remisów z~sekcji~\ref{sec:k-ograniczenia});
+reżim adaptacyjny wyraźnie ścina przewagę wolumetrycznego na \texttt{CollegeMsg} (wobec reżimu skrytego), a~w~wariancie ograniczonym (najbliższe aktywne kubełki, $\text{okno}\le7$ dni) AUC
+wolumetrycznego spada jeszcze niżej ($0{,}78$/$0{,}75$); na \texttt{CollegeMsg} przejście do wariantu
+ograniczonego tej przewagi już nie zmniejsza ($+0{,}04\to+0{,}06$), na \texttt{email-Eu-core} maleje ($+0{,}23\to+0{,}13$). Audyt sondy czasu: mediana opóźnienia iniekcji
+to zaledwie $1{,}2$--$1{,}4$ dnia (wobec $14$--$51$ dni w~wariancie
+nieograniczonym), a~sam czas iniekcji rozdziela strumienie na poziomie
+$0{,}73$--$0{,}86$ AUC --- część przewagi wolumetrycznego nad
+insiderem adaptacyjnym to struktura czasu wstrzyknięcia, nie odchyłka
+profilu konta. Wnioskując wprost: w~reżimie adaptacyjnym warunek (iii)
+usunięcia sygnatury czasowej iniekcji (T2) nie jest spełniony ---
+sam czas wstrzyknięcia osiąga AUC $0{,}73$--$0{,}86$, więc wynik
+adaptacyjny należy czytać z~tym zastrzeżeniem.}
+\label{tab:d-k-snap-stary}
+\end{table}
 
 \section{Szum etykiet i~krzywa czułości wobec FPR}
 \label{sec:d-szum}
@@ -328,7 +421,7 @@ ziarnach, z~95\% przedziałem bootstrapowym po ziarnach ($5000$ losowań). Sygna
 porządku tylko tam, gdzie dolna granica przedziału jest dodatnia; rozdział
 \ref{rozd:kaskada} formułuje twierdzenia o~zależności od porządku wyłącznie dla tych kombinacji
 protokołu i~reżimu, z~dwoma wyjątkami: blast \texttt{CollegeMsg} przy prawdziwym zegarze
-(tab.~\ref{tab:k-snap}), którego w~tej tabeli nie ma, bo kontrola permutacji jest zapisana tylko
+(tab.~\ref{tab:d-k-snap-stary}), którego w~tej tabeli nie ma, bo kontrola permutacji jest zapisana tylko
 we wcześniejszej wersji pliku wyników, oraz protokół matched-core na Enronie (porównania z~permutacją
 w~rozdziale~\ref{rozd:kaskada} i~w~uwadze o~sondzie to średnie bez CI,
 \texttt{exp\_cascade\_realtime\_enron.csv}). Wiersz Enron \texttt{adaptive\_bounded} ma jedno ziarno
@@ -644,8 +737,8 @@ wygrywa z~COMPA (det $+0{,}00$ [$-0{,}04$; $0{,}05$], emp $+0{,}03$ [$-0{,}00$; 
 kontekst jest na poziomie losowym przy $K{=}1$--$2$ ($0{,}55$, $0{,}52$) i~poniżej kontroli przy $K{=}2$--$3$ ($-0{,}13$
 [$-0{,}24$; $-0{,}04$] i~$-0{,}05$ [$-0{,}09$; $-0{,}01$]), a~GNN wygrywa tam z~COMPA przy $K{=}2$ ($+0{,}12$ [$0{,}04$; $0{,}20$]), ale nie z~kontrolą (przy $K{=}2$ i~$3$: $-0{,}03$
 [$-0{,}12$; $0{,}06$] i~$-0{,}02$ [$-0{,}09$; $0{,}03$]; ponad nią dopiero od $K{=}5$, $+0{,}05$ [$0{,}01$; $0{,}08$]), więc przy $K\le3$
-żaden z~nich nie oddziela się od resztkowej sygnatury iniekcji; przy ok.~$2$--$14$ atakach w~teście na ziarno przy $K\le3$. Protokoły grafów realnych (tab.~\ref{tab:k-enron}, \ref{tab:k-snap}) dzielą zdarzenia
-po ofiarach; podziału rozłącznego po kaskadach na nich nie sprawdzano.
+żaden z~nich nie oddziela się od resztkowej sygnatury iniekcji; przy ok.~$2$--$14$ atakach w~teście na ziarno przy $K\le3$. Na grafach realnych podział rozłączny
+sprawdził dopiero przebieg R24 (sekcja~\ref{sec:d-r24}).
 
 Pełną hierarchię detektorów przy trzech podziałach podaje tab.~\ref{tab:d-r20-hier} (\texttt{r20\_hier\_full.csv},
 \texttt{r20\_hier\_full\_contrasts.csv}; opis przewidziany w~prerejestracji). Najwięcej przy pełnej rozłączności traci
@@ -862,6 +955,60 @@ $d$ & $W$ & $K$ & kontrola & kontekst & świeżość & COMPA z~oknem & 1-hop & $
 \end{tabular}
 \end{table}
 
+\section{Przebiegi kontrolne R24}
+\label{sec:d-r24}
+
+R24 mierzy na grafach realnych dwie wady poprzedniego protokołu (podział po ofiarach i~ataki dopisywane na
+końcu kubełka) oraz liczy fuzję przy podziale rozłącznym. Prerejestracja
+\texttt{code/experiments/R24\_PREREG.md} została zatwierdzona przed kodem i~wynikami; werdykty
+w~\texttt{code/results/r24\_verdicts.csv}, omówienie w~\texttt{R24\_RESULTS.md}. Werdykty: H24-3, -4 i~-7
+spełnione; H24-1 ($1$ z~$3$ komórek), H24-2 ($1$ z~$6$), H24-5 ($11$ z~$12$), H24-6 ($6$ z~$12$, przy czym
+sześć komórek dla COMPA jest zerowych z~konstrukcji, a~dla kontekstu $0$ z~$6$) i~H24-8 ($16$ z~$21$)
+częściowo. Kontrole przed analizą: ziarno $0$ na SNAP odtwarza zapisane wyniki LightGBM do czwartej cyfry
+(na Enronie nie, sekcja~\ref{sec:k-realne}); rozłączność sprawdza asercja; przy dopisywaniu po zdarzeniu ataku
+nie ma w~jego kubełku żadnego zdarzenia legalnego, a~po wylosowaniu kolejności ma je $88$--$100\%$ zdarzeń
+ataku. Tab.~\ref{tab:d-r24-2x2} pokazuje układ $2\times2$, tab.~\ref{tab:d-r24-ctrl} warianty kontrolne;
+tabele generuje \texttt{tools/gen\_r24\_tables.py}.
+
+\begin{table}[htbp]\centering\footnotesize
+\caption[R24: kolejność w~kubełku i~podział]{Grafy realne, AUC w~czterech komórkach: \emph{d}/\emph{l} --- ataki
+dopisywane na końcu kubełka / kolejność losowa; \emph{o}/\emph{r} --- podział po ofiarach / rozłączny po
+ofiarach i~kaskadach. Kontekst z~kontaktami z~całego korpusu; GNN tylko przy kolejności losowej
+(\texttt{r24\_perseed.csv}).}
+\label{tab:d-r24-2x2}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\toprule
+& \multicolumn{4}{c}{COMPA} & \multicolumn{4}{c}{kontekst ręczny} & \multicolumn{2}{c}{GNN (l)} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-11}
+Reżim & d,o & l,o & d,r & l,r & d,o & l,o & d,r & l,r & o & r \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r24_2x2
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]\centering\footnotesize
+\caption[R24: warianty kontrolne]{Warianty kontrolne na grafach realnych (kolejność losowa, podział rozłączny).
+Kol.: kontekst z~kontaktami z~całego korpusu; 1-hop w~wariancie \emph{strict}; COMPA i~kontekst w~wariancie
+\emph{active}; przyrost ponad sam numer kubełka (licznik okienkowy i~kontekst, każdy z~numerem kubełka, minus
+sam numer kubełka); AUC sondy czasu wstrzyknięcia; udział wysyłek od kont bez wysyłki w~poprzednim tygodniu;
+średnia liczba zdarzeń ataku w~teście na ziarno.}
+\label{tab:d-r24-ctrl}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+& kontekst & 1-hop & \multicolumn{2}{c}{\emph{active}} & \multicolumn{2}{c}{przyrost ponad kubełek} & sonda & uśpieni & ataki \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Reżim & (korpus) & (\emph{strict}) & COMPA & kontekst & COMPA okien. & kontekst & czasu & (udział) & w~teście \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r24_ctrl
+\bottomrule
+\end{tabular}}
+\end{table}
+
 \section{Liczba ziaren w~eksperymentach}
 \label{sec:d-ziarna}
 
@@ -872,7 +1019,8 @@ i~tego dodatku.
 \caption[Liczba ziaren w~eksperymentach rozdziału kaskadowego]{Liczba ziaren za każdym
 raportowanym agregatem. Hierarchia detektorów oraz eksperymenty skrytości, detektorów odniesienia, szumu
 etykiet i~kontrastów używają $20$ ziaren; kontrola architektury --- $5$;
-replikacje na grafach realnych --- $8$ (Enron) i~$10$ (SNAP), raportowane jako potwierdzenia
+replikacje na grafach realnych --- $20$ (detektory tabelaryczne), $10$ (GNN, SNAP) i~$8$ (GNN, Enron); poprzedni
+protokół i~matched-core: $8$ (Enron) i~$10$ (SNAP); raportowane jako potwierdzenia
 kierunkowe.}
 \label{tab:d-ziarna}
 \begin{tabular}{llc}
@@ -886,15 +1034,17 @@ Przegląd atakującego skrytego & tab.~\ref{tab:k-stealth}, rys.~\ref{fig:k-stea
 Detektory odniesienia: skrytość / atak chirurgiczny & tab.~\ref{tab:k-baselines}, \ref{tab:k-fanout} & $20$ \\
 Legalne fale rozsyłkowe & sekcja~\ref{sec:k-fuzja} & $20$ \\
 Kontrasty główne (Wilcoxon, $\delta$ Cliffa) & sekcja~\ref{sec:k-stealth} & $20$ \\
-Kontrola sygnatury iniekcji & sekcja~\ref{sec:k-realne} & $8$ / $10$ \\
+Kontrola sygnatury iniekcji & sekcja~\ref{sec:k-realne} & $20$ \\
 Audyt szumu etykiet & tab.~\ref{tab:d-szum} & $20$ \\
 Przegląd modelu kaskady & tab.~\ref{tab:d-sweep} & $8$ \\
 Walidacja indukcyjna ($19$ / $30$ / $200$ org.) & tab.~\ref{tab:d-skala}, rys.~\ref{fig:d-skala} & $5$ / $3$ / $3$ \\
 Krzywa czułości wobec FPR & rys.~\ref{fig:d-fpr} & $10$ \\
-Kaskada na Enronie & tab.~\ref{tab:k-enron}, rys.~\ref{fig:d-enron} & $8$ (adaptacyjny: $6$) \\
+Kaskada na Enronie & tab.~\ref{tab:k-enron} & $20$ (GNN: $8$) \\
+Kaskada na Enronie, poprzedni protokół & tab.~\ref{tab:d-k-enron-stary}, rys.~\ref{fig:d-enron} & $8$ (adaptacyjny: $6$) \\
 Sonda iniekcji & rozdz.~\ref{rozd:formalny} & $3$ \\
 Inwersja blastu & rozdz.~\ref{rozd:formalny} & $4$ \\
-Grafy SNAP & tab.~\ref{tab:k-snap} & $10$ \\
+Grafy SNAP & tab.~\ref{tab:k-snap} & $20$ (GNN: $10$) \\
+R24: fuzja (syntetyczne / SNAP) & tab.~\ref{tab:a-fuzja} & $20$ / $10$ \\
 R18-A, R18-B (uprząż skryta) & tab.~\ref{tab:d-r18-shares}--\ref{tab:d-r18-b} & $20$ \\
 R18-C (skala przy równym budżecie) & tab.~\ref{tab:d-r18-c} & $10$ \\
 R18-D (burst) & tab.~\ref{tab:d-r18-d} & $20$ \\
