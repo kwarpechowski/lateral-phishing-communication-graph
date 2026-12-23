@@ -200,7 +200,10 @@ def block_c(seed):
 def block_d(scale, seed):
     argv = list(sys.argv)
     sys.argv = ["exp_cascade", "org"] + ([f"scaleN={scale}"] if scale else [])
+    os.environ["R9_WEEKS"] = "3"  # protokol trzech tygodni (jak R18-C i tab. indukcyjna)
     import exp_cascade as EC
+
+    assert EC.WEEKS == 3
     from eval_split import history_mask, split_events
     from exp_cascade_sweep import _compa_features
 
