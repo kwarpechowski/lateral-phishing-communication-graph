@@ -9,7 +9,8 @@ operations center can monitor the organization's communication graph for it. The
 reported performance of such monitoring holds once the evaluation is tightened and the attacker adapts:
 
 - splitting by victim, a common safeguard, leaves attack cascades shared between training and test; separating
-  cascades as well removes much of the apparent advantage of learned graph models in the stealthier synthetic regimes;
+  cascades as well removes much of the apparent advantage of learned graph models in the stealthier synthetic regimes,
+  and on single-sender campaigns in a second harness takes a temporal graph network from AUC 0.93 to chance;
 - under a deterministic attack schedule, the surviving hand-crafted signal rests mainly on the sender having received mail shortly before sending, and an
   attacker who delays forwarding by 18 hours removes most of the information it adds beyond attack timing;
 - on three real graphs, a control that sees only the time of a message reaches AUC 0.99 under a victim split, and

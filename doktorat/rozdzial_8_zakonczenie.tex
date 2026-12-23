@@ -47,16 +47,19 @@ wolumetryczny tracił cały punkt operacyjny w~reżimie skrytym
 ocalałego --- pod pełną gęstością hierarchia się odwraca.
 
 \paragraph{RQ2 (granice).} Bez propagacji sygnał wymaga fan-outu $\ge2$ (atak
-na jednego odbiorcę bez propagacji: AUC $\approx0{,}5$ dla detektorów ręcznych, ścieżkowych i~wolumetrycznych, GNN temporalny niestabilny między przebiegami,
+na jednego odbiorcę bez propagacji: AUC $\approx0{,}5$ dla wszystkich badanych detektorów,
 w~środowisku bez bitu rytmu; przy fan-oucie $1$
 z~propagacją sygnał istnieje, np.\ kontekst $0{,}72$ przy $K{=}1$ w~harmonogramie deterministycznym);
 propagacja nie jest konieczna (przy $p_{\mathrm{inf}}=0$ i~fan-oucie
-$\ge2$ wykrywalność wraca; przy wysyłkach rozłożonych w~czasie niesie ją łączna aktywność nadawcy,
+$\ge2$ wykrywalność wraca; przy wysyłkach rozłożonych w~czasie widzi ją tylko detektor wolumetryczny, przez łączną
+aktywność nadawcy --- kontekst ręczny, hopper i~GNN temporalny są losowe przy podziale rozłącznym,
 a~przy prawdziwym burście także fala odbiorcza, sekcja~\ref{sec:d-r18}). Sygnał kontekstu ręcznego nie degraduje ze skalą (przy
 równym budżecie treningu brak dowodu degradacji modelu nauczonego ze skalą),
-kurczy się pod szumem etykiet (nauczony model najszybciej:
-$\NoiseTemporalZero\to\NoiseTemporalTwenty$ przy $20\%$,
-tab.~\ref{tab:k-noise}), a~ze
+a~szum etykiet obniża AUC detektorów ręcznych, ścieżkowych i~wolumetrycznych
+(o~$0{,}04$--$0{,}05$ przy $20\%$; teza, że najszybciej traci model nauczony, upadła --- przy podziale rozłącznym jest on
+w~tym środowisku losowy już bez szumu, tab.~\ref{tab:k-noise}). Na poziomie kampanii, przy budżecie $1$ fałszywego
+alarmu na $1000$ wiadomości, atak skryty (emp) przy $K{\le}3$ pozostaje praktycznie niewykryty (najwyżej $3\%$), a~w~kaskadzie
+domyślnej COMPA wykrywa $35\%$ kampanii (tab.~\ref{tab:k-kampanie}). Ze
 wzrostem skali kontekst ręczny prowadzi w~AUC, a~detektor wolumetryczny (COMPA) w~czułości
 przy FPR $1\%$ (sekcja~\ref{sec:k-stabilnosc}).
 Przy realnej prewalencji
@@ -229,7 +232,7 @@ ale nie do oceny skuteczności w~środowisku, i~tak je tu traktujemy.
 Parametry kaskady i~tempo wysyłek są nasze; przeglądy parametrów pokazują, że lider zmienia się
 z~reżimem kaskady (przy $p_{\mathrm{inf}}\le0{,}1$ detektor wolumetryczny zrównuje się z~kontekstem ręcznym, a~przy głębokości $1$ prowadzi;
 sekcja~\ref{sec:k-stabilnosc}), ale atak na jednego odbiorcę bez propagacji pozostaje poza sygnałem
-detektorów ręcznych, ścieżkowych i~wolumetrycznych (GNN temporalny niestabilny między przebiegami: $0{,}48$ i~$0{,}57$ [$0{,}51$; $0{,}61$]). Skala jest ograniczona ($N{=}150$ w~studium;
+wszystkich badanych detektorów. Skala jest ograniczona ($N{=}150$ w~studium;
 realne grafy do $\sim\!2$k węzłów), a~graf studyjny jest gęstszy
 niż typowa poczta korporacyjna --- nośnikiem mechanizmu poza
 tym ustawieniem są replikacje Enron/SNAP, z~zastrzeżeniem
@@ -311,13 +314,14 @@ i~\ref{rozd:multipleks}, dodatek~\ref{dod:kaskada}).
 \item \textbf{Traktuj detektor jako narzędzie porządkowania kolejki.} Przy realnej prewalencji
 każde wykrycie niesie setki fałszywych alarmów; wartość detektora mierzy się czułością przy
 budżecie alarmów analityka, nie samym AUC, i~żadnemu pojedynczemu alarmowi nie należy
-przypisywać automatycznej blokady (sekcje~\ref{sec:pd-metryki} i~\ref{sec:s-soc}).
+przypisywać automatycznej blokady (sekcje~\ref{sec:pd-metryki} i~\ref{sec:s-soc}). Licz też wykryte kampanie, i~to
+tylko na danych spoza treningu (sekcja~\ref{sec:k-kampanie}).
 \item \textbf{Fuzję włączaj po sprawdzeniu w~swoim reżimie.} Przy podziale rozłącznym fuzja ucząca się na
 wynikach \emph{out-of-fold} była najlepsza albo nieistotnie gorsza od najlepszego detektora w~$16$ z~$21$
 reżimów: pomaga w~kaskadzie domyślnej, a~przegrywa tam, gdzie jeden detektor wyraźnie dominuje. Nie należy
 jej traktować jako domyślnej (sekcja~\ref{sec:k-fuzja}).
 \item \textbf{Przelewy weryfikuj innym kanałem.} Atak na jednego odbiorcę bez dalszej propagacji nie zostawia fali
-i~jest martwym polem detektorów ręcznych, ścieżkowych i~wolumetrycznych w~środowisku bez bitu rytmu (GNN temporalny niestabilny między przebiegami) (multipleks
+i~jest martwym polem wszystkich badanych detektorów w~środowisku bez bitu rytmu (multipleks
 wychwytuje kanał przejęć tylko słabo, $0{,}061$@1\% w~mieszance ablacyjnej (multipleks z~rytmem estymowanym, próg cross-fittingu) --- inne ustawienie niż pojedynczy atak chirurgiczny z~rozdz.~\ref{rozd:kaskada}); prośby o~zmianę rachunku i~przelew wymagają
 kontroli procesowej poza pocztą (sekcja~\ref{sec:k-granice}).
 \item \textbf{Sprawdzaj spójność warstw dla nowych nadawców.} Multipleks unieważnia alarmy na

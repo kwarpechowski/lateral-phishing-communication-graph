@@ -188,6 +188,9 @@ $p_{\mathrm{inf}}$ & 1-hop & kontekst ręczny & wolumetryczny & temporalny \\
 \section{Walidacja indukcyjna przy rosnącej skali}
 \label{sec:d-skala}
 
+Wyniki tej sekcji pochodzą z~podziału po organizacjach rozłącznego po ofiarach, lecz nie po kaskadach; wariant
+rozłączny także po kaskadach podaje tab.~\ref{tab:d-r25-org} (sekcja~\ref{sec:d-r25}).
+
 Walidacja indukcyjna sprawdza, czy detektor nauczony na jednych organizacjach działa na
 nowych organizacjach i~jak ten wynik zmienia się z~liczbą organizacji; organizacje ofiar w~teście są rozłączne z~treningowymi, ale konta firm testowych mogą występować w~treningu jako nadawcy, a~kaskada przekraczająca krawędź partnerską ma zdarzenia po obu stronach podziału (\texttt{eval\_split.py}).
 
@@ -378,14 +381,17 @@ adaptacyjny należy czytać z~tym zastrzeżeniem.}
 \label{sec:d-szum}
 
 Tab.~\ref{tab:d-szum} pokazuje, jak detektory znoszą błędne etykiety treningowe, a~rys.~\ref{fig:d-fpr}
---- jak ich czułość zależy od dopuszczalnego odsetka fałszywych alarmów.
+--- jak ich czułość zależy od dopuszczalnego odsetka fałszywych alarmów. Tab.~\ref{tab:d-szum} liczono przy
+podziale po ofiarach; przy podziale rozłącznym po ofiarach i~kaskadach (R25, tab.~\ref{tab:k-noise}) model
+temporalny jest losowy już bez szumu, więc opisana w~niej przewaga i~degradacja modelu temporalnego były efektem
+przecieku.
 
 \begin{table}[htbp]\centering\small
 \caption[Szum etykiet treningowych: pełny audyt]{Audyt zaszumionych etykiet treningowych (AUC
 z~95\% przedziałem; atak skryty przy $K{=}3$ w~drugim zestawie eksperymentów
-\texttt{cascadebench}, organizacja $600$ kont; $20$~ziaren). Wyuczony model temporalny traci
-najszybciej, więc jego przewaga maleje przy realistycznym szumie etykiet. Wartości są te same
-co w~tab.~\ref{tab:k-noise}, rozszerzone o~wariant ścieżkowy bez prekursora i~$95\%$ CI.}
+\texttt{cascadebench}, organizacja $600$ kont; $20$~ziaren). Podział po ofiarach: model temporalny
+traci tu najszybciej, ale jego poziom jest zawyżony przeciekiem (przy podziale rozłącznym jest losowy,
+tab.~\ref{tab:k-noise}). Z~wariantem ścieżkowy bez prekursora i~$95\%$ CI.}
 \label{tab:d-szum}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
@@ -565,7 +571,9 @@ w~jednym kubełku (spread $0$, prawdziwy burst) i~rozłożonymi co $8$ kubełkó
 w~tab.~\ref{tab:k-fanout}); tab.~\ref{tab:d-r18-d}. Burst dodaje COMPA $+0{,}05$--$+0{,}08$ AUC przy fan-oucie
 $\ge2$ (dolne granice CI $>0$). Przy wysyłkach rozłożonych ręczne cechy odbiorcze są na poziomie
 losowym ($0{,}49$--$0{,}53$), a przy burście i~fan-oucie $\ge2$ rosną do $0{,}71$--$0{,}84$: falę po stronie odbiorców
-widać wtedy, gdy wysyłki skupiają się w~czasie.
+widać wtedy, gdy wysyłki skupiają się w~czasie. R18-D liczono przy podziale po ofiarach; wiersz GNN zawiera wyciek
+przez nadawcę (przy podziale rozłącznym i~wysyłkach rozłożonych GNN jest losowy, R25, tab.~\ref{tab:k-fanout}),
+a~wariantu z~burstem przy podziale rozłącznym nie przeliczono.
 
 \begin{table}[htbp]\centering\small
 \caption[R18-D: burst prawdziwy wobec rozłożonego]{Atak chirurgiczny w~środowisku \texttt{cb}
@@ -1009,6 +1017,71 @@ Reżim & (korpus) & (\emph{strict}) & COMPA & kontekst & COMPA okien. & kontekst
 \end{tabular}}
 \end{table}
 
+\section{Przebiegi kontrolne R25}
+\label{sec:d-r25}
+
+R25 przelicza przy podziale rozłącznym po ofiarach i~kaskadach cztery wyniki, które nadal stały na podziale po
+ofiarach: alarmy na kampanię (blok A: graf studyjny, kaskada domyślna i~reżim skryty emp $K{=}1,2,3$ oraz blast,
+$20$ ziaren), szum etykiet (blok B: \texttt{cb}, skryty $K{=}3$, $20$ ziaren), atak bez propagacji (blok C:
+\texttt{cb}, fan-out $1,2,3,5$, $20$ ziaren) i~nowe organizacje (blok D: $19$, $30$ i~$200$ firm, $120$ epok,
+$10$ ziaren). Prerejestracja \texttt{code/experiments/R25\_PREREG.md} została zatwierdzona przed kodem (z~opisowym
+uzupełnieniem o~komórce „ofiary, tylko test”, dodanym po akceptacji, lecz przed kodem); kod
+w~\texttt{exp\_r25.py}, werdykty w~\texttt{code/results/r25\_verdicts.csv}, omówienie w~\texttt{R25\_RESULTS.md}.
+
+\textbf{Błąd wykonania i~poprawka.} Pierwszy przebieg bloku D liczył jeden tydzień zamiast trzech (brak
+\texttt{R9\_WEEKS=3} w~\texttt{exp\_r25.py}). Błędne liczby były znane przed poprawką; blok policzono od nowa bez
+zmian w~hipotezach i~analizie. Bloki A--C były poprawne. W~rozprawie są wyłącznie liczby po poprawce.
+
+Werdykty: H25-1 (COMPA wykrywa więcej kampanii niż kontekst i~GNN), H25-2 ($K{\le}2$: nikt ponad $15\%$
+kampanii), H25-6 (przy $200$ firmach kontekst ma wyższe AUC niż GNN) i~H25-7 (czułość GNN nie spada ze skalą)
+spełnione; H25-3 (szum szkodzi GNN bardziej niż COMPA) niespełniona, bo GNN jest losowy już bez szumu; H25-4
+(fan-out $1$ losowy) częściowo: COMPA i~hopper $0{,}50$, przedział kontekstu $[0{,}47; 0{,}56]$ wychodzi poza pasmo
+$[0{,}45; 0{,}55]$; H25-5 (fan-out $\ge2$: COMPA i~GNN ponad numerem kubełka) częściowo: COMPA tak, GNN nie.
+Fal legalnych nie liczono ponownie (są w~R24, sekcja~\ref{sec:k-fuzja}).
+
+Kontrole przed analizą: blok D przy podziale po organizacjach (30 firm) odtwarza zapisane wyniki do czwartej
+cyfry; komórki „po ofiarach” bloków B i~C odtwarzają zapisane z~dokładnością do kilku tysięcznych (GNN $0{,}697$
+wobec $0{,}702$ przy szumie, $0{,}933$ wobec $0{,}930$ przy fan-oucie $5$); komórka „ofiary, cały tydzień” bloku A
+zgadza się z~\texttt{a\_incident.csv} tylko w~przybliżeniu (zrzuty R14 wobec symulacji R15; różnica największa
+w~reżimie skrytym przy kontekście); rozłączność sprawdza asercja. Tabele generuje
+\texttt{tools/gen\_r25\_tables.py}.
+
+\begin{table}[htbp]\centering\footnotesize
+\caption[R25: kampanie w~trzech komórkach]{Odsetek wykrytych kampanii przy budżecie $1$ i~$10$ fałszywych alarmów
+na $1000$ wiadomości legalnych w~trzech komórkach: podział po ofiarach liczony na całym tygodniu (łącznie ze
+zdarzeniami treningowymi), po ofiarach tylko na teście i~rozłączny po ofiarach i~kaskadach (na teście). Ostatnia
+kolumna: średnia liczba kampanii na ziarno. Komórek nie należy porównywać wprost: różnią się liczbą zdarzeń na
+kampanię i~liczbą kampanii (\texttt{r25\_incident\_summary.csv}).}
+\label{tab:d-r25-komorki}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccccc}
+\toprule
+& & \multicolumn{4}{c}{budżet $1/1000$} & \multicolumn{4}{c}{budżet $10/1000$} & \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+Reżim & komórka & COMPA & ręczny & GNN & rangi & COMPA & ręczny & GNN & rangi & kampanie \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r25_cells
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]\centering\footnotesize
+\caption[R25: nowe organizacje przy podziale rozłącznym]{Walidacja indukcyjna przy podziale po organizacjach
+rozłącznym także po kaskadach ($120$ epok, $10$ ziaren; \texttt{r25\_D\_summary.csv}). Kubełek: sam numer
+kubełka.}
+\label{tab:d-r25-org}
+\begin{tabular}{lccccccc}
+\toprule
+& \multicolumn{4}{c}{AUC} & \multicolumn{3}{c}{czułość@FPR$1\%$} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+Organizacje & GNN & ręczny & COMPA & kubełek & GNN & ręczny & COMPA \\
+\midrule
+\csname @@input\endcsname tables_a/tab_r25_org
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Liczba ziaren w~eksperymentach}
 \label{sec:d-ziarna}
 
@@ -1035,7 +1108,7 @@ Detektory odniesienia: skrytość / atak chirurgiczny & tab.~\ref{tab:k-baseline
 Legalne fale rozsyłkowe & sekcja~\ref{sec:k-fuzja} & $20$ \\
 Kontrasty główne (Wilcoxon, $\delta$ Cliffa) & sekcja~\ref{sec:k-stealth} & $20$ \\
 Kontrola sygnatury iniekcji & sekcja~\ref{sec:k-realne} & $20$ \\
-Audyt szumu etykiet & tab.~\ref{tab:d-szum} & $20$ \\
+Audyt szumu etykiet (po ofiarach) & tab.~\ref{tab:d-szum} & $20$ \\
 Przegląd modelu kaskady & tab.~\ref{tab:d-sweep} & $8$ \\
 Walidacja indukcyjna ($19$ / $30$ / $200$ org.) & tab.~\ref{tab:d-skala}, rys.~\ref{fig:d-skala} & $5$ / $3$ / $3$ \\
 Krzywa czułości wobec FPR & rys.~\ref{fig:d-fpr} & $10$ \\
@@ -1055,6 +1128,8 @@ R20 & tab.~\ref{tab:d-r20} & $20$ \\
 R21 & sekcja~\ref{sec:d-r21} & $20$ \\
 R22 & tab.~\ref{tab:d-r22} & $20$ \\
 R23 & tab.~\ref{tab:d-r23} & $20$ \\
+R25: kampanie, szum, atak bez propagacji & tab.~\ref{tab:k-kampanie}, \ref{tab:k-noise}, \ref{tab:k-fanout} & $20$ \\
+R25: nowe organizacje & tab.~\ref{tab:d-r25-org} & $10$ \\
 \bottomrule
 \end{tabular}
 \end{table}
