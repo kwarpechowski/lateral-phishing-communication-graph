@@ -76,3 +76,12 @@ Sparowane po ziarnach, bootstrap 5000, 95% CI. Każda odpowiada zdaniu, które d
   wykrytych kampanii nie są wprost porównywalne z dotychczasowymi i mają szerokie przedziały.
 - Przy K=1 i fan-oucie 1 zdarzeń ataku w teście może być kilka.
 - Czas całości nie jest zmierzony; spodziewam się kilku godzin. Zmierzy go ziarno 99.
+
+## Uzupełnienie po akceptacji, przed kodem (opisowe, bez zmian w hipotezach)
+
+Przy przeglądzie wejścia do bloku A: dotychczasowa tabela alarmów (`analysis/a_incident.py` na zrzutach
+`results/scores`) liczy kampanie i próg na **całym tygodniu ataku, łącznie ze zdarzeniami treningowymi**
+ocenionymi przez model na nich uczony (`cascade_default`, ziarno 0: 506 z 734 zdarzeń ataku to treningowe).
+Blok A zgodnie z tekstem wyżej liczy tylko kampanie testowe. Dodajemy komórkę kontrolną `victim` + tylko test,
+żeby rozdzielić efekt liczenia na treningu od efektu podziału; kontrola 1 (odtworzenie `a_incident.csv`)
+dotyczy komórki `victim` + cały tydzień.
