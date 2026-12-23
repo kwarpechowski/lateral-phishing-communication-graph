@@ -54,6 +54,9 @@ def _zero_stream_degrees(fn):
 
 
 # ---------------- P3: start kaskad niezalezny od K powyzej 5 ----------------
+_DONE: dict = {}  # poprawki nakladane raz na proces
+
+
 def patched_stealth(ST):
     src = inspect.getsource(ST._simulate_stealth)
     src, k = re.subn(r"T_BUCKETS - MAX_HOPS - K\)", "T_BUCKETS - MAX_HOPS - min(K, 5))", src)
@@ -80,6 +83,10 @@ def _metrics(y, s):
 # ================= realne grafy =================
 def real_patch():
     import exp_r24_real as R
+
+    if "real" in _DONE:
+        return R
+    _DONE["real"] = True
 
     class FixedGNN(R.GNN):
         def __init__(self, stream, pos, nbr, seed):
@@ -120,7 +127,9 @@ def cb_run(kind, seed):
             return g, n, Xn, s_idx, v_idx, ef, y
 
     assert F is not None
-    CB.PANEL[CB.PANEL.index(CB._TemporalGNNNR)] = FixedTGN
+    if "cb" not in _DONE:
+        _DONE["cb"] = True
+        CB.PANEL[CB.PANEL.index(CB._TemporalGNNNR)] = FixedTGN
     return R25.block_b(seed) if kind == "noise" else R25.block_c(seed)
 
 
@@ -129,6 +138,9 @@ def study():
     import exp_r15 as E  # ustawia R9_WEEKS=3
     import exp_r14 as E14
 
+    if "study" in _DONE:
+        return E
+    _DONE["study"] = True
     E14._node_features = _zero_stream_degrees(E14._node_features)
     orig = E._gnn_scores
 
@@ -232,6 +244,9 @@ def run_org(scale, seed):
 
     sys.argv = argv
     assert EC.WEEKS == 3
+    if "org" in _DONE:
+        return R25.block_d(scale, seed)
+    _DONE["org"] = True
     orig_nf, orig_tgn = EC._node_features, EC.TemporalGNN
     EC._node_features = _zero_stream_degrees(orig_nf)
     captured = {}
