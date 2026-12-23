@@ -46,10 +46,13 @@ def bars(ax, vals, colors, labels, nd, off):
 
 def detektory():
     d = pd.read_csv(RES / "exp_cascade_weeks3.csv").set_index("model")
-    order = ["tab_1hop", "gnn_static", "tab_ctx", "gnn_temporal", "gnn_temporal_shuf"]
-    labels = ["1-hop\n(tabelaryczny)", "GNN\nstatyczny", "kontekst\nręczny", "GNN\ntemporalny",
-              "temporalny\n(tasowanie)"]
-    colors = [C_1HOP, C_STAT, C_CTX, C_TEMP, C_SHUF]
+    # GNN: poprawione cechy wezlow (R27); kontroli tasowania z nowymi cechami nie liczono
+    g = pd.read_csv(RES / "r27_hier_summary.csv").set_index(["split", "detector"])
+    for m in ("gnn_static", "gnn_temporal"):
+        d.loc[m, ["auc", "recall_fpr1"]] = g.loc[("victim", m), ["auc", "sens"]].values
+    order = ["tab_1hop", "gnn_static", "tab_ctx", "gnn_temporal"]
+    labels = ["1-hop\n(tabelaryczny)", "GNN\nstatyczny", "kontekst\nręczny", "GNN\ntemporalny"]
+    colors = [C_1HOP, C_STAT, C_CTX, C_TEMP]
     d = d.loc[order]
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.6))
     bars(a1, d["auc"], colors, labels, 2, 0.008)
@@ -147,7 +150,13 @@ def fpr():
 
 def skrytosc():
     df = pd.read_csv(RES / "exp_cascade_stealth_weeks3.csv")
-    df = df[df.timing == "emp"]
+    df = df[df.timing == "emp"].copy()
+    # R27: GNN przy kazdym K i wszystkie detektory w blascie (nowy start kaskad), podzial po ofiarach
+    r = pd.read_csv(RES / "r27_stealth_summary.csv")
+    r = r[(r.timing == "emp") & (r.split == "victim")]
+    for _, x in r.iterrows():
+        sel = (df.K == x.K) & (df.model == x.detector)
+        df.loc[sel, ["auc", "recall_fpr1"]] = [x.auc, x.sens]
     order = [1, 2, 3, 5, 999]
     xlab = ["K=1", "K=2", "K=3", "K=5", "blast"]
     xs = list(range(len(order)))
