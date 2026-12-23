@@ -1037,7 +1037,9 @@ kampanii), H25-6 (przy $200$ firmach kontekst ma wyższe AUC niż GNN) i~H25-7 (
 spełnione; H25-3 (szum szkodzi GNN bardziej niż COMPA) niespełniona, bo GNN jest losowy już bez szumu; H25-4
 (fan-out $1$ losowy) częściowo: COMPA i~hopper $0{,}50$, przedział kontekstu $[0{,}47; 0{,}56]$ wychodzi poza pasmo
 $[0{,}45; 0{,}55]$; H25-5 (fan-out $\ge2$: COMPA i~GNN ponad numerem kubełka) częściowo: COMPA tak, GNN nie.
-Fal legalnych nie liczono ponownie (są w~R24, sekcja~\ref{sec:k-fuzja}).
+Fal legalnych nie liczono ponownie (są w~R24, sekcja~\ref{sec:k-fuzja}). W~bloku~A kampanie testowe są obcięte do
+ofiar testowych (około jednej trzeciej wiadomości każdej kampanii), więc udziały wykrytych kampanii są
+oszacowaniem od dołu; wynik na pełnych kampaniach opisuje sekcja~\ref{sec:d-r26}.
 
 Kontrole przed analizą: blok D przy podziale po organizacjach (30 firm) odtwarza zapisane wyniki do czwartej
 cyfry; komórki „po ofiarach” bloków B i~C odtwarzają zapisane z~dokładnością do kilku tysięcznych (GNN $0{,}697$
@@ -1081,6 +1083,34 @@ Organizacje & GNN & ręczny & COMPA & kubełek & GNN & ręczny & COMPA \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\section{Przebieg R26: alarm na poziomie kampanii}
+\label{sec:d-r26}
+
+R26 sprawdzał, czy łączenie słabych sygnałów z~powiązanych wiadomości w~jeden przypadek wykrywa więcej kampanii
+niż ocena pojedynczych wiadomości \emph{przy tym samym nakładzie analityka}, liczonym w~legalnych wiadomościach,
+które trafiają przed analityka. Przypadek to spójna składowa $5\%$ najwyżej ocenionych wiadomości z~tego samego
+okna $24$\,h, połączonych wspólnym kontem; jego wynik to suma dodatnich wyników wiadomości. Graf studyjny: trening
+na osobnej symulacji, test na całym tygodniu ataku innej ($40$ ziaren, pełne kampanie); grafy SNAP: trening na
+pierwszej, test na drugiej połowie osi czasu ($20$ ziaren). Prerejestracja
+\texttt{code/experiments/R26\_PREREG.md} z~regułą stopu została zatwierdzona przed kodem; projekt powstał po
+obejrzeniu wyników R25, dlatego użyto nowych ziaren. Kod: \texttt{exp\_r26.py}; werdykty:
+\texttt{code/results/r26\_verdicts.csv}; omówienie: \texttt{R26\_RESULTS.md}.
+
+Hipotezy o~grupowaniu nie potwierdziły się. Różnica udziału wykrytych kampanii (przypadki minus pojedyncze
+wiadomości, budżet $1/1000$) wynosi w~kaskadzie domyślnej $-0{,}26$ [$-0{,}33$; $-0{,}19$] (H26-1), w~skrytym blaście
+$-0{,}17$ [$-0{,}23$; $-0{,}11$] (H26-2), przy $K{=}3$ $-0{,}02$ [$-0{,}08$; $0{,}03$] (H26-3). H26-4 (zysk z~sumowania
+ponad samo grupowanie) nie była liczona, bo na grafie studyjnym zysku nie było; na SNAP (H26-5) warunek spełnia
+jedna z~czterech komórek (\texttt{email-Eu-core}, skryty: $+0{,}08$); kontrole (H26-6) nie mieszczą się w~założonym
+marginesie $0{,}02$ (przy wyniku losowym różnica do $+0{,}04$: samo grupowanie daje drobny zysk). Zgodnie z~regułą
+stopu metody nie włączamy i~nie stroimy jej parametrów. Przy równym nakładzie analityka ocena pojedynczych
+wiadomości w~kaskadzie domyślnej i~blaście jest lepsza niż łączenie ich w~przypadki.
+
+Opisowo (poza hipotezami) ocena pojedynczych wiadomości na pełnych kampaniach wykrywa wyraźnie więcej niż na
+kampaniach obciętych z~R25 (tab.~\ref{tab:k-kampanie-pelne}); detektory i~protokoły obu przebiegów są różne, więc
+liczb nie porównujemy wprost. Średnia liczba wiadomości legalnych w~ocenianym tygodniu wynosi $64$, $267$, $535$
+(skryty $K{=}1,2,3$), $1267$ (blast) i~$1680$ (kaskada domyślna), więc przy małym $K$ budżet $1/1000$ to ułamek
+jednej wiadomości na ziarno, rozliczany w~wartości oczekiwanej.
 
 \section{Liczba ziaren w~eksperymentach}
 \label{sec:d-ziarna}
@@ -1130,6 +1160,7 @@ R22 & tab.~\ref{tab:d-r22} & $20$ \\
 R23 & tab.~\ref{tab:d-r23} & $20$ \\
 R25: kampanie, szum, atak bez propagacji & tab.~\ref{tab:k-kampanie}, \ref{tab:k-noise}, \ref{tab:k-fanout} & $20$ \\
 R25: nowe organizacje & tab.~\ref{tab:d-r25-org} & $10$ \\
+R26 (studyjny / SNAP) & sekcja~\ref{sec:d-r26} & $40$ / $20$ \\
 \bottomrule
 \end{tabular}
 \end{table}
