@@ -32,3 +32,5 @@ padło na drugim ziarnie, a blok „nowe organizacje” przeszedł z podwojonymi
   GNN 0,27, średnia rang 0,81; blast 0,22 / 0,27 / 0,39 / 0,43; K ≤ 3 najwyżej 0,14.
 - Gęstość tła przy `joint` (det, K=2/3): 10× więcej tła podnosi COMPA o 0,08, obniża kontekst o 0,06–0,13.
 - Fuzja: 16 z 21 reżimów (bez zmiany werdyktu).
+
+Odstępstwo od R27_PREREG (P1): nie policzono udziału zdarzeń legalnych z bliźniakiem przed i po deduplikacji ani udziału powtórzonych wierszy w SNAP.
