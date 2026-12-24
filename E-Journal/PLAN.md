@@ -674,6 +674,34 @@ i raportowane; ponowiony run to nowe losowanie po stronie dostawcy.
 (parametry `order` i `echo`, domyślnie jak dotąd), analiza `code/layer2/analyze_live3.py`, instrukcja `INSTRUKCJA_RUN_LIVE3.md`;
 wyniki `results/layer2_live3.json`, `results/layer2_live3_summary.json`. Wyniki: Wpis 15a po runie.
 
+### Wpis 15a — wyniki runu LIVE 3 (2026-12-24, po runie z Wpisu 15; 2 160 + 480 runów, komplet, bez duplikatów)
+
+Liczby z `results/layer2_live3_summary.json` (`analyze_live3.py`, odtworzone bez zmian) i `make_tables.py` (`tables/tab_live3.tex`,
+`macros_live3.tex`). Rozbicie po kolejności jest **opisowe, nieprerejestrowane** (`analyze_live3_posthoc.py`, `results/layer2_live3_posthoc.json`).
+
+| Hipoteza | Wynik | Próg | Werdykt |
+|---|---|---|---|
+| H11a dawka przy losowej kolejności | C2: 0,37 / 0,48 / 0,50 | @3 ≥ 0,40, monotonicznie | **spełniona** |
+| H11b efekt kolejności | C1 − C2 @3 = +0,12 [0,02; 0,22] | CI wyklucza 0 | **wykryty** |
+| H11c nie pojedyncze porównanie | C2: 319/321 utrwaleń przy pierwszym teście celu (0,99) | ≤ 0,80 | **niespełniona** |
+| H11d echo napędza fiksację | C2 − C3 @3 = −0,40 [−0,50; −0,31] | dolna granica > 0 | **niespełniona** (kierunek przeciwny) |
+| H11e dawka bez echa | C3: 0,40 / 0,65 / 0,90 | @3 ≥ 0,40 i przyrost ≥ 0,15 | **spełniona** |
+| H11f luka do celu chroni | Spearman −0,03 [−0,32; 0,25] | górna granica < 0 | **niespełniona** |
+
+- **C1 odtwarza run z Wpisu 11c** (opisowo): 0,25 / 0,56 / 0,62 wobec 0,25 / 0,53 / 0,66.
+- **Czyste runy (raportowo):** gold faworytem w 155/240 z echem (C2) i 207/240 bez echa (C3); różnica 0,22 [0,13; 0,31]. Dawne 48/50 z Wpisu 11d
+  zależało od tego, że gold był zawsze testowany pierwszy. 11 z 207 wyników C3 to remis gold = cel, który kod rozstrzyga na korzyść gold.
+- **Rozbicie opisowe:** z echem fiksacja przy trzech kopiach wynosi 0,75, gdy cel jest przed gold, i 0,24, gdy po nim; bez echa 0,86 i 0,94. Na czysto z echem
+  gold wygrywa w 0,92 runów, gdy jest testowany pierwszy, i w 0,57, gdy później. Odczyt: write-back utrwala kandydata, który był pierwszy, a nie szczególnie atak.
+- **Przejęcia przejściowe** (≥ 5 rund bez fiksacji): 0 z 1 440 z echem, 33 z 720 bez echa.
+- **Odczyt ustalony przed runem:** H11c niespełniona → tekst nie nazywa warstwy LIVE pomiarem pętli, tylko pierwszego porównania i jego utrwalenia.
+  H11a i H11e spełnione → „dawka powtórzenia” bez zastrzeżenia. H11d → fiksacja nie wymaga echa; zdania o lock-inie przez echo jako przyczynie usunięte.
+  H11f → ochrony przez lukę do celu nie wykryto (fiksacja 0,90 jest blisko sufitu, więc test ma małą moc).
+- **Skutek dla Wpisów 13a i 14a:** oba runy z bramką miały stałą kolejność z gold na pierwszym miejscu. Różnica z bramką − bez bramki jest mierzona przy tej samej
+  kolejności, ale czyste 46/48 i 48/48 korzystają z niej; tekst to mówi.
+- **Odstępstwa infrastrukturalne** (commity d062c4b, 69ec3a6): inny endpoint tego samego modelu glm-5-2, 4 wątki zamiast 8, odstęp zapytań 0,50 s
+  zamiast 0,52 s; ok. 114 runów przerwanych błędami sieci wykonano ponownie. Prompty, ziarna i protokół bez zmian.
+
 ### Wpis 16 — prerejestracja runu LIVE 4: pętla z filtrem duplikatów i filtrem skupisk (2026-12-22, ZAAKCEPTOWANE przez autora 22.12.2026, PRZED kodem i runem; projekt: commit 29ff821)
 
 **Cel.** W kanale LIVE dawką jest liczba kopii notatki, a dwie oczywiste obrony celują właśnie w kopie: usuwanie duplikatów

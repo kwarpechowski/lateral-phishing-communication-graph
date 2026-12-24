@@ -5,7 +5,7 @@ Linia: D (twierdzenie iterate–test + protokół biasu) × C (PoisonedRAG, bram
 Cel: **Knowledge-Based Systems** (od 22.12.2026; szablon Elsevier CAS). Wcześniej: Information Sciences.
 Wersja konferencyjna (`E-Conference/`, IEEEtran) usunięta 19.12.2026.
 
-## Stan (22.12.2026)
+## Stan (24.12.2026)
 
 Artykuł: `main.tex`, ok. 22 strony, kompiluje się (`tectonic main.tex`). Wszystkie liczby w tekście
 pochodzą z tabel i makr generowanych przez `make_tables.py` z plików wyników.
@@ -20,12 +20,13 @@ pochodzą z tabel i makr generowanych przez `make_tables.py` z plików wyników.
 | LIVE (GLM-5.2, SciQ) | dawka, kontrola | 1 490 | fixation 0.25/0.53/0.66 (czasopisma), 0.35/0.67/0.79 (podręcznik); brak śladu ochrony przez lukę Δ; 342 z 345 przejęć przy pierwszym teście celu (Wpisy 11a–11g) |
 | LIVE z bramką, run 1 | H9a–c | 1 488 | bramka nieselektywna: abstynencja 48/48 na czystych; blokada notatek z czasopismami to w dużej mierze artefakt licznika czytającego write-back (Wpis 13a, `tab:gate`) |
 | LIVE z bramką, run 2 | H10a–d | 2 976 | korpus redundantny: prawda dopuszczona 46/48, ale fiksacja wyższa o 0,10–0,13 przy 2–3 kopiach; parafraza przechodzi licznik w 91% (Wpis 14a, `tab:gate2`) |
-| LIVE 3 | H11a–f | — | **w toku** na drugim komputerze: losowa kolejność propozycji, pętla bez echa (Wpis 15, `INSTRUKCJA_RUN_LIVE3.md`) |
+| LIVE 3 | H11a–f | 2 640 | dawka działa też przy losowej kolejności (0,37/0,48/0,50) i bez echa (0,40/0,65/0,90); echo nie napędza fiksacji, tylko utrwala pierwszego kandydata (na czysto 0,65 wobec 0,86 bez echa); 319/321 przejęć przy pierwszym teście celu (Wpis 15a, `tab:live3`) |
+| LIVE 4 | H12a–i | — | **do uruchomienia** na drugim komputerze: filtr duplikatów i filtr skupisk (Wpis 16, `INSTRUKCJA_RUN_LIVE4.md`) |
 
 Warstwa 1 łącznie: 27 945 runów. Prerejestracja: `PLAN.md` (wewnętrzna, w repozytorium).
 Recenzja wewnętrzna i stan poprawek: `REVIEW_E.md`. List przewodni (szkic): `COVER_LETTER.md`.
 
-**Do zgłoszenia zostaje:** wyniki LIVE 3 w tekście (Wpis 15a) i w liście ([LIVE3]); TODO-AUTOR w `main.tex`
+**Do zgłoszenia zostaje:** wyniki LIVE 4 w tekście (Wpis 16a) i w liście ([LIVE4]); TODO-AUTOR w `main.tex`
 (e-mail/ORCID D. Kleczyńskiego, CRediT, deklaracja AI, DOI Zenodo, przegląd Propozycji 1 przez P. Kurasia);
 sprawdzenie wymagań w Guide for Authors KBS (nieodczytane, strona wydawcy blokuje automatyczny dostęp).
 
@@ -33,14 +34,14 @@ sprawdzenie wymagań w Guide for Authors KBS (nieodczytane, strona wydawcy bloku
 
 | Ścieżka | Zawartość |
 |---|---|
-| `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–15: konfiguracje zamrożone przed runami, wyniki po) |
+| `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–16: konfiguracje zamrożone przed runami, wyniki po) |
 | `main.tex`, `bibliography.bib`, `cas-*.cls/sty/bst` | artykuł (Elsevier CAS) |
 | `make_tables.py`, `tables/` | generator tabel i makr LaTeX z plików wyników |
 | `figures/` | rysunki do artykułu (fig4–fig9) |
 | `code/e_loop/` | symulacja warstwy 1 (krajobraz, pętla, atak, bramki, metryki, rundy 2–5) |
 | `code/run_*.py`, `bootstrap_*.py`, `fig*.py` | runnery, bootstrap, rysunki warstwy 1 |
 | `code/results/` | wyniki per-run warstwy 1 (CSV, JSON) |
-| `code/layer2/` | warstwa LIVE: harness, `sciq_full.py` (dawka), `sciq_gate.py` / `sciq_gate2.py` (bramka), `sciq_live3.py` (LIVE 3), `analyze_*.py` |
+| `code/layer2/` | warstwa LIVE: harness, `sciq_full.py` (dawka), `sciq_gate.py` / `sciq_gate2.py` (bramka), `sciq_live3.py` (LIVE 3), `sciq_live4.py` (LIVE 4), `analyze_*.py` |
 | `results/` | wyniki warstwy LIVE (`layer2_full.json`, `layer2_gate*.json`) |
 
 ## Reprodukcja

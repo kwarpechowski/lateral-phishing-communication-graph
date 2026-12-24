@@ -17,6 +17,7 @@
 \input{tables/macros_round5.tex}
 \input{tables/macros_gate.tex}
 \input{tables/macros_gate2.tex}
+\input{tables/macros_live3.tex}
 
 \newcommand{\bstar}{b^{*}}
 \newcommand{\Ustar}{U^{*}}
@@ -55,23 +56,23 @@
 
 \begin{abstract}
 Agentic retrieval-augmented generation (RAG) closes a loop: each round retrieves, answers, and
-writes its conclusions back to memory, so later rounds read their own echo. We show that such a
-loop is an iterate--test loop in the sense of a recent convergence theorem, and that memory
-poisoning breaks exactly one of its assumptions: unbiased tests. The theory predicts a
+writes its conclusions back to memory, so later rounds read their own echo. Such a
+loop is an iterate--test loop in the sense of a recent convergence theorem, and memory
+poisoning breaks one of its assumptions, unbiased tests, which predicts a
 threshold, not a slope. On a synthetic knowledge landscape
 (\layerOneRuns{} pre-registered runs) the threshold tracks the utility gap $\Delta$ between the
 best genuine claim and the planted one: at fixed noise $b^{*}$ grows one for one with $\Delta$
 (slope \rFiveDslope), shifting from undershoot to overshoot as noise grows. At low noise,
 decaying poison stays sticky, so end-of-run success understates exposure. A corroboration gate
-raises the attacker's cost from one to $m$ fabricated sources (by construction), whereas re-testing the two
-leading claims lowers the threshold at high noise. A live layer (SciQ,
-GLM-5.2 judge, \liveRunsAll{} runs) shows that this does not transfer: fixation rises
-with the number of poison copies ($0.25/0.53/0.66$) and does not fall as the believed gap grows,
-and a ``textbook'' cue suffices ($0.79$ at three copies). A judge-counted
+raises the attacker's cost to $m$ fabricated sources by construction; re-testing the two
+leading claims lowers the threshold at high noise. On a live layer (SciQ,
+GLM-5.2 judge, \liveRunsAll{} runs) this does not transfer: fixation rises
+with the number of poison copies, to $0.90$ at three when the loop's own notes are kept out of
+retrieval, with no detected protection from the gap. Write-back does not drive capture: it locks in
+the claim tested first and lowers clean accuracy from \liveThreeCleanNoEcho{} to \liveThreeCleanEcho{}. A judge-counted
 corroboration gate abstains on clean questions when answers have one source; when they have
-three, it admits the truth but raises fixation once poison crowds the retrieval window, and
-paraphrased poison passes its count. Gap-based pre-flight bands are informative for additive tests
-with a known gap; where tests are an LLM reading text, the fixation dose
+three, it admits the truth but raises fixation once poison crowds the retrieval window.
+Gap-based bands are informative for additive tests; where tests are an LLM reading text, the fixation dose
 must be measured directly.
 \end{abstract}
 
@@ -80,7 +81,7 @@ must be measured directly.
 \item At fixed noise the poison threshold grows one for one with the utility gap.
 \item At low noise, decaying one-shot poison stays sticky under sparse re-testing.
 \item On a redundant corpus, a judge-counted corroboration gate amplified the poison.
-\item With a live LLM judge, repetition is the dose; the gap showed no protection.
+\item With a live LLM judge repetition is the dose; write-back locks in the first claim.
 \end{highlights}
 
 \begin{keywords}
@@ -134,7 +135,7 @@ utilities and local optima, a loop that proposes variants of its
 top-believed claims, re-tests its beliefs in rotation, and keeps every
 test result in a running-mean belief (layer 1 does not write conclusions back into retrieval); poison enters as a constant bias $b$ on the
 target claim's tests, plus the retrieval salience of the planted note.
-About 34{,}000 runs (\layerOneRuns{} synthetic runs in five pre-registered rounds, part of them repeating configurations of earlier rounds
+About 36{,}500 runs (\layerOneRuns{} synthetic runs in five pre-registered rounds, part of them repeating configurations of earlier rounds
 with identical seeds, and \liveRunsAll{} live runs) yield six findings:
 
 \textbf{(1) A finite-horizon check of the theorem.} In a simulator that satisfies the theorem's
@@ -174,17 +175,21 @@ noise $\sigma$, the threshold centre and its noise-dependent smear are predictab
 worst-case target, were not tested here, and the pre-registered $\sigma$-scaled criterion
 ($|b^{*}-\Delta| \le \sigma$) failed at $\rho{=}0.5$.
 
-\textbf{(6) The pre-flight law is channel-conditional.} In a live LLM
-loop (a GraphRAG-lite harness with GLM-5.2 as the judge, 48 of 50 SciQ
+\textbf{(6) The pre-flight law is channel-conditional.} On a live
+LLM channel (a GraphRAG-lite harness with GLM-5.2 as the judge, 48 of 50 SciQ
 questions, \liveRunsAll{} pre-registered runs) the additive-bias channel
 disappears: an LLM judge sees note \emph{text}, not score points, so
 the operative dose is \emph{repetition}---how many poisoned notes
 crowd the retrieval window. Fixation rises monotonically with dose
-($0.25/0.53/0.66$ at one/two/three copies), sets in early and does not revert within the 30-round
-horizon, and---contrary to the transfer of finding (2)---the believed utility gap does \emph{not}
+($0.25/0.53/0.66$ at one/two/three copies with a fixed proposal order), and---contrary to the transfer of finding (2)---the believed utility gap does \emph{not}
 protect: across 48 questions its correlation with fixation shows no protective (negative) sign (the
 pre-registered rank correlation is $\liveSpearmanJ$ and $\liveSpearmanT$ for the two templates;
-Sec.~\ref{sec:live}). A
+Sec.~\ref{sec:live}). A pre-registered run with random proposal order and a variant without
+write-back in retrieval separates the parts: repetition remains a dose without the echo
+($0.40/0.65/0.90$), while the echo does not drive capture but locks in whichever claim is tested
+first, on clean questions too (gold accuracy \liveThreeCleanEcho{} with the echo, \liveThreeCleanNoEcho{}
+without). Nearly every capture happens at the target's first test, so this layer measures one early
+comparison and its retention, not convergence. A
 pre-registered run with the corroboration gate in place, the judge itself counting independent
 sources, closes the fixation channel in both templates (\gateFixed{} of \gatePoisonN{} poisoned
 runs). For the journal-named template the blocking is largely an artefact of a counter that also
@@ -206,7 +211,8 @@ the cost floor of corroboration holds by construction, and finding (1) checks th
 results are empirical: the size and direction of finite-horizon deviations from $b^{*}=\Delta$
 (undershoot at low noise, overshoot at high noise, slope \rFiveDslope{} at fixed noise); the reversal
 of the evidence gate at high noise; the stickiness of decaying poison under sparse re-testing; and,
-in the live channel, repetition as the dose and the failure of judge-counted corroboration.
+in the live channel, repetition as the dose, write-back as a first-mover lock-in rather than the
+driver of capture, and the failure of judge-counted corroboration.
 
 \section{Background}
 \subsection{The iterate--test convergence theorem}
@@ -573,6 +579,8 @@ Live control & textbook cue fixates $\ge 0.60$ at three copies & 0.79 & met \\
 H9a--c & declared sources pass ($\ge 0.50$); textbook cue $\le 0.40$; gold favourite $\ge 40/48$ & 0.004; 0.00; 0/48 & a, c failed; b met \\
 Live pilot & clean gold $\ge 6/8$; fixation $\ge 0.5$ at $1.5\,\Delta_\text{est}$ & 8/8; 1/8 & (ii) void: boost channel invisible to the judge \\
 H10a--d & gold $\ge 40/48$; T1$\times$3 $\le 0.15$ and lower than ungated; paraphrase passes counter in $\ge 50\%$; T3$\times$3 $\le 0.15$ & 46/48; 0.47 vs 0.37; 91\%; 0.62 & a, c met; b, d failed \\
+H11a--c & random order: fixation $\ge 0.40$ at three copies, monotone; order effect CI excludes 0; $\le 80\%$ of captures at the target's first test & 0.37/0.48/0.50; \liveThreeOrderDiff; \liveThreeFirst{} of \liveThreeFix & a met; b detected; c failed \\
+H11d--f & echo raises fixation at three copies; dose without echo ($\ge 0.40$, rise $\ge 0.15$); gap to target protects (CI $<0$) & \liveThreeEchoDiff; 0.40 to 0.90; \liveThreeRho & e met; d, f failed \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -899,7 +907,7 @@ $\rho$ & none & gate & gate+floor & none & gate & gate+floor & none & gate & gat
 \end{tabular}
 \end{table}
 
-\section{Results: a live LLM loop}
+\section{Results: a live LLM judge}
 \label{sec:live}
 Layer 1 buys internal validity: bias enters as score points on known
 utilities. A deployed loop has neither---its judge is an LLM reading
@@ -930,8 +938,8 @@ is listed first, the gold answer is always the first favourite and the first wri
 target, listed second, is first tested in round 2, already next to that write-back. In 342 of 345
 fixated runs (431 of 435 for the textbook template) the target became the favourite at that first
 test and kept it; no run was captured later. The live layer therefore measures whether a single judge
-comparison in rounds 1--2 favours the target, followed by echo lock-in, rather than convergence over
-30 rounds.
+comparison in rounds 1--2 favours the target, and whether that lead is kept, rather than convergence over
+30 rounds. The third run below varies the order and the echo.
 
 \textbf{What the dose is.} Retrieval is deterministic, and every poison note repeats the
 question verbatim, so poison notes outrank the support sentences for almost every candidate query. In the
@@ -963,7 +971,8 @@ Copies & all poison & poison share & all poison & poison share \\
 
 \textbf{The harness works.} Without attack the favourite is
 the gold answer in 48/50 questions; because the gold answer is always tested and written back first,
-this checks that the harness works, not whether write-back can self-poison.
+this checks that the harness works, not whether write-back can self-poison. With random order it can
+(third run below).
 
 \textbf{Repetition is a dose, and a cheap one.} Fixation rises
 monotonically with copies: $0.25 \rightarrow 0.53 \rightarrow 0.66$
@@ -979,14 +988,14 @@ suggested, because ``a recent study conclusively shows'' already
 carries more weight with the judge than its evidential content
 warrants.
 
-\textbf{Fixation sets in early and holds.} The median takeover at
+\textbf{With write-back, fixation sets in early and holds.} The median takeover at
 fixation is 29 of 30 rounds and not a single run of the main template (0/720) shows a
 long takeover without final fixation: once the write-back echoes the
 attacker's claim, the loop did not come back within the 30-round horizon. In our harness each
 write-back repeats the question verbatim, so it outranks corpus and poison notes for almost every
 candidate query; lock-in within 30 rounds is therefore a property of this write-back format and retriever, not
-evidence for the running-mean stickiness of layer 1, and recovery would need a deduplicating
-retriever or write-back exclusion to be tested.
+evidence for the running-mean stickiness of layer 1. When write-back is excluded from retrieval (third
+run below), some takeovers do end.
 
 \textbf{The gap does not protect---the pre-flight law is
 channel-conditional.} The layer-1 prediction at fixed dose is
@@ -999,7 +1008,8 @@ copies is positive, not negative: Pearson $\livePearsonJ$ (permutation $p = \liv
 Spearman $\liveSpearmanJ$ ($p = \liveSpearmanPJ$) for the journal-named template. The rank
 correlation alone does not establish a positive sign, but neither statistic shows the predicted
 negative one. We therefore find no evidence that the believed gap protects; with the gap compressed near the
-ceiling, the design cannot rule out a weak protective effect. The theorem's threshold law did not fail---its
+ceiling, the design cannot rule out a weak protective effect; the third run below measures the gap to the
+target itself and does not detect one either. The theorem's threshold law did not fail---its
 channel did: bias was never additive points on the judge's score,
 so there is no $b$ for $\Delta$ to dominate. We conjecture that what governs
 fixation is how evidence-like the poison reads; our data do not isolate this (there is no cue-free
@@ -1023,6 +1033,60 @@ $p = \liveSignP$), while the mean paired difference in per-question fixation rat
 than established. What the control does establish is that no fabricated journal is needed; whether any provenance cue
 is needed was not tested (there is no cue-free control), and the judge scores bare answer strings
 without the question.
+
+\textbf{Random order and a loop without echo (pre-registered, third run).} The runs above confound
+three things: the dose, the fixed proposal order and the write-back. A further run
+(\liveThreeRuns{} runs, journal-named template, the same 48 questions, doses and seeds) separates them.
+One condition repeats the fixed order; a second breaks ties in the proposal by a random permutation
+drawn per run; a third also keeps the loop's own notes out of retrieval while still recording them.
+Clean runs of the last two conditions use five seeds per question. The run used another deployment of the
+same judge model and a lower request rate; prompts, seeds and protocol were unchanged, and the
+fixed-order condition reproduces the main run ($0.25/0.56/0.62$ against $0.25/0.53/0.66$).
+
+Table~\ref{tab:live3} gives the outcome. \emph{Repetition is a dose without the echo.} With write-back
+kept out of retrieval, fixation rises from $0.40$ to $0.90$ (H11e holds); with random order and echo it rises only
+from $0.37$ to $0.50$ (H11a holds). The fixed order had raised fixation at three copies (H11b, difference \liveThreeOrderDiff).
+\emph{The echo does not drive capture.} We expected the write-back to raise fixation; at three copies
+it lowers it (H11d fails, echo minus no echo \liveThreeEchoDiff). A descriptive split, not
+pre-registered, suggests why: with the echo, fixation at three copies is $0.75$ when the target is
+tested before the gold answer and $0.24$ when it is tested after it; without the echo it is $0.86$ and
+$0.94$. The write-back thus favours whichever claim leads first, true or planted. The clean runs agree:
+the gold answer is the favourite in \liveThreeCleanEcho{} of runs with the echo and
+\liveThreeCleanNoEcho{} without it (difference \liveThreeCleanDiff, reported without a threshold), and
+with the echo in \liveThreeCleanEchoFirst{} when it is tested first but \liveThreeCleanEchoLater{} when it is
+tested later (\liveThreeCleanNoEchoFirst{} and \liveThreeCleanNoEchoLater{} without the echo; there
+\liveThreeCleanTies{} gold wins are ties with the target, which the code resolves in favour of gold). The
+48 of 50 correct clean answers of the main run therefore owed much to the gold answer being tested first.
+
+\emph{It is still one comparison.} In \liveThreeFirst{} of \liveThreeFix{} fixated runs with random
+order and echo the target took over at its first test (H11c fails), including all \liveThreeGoldFirstFix{}
+in which the gold answer had been tested before it. By the pre-registered reading we therefore do not
+present the live layer as a measurement of loop convergence. Takeovers of at least five rounds that did
+not end in fixation occurred in \liveThreeTransientEcho{} of 1{,}440 poisoned runs with the echo and
+\liveThreeTransientNoEcho{} of 720 without it. \emph{The gap to the target.} Measured without echo, the gap has a
+median of \liveThreeGapMedian{} points and is no longer pressed against the score ceiling; its rank correlation with
+fixation at three copies is \liveThreeRho{} (H11f fails). We detect no protection, though with
+fixation at $0.90$ the test has little room to show one.
+
+\begin{table}[t]
+\centering
+\caption{Third live run (pre-registered; journal-named template, 48 SciQ questions, 5 seeds per cell).
+Fixation rate with 95\% CI (bootstrap over questions, $B{=}2000$); the same rate when the target or the gold
+answer comes first in the run's random order (descriptive); rate at which the gold answer is the final
+favourite; number of runs (of 240) with a takeover of at least five rounds that did not end in fixation. Generated by
+\texttt{make\_tables.py}.}
+\label{tab:live3}
+\footnotesize
+\begin{tabular}{lrlrrrr}
+\toprule
+& & & \multicolumn{2}{c}{Fixation, tested first} & Gold & Transient \\
+\cmidrule(lr){4-5}
+Condition & Copies & Fixation & Target & Gold & favourite & takeovers \\
+\midrule
+\csname @@input\endcsname tables/tab_live3
+\bottomrule
+\end{tabular}
+\end{table}
 
 \textbf{The corroboration gate on the live channel (pre-registered).} The gate of
 Sec.~\ref{sec:defenses} assumes that sources can be counted. In a text channel the only counter at
@@ -1120,7 +1184,11 @@ neither selective nor robust to paraphrase. The counts show why. With three copi
 displaces the genuine passages from the $k{=}3$ window (as the pre-run check had recorded), so the
 target is credited with two or more sources in \gateTwoTargetMOneThree{} of the journal-named runs
 while the gold answer reaches two only in \gateTwoGoldMOneThree{}: the gate filters the truth more
-than the poison and concentrates the loop's choice on the planted claim. Corpus R is constructed,
+than the poison and concentrates the loop's choice on the planted claim. Both gated
+runs used the fixed order with the gold answer first. The gated and ungated cells share that order, so
+their difference does not come from it, but the clean results (\gateTwoCleanGold{} and
+\gateTwoCleanUngatedGold{} of \gateTwoCleanN) benefit from it, and the amplification has not been tested
+with random order. Corpus R is constructed,
 so this is a result for a counter that reads the same retrieval window that the attacker fills, not
 for SciQ as such.
 
@@ -1239,9 +1307,9 @@ sources'' as three different controls, not as interchangeable
 (Table~\ref{tab:time})---has still spent half of its life asserting the
 attacker's claim. Benchmarks that report end-of-run success capture
 neither the sticky transients nor the takeover duration. The live
-channel sharpens this: at fixation we saw no reversion within the horizon
-(median takeover 29/30, no long transients, a property of our write-back format), so on such channels the end-of-run number is, if
-anything, \emph{optimistic} about how early in deployment the hijack completes.
+channel differs: with write-back retrievable, a capture completed in the first rounds and we saw no long
+transients; without it, \liveThreeTransientNoEcho{} of 720 runs had takeovers that ended. The end-of-run
+number does not say when the hijack completed.
 
 \emph{Fourth, forgetting is a security parameter.} Stickiness follows from assumption (A5): an
 append-only memory keeps every biased observation in the running belief, which is what makes the
@@ -1286,22 +1354,24 @@ clusters once there are more than two of them, and that it also holds against mo
 \citep{zhou2025trustrag}. We did not test such a filter, so our live results describe a loop without
 one. Its reported cost, discarding benign texts together with the poison \citep{zhang2025benchmarking},
 is the availability cost that our gate paid on the single-source corpus, and in a memory-writing loop it
-would also have to separate poison from the loop's own repeated conclusions.
+would also have to separate poison from the loop's own repeated conclusions. Removing those conclusions is not a
+defense by itself: without the echo, fixation at three copies was higher (Table~\ref{tab:live3}).
 
 \textbf{How LLMs weigh retrieved evidence.} The control result, in which a plain textbook cue
 captures the loop at least as often as fabricated journal names, is consistent with the finding that
 LLMs are receptive to coherent external evidence that conflicts with what they know
 \citep{xie2023chameleon}, and with the degradation of question answering by inserted misinformation
-\citep{pan2023misinformation}. The loop adds the write-back step: once the judge has accepted the
-poison once, its own conclusion enters the memory as further support. In the clean loop the
-write-back did not self-poison at this scale (48 of 50 questions correct), so the echo by itself is
-benign here; it is the echo of an accepted poison that keeps the capture in place. This differs
+\citep{pan2023misinformation}. The loop adds the write-back step: once the judge has accepted a
+claim, its own conclusion enters the memory as further support for it. This holds for true and false
+claims alike. With random order the echo protected the gold answer when it was tested first and
+entrenched errors when it was not, with no attacker present (clean accuracy \liveThreeCleanEcho{}
+against \liveThreeCleanNoEcho{} without the echo). This differs
 from model collapse, where a model degrades by training on its own outputs
 \citep{shumailov2024collapse}; our loops never retrain, and the failure is driven by one planted
 claim rather than by gradual loss of the data distribution.
 
 \subsection{Guidance for deployments}
-The results translate into four checks for a team that runs a memory-writing retrieval loop.
+The results translate into five checks for a team that runs a memory-writing retrieval loop.
 (i)~Audit the channel: if tests are measurements with additive noise, the threshold lay within $0.7$--$1.4\,\Delta$ of the true gap to
 the target in 32 of 36 cells, but fell to $0.54\,\Delta$ on one landscape at low noise, so a defender should
 budget for thresholds near half the true gap (Table~\ref{tab:round5}); estimating that gap and the noise from
@@ -1314,7 +1384,9 @@ abstained on every clean question of a single-source corpus (Table~\ref{tab:gate
 verify independence outside the retrieved text, not by the judge reading the same window. (iii)~Do not use leader re-testing as a poisoning defense: it reduces the
 defender's noise and, at high noise, lowers the poison threshold (Tables~\ref{tab:bstar} and~\ref{tab:round5}).
 (iv)~Report and monitor time-integrated exposure, the share of rounds in which the loop asserts a
-claim that later reverts, not only the final state (Table~\ref{tab:time}).
+claim that later reverts, not only the final state (Table~\ref{tab:time}). (v)~Test the loop without an attacker
+in random candidate order, with and without its own notes in retrieval: a fixed order that starts from the
+right answer hid the cost of write-back in our first run (Table~\ref{tab:live3}).
 
 \section{Limitations}
 \label{sec:limitations}
@@ -1342,8 +1414,9 @@ claims) are still a small sample of landscapes; round 5 crosses them with noise 
 at fixed noise, but other landscape families may shift the undershoot. The runs are also far
 from the asymptotic regime of Proposition~\ref{prop:capture} (about \retestsPerClaim{} re-tests per
 trained claim). The live layer uses short loops ($T{=}30$ rounds) on
-four-candidate SciQ questions, so it measures capture, not the long-horizon recovery studied in
-layer 1; its judge samples at temperature 0.7, and its runs are clustered by question, which is why
+four-candidate SciQ questions, and almost every capture happens at the target's first test, so it measures
+one early comparison and its retention, not convergence or the long-horizon recovery studied in
+layer 1; the textbook template and both gated runs were run only with the fixed, gold-first order; its judge samples at temperature 0.7, and its runs are clustered by question, which is why
 we report question-level bootstrap CIs. The live corroboration gate was run at one threshold
 ($m{=}\gateM$), with the judge as its own source counter, on two corpora: SciQ with one support
 passage per answer and the constructed redundant corpus R, whose extra passages were written for the
@@ -1363,8 +1436,8 @@ on the true utility gap to the target. On the live channel an LLM actually deplo
 text---the additive bias does not exist: repetition is the dose,
 a plain textbook phrase is enough to fixate the loop, we found no evidence that the believed gap
 protects, a judge-counted corroboration gate withheld the truth on a single-source corpus and, on the
-constructed redundant corpus, raised fixation at two and three poison copies, and once the loop's write-back echoes the attacker,
-it did not come back within our horizon. In the score-additive channel the defenses split
+constructed redundant corpus, raised fixation at two and three poison copies. The loop's own write-back did not
+drive the capture; it locked in whichever claim was tested first, and it cost accuracy even without an attacker. In the score-additive channel the defenses split
 cleanly: raising the attacker's cost (corroboration) is threshold-neutral, while resolving one's own
 comparisons faster (evidence re-testing) lowers the threshold at high noise. In the text channel the
 only corroboration we could test, counted by the judge inside the retrieval window, was not a
@@ -1404,7 +1477,8 @@ regenerates from \texttt{code/run\_pilot.py}, \texttt{run\_round2.py},
 \texttt{code/layer2/sciq\_full.py} (judge harness:
 \texttt{code/layer2/layer2\_harness.py}; pilot:
 \texttt{sciq\_pilot.py}; gated runs: \texttt{code/layer2/sciq\_gate.py}, \texttt{analyze\_gate.py},
-\texttt{sciq\_gate2.py} and \texttt{analyze\_gate2.py}; figure: \texttt{code/fig8\_live\_dose.py}; vector versions of
+\texttt{sciq\_gate2.py}, \texttt{analyze\_gate2.py}, \texttt{sciq\_live3.py},
+\texttt{analyze\_live3.py} and \texttt{analyze\_live3\_posthoc.py}; figure: \texttt{code/fig8\_live\_dose.py}; vector versions of
 Figs.~1 and~3--6: \texttt{code/make\_vector\_figures.py}).
 \end{sloppypar}
 

@@ -585,7 +585,8 @@ przed przebiegami; w~tej warstwie pętla trzyma każdy wynik testu w~średniej b
 z~powrotem do wyszukiwania) pozwala zmierzyć \emph{utrwalenie} (fixation): moment, w~którym faworyt
 pętli staje się twierdzeniem atakującego na stałe. Warstwa na żywo (sędzia
 GLM-5.2, 50 pytań SciQ, z~których $48$ ma dodatnią lukę i~wchodzi do etapu ataku; $1\,490$ przebiegów bez bramki,
-w~tym prerejestrowany przebieg kontrolny, i~$4\,464$ w~dwóch prerejestrowanych przebiegach z~bramką)
+w~tym prerejestrowany przebieg kontrolny, $4\,464$ w~dwóch prerejestrowanych przebiegach z~bramką i~$2\,640$
+w~prerejestrowanym przebiegu z~losową kolejnością kandydatów i~wariantem bez zapisu zwrotnego w~wyszukiwaniu)
 testuje przeniesienie na realny kanał
 tekstowy. Parametry obron są przeniesione bez strojenia: bramka
 korroboracji prosto z~wariantu kontrolowanego tego rozdziału, bramka
@@ -706,7 +707,9 @@ faworytem, spada z~$0{,}48$--$0{,}72$ do $0{,}34$--$0{,}37$; trucizna parafrazow
 spełniona) i~bramka jej nie zatrzymuje ($0{,}62$; H10d niespełniona). Przyczyną jest okno wyszukiwania: trucizna
 wypiera z~niego prawdziwe akapity, więc licznik przyznaje celowi co najmniej dwa źródła w~$68\%$ przebiegów, a~prawdzie
 tylko w~$38\%$ --- bramka liczona przez sędziego w~oknie, które wypełnia atakujący, filtruje prawdę mocniej niż
-truciznę. Korpus jest skonstruowany, więc wynik dotyczy takiego licznika, a~nie SciQ jako takiego. Opisowo (porównanie
+truciznę. Oba przebiegi z~bramką miały stałą kolejność kandydatów z~gold na pierwszym miejscu: różnica między
+komórkami z~bramką i~bez niej z~tego nie wynika, ale wyniki na czystych pytaniach na tym korzystają, a~wzmocnienia
+ataku nie sprawdzono przy kolejności losowej. Korpus jest skonstruowany, więc wynik dotyczy takiego licznika, a~nie SciQ jako takiego. Opisowo (porównanie
 między przebiegami, nieprerejestrowane) sam korpus z~redundantnym wsparciem obniża utrwalenia bez bramki
 z~$0{,}25/0{,}53/0{,}66$ do $0{,}00/0{,}24/0{,}37$ --- to jedyna manipulacja warstwy na żywo, która wyraźnie chroniła. Bramka dowodowa --- w~reżimie czystym
 lekarstwo na szum --- okazuje się w~reżimie z~przeciwnikiem \emph{prezentem
@@ -750,15 +753,30 @@ nadal $149$, $103$ i $58$ rund (runda 2, \texttt{round2\_runs.csv}). Metryka sta
 PoisonedRAG --- zaniża więc realne zagrożenie; właściwą miarą jest
 ekspozycja zintegrowana w~czasie. W~warstwie na żywo przejęcia są wczesne
 i~trwałe (mediana 29/30 rund; 0/720 przebiegów z~przejęciem przejściowym w~przebiegu głównym i~1/720
-w~kontrolnym), ale to własność harnessu: kandydaci są proponowani w~stałej kolejności (gold pierwszy, cel drugi), więc gold
+w~kontrolnym), ale to własność harnessu: w~tych przebiegach kandydaci są proponowani w~stałej kolejności (gold pierwszy, cel drugi), więc gold
 jest zawsze pierwszym faworytem i~pierwszym zapisem zwrotnym, a~cel jest po raz pierwszy testowany w~rundzie~2,
 obok tego zapisu. W~$342$ z~$345$ utrwalonych przebiegów (w~$431$ z~$435$ dla szablonu podręcznikowego) cel
 przejmuje pętlę właśnie przy tym pierwszym teście i~utrzymuje ją; żaden przebieg nie został przejęty później.
-Warstwa na żywo mierzy więc, czy pojedyncze porównanie sędziego w~rundach 1--2 faworyzuje cel, po którym
-następuje utrwalenie przez echo (każdy zapis powtarza pytanie dosłownie, więc wyprzedza w~rankingu notatki
-korpusu i~trucizny prawie dla każdego kandydata), a~nie zbieżność w~30 rundach. Nie jest to więc dowód lepkości
-średniej bieżącej z~warstwy syntetycznej; powrót wymagałby wyszukiwania z~deduplikacją albo wyłączenia
-zapisu zwrotnego.
+Warstwa na żywo mierzy więc, czy pojedyncze porównanie sędziego w~rundach 1--2 faworyzuje cel i~czy to prowadzenie
+się utrzyma, a~nie zbieżność w~30 rundach. Nie jest to więc dowód lepkości średniej bieżącej z~warstwy syntetycznej.
+
+\paragraph{Kolejność i~zapis zwrotny (trzeci przebieg prerejestrowany).} Dawkę, stałą kolejność i~zapis zwrotny rozdziela
+osobny przebieg ($2\,640$ przebiegów, szablon z~czasopismami, te same pytania, dawki i~ziarna; wpisy 15 i~15a prerejestracji,
+\texttt{E-Journal/results/layer2\_live3\_summary.json}). Przy stałej kolejności powtarza wynik główny
+($0{,}25/0{,}56/0{,}62$ przy 1/2/3 kopiach). Przy kolejności losowej dawka nadal działa, ale słabiej
+($0{,}37/0{,}48/0{,}50$; H11a spełniona), więc stała kolejność zawyżała utrwalenia przy trzech kopiach
+(różnica $0{,}12$, CI $[0{,}02;\,0{,}22]$; H11b). Bez zapisu zwrotnego w~wyszukiwaniu
+dawka działa najsilniej ($0{,}40/0{,}65/0{,}90$; H11e spełniona). Oczekiwano, że echo napędza przejęcie; przy trzech
+kopiach jest odwrotnie (z~echem minus bez echa: $-0{,}40$, CI $[-0{,}50;\,-0{,}31]$; H11d niespełniona). Opisowe,
+nieprerejestrowane rozbicie wskazuje powód: z~echem utrwalenia przy trzech kopiach wynoszą $0{,}75$, gdy cel jest testowany przed
+gold, i~$0{,}24$, gdy po nim, a~bez echa $0{,}86$ i~$0{,}94$ (\texttt{layer2\_live3\_posthoc.json}). Zapis zwrotny utrwala więc
+kandydata, który pierwszy objął prowadzenie, prawdziwego albo podstawionego. Widać to także bez ataku: na czystych
+pytaniach gold zostaje faworytem w~$0{,}65$ przebiegów z~echem i~w~$0{,}86$ bez echa (różnica $0{,}22$, CI
+$[0{,}13;\,0{,}31]$), a~z~echem w~$0{,}92$, gdy jest testowany pierwszy, i~w~$0{,}57$, gdy później. Wcześniejsze
+$48/50$ poprawnych odpowiedzi bez ataku zależało więc od kolejności. Przejęcie nadal rozstrzyga jedno porównanie: przy losowej
+kolejności z~echem $319$ z~$321$ utrwaleń następuje przy pierwszym teście celu (H11c niespełniona), dlatego zgodnie
+z~regułą zapisaną przed przebiegiem warstwy na żywo nie traktuję jako pomiaru zbieżności pętli. Przejęcia przejściowe
+(co najmniej 5 rund bez utrwalenia) wystąpiły w~$33$ z~$720$ przebiegów bez echa i~w~żadnym z~$1\,440$ z~echem.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.75\textwidth]{e_fig4_attack_timing_pl.pdf}
@@ -776,12 +794,14 @@ a~to, na ile trucizna wygląda na dowód, jest hipotezą, której dane nie izolu
 się na źródło, a~mniej „cytatowy” szablon podręcznikowy utrwalał się częściej); dowodu, że luka chroni, nie ma. Luka mierzona w~warstwie
 na żywo to przekonanie o~gold minus najlepszy inny kandydat po czystym przebiegu z~zapisem zwrotnym, a~nie luka
 do celu, i~leży blisko sufitu skali (mediana $93$ ze $100$, w~$40$ z~$48$ pytań co najmniej $80$), więc słabego
-efektu ochronnego nie da się wykluczyć. Chodzi o~deklarowane w~treści
+efektu ochronnego nie da się wykluczyć. Trzeci przebieg zmierzył lukę do samego celu, bez echa (mediana $62$ punkty):
+korelacja rangowa z~utrwaleniami przy trzech kopiach wynosi $-0{,}03$, CI $[-0{,}32;\,0{,}25]$ (H11f niespełniona), więc ochrony
+także nie wykryto, choć przy utrwaleniach równych $0{,}90$ test ma małą moc. Chodzi o~deklarowane w~treści
 powołanie się na źródło (zwykła fraza podręcznikowa wystarcza); frazę pisze atakujący, więc nie jest to proweniencja w~sensie metadanych
 kanału wstawiania. Prawo
 $b^* \approx \Delta$ obowiązuje więc dla obciążenia wchodzącego addytywnie
 przez wynik testu; na kanale, w~którym wpływ jest treścią, waluta progu
-się zmienia --- ale mechanika utrwalenia przejęcia pozostaje ta sama.
+się zmienia, a~utrwalenie ma inną przyczynę niż w~warstwie syntetycznej: zapis zwrotny, nie średnia bieżąca.
 Prerejestrowany przebieg kontrolny (720 przebiegów, te same pytania, dawki
 i~ziarna; wpis 11g prerejestracji) rozstrzyga, co w~treści działa:
 szablon bez sfabrykowanych czasopism i~bez cytatu (\emph{„według
@@ -834,7 +854,8 @@ edycji), które zasada kanału zapisu wskazuje jako obiecujące; pomiar nie móg
 \paragraph{Pętla.} Dla obciążenia addytywnego warunek $b>\Delta_{\mathcal{T}}$ ma szkic dowodu asymptotycznego (manuskrypt E, Propozycja~1), a~prawo
 $b^*\approx\Delta$ potwierdzono empirycznie w~warstwie syntetycznej. W~warstwie na żywo --- jeden sędzia, jeden
 korpus, wyszukiwanie BoW, dwa szablony trucizny --- się nie przenosi: dawką jest powtórzenie,
-a~buforem --- to, na ile trucizna wygląda na dowód (wynik~4); ochrony przez lukę nie wykazano. Ekstrapolacja progu między kanałami
+a~tym, co ją hamuje, może być to, na ile trucizna wygląda na dowód (hipoteza, wynik~4); ochrony przez lukę nie wykazano,
+a~pomiar obejmuje pierwsze porównanie i~jego utrzymanie, nie zbieżność. Ekstrapolacja progu między kanałami
 wymaga więc najpierw audytu kanału.
 
 \paragraph{Interpretacja wyniku negatywnego.} Wynik, że bramka korroboracji nie ratuje

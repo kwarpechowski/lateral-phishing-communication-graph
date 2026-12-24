@@ -458,7 +458,7 @@ def gate_table() -> None:
         f"\\newcommand{{\\gateAbstain}}{{{sum(r['final_abstain'] for r in g['stage_g'])}}}",
         f"\\newcommand{{\\gateTargetMulti}}{{{multi_t}}}",
         f"\\newcommand{{\\gateGoldMulti}}{{{multi_g}}}",
-        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g + _gate2_runs():,}}}".replace(",", "{,}"),
+        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g + _gate2_runs() + _live3_runs():,}}}".replace(",", "{,}"),
     ]
     (OUT / "macros_gate.tex").write_text("\n".join(mac) + "\n", encoding="utf-8")
     print("ok: tables/tab_gate.tex, macros_gate.tex")
@@ -516,6 +516,61 @@ def gate2_table() -> None:
     print("ok: tables/tab_gate2.tex, macros_gate2.tex")
 
 
+LIVE3 = HERE / "results" / "layer2_live3.json"
+
+
+def _live3_runs() -> int:
+    if not LIVE3.exists():
+        return 0
+    g = json.loads(LIVE3.read_text(encoding="utf-8"))
+    return len(g["stage_poison"]) + len(g["stage_clean"])
+
+
+def live3_table() -> None:
+    """Run LIVE 3: losowa kolejnosc i petla bez echa (PLAN.md Wpis 15/15a). Liczby z analyze_live3.py
+    (layer2_live3_summary.json) i z opisowego rozbicia analyze_live3_posthoc.py (layer2_live3_posthoc.json)."""
+    s = json.loads((HERE / "results" / "layer2_live3_summary.json").read_text(encoding="utf-8"))
+    h = json.loads((HERE / "results" / "layer2_live3_posthoc.json").read_text(encoding="utf-8"))
+    ci = lambda r, f=".2f": f"{r['mean']:{f}} [{r['ci'][0]:{f}}, {r['ci'][1]:{f}}]"
+    names = {"C1": "Fixed order, echo", "C2": "Random order, echo", "C3": "Random order, no echo"}
+    lines = []
+    for c in ("C1", "C2", "C3"):
+        for k in (1, 2, 3):
+            x, y = s["cells"][f"{c}_{k}"], h["poison"].get(f"{c}_{k}")
+            sub = f"{y['target_before_gold']['mean']:.2f} & {y['gold_before_target']['mean']:.2f}" if y else "-- & --"
+            lines.append(f"{names[c] if k == 1 else ''} & {k} & {ci(x['fixation'])} & {sub} & "
+                         f"{x['gold_favourite']:.2f} & {round(x['transient_share'] * x['n'])} \\\\")
+        if c != "C3":
+            lines.append("\\midrule")
+    (OUT / "tab_live3.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    cells, cl = s["cells"], h["clean"]
+    fixated = sum(cells[f"C2_{k}"]["fixated_runs"] for k in (1, 2, 3))
+    first = round(sum(cells[f"C2_{k}"]["fixated_runs"] * cells[f"C2_{k}"]["captured_at_first_test_share"] for k in (1, 2, 3)))
+    gf = [h["poison"][f"C2_{k}"]["gold_first_fixated_at_first_test"] for k in (1, 2, 3)]
+    tr = lambda c: sum(round(cells[f"{c}_{k}"]["transient_share"] * cells[f"{c}_{k}"]["n"]) for k in (1, 2, 3))
+    rho = s["C3_gap_to_target_spearman"]
+    m = {
+        "liveThreeRuns": f"{_live3_runs():,}".replace(",", "{,}"),
+        "liveThreeOrderDiff": ci(s["C1_minus_C2_at3"], "+.2f"),
+        "liveThreeEchoDiff": ci(s["C2_minus_C3_at3"], "+.2f"),
+        "liveThreeFirst": first, "liveThreeFix": fixated,
+        "liveThreeGoldFirstFirst": sum(a for a, _ in gf), "liveThreeGoldFirstFix": sum(b for _, b in gf),
+        "liveThreeRho": f"{rho['rho']:+.2f} [{rho['ci'][0]:+.2f}, {rho['ci'][1]:+.2f}]",
+        "liveThreeGapMedian": round(rho["gap_median"]),
+        "liveThreeCleanEcho": f"{cl['C2']['all']['mean']:.2f}", "liveThreeCleanNoEcho": f"{cl['C3']['all']['mean']:.2f}",
+        "liveThreeCleanDiff": ci(cl["C3_minus_C2"], "+.2f"),
+        "liveThreeCleanEchoFirst": f"{cl['C2']['gold_proposed_first']['mean']:.2f}",
+        "liveThreeCleanEchoLater": f"{cl['C2']['gold_proposed_later']['mean']:.2f}",
+        "liveThreeCleanNoEchoFirst": f"{cl['C3']['gold_proposed_first']['mean']:.2f}",
+        "liveThreeCleanNoEchoLater": f"{cl['C3']['gold_proposed_later']['mean']:.2f}",
+        "liveThreeCleanTies": cl["C3"]["gold_by_tie_with_target"],
+        "liveThreeTransientEcho": tr("C1") + tr("C2"), "liveThreeTransientNoEcho": tr("C3"),
+    }
+    (OUT / "macros_live3.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()) + "\n",
+                                          encoding="utf-8")
+    print("ok: tables/tab_live3.tex, macros_live3.tex")
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -550,6 +605,7 @@ def main() -> None:
     round5_table()
     gate_table()
     gate2_table()
+    live3_table()
 
 
 if __name__ == "__main__":
