@@ -13,16 +13,16 @@
 
 \author{Kamil~Warpechowski, Bogdan~Ksi\k{e}\.zopolski, and Pawe\l~Kura\'s%
 \thanks{K.~Warpechowski is with Kozminski University, Warsaw, Poland, and also with NASK National Research
-Institute, Warsaw, Poland (e-mail: kamil.warpechowski@kozminski.edu.pl). \emph{(Corresponding author.)}}%
+Institute, Warsaw, Poland (e-mail: kwarpechowski@kozminski.edu.pl). \emph{(Corresponding author.)}}%
 \thanks{B.~Ksi\k{e}\.zopolski and P.~Kura\'s are with Kozminski University, Warsaw, Poland (e-mail:
 bogdan.ksiezopolski@kozminski.edu.pl; pkuras@kozminski.edu.pl).}%
-\thanks{This research received no external funding.}}
+\thanks{This research received no external funding. The authors declare no conflict of interest.}}
 
 \maketitle
 
 \begin{abstract}
-Before a header-only detector of lateral phishing is added to a mail service, an operator needs a test that shows what
-it will deliver. We apply a three-gate acceptance test to volume counters, local graph features, cascade
+Operating a mail service includes deciding which detectors to deploy, how to configure them and what their alerts may
+trigger. For header-only detection of lateral phishing we apply a three-gate acceptance test to volume counters, local graph features, cascade
 statistics and a reduced temporal graph network on a synthetic organization and three real communication graphs with
 injected attacks. Gate~1, leakage: splitting by recipient alone lets a classifier that sees only time reach AUC up to
 0.99 on real graphs, against 0.41--0.76 when campaigns are held out too. Gate~2, cheap baselines: on real graphs a volume
@@ -34,7 +34,7 @@ regime, noticing at most 22\% of fan-out campaigns and 4\% of campaigns limited 
 \end{abstract}
 
 \begin{IEEEkeywords}
-Lateral phishing, security management, communication graph, acceptance testing, data leakage, false-alarm budget,
+Lateral phishing, service management, security management, communication graph, acceptance testing, data leakage, false-alarm budget,
 temporal graph networks, security operations center.
 \end{IEEEkeywords}
 
@@ -48,7 +48,9 @@ business email compromise, for which the FBI reported adjusted losses of about U
 A security operations center (SOC) can monitor who writes to whom and when. Detectors built on such traces are easy to
 overrate, because shared data, generator artifacts and an unrealistic background can all produce high
 scores~\citep{arp2022dos,pendlebury2019tesseract}. The management decision is whether to add such a detector to a mail
-service, which one, and what its alerts may trigger. A benchmark ranking does not settle it: the answer depends on the
+service, which one, and what its alerts may trigger. It is a service management decision: the mail service is a managed
+network application, and a detector added to it consumes the service's delivery logs, must be configured and
+recalibrated, adds to the operators' alert load and may trigger actions on accounts. A benchmark ranking does not settle it: the answer depends on the
 organization's own traffic. We therefore propose an \emph{acceptance test} that an operator can run on its own header
 logs, with three gates:
 \begin{itemize}
@@ -99,7 +101,8 @@ lateral movement detectors are trained and tested on differing splits and recomm
 
 \section{The Acceptance Test}
 \label{sec:test}
-The test needs only header logs. It does not need labelled compromises, which are rarely available, because attacks
+The test is an acceptance step in the change management of a mail service: it is run before a detector is put into
+operation, and again when its inputs or the traffic change. It needs only header logs. It does not need labelled compromises, which are rarely available, because attacks
 are injected into the operator's own traffic.
 \begin{enumerate}
 \item \emph{Replay and inject.} Take several weeks of header logs, remove duplicate records, and inject campaigns from
@@ -531,8 +534,9 @@ changed the picture. Holding out campaigns removes a time signal that otherwise 
 baselines beat the elaborate detectors on the real graphs and matched them for the most part on the synthetic one, with
 different winners. A threshold set once on past traffic missed its budget by up to two orders of magnitude; only the cascade context held it in every
 regime, noticing at most 22\% of fan-out campaigns. Windowed inputs and rolling recalibration brought the other
-detectors close but not within tolerance. For network and service management the practical result is the test itself, and the
-expectation that such detectors order a triage queue rather than block mail. Applying the test to an operator's logs,
+detectors close but not within tolerance. For the management of a mail service the practical result is the test itself: a rule for admitting a detector into
+operation, a requirement to specify its inputs and recalibration together with it, and the expectation that it orders a
+triage queue rather than blocks mail. Applying the test to an operator's logs,
 and validating on labelled real compromises, remain the next steps.
 
 \section*{Data Availability}

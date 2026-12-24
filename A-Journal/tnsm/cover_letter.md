@@ -3,10 +3,12 @@ Dear Editor-in-Chief,
 We submit the manuscript "Testing Header-Only Lateral Phishing Detectors Before Deployment" for consideration as a
 regular paper in IEEE Transactions on Network and Service Management.
 
-Lateral phishing is sent from a compromised internal account and passes identity and reputation checks. A security
-operations center can monitor who writes to whom, but benchmark figures for such detectors are easy to overrate. The
-paper proposes a three-gate acceptance test that an operator can run on header logs with injected attacks, and applies
-it to four detector families:
+The paper addresses the management of a network application, the mail service: which header-only detector of lateral
+phishing to admit into operation, how to test it beforehand, how to set and maintain its alert threshold, and what load
+and actions its alerts entail. Lateral phishing is sent from a compromised internal account and passes identity and
+reputation checks, and benchmark figures for detectors of it are easy to overrate. We propose a three-gate acceptance
+test that an operator can run on the service's delivery logs with injected attacks, and apply it to four detector
+families:
 
 - leakage: a split by recipient alone lets a classifier that sees only time reach AUC up to 0.99 on real graphs;
 - cheap baselines: volume counters lead on the real graphs and simple local features largely match or beat the
@@ -26,7 +28,7 @@ studies do share material: the synthetic organization (the same contact graph of
 Enron corpus and the estimator of a sender's weekly rhythm. Both are part of the first author's doctoral research. The
 use of generative AI tools is disclosed in the Acknowledgment.
 
-This research received no external funding. ORCID iDs: Kamil Warpechowski 0000-0002-3322-6191, Bogdan Ksiezopolski
+This research received no external funding. ORCID iDs: Kamil Warpechowski 0009-0007-2538-3123, Bogdan Ksiezopolski
 0000-0003-1904-3222, Pawel Kuras 0000-0002-8658-0821.
 
 The manuscript is not under consideration elsewhere, and all authors have approved its submission. The authors
@@ -34,4 +36,5 @@ declare no competing interests.
 
 Sincerely,
 Kamil Warpechowski (corresponding author)
+kwarpechowski@kozminski.edu.pl
 on behalf of all authors
