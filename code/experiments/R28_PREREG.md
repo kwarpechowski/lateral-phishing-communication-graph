@@ -83,3 +83,16 @@ Hipotezy:
 ## Koszt
 
 Nie zmierzony. Po próbnym ziarnie podam szacunek przed pełnym startem.
+
+## Uzupełnienie po akceptacji, przed przebiegami (doprecyzowania, bez zmian w hipotezach)
+
+- Blok C: „średnia rang” musi dać się policzyć bez przyszłości, więc ranga każdego detektora to jego percentyl
+  względem legalnych wiadomości z historii symulacji testowej (nie względem tygodnia testowego, jak dotąd).
+- Blok C: „zakażone konta przed pierwszym alarmem” to liczba różnych nadawców kampanii do chwili alarmu
+  włącznie (dolne oszacowanie, bo konto zakażone, które jeszcze nic nie wysłało, nie jest widoczne).
+- Blok A, harmonogram emp: pierwsza wysyłka nadal w kubełku otrzymania, jak w tabeli III artykułu (prerejestracja
+  zapowiada generator bez zmian poza zawijaniem); udział takich wysyłek raportujemy. Poprawka kolejności
+  z bloku B dotyczy tylko grafów realnych.
+- Ziarna: blok A i opóźnienie 100–119; grafy realne tablicowe 100–119, GNN Enron 100–107, SNAP 100–109;
+  blok C trening 700–739, test 600–639.
+- Blok A, K bez limitu: start kampanii jak w R27 (min(K, 5)).
