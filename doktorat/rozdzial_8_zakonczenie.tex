@@ -8,7 +8,7 @@
 \label{sec:z-rq}
 
 \paragraph{RQ1 (sygnał kaskadowy).} Tak, przejęte konto zgodne
-z~każdą statyczną relacją jest wykrywalne z~relacji i~czasu kaskady.
+z~każdą statyczną relacją daje się rankować z~relacji i~czasu grafu komunikacji.
 Hierarchia detektorów jest jednoznaczna w~środowisku syntetycznym
 przy ocenie na tygodniu ataku i~podziale po ofiarach (tab.~\ref{tab:k-detektory}:
 1-hop \TabKOnehopAUC; GNN
@@ -19,13 +19,11 @@ nauczony temporalny GNN nie dodaje nic ponad cechy ręczne, a~tasowanie czasu go
 cechach węzłów) --- nie ma przewagi do zniszczenia. Przy podziale rozłącznym po ofiarach i~kaskadach
 (tab.~\ref{tab:d-r20-hier}) kontrola numeru kubełka spada z~$0{,}67$ do $0{,}53$, kontekst ręczny prowadzi nadal
 ($0{,}83$), a~GNN statyczny i~temporalny mają $0{,}82$. Pod atakiem skrytym na grafie studyjnym, przy stałym tle
-i~podziale rozłącznym (R28, sekcja~\ref{sec:k-stealth}), kontrola wynosi $0{,}52$--$0{,}62$; kontekst ręczny
-wyprzedza w~det gołą COMPA o~$0{,}13$--$0{,}17$ i~licznik okienkowy o~$0{,}06$--$0{,}18$ AUC na każdym poziomie
-$K$ (w~emp gołą COMPA od $K{=}2$), a~GNN temporalny gołą COMPA o~$0{,}15$--$0{,}20$ w~obu harmonogramach.
-Zgodnie z~prerejestracją (H18-A2, wariant emp2 nieprzeliczony) wniosek o~kontekście dotyczy harmonogramu det.
-Nośnik przewagi cech ręcznych pozostaje nieustalony --- ablacja nie potwierdza, że jest nim następstwo
-odbiór$\to$wysyłka --- a~opóźnienie przekazania o~$18$\,h obniża przyrost kontekstu ponad położenie ataku o~jedną
-trzecią do połowy.
+i~podziale rozłącznym (R29, sekcja~\ref{sec:k-stealth}), kontrola numeru kubełka wynosi $0{,}52$--$0{,}70$; lokalne
+cechy relacji i~rytmu (1-hop) wyprzedzają w~det gołą COMPA o~$0{,}14$--$0{,}18$ AUC, a~w~emp od $K{=}2$
+o~$0{,}10$--$0{,}12$; GNN temporalny przewyższa je o~najwyżej $0{,}08$. Statystyki kaskadowe (burst, świeżość,
+propagacja) nie wnoszą do cech lokalnych nic (H29-A1 niespełniona we wszystkich sześciu komórkach), więc
+odpowiedź na RQ1 w~części dotyczącej \emph{dynamiki kaskady} jest pod atakiem skrytym negatywna.
 Replikacja na realnych grafach --- w~protokole pełnej gęstości tła, przy podziale rozłącznym po ofiarach
 i~kaskadach i~losowej kolejności w~kubełku (R24; Enron i~GNN przeliczone w~R27 po usunięciu kopii wiadomości,
 reżimy skryte w~R28 z~przekazaniem po otrzymaniu) ---
@@ -48,7 +46,7 @@ ocalałego --- pod pełną gęstością hierarchia się odwraca.
 \paragraph{RQ2 (granice).} Bez propagacji sygnał wymaga fan-outu $\ge2$ (atak
 na jednego odbiorcę bez propagacji: AUC $\approx0{,}5$ dla wszystkich badanych detektorów,
 w~środowisku bez bitu rytmu; przy fan-oucie $1$
-z~propagacją sygnał istnieje, np.\ kontekst $0{,}70$ przy $K{=}1$ w~harmonogramie deterministycznym);
+z~propagacją sygnał istnieje, np.\ cechy lokalne $0{,}73$ przy $K{=}1$ w~harmonogramie deterministycznym);
 propagacja nie jest konieczna (przy $p_{\mathrm{inf}}=0$ i~fan-oucie
 $\ge2$ wykrywalność wraca; przy wysyłkach rozłożonych w~czasie widzi ją tylko detektor wolumetryczny, przez łączną
 aktywność nadawcy, i~słabiej GNN temporalny --- kontekst ręczny i~hopper są losowe,
@@ -57,9 +55,9 @@ równym budżecie treningu brak dowodu degradacji modelu nauczonego ze skalą),
 a~szum etykiet obniża AUC detektorów ręcznych, ścieżkowych i~wolumetrycznych
 (o~$0{,}04$--$0{,}05$ przy $20\%$; teza, że najszybciej traci model nauczony, upadła --- przy podziale rozłącznym jest on
 w~tym środowisku na poziomie kontroli już bez szumu, tab.~\ref{tab:k-noise}). Na poziomie kampanii, przy budżecie $1$ fałszywego
-alarmu na $1000$ wiadomości i~progu z~przeszłego ruchu budżet na ogół nie jest dotrzymany ($0{,}3$--$77$ na
-$1000$); kontekst ręczny, który go dotrzymuje, wykrywa $18\%$ kaskad domyślnych i~najwyżej $3\%$ kampanii
-skrytych z~$K{\le}3$ (R28, tab.~\ref{tab:k-kampanie}). Ze
+alarmu na $1000$ wiadomości próg ustawiony raz na przeszłym ruchu nie trzyma budżetu ($0{,}5$--$103$ na $1000$);
+wejścia okienkowe i~próg kroczący dają $0{,}3$--$2{,}1$, ale wtedy wykrywanych jest najwyżej $44\%$ kaskad
+domyślnych i~$12\%$ kampanii skrytych z~$K{\le}3$ (R29, tab.~\ref{tab:k-kampanie}). Ze
 wzrostem skali kontekst ręczny prowadzi w~AUC, a~detektor wolumetryczny (COMPA) w~czułości
 przy FPR $1\%$ (sekcja~\ref{sec:k-stabilnosc}).
 Przy realnej prewalencji
@@ -253,7 +251,7 @@ brzegowej sygnatury czasowej iniekcji. Na grafie studyjnym kontrola samego numer
 kubełka utrzymuje AUC \TabKBucketCtlAUC{} przy ocenie wyłącznie na tygodniu ataku
 (tab.~\ref{tab:k-detektory}), ale przebiegi kontrolne R19 i~R20 przypisują to zapamiętywaniu kubełków kaskad
 wspólnych dla treningu i~testu (przy pełnej rozłączności $0{,}53$, sekcje~\ref{sec:d-r19} i~\ref{sec:d-r20}), czyli
-warunkowi (ii); w~uprzęży skrytej (R28) kontrola zostaje jednak przy pełnej rozłączności na $0{,}52$--$0{,}62$ (det, emp), więc tam warunek (iii) nie jest w~pełni spełniony. Na grafach realnych rozłączenie
+warunkowi (ii); w~uprzęży skrytej (R29) kontrola zostaje jednak przy pełnej rozłączności na $0{,}52$--$0{,}70$ (det, emp), więc tam warunek (iii) nie jest spełniony. Na grafach realnych rozłączenie
 obniża kontrolę z~$0{,}70$--$0{,}99$ do $0{,}41$--$0{,}76$, ale sonda samego czasu wstrzyknięcia nadal rozdziela
 strumienie (w~reżimach skrytych AUC $0{,}76$--$0{,}93$, R28; w~pozostałych tab.~\ref{tab:d-r24-ctrl}), więc warunek (iii) nie jest
 tam spełniony i~bezwzględne wyniki na tych grafach nie są oszacowaniem wykrywalności.
@@ -307,10 +305,11 @@ detekcję zagrożeń wewnątrz organizacji. Każde z~nich wynika z~konkretnego p
 zaleceniu podano miejsce, w~którym je uzasadniono.
 
 \begin{enumerate}
-\item \textbf{Metadane wystarczą do rankingu, nie do alarmu.} Kontekst kaskady i~liczniki da się liczyć
-z~samych nagłówków, bez otwierania treści wiadomości; który z~nich rankuje lepiej, zależy od testbedu, więc warto
-liczyć oba i~porównać je na monitorowanym ruchu. Próg alarmów trzeba sprawdzić na nowym ruchu, bo ustawiony na
-przeszłym na ogół nie dotrzymał budżetu (R28). Detektor tego rodzaju pasuje do potoku triażu,
+\item \textbf{Metadane wystarczą do rankingu, nie do alarmu.} Lokalne cechy relacji i~rytmu oraz liczniki da się
+liczyć z~samych nagłówków, bez otwierania treści wiadomości; który z~nich rankuje lepiej, zależy od testbedu, więc
+warto liczyć oba i~porównać je na monitorowanym ruchu. Statystyki kaskadowe i~sieć grafową warto dodać tylko
+wtedy, gdy na tym ruchu biją oba. Próg alarmów trzeba liczyć na wejściach okienkowych, rekalibrować na oknie
+kroczącym i~sprawdzać zrealizowany odsetek, bo ustawiony raz na przeszłym ruchu nie dotrzymał budżetu (R29). Detektor tego rodzaju pasuje do potoku triażu,
 który z~powodów prywatności nie czyta treści (rozdział~\ref{rozd:kaskada}).
 \item \textbf{Cechy licz zdarzeniowo-przyczynowo i~testuj to automatycznie.} Każda cecha
 zdarzenia musi pozostać niezmieniona po usunięciu zdarzeń późniejszych; test tego rodzaju
@@ -366,7 +365,7 @@ sekcja~\ref{sec:k-ograniczenia}), a~dla grafu wiedzy sprawdzić bramkę korrobor
 parafraz zamiast liczenia źródeł (rozdział~\ref{rozd:kg}). Model zagrożeń wymaga presji
 adaptacyjnej. Potrzebny jest scenariusz atakującego, który \emph{uczy się} grafu komunikacji
 i~dostosowuje tempo wysyłek oraz wzorzec propagacji, by zejść pod falę
-odbiorczą (najprostszy taki atakujący opóźnia przekazanie; R28 mierzy jego skutek dla kontekstu i~licznika okienkowego,
+odbiorczą (najprostszy taki atakujący opóźnia przekazanie; R29 mierzy jego skutek dla cech lokalnych i~statystyk kaskadowych,
 sekcja~\ref{sec:k-stealth}; atakujący, który uczy się okna obrońcy, pozostaje do zbadania), wraz z~dryfem populacji \citep{pendlebury2019tesseract}.
 Po stronie modelowania naturalnym rozszerzeniem jest bogatszy kontekst relacyjny --- hierarchia,
 kompetencje i~publiczny ślad jako warstwy na tych samych kontach ---

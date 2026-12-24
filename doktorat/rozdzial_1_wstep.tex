@@ -69,10 +69,10 @@ całości.
 które atakujący respektuje, żeby pozostać wiarygodnym --- rytm
 nadawcy, otoczenie odbiorcy, spójność między warstwami wiedzy --- są
 dla detektora kanałem sygnałowym (o~ile atakujący nie kształtuje ich sam: czas przekazania w~kaskadzie, od którego
-zależy część przewagi kontekstu kaskady, wybiera atakujący, sekcja~\ref{sec:k-stealth}). Obrońca nie musi czytać treści.
+zależy wartość bitu świeżości nadawcy, wybiera atakujący, sekcja~\ref{sec:k-stealth}). Obrońca nie musi czytać treści.
 Wystarczy, że czyta relacje i~czas grafu. Rozdział~\ref{rozd:kaskada}
-pokazuje, że na grafie studyjnym kontekst kaskady i~GNN temporalny rankują atak skryty wyżej niż liczniki
-wolumetryczne (także przy rzadkim tle matched-core, tam w~pierwszym rzędzie przez sygnaturę iniekcji) --- natomiast
+pokazuje, że na grafie studyjnym lokalne cechy relacji i~rytmu oraz GNN temporalny rankują atak skryty wyżej niż
+liczniki wolumetryczne, przy czym statystyki fali kaskady nie wnoszą nic ponad cechy lokalne --- natomiast
 na realnych grafach przy pełnej gęstości tła wygrywa wolumetria;
 rozdział~\ref{rozd:multipleks} pokazuje,
 że niespójność międzywarstwowa multipleksu wiedzy domenowej likwiduje fałszywe alarmy na legalnych
@@ -123,40 +123,36 @@ wiedzy domenowej (wielowarstwowa struktura relacji: kontakty,
 hierarchia, kompetencje, publiczny ślad OSINT, rytm czasowy). Sygnał
 detekcyjny dla ogona ukierunkowanego można odczytać z~relacji
 i~czasu tych grafów, a~nie z~treści pojedynczej wiadomości:
-(a)~na grafie studyjnym, przy stałym tle i~podziale rozłącznym jednocześnie po ofiarach i~kaskadach, kontekst
-kaskady czytany przez cechy ręczne (lokalne cechy 1-hop oraz trzy statystyki okna) utrzymuje się pod atakiem
-skrytym --- który rozkłada wysyłki w~czasie --- ponad kontrolą samego numeru kubełka i~ponad oboma rodzajami
-liczników wolumetrycznych, a~GNN temporalny ponad gołym licznikiem; na realnych grafach przy pełnej gęstości tła
-wygrywa detektor wolumetryczny, więc ranking detektorów zależy od protokołu. Rozprawa nie ustala, który składnik
-kontekstu niesie tę przewagę. Zakres twierdzenia wyznacza sześć zastrzeżeń (sekcje~\ref{sec:k-stealth}
-i~\ref{sec:d-r28}):
+(a)~na grafie studyjnym, przy stałym tle i~podziale rozłącznym jednocześnie po ofiarach i~kaskadach, lokalne cechy
+relacji i~rytmu (1-hop: kontakt, rytm nadawcy, stopnie kontaktów) rankują atak skryty --- który rozkłada wysyłki
+w~czasie --- wyżej niż liczniki wolumetryczne, a~GNN temporalny wyprzedza gołe liczniki i~przewyższa cechy lokalne
+o~najwyżej $0{,}08$ AUC; statystyki kaskadowe (burst, świeżość, propagacja) nie wnoszą do cech lokalnych nic; na
+realnych grafach przy pełnej gęstości tła wygrywa detektor wolumetryczny, więc ranking detektorów zależy od
+testbedu. Wcześniejsze brzmienie tego punktu, w~którym przewagę niósł kontekst kaskady, zostało po przebiegu R29
+wycofane. Zakres twierdzenia wyznacza sześć zastrzeżeń (sekcje~\ref{sec:k-stealth} i~\ref{sec:d-r29}):
 \begin{itemize}
-\item[(a1)] \emph{harmonogram}: zgodnie z~prerejestrowaną regułą H18-A2 teza dotyczy harmonogramu det. W~R28
-kontekst jest ponad kontrolą od $K{=}1$ w~det i~w~emp, a~gołą COMPA wyprzedza w~det na każdym poziomie
-($+0{,}13$--$0{,}17$) i~w~emp od $K{=}2$ ($+0{,}10$--$0{,}12$; przy $K{=}1$ nieistotnie). Regułę zawężającą
-uruchomił generator kontrolny emp2 (odstępy z~tła, także pierwszy), pod którym kontekst nie wyprzedzał istotnie
-COMPA przy dawnym, zmiennym z~$K$ tle; R28 tego wariantu nie przeliczył, więc zawężenie zostaje;
-\item[(a2)] \emph{kontrola}: przy pełnej rozłączności sam numer kubełka daje $0{,}52$--$0{,}62$ (det i~emp) ---
-od $K{=}2$ nieco ponad poziomem losowym jako resztkowa sygnatura iniekcji --- więc warunek (iii) z~T2 jest tu
-spełniony tylko częściowo;
-\item[(a3)] \emph{model nauczony}: GNN temporalny wspiera wynik rankingowy (det $+0{,}17$--$0{,}20$, emp
-$+0{,}15$--$0{,}18$ nad gołą COMPA); w~det przy $K{\le}2$ nie różni się istotnie od kontekstu ręcznego, w~emp jest
-wyżej o~$0{,}06$--$0{,}10$. Przy tle $20$ zamiast $60$ wiadomości na kubełek jest przy $K{=}2,3$ o~około $0{,}09$
-poniżej kontekstu (przy emp duży udział wysyłek pada w~kubełku infekcji, co może częściowo tłumaczyć jego
-przewagę);
+\item[(a1)] \emph{wielkość i~harmonogram}: cechy lokalne wyprzedzają gołą COMPA w~det o~$0{,}14$--$0{,}18$,
+a~w~emp od $K{=}2$ o~$0{,}10$--$0{,}12$; przy emp i~$K{=}1$ ani one ($+0{,}10$ [$-0{,}00$; $0{,}18$]), ani GNN nie
+wyprzedzają jej istotnie;
+\item[(a2)] \emph{kontrola}: przy pełnej rozłączności sam numer kubełka daje $0{,}56$--$0{,}64$ w~det
+i~$0{,}52$--$0{,}70$ w~emp, więc warunek (iii) z~T2 nie jest tu spełniony; w~emp od $K{=}3$ pełny kontekst jest na
+poziomie tej kontroli, a~cechy lokalne tylko o~$0{,}04$--$0{,}06$ nad nią;
+\item[(a3)] \emph{model nauczony}: GNN temporalny wyprzedza gołą COMPA w~det o~$0{,}15$--$0{,}20$, w~emp od $K{=}2$
+o~$0{,}14$--$0{,}18$ (prerejestrowany wymóg przy każdym $K$ niespełniony przez $K{=}1$); wobec cech lokalnych jest
+równy w~det do $K{=}3$, a~najwyższa przewaga to $0{,}08$;
 \item[(a4)] \emph{rzadkie tło}: protokół matched-core nie jest niezależnym potwierdzeniem, bo przewaga cech
 odbiorczych jest tam w~pierwszym rzędzie sygnaturą iniekcji, a~po jej zastąpieniu spada blisko
 wolumetrii (uwaga~\ref{rem:mc-injection});
-\item[(a5)] \emph{nośnik i~ominięcie}: ablacja R28 nie potwierdza, że przewagę niesie następstwo
-odbiór$\to$wysyłka (świeżość nadawcy) ani fala po stronie odbiorców: bez świeżości kontekst traci
-$0{,}01$--$0{,}04$, a~bez burstu i~propagacji zyskuje $0{,}03$--$0{,}09$. Atakujący, który opóźnia przekazanie
-o~$18$\,h, obniża przyrost kontekstu ponad położenie ataku o~jedną trzecią do połowy ($+0{,}14\to+0{,}07$ przy
-$K{=}2$, $+0{,}15\to+0{,}10$ przy $K{=}3$), a~przy $36$\,h zostaje $+0{,}04$, czyli o~$0{,}03$ więcej niż licznika
-okienkowego (przy $K{=}3$ nieistotnie);
-\item[(a6)] \emph{poziom kampanii}: twierdzenie dotyczy rankingu (AUC), nie alarmów --- próg ustawiony na
-przeszłym ruchu na $1$ fałszywy alarm na $1000$ wiadomości na ogół nie dotrzymuje budżetu ($0{,}3$--$77$ na
-$1000$). Kontekst ręczny, który go dotrzymuje, wykrywa $18\%$ kaskad domyślnych i~najwyżej $3\%$ kampanii
-skrytych z~$K{\le}3$ (harmonogram emp; R28, sekcja~\ref{sec:k-kampanie}).
+\item[(a5)] \emph{statystyki kaskadowe}: hipoteza, że pełny kontekst bije same cechy lokalne przy $K{=}1,2,3$,
+nie jest spełniona w~żadnej z~sześciu komórek, a~w~części z~nich pełny kontekst jest istotnie gorszy; sam bit
+świeżości dodaje w~det $0{,}02$--$0{,}04$ i~nic, gdy atakujący opóźnia przekazanie o~$18$\,h. Twierdzenie dotyczy
+ataku skrytego: w~kaskadzie domyślnej kontekst jest o~$0{,}03$--$0{,}04$ AUC nad 1-hop (porównanie opisowe),
+a~na grafach realnych statystyki te dodają do cech kontaktu i~stopni $0{,}01$--$0{,}18$, pozostając daleko pod
+wolumetrią;
+\item[(a6)] \emph{poziom kampanii}: twierdzenie dotyczy rankingu (AUC), nie alarmów --- próg ustawiony raz na
+przeszłym ruchu na $1$ fałszywy alarm na $1000$ wiadomości nie dotrzymuje budżetu ($0{,}5$--$103$ na $1000$);
+z~wejściami okienkowymi i~progiem kroczącym jest blisko ($0{,}3$--$2{,}1$), ale wykrywa najwyżej $44\%$ kaskad
+domyślnych i~$12\%$ kampanii skrytych z~$K{\le}3$ (sekcja~\ref{sec:k-kampanie}).
 \end{itemize}
 (b)~multipleks wiedzy
 domenowej przede wszystkim likwiduje fałszywe alarmy na legalnych nowych
@@ -194,15 +190,15 @@ Własne protokoły końcowe rozprawy spełniają warunki
 (i) (z~wyjątkiem cech węzłów GNN w~przebiegach nieprzeliczonych w~R27 oraz zbioru kontaktów na grafach realnych z~prawdziwym zegarem,
 liczonego z~całego korpusu; w~tabelach R24 kontekst ręczny liczy kontakty tylko z~przeszłości) i~(iv); rozłączność po ofiarach (ii) spełniają, ale R19 pokazuje, że nie wystarcza --- kaskady wspólne dla
 treningu i~testu zawyżają kontrolę numeru kubełka (w~dawnej uprzęży skrytej także wyniki modelu temporalnego,
-czego przy stałym tle R28 nie powtarza), a~podział rozłączny
-jednocześnie po ofiarach i~kaskadach stosują na grafie studyjnym przebieg kontrolny R20 (sekcja~\ref{sec:d-r20}) i~uprząż skryta R28, przy czym
+czego przy stałym tle R28 i~R29 nie powtarzają), a~podział rozłączny
+jednocześnie po ofiarach i~kaskadach stosują na grafie studyjnym przebieg kontrolny R20 (sekcja~\ref{sec:d-r20}) i~uprząż skryta R29, przy czym
 tabele grafu studyjnego w~rozdziale~\ref{rozd:kaskada} liczono przeważnie przy podziale po ofiarach, a~tabele grafów
 realnych i~fuzję przy rozłącznym po ofiarach i~kaskadach, bo przy podziale po ofiarach sam numer kubełka
 daje tam AUC do $0{,}99$ (R24, sekcja~\ref{sec:k-realne}) (audyt Enronu
 w~rozdz.~\ref{rozd:multipleks} dzieli zdarzenia po nadawcach, bo cecha rytmu jest liczona per nadawca),
 a~warunek (iii) nie jest spełniony na grafach realnych (sonda czasu wstrzyknięcia w~reżimach skrytych $0{,}76$--$0{,}93$) i~jest
 spełniony tylko częściowo w~uprzęży
-skrytej grafu studyjnego (kontrola $0{,}52$--$0{,}62$) i~w~protokole matched-core (uwaga~\ref{rem:mc-injection})
+skrytej grafu studyjnego (kontrola $0{,}52$--$0{,}70$) i~w~protokole matched-core (uwaga~\ref{rem:mc-injection})
 (rozdz.~\ref{rozd:zakonczenie}).
 \item[T3 (obrona i~jej granice).] Ochrona systemów opartych na grafach
 organizacji --- detekcja anomalii na grafie, wyszukiwanie GraphRAG nad
@@ -250,9 +246,9 @@ degraduje mniej pod skrytym atakiem, a~jego przewaga znika pod
 kontrolą tasowania czasu i~przenosi się kierunkowo na realne
 topologie. Hipoteza ta \emph{nie potwierdziła się}: na grafie studyjnym tasowanie czasu
 nie porusza modelu temporalnego (nie ma przewagi do zniszczenia),
-w~kaskadzie domyślnej prowadzą cechy kontekstu ręcznego, pod atakiem skrytym na grafie studyjnym kontekst
-i~GNN temporalny wyprzedzają liczniki w~rankingu (AUC), ale na realnych grafach przy pełnej gęstości wygrywa
-wolumetria
+w~kaskadzie domyślnej prowadzą cechy kontekstu ręcznego, pod atakiem skrytym na grafie studyjnym lokalne cechy
+relacji i~rytmu oraz GNN temporalny wyprzedzają liczniki w~rankingu (AUC), a~statystyki fali nie wnoszą nic ponad
+cechy lokalne; na realnych grafach przy pełnej gęstości wygrywa wolumetria
 (sekcje~\ref{sec:k-hierarchia} i~\ref{sec:k-realne}).
 \item[RQ2 (granice sygnału kaskadowego).] Jakie są operacyjne granice
 tego sygnału? Podteza: bez propagacji sygnał wymaga fan-outu $\ge2$ (atak chirurgiczny
@@ -342,8 +338,8 @@ testów w~kodzie.
 Network and Service Management}): lateral phishing jako temporalne
 naruszenie grafu komunikacji organizacji, z~modelem zagrożeń obejmującym
 kaskadę naiwną i~atakującego skrytego; pomiar granic sygnału
-kaskady --- na grafie studyjnym kontekst kaskady i~GNN temporalny rankują atak skryty wyżej niż liczniki
-wolumetryczne (nośnik przewagi cech ręcznych pozostaje nieustalony, a~opóźnienie przekazania ją osłabia),
+kaskady --- na grafie studyjnym lokalne cechy relacji i~rytmu oraz GNN temporalny rankują atak skryty wyżej niż
+liczniki wolumetryczne, a~statystyki kaskadowe nie wnoszą do cech lokalnych nic (wynik negatywny),
 a~na realnych grafach przy pełnej gęstości tła (Enron, \texttt{email-Eu-core} i~\texttt{CollegeMsg} z~prawdziwym zegarem)
 dominuje wolumetria, także przy podziale rozłącznym po ofiarach i~kaskadach;
 na grafie studyjnym tasowanie czasu nie porusza modelu nauczonego (na grafach realnych w~poprzednim protokole
@@ -398,8 +394,8 @@ fan-out 1 bez propagacji, szum etykiet, skala, próg bazowy).
 Modele uczone użyte w~rozprawie --- temporal graph network z~pamięcią
 węzłów i~gradient boosting --- to standardowe narzędzia; wkładem jest
 ujęcie phishingu ukierunkowanego jako mierzalnego naruszenia grafów
-organizacji oraz pomiar granic sygnału kaskady i~zależności
-rankingu detektorów od protokołu: na grafie studyjnym pod atakiem skrytym (i~przy rzadkim tle matched-core, tam w~pierwszym rzędzie przez sygnaturę iniekcji) kontekst kaskady i~GNN temporalny wyprzedzają liczniki, a~na realnych grafach przy pełnej gęstości tła (Enron, \texttt{email-Eu-core} i~\texttt{CollegeMsg} z~prawdziwym zegarem) dominuje wolumetria.
+organizacji oraz pomiar granic tego sygnału (w~tym wynik negatywny dla statystyk kaskady) i~zależności
+rankingu detektorów od protokołu: na grafie studyjnym pod atakiem skrytym lokalne cechy relacji i~rytmu oraz GNN temporalny wyprzedzają liczniki (statystyki kaskadowe nie wnoszą nic ponad cechy lokalne), a~na realnych grafach przy pełnej gęstości tła (Enron, \texttt{email-Eu-core} i~\texttt{CollegeMsg} z~prawdziwym zegarem) dominuje wolumetria.
 
 \section{Powiązanie z~artykułami}
 \label{sec:w-artykuly}
@@ -411,8 +407,8 @@ pełne teksty (po angielsku) stanowią podstawę rozdziałów empirycznych:
 \item \textbf{Artykuł A} (przygotowywany dla \emph{IEEE Transactions on Network and
 Service Management}; autorzy: K. Warpechowski, B. Księżopolski,
 P. Kuraś): kaskadowy lateral phishing, ewaluacja świadoma wycieków
-(podział rozłączny, kontrola samego czasu), temporal GNN i~kontekst kaskady przeciwko detektorom
-wolumetrycznym, alarmy na kampanię, walidacja Enron + SNAP --- materiał rozdziału~\ref{rozd:kaskada};
+w~postaci testu akceptacyjnego z~trzema bramkami (wyciek, tanie punkty odniesienia, odsetek alarmów):
+cechy lokalne, statystyki kaskadowe i~temporalny GNN przeciwko licznikom wolumetrycznym, walidacja Enron + SNAP --- materiał rozdziału~\ref{rozd:kaskada};
 \item \textbf{Artykuł B} (czasopismo \emph{Journal of Information
 Security and Applications}, zgłoszony; autorzy: K. Warpechowski,
 B. Księżopolski, P. Kuraś): multipleks grafu wiedzy

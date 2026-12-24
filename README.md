@@ -6,7 +6,7 @@ code, the preregistrations and the result files.
 
 The main paper here is **paper A**, the IEEE TNSM version:
 
-> **Can Mail Headers Reveal Lateral Phishing? A Leakage-Aware Evaluation for Security Operations**
+> **Testing Header-Only Lateral Phishing Detectors Before Deployment**
 > Kamil Warpechowski, Bogdan Księżopolski, Paweł Kuraś
 > Source: `A-Journal/tnsm/main.tex`
 
@@ -38,56 +38,60 @@ in Polish. They were committed to this repository before the corresponding runs,
 ## Paper A: what produces what
 
 All paths in this section are relative to `code/`. "Summary" means the committed file that the paper's number is
-read from. Runs R18-R28 are the ones behind the TNSM version; earlier runs belong to earlier versions of paper A
-and to papers B and C.
+read from. The current TNSM text rests on runs R19-R20 (Table I), R24, R27, R28 and R29; other runs belong to
+earlier versions of paper A and to papers B and C. The paper presents a three-gate acceptance test (leakage, cheap
+baselines, alert rate).
 
 ### Tables
 
 | Paper item | Producing scripts (`experiments/`) | Preregistration | Summary (`results/`) |
 |---|---|---|---|
-| Table I, default cascade under three splits: tabular detectors | `exp_cascade.py` (no argument, `cascade`, `joint`) | cascade split `R19_PREREG.md` (C), joint split `R20_PREREG.md`; victim split: none | `exp_cascade_weeks3_perseed.csv` (victim), `exp_cascade_r19cascade_weeks3_perseed.csv`, `exp_cascade_r20joint_weeks3_perseed.csv` |
+| Table I, default cascade under three splits: time only, 1-hop, context, volume | `exp_cascade.py` (no argument, `cascade`, `joint`) | cascade split `R19_PREREG.md` (C), joint split `R20_PREREG.md`; victim split: none | `exp_cascade_weeks3_perseed.csv` (victim), `exp_cascade_r19cascade_weeks3_perseed.csv`, `exp_cascade_r20joint_weeks3_perseed.csv` (means over seeds; 1-hop = `tab_1hop`) |
 | Table I: static and temporal GNN rows | `exp_r27.py hier` | `R27_PREREG.md` | `r27_hier_summary.csv` |
-| Table II, blast and adaptive rows: SNAP, tabular detectors | `exp_r24_real.py tab` | `R24_PREREG.md` | `r24_perseed.csv`, `r24_summary.csv` |
+| Table II, blast and adaptive rows: SNAP, tabular detectors (1-hop and windowed volume included) | `exp_r24_real.py tab` | `R24_PREREG.md` | `r24_perseed.csv`, `r24_summary.csv` |
 | Table II, blast and adaptive rows: all Enron cells, SNAP GNN | `exp_r27_parse.py`, `exp_r27.py tab` and `gnn` | `R27_PREREG.md` | `r27_real_perseed.csv`, `r27_real_summary.csv` |
-| Table II, stealthy det and emp rows (all graphs, all detectors) | `exp_r28.py tab` and `gnn` | `R28_PREREG.md` (B) | `r28_real_summary.csv` (`variant=base`; column "j, past" is `tab_ctx`, `variant=strict`) |
-| Table III, stealthy attacker on the study organization | `exp_r28.py a` | `R28_PREREG.md` (A) | `r28_a_summary.csv` (`level=60`; `split=joint`, last column `victim`) |
-| Table IV, ablation of the cascade context | `exp_r28.py a` | `R28_PREREG.md` (A) | `r28_a_summary.csv` (`level=60`, `det`, `joint`; `ctx_nofresh`, `ctx_nowave` = without burst and propagation, `fresh_bit`) |
-| Table V, background density | `exp_r28.py a` | `R28_PREREG.md` (A; level 20 is descriptive) | `r28_a_summary.csv` (`level` 20 and 60, `det`, `joint`) |
-| Table VI, forwarding delay | `exp_r28.py dly` | `R28_PREREG.md` (A) | `r28_dly_summary.csv` (`split=joint`, column `increment`) |
-| Table VII, alert threshold set on past traffic | `exp_r28.py c` | `R28_PREREG.md` (C) | `r28_inc_summary.csv` (`share`; the value in parentheses is `fpr` times 1000) |
+| Table II, stealthy det and emp rows (all graphs, all detectors) | `exp_r28.py tab` and `gnn` | `R28_PREREG.md` (B) | `r28_real_summary.csv` |
+| Table III, stealthy attacker on the study organization | `exp_r29.py a` | `R29_PREREG.md` (A) | `r29_a_summary.csv` (`split=joint`; the paper's `emp` is `timing=emp2` in the file) |
+| Table IV, background level | `exp_r28.py a` | `R28_PREREG.md` (A; level 20 is descriptive) | `r28_a_summary.csv` (`level` 20 and 60, `det`, `joint`) |
+| Table V, alert thresholds | `exp_r29.py c` | `R29_PREREG.md` (C) | `r29_inc_summary.csv` (FPR: range over the five regimes of `fpr` times 1000; Def.: `share` at `regime=default`; St.: largest `share` over regimes 1, 2, 3) |
+| Table VI, what the evidence supports | none (summary of Tables II, III and V) | | |
+
+In Table II, "1-hop (j, past)" is `tab_1hop`, `variant=strict`, `split=joint`, "Context (j, past)" is `tab_ctx` with the
+same selection, and "Vol. sens." is `sens` of `compa`; the other columns use `variant=base`.
 
 The current text has no figure. `fig_split`, shown in an earlier draft of the TNSM version, was removed;
 `A-Journal/tnsm/make_figures.py` and `figures/fig_split.pdf` are kept, and draw on the earlier R20 and R27 runs, in
 which the background grew with K.
 
-Detector names in the files: `compa` = volume, `compa_w` = windowed volume, `tab_ctx` / `ctx` = cascade context,
-`gnn` / `gnn_temporal` = temporal GNN, `rank_mean` = combined score, `time_only` = time-only control,
-`probe_joint` = timing probe under the joint split.
+Detector names in the files: `compa` = volume, `compa_w` = windowed volume, `tab_1hop` / `hop1` = 1-hop (local
+features), `hop1_fresh` = 1-hop + freshness, `tab_ctx` / `ctx` = cascade context, `gnn` / `gnn_temporal` = temporal
+GNN, `rank_mean` = combined score, `time_only` = time-only control, `probe_joint` = timing probe under the joint
+split. In `r29_inc_*.csv`, `inputs` is `cum` or `win` (cumulative or windowed) and `calibration` is `fixed` or
+`rolling`.
 
 ### Experiments reported only in the text
 
 | Statement | Source in `results/` |
 |---|---|
-| Margins and intervals on the study organization (context and GNN against the volume counters and each other), background density included | `r28_contrasts.csv` (block `A`) |
+| Study organization: cascade statistics and the freshness bit against local features; local features against plain volume; GNN against plain volume | `r29_contrasts.csv` (block `A`), `r29_verdicts.csv` (H29-A1 to A5) |
+| Share of attack sends dropped after the week; test attack events per seed | `r29_a_summary.csv` (`n_dropped / (n_attack + n_dropped)`, `att_test`) |
+| Forwarding delay of 18 h (`d=3`) against no delay (`d=1`) | `r29_dly_summary.csv` (`split=joint`, column `increment`), `r29_contrasts.csv` (block `dly`) |
+| Alert thresholds: time-only control alarms; intervals of campaign shares | `r29_inc_summary.csv`, `r29_inc_perrun.csv`, `r29_contrasts.csv` (block `C`), `r29_verdicts.csv` (H29-C1 to C5) |
 | Margins of the better volume counter over the context with past contacts and over the GNN, stealthy real graphs | `r28_contrasts.csv` (block `B`), `r28_verdicts.csv` (H28-B1, H28-B2) |
 | Time-only control on real graphs, average AUC lost from victim to joint split | `r24_perseed.csv`, `r27_real_perseed.csv` (blast, adaptive), `r28_real_summary.csv` (stealthy) |
-| Order of events inside a bucket (`appended` vs `random`) | `r24_perseed.csv` (SNAP), `r27_real_perseed.csv` (Enron), `r28_parts/tab_*.csv` (stealthy) |
 | Share of attack sends from inactive accounts | column `inactive_share` of `r28_parts/tab_*.csv` |
-| Carriers restricted to active accounts; timing probe; test attacks per seed | `r28_real_summary.csv` (`variant=active`, `detector=probe_joint`, `att_test`) |
-| Third, stricter schedule (`emp2`), run with the earlier background | `r20_auc_summary.csv`, `r20_split_summary.csv` (generator: `R18_PREREG.md`) |
-| Earlier density sweep with a background proportional to the attack | `r27_dens_summary.csv` |
-| Sends dropped after the week; share of sends in the bucket of infection | `r28_a_summary.csv` (`n_attack`, `n_dropped`, `same_bucket_share`) |
-| Delay: attack event counts; drop and window contrasts | `r28_dly_summary.csv`, `r28_contrasts.csv` (block `dly`), `r28_verdicts.csv` (H28-A4) |
-| Alert budget: messages and accounts before the first alarm; interval of the combined score | `r28_inc_summary.csv`, `r28_verdicts.csv` (H28-C1) |
-| Seven of nine hypotheses of the redesigned runs held | `r28_verdicts.csv` |
+| Carriers restricted to active accounts; timing probe | `r28_real_summary.csv` (`variant=active`, `detector=probe_joint`) |
+| Seven of nine and four of ten hypotheses held | `r28_verdicts.csv`, `r29_verdicts.csv` |
 | New organizations (19, 30, 200 firms; `split=org`) | `r27_org_summary.csv` |
 | Legitimate forwarding waves | `r27_fusion_summary.csv` (`dataset=legal`) |
 | Enron de-duplication counts | `r27_enron_parse.json` |
 
 Some values in the text are computed from the per-seed or part files but are not written out by any committed script:
-the ablation differences and their intervals; the average and maximum AUC lost between splits on the real graphs; the
-ranges of the event-order effect; and the share of sends from inactive accounts. The Enron core-account and
-delivery-event counts (1974 and about 561 000) are printed to the run logs, which are not committed.
+the margins of the local features over windowed volume and of the GNN over the local features (with their intervals);
+the average and maximum AUC lost between splits; the ranges of what the cascade statistics add to local features on
+the real graphs; and the share of sends from inactive accounts. The false alarms per detected event in the text is
+arithmetic on Table I. The Enron core-account and delivery-event counts (1974 and about 561 000) are printed to the
+run logs, which are not committed.
 
 ## Reproducing paper A
 
@@ -115,7 +119,7 @@ for n in 18 19 20 21 22 23; do .venv-r18/bin/python experiments/exp_r${n}_stealt
 # summaries and verdicts
 for s in r18_analyze r19_analyze r20_analyze r20_control_split r20_descriptive r21_analyze \
          r22_analyze r22_descriptive r23_analyze r24_analyze r25_analyze r26_analyze r27_analyze \
-         r28_analyze r18_emp2_vs_control r18_scale_budget; do
+         r28_analyze r29_analyze r18_emp2_vs_control r18_scale_budget; do
   .venv-r18/bin/python experiments/$s.py
 done
 .venv-r18/bin/python ../A-Journal/tnsm/make_figures.py
@@ -148,6 +152,7 @@ The R18 runs used a maildir rebuilt from the Kaggle `emails.csv` edition of the 
 
 Rerunning overwrites committed results, so work in a copy. The R24, R25, R27 and R28 queues **skip part files that
 already exist**: move `results/r24_parts`, `r25_parts`, `r27_parts` or `r28_parts` aside to compute them again.
+The R29 runs also skip existing part files (`results/r29_parts`); they use only the synthetic organization.
 
 ```bash
 cd code
@@ -156,7 +161,10 @@ export PYTHONHASHSEED=0 OMP_NUM_THREADS=1
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py cascade
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py joint
-# Table II stealthy rows and Tables III-VII; needs data/realgraphs and data/enron_dedup
+# Tables III and V and the delay study; synthetic organization only
+.venv-r18/bin/python experiments/exp_r29.py all
+.venv-r18/bin/python experiments/r29_analyze.py
+# Table II stealthy rows and Table IV; needs data/realgraphs and data/enron_dedup
 .venv-r18/bin/python experiments/run_r28.py
 .venv-r18/bin/python experiments/r28_analyze.py
 # Table I GNN rows, Table II blast and adaptive rows, new organizations, legitimate waves, density sweep
@@ -164,7 +172,7 @@ R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py joint
 .venv-r18/bin/python experiments/run_r27.py                 # needs data/enron_dedup
 .venv-r18/bin/python experiments/r24_analyze.py
 .venv-r18/bin/python experiments/r27_analyze.py
-# emp2 schedule (text), and the earlier runs behind the unused figure
+# earlier runs behind the unused figure
 PY=.venv-r18/bin/python NPROC=8 sh experiments/run_r20.sh
 R9_WEEKS=3 .venv-r18/bin/python experiments/exp_cascade_stealth.py
 # other series: earlier or supporting runs, not behind a current table
@@ -263,8 +271,9 @@ Collected from `code/experiments/R*_PREREG.md` and `code/results/R*_RESULTS.md`.
 
 **R28** (redesign after review: background that does not depend on K, forwarding only after receipt on the real
 graphs, alert thresholds from past traffic; `R28_PREREG.md` accepted 24 December 2026, before code)
-- Designed after seeing the results of R20-R27, therefore run on new seeds. It replaces the earlier stealth, delay,
-  real-graph stealthy and alert results in the paper; the earlier files remain in the repository.
+- Designed after seeing the results of R20-R27, therefore run on new seeds. It replaced the earlier stealth, delay,
+  real-graph stealthy and alert results; the earlier files remain in the repository. R29 has since replaced its
+  study-organization stealth, delay and alert results in the paper.
 - Clarifications added after acceptance and before the runs, hypotheses unchanged: detector ranks in the combined
   score are percentiles of the legitimate history of the test simulation; infected accounts before the first alarm
   are counted as distinct senders (a lower bound); under `emp` the first send stays in the bucket of infection.
@@ -274,6 +283,20 @@ graphs, alert thresholds from past traffic; `R28_PREREG.md` accepted 24 December
 - The message of commit `559c802` says "8 of 10"; that is wrong (note in `R28_RESULTS.md`).
 - The ablation finding (burst and propagation lower AUC) and the explanation of the threshold failure by
   accumulating counts are post hoc.
+
+**R29** (second redesign after review; `R29_PREREG.md` accepted 24 December 2026, before code)
+- Designed after seeing the results of R28, therefore run on new seeds. It addresses three gaps: under `emp` on the
+  study organization a first send could precede, inside a bucket, the message that infected the sender (R29 uses the
+  `emp2` schedule, where every gap, the first included, is at least one bucket); there was no comparison with local
+  features alone; and counts growing from the start of the stream could explain the missed alert budget.
+- Of ten hypotheses four held (H29-A2, A3, A4, C5). Failed: H29-A1 (the cascade context beats local features in
+  none of six cells), H29-A5 (GNN above plain volume at every K under `emp2`; not at K=1), H29-C1 to C3 (windowed
+  inputs do not keep every detector between 0.5 and 2 false alarms per 1000) and H29-C4 (no combination that holds
+  the budget notices more than half of the default cascades).
+- H29-C5 holds over the combinations that kept the budget, all of which use the cascade context.
+- Nothing was recomputed on the real graphs: their 1-hop column comes from the existing R24, R27 and R28 files
+  (the preregistration names R28 only) and is descriptive.
+- The preregistration plans no further runs before submission.
 
 ## Papers B and C
 
