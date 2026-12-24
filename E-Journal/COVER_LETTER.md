@@ -1,5 +1,5 @@
 <!-- SZKIC (22.12.2026), cel: Knowledge-Based Systems. Do uzupelnienia przed zgloszeniem:
-  [LIVE3] akapit o warstwie LIVE po wynikach runu 3 (PLAN.md Wpis 15, H11a-f); do tego czasu nie wysylac
+  [LIVE4] zdanie o filtrach po wynikach runu 4 (PLAN.md Wpis 16, H12a-i) albo usunac
   [DOI]   DOI archiwum Zenodo pracy E
   [C/D]   decyzja autorow: czy dolaczamy rekopisy C i D jako material dla recenzentow
   [EMAIL] adres korespondencyjny: w main.tex jest kwarpechowski@kozminski.edu.pl, w liscie A kamil.warpechowski@kozminski.edu.pl - ujednolicic
@@ -23,10 +23,14 @@ We submit the manuscript **"Iterate, Test, Poison: Convergence of Retrieval Loop
 - In a synthetic knowledge landscape (27,945 runs in five rounds) the threshold follows the gap. At fixed noise it grows one for one with the gap (slope 1.04, 95% CI 0.97–1.15). Across six landscapes and six noise levels it lies within 0.7–1.4 times the gap in 32 of 36 cells, moving from undershoot to overshoot as noise grows.
 - At low noise and with sparse re-testing, poison that decays after one injection can stay in place, so end-of-run success understates exposure.
 - Re-testing the two leading claims, a remedy for selection noise, lowers the threshold at high noise and so helps the attacker. A corroboration gate raises the attacker's cost from one to *m* fabricated sources, by construction, and leaves the threshold unchanged.
-- With an LLM judge reading retrieved text (GLM-5.2, 48 SciQ questions, 5,954 runs) the gap-based prediction does not transfer. Fixation rises with the number of poison copies (0.25, 0.53 and 0.66 at one, two and three copies), and a larger believed gap shows no protective effect.
+- With an LLM judge reading retrieved text (GLM-5.2, 48 SciQ questions, 8,594 runs) the gap-based prediction does not transfer. Fixation rises with the number of poison copies (0.25, 0.53 and 0.66 at one, two and three copies), and we detect no protection from a larger gap.
 - A corroboration gate whose sources are counted by the judge itself is not a defence in this channel. When each answer has one source, it withholds the truth on all 48 clean questions. When each answer has three, it admits the truth on 46 of 48 clean questions but raises fixation by 0.10–0.13 at two or three poison copies.
 
-[LIVE3: one or two sentences on the third live run, which randomizes the proposal order and removes the loop's own notes from retrieval. In the runs reported so far, 342 of 345 captures happened at the target's first test, so they mostly measure one early comparison followed by lock-in; the manuscript says so.]
+- Writing conclusions back to memory does not drive the capture. It locks in whichever claim is tested first, and without any attacker it lowers clean accuracy from 0.86 to 0.65. With the loop's own notes kept out of retrieval, three poison copies win in 0.90 of runs.
+
+In the live layer, 319 of 321 captures with random proposal order happen at the target's first test. It therefore measures one early comparison and whether its result is kept, not convergence, and the manuscript says so.
+
+[LIVE4: one sentence on the run with a deduplicating retriever and a cluster filter, if it is included.]
 
 **Fit to the journal.** The paper is about how a knowledge-based system maintains a store that it both reads and writes, and about which acceptance rules keep false knowledge out of it. Its practical message is that corroboration has to be verified outside the retrieved text, and that re-validating the leading claim is not a protection against poisoning.
 
