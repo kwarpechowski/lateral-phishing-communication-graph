@@ -10,9 +10,9 @@ The main paper here is **paper A**, the IEEE TNSM version:
 > Kamil Warpechowski, Bogdan Księżopolski, Paweł Kuraś
 > Source: `A-Journal/tnsm/main.tex`
 
-Licence: CC BY 4.0 (see `LICENSE`; third-party data and software are not covered). Version 3 of the
-reproducibility package, which predates the TNSM version, is archived at
-<https://doi.org/10.5281/zenodo.25426278>.
+Licence: CC BY 4.0 (see `LICENSE`; third-party data and software are not covered). Version 4 of the
+reproducibility package, for the TNSM version, is archived at
+<https://doi.org/10.5281/zenodo.25596632> (versions 1-3 predate it).
 
 ## Contents
 
