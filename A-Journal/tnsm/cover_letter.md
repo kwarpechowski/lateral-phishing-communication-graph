@@ -26,6 +26,9 @@ studies do share material: the synthetic organization (the same contact graph of
 Enron corpus and the estimator of a sender's weekly rhythm. Both are part of the first author's doctoral research. The
 use of generative AI tools is disclosed in the Acknowledgment.
 
+This research received no external funding. ORCID iDs: Kamil Warpechowski 0000-0002-3322-6191, Bogdan Ksiezopolski
+0000-0003-1904-3222, Pawel Kuras 0000-0002-8658-0821.
+
 The manuscript is not under consideration elsewhere, and all authors have approved its submission. The authors
 declare no competing interests.
 
