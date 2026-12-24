@@ -1,250 +1,281 @@
-# Lateral Phishing as a Violation of the Organizational Communication Graph
+# Lateral phishing and the organizational communication graph
 
-Repozytorium dwóch powiązanych artykułów o detekcji phishingu ukierunkowanego
-na grafie komunikacji organizacji + pakiet reprodukcyjny eksperymentów.
+Research repository on the detection of targeted and lateral phishing with organizational graphs, and on
+follow-up work on retrieval-augmented systems under poisoning. It holds the paper sources, the experiment
+code, the preregistrations and the result files.
 
-| Katalog | Zawartość |
+The main paper here is **paper A**, the IEEE TNSM version:
+
+> **Can Mail Headers Reveal Lateral Phishing? A Leakage-Aware Evaluation for Security Operations**
+> Kamil Warpechowski, Bogdan Księżopolski, Paweł Kuraś
+> Source: `A-Journal/tnsm/main.tex`
+
+Licence: CC BY 4.0 (see `LICENSE`; third-party data and software are not covered). Version 3 of the
+reproducibility package, which predates the TNSM version, is archived at
+<https://doi.org/10.5281/zenodo.25426278>.
+
+## Contents
+
+| Folder | What it holds |
 |---|---|
-| `A-Journal/` | Artykuł A (journal, Elsevier CAS): kaskadowy lateral phishing, temporal GNN vs detektory wolumetryczne, kontrola time-shuffle, walidacja Enron + SNAP |
-| `B-Conference/` | Artykuł B (konferencja IEEE): multiplex grafu wiedzy domenowej, cross-layer inconsistency, rhythm-leak pitfall na Enronie |
-| `code/` | Pakiet reprodukcyjny: generator populacji, warstwy grafu, detektory, skrypty eksperymentów i **przeliczone wyniki CSV** (`code/results/`) |
+| `A-Journal/tnsm/` | Paper A, current IEEE TNSM version (and the script of a figure that the current text no longer includes) |
+| `A-Journal/` (rest) | Earlier Elsevier version of paper A (*Detecting Lateral Phishing on Organizational Communication Graphs: Cascade Signals, Detector Fusion, and Leak-Aware Evaluation*), submission files and reproducibility packages |
+| `B-Journal/` | Paper B, journal version: *Spear Phishing as a Violation of the Domain Knowledge Graph: Cross-Layer Inconsistency, Organizational Susceptibility, and the Rhythm-Leak Pitfall* (JISA submission files) |
+| `B-Conference/` | Conference version of paper B (IEEE format) |
+| `C-Conference/` | Paper C: *The Organizational Knowledge Graph under Attack: Realistic Fabrication, Corpus Poisoning, and the Limits of Cross-Layer Consistency* |
+| `D-Kuras/` | Paper D: *Seed noise makes neural model search a selection problem and tabular benchmarks overconfident* |
+| `E-Journal/` | Paper E: *Iterate, Test, Poison: Convergence of Retrieval Loops under Memory Poisoning* |
+| `F-Conference/` | Paper F, *The Price of the Graph*: plan and code scaffold for a GraphRAG cost-quality benchmark |
+| `doktorat/` | Doctoral dissertation (in Polish) |
+| `ksiazka/` | Book for computer scientists on the same topics (in Polish) |
+| `obrona-popularnie/` | Plain-language summary of the dissertation (in Polish) |
+| `code/` | Experiment code (`experiments/`, `analysis/`, `cascadebench/`), preregistrations, results (`results/`) and data (`data/`) |
+| `docs/`, `scripts/`, `paper/` | Notes, manuscript helper scripts, shared figures |
 
-Wszystkie liczby w artykułach pochodzą wprost z plików `code/results/*.csv`.
+Preregistrations (`code/experiments/R*_PREREG.md`) and result notes (`code/results/R*_RESULTS.md`) are written
+in Polish. They were committed to this repository before the corresponding runs, without external registration.
 
-## Odkrycia i wyniki
+## Paper A: what produces what
 
-### Artykuł A (JNCA) — lateral phishing jako naruszenie grafu komunikacji w czasie
+All paths in this section are relative to `code/`. "Summary" means the committed file that the paper's number is
+read from. Runs R18-R28 are the ones behind the TNSM version; earlier runs belong to earlier versions of paper A
+and to papers B and C.
 
-Wyniki po rundzie R11 (30.11.2026): harness multi-week (3 tygodnie = 2 tyg. historii + tydzień
-ataku), **ocena detektorów wyłącznie na tygodniu ataku** (poprzednie liczby liczyły się na
-wszystkich tygodniach — sam numer kubełka dawał wtedy AUC 0.89), rytm generatora per-seed
-zgodny z wyroczną, benign 85/15 w rytmie, bit rytmu usunięty z uprzęży cb (wariant 2).
-Przed/po w `code/results/R11_CHANGES.md` + `R11_numbers_po.csv`.
+### Tables
 
-- **Hierarchia detektorów** (kaskada, graf 150 kont, 5 seedów, attack-week eval): **ręczny
-  kontekst 0.85** prowadzi (czujność 0.12), statyczny GNN 0.84, temporal GNN 0.81 ≈ 1-hop 0.81,
-  COMPA 0.77 w rankingu ale z najlepszą czujnością (0.24). **Nauczony temporal GNN nie daje
-  przewagi nad cechami ręcznymi** (wyrocznia: 0.86 vs 0.89); tasowanie czasu go nie porusza
-  (0.82→0.82) — stara przewaga 0.92±0.03 i jej znikanie po shuffle były artefaktem oceny na
-  wszystkich tygodniach (kontrola samego numeru kubełka: 0.66). TGN z PyG: 0.83 (3 seedy).
-  Bez bitu rytmu kontekst trzyma 0.81, GNN spada do 0.74.
-- **Atak rozłożony w czasie (stealth, 20 seedów, emp główny)**: COMPA nigdzie nie ma sygnału
-  (0.49–0.59, czujność ≤0.03); **kontekst ręczny prowadzi przy K≤2** (K=1: 0.61 emp / 0.72 det,
-  czujność 0.04/0.15), temporal GNN wyrównuje od K=3 i wygrywa w blast (0.82 vs 0.79). Kontrasty
-  parowane det: **ctx vs COMPA +0.15–0.27 AUC, p<1e-3, δ≥0.89**; tgn vs COMPA +0.08–0.25;
-  tgn vs ctx: ctx wygrywa K≤2 (δ −0.64/−0.92), tgn od K=5.
-- **Bit rytmu po naprawie generatora**: pod wyroczną **rhythm-only = 0.77–0.79 na każdym K**
-  (ataki ~70% off-rhythm vs benign 15% — stara wartość 0.50 „slot-indistinguishable" była
-  artefaktem rytmu z seeda 0); estymacja etykietowo-ślepa głodzona nadawcami bez historii
-  (44% ataków K=1, ale też 40–47% legalnej tygodnia ataku) — 0.53 przy K=1, 0.69 w blast.
-- **Uprząż cb (wariant 2, bez bitu rytmu)**: w reżimie skrytym **statyczny GCN 0.79 dominuje**
-  (vs temporal 0.66, +0.126, δ=0.92; vs COMPA +0.198, δ=1.00); kontrast główny żyje: temporal vs
-  COMPA **+0.072, p=4e-4, δ=0.73**, reczny vs COMPA +0.046 (p=0.001), temporal vs reczny remis
-  (+0.026, p=0.20).
-- **Granica modelu zagrożeń**: sygnał wymaga fan-outu ≥ 2 — atak chirurgiczny na jednego
-  odbiorcę jest niewidoczny (0.48–0.53). Propagacja nie jest konieczna (volume 0.69–0.83,
-  temporal 0.75–0.93 przy p_inf=0). Precursor nosi sygnał stealth hoppera (0.66→0.51 przy K=1
-  bez cechy). Trudne negatywy (fale legalne, R13 po przeniesieniu na protokół 3-tygodniowy):
-  kontekst ręczny odporny (0.85→0.86→0.84), temporal GNN 0.81→0.81→0.79 (hard waves
-  już nie pomagają), volume 0.77→0.75.
-- **Indukcyjnie (niezależne organizacje)**: kontekst ręczny najlepszy na każdej skali
-  (0.86 / 0.84 / 0.87 przy 19/30/200 firmach), nauczony GNN 0.83/0.79/0.81, volume trzyma
-  czujność 0.22–0.29 — nauczona część sygnału najmniej przenośna, w rankingu również.
-- **Walidacja na prawdziwych topologiach** (bez zmian w R11 — real-grafo nie przeliczane):
-  Full-density Enron (~228/kubełek): volume (COMPA) 0.98–0.99 dominuje reżimy plain (czujność do
-  0.85); reżim adaptive (nieograniczony) scina volume do 0.86 z prawie czterokrotną degradacją punktu
-  pracy (0.81→0.22) i żaden detektor nie odzyskuje straty. SNAP (prawdziwy zegar, 10 seedów):
-  volume prowadzi 0.82–0.92, GNN wygrywa jedyny blok (CollegeMsg blast 0.90, kontrola permutacji
-  0.66); **adaptive bounded** (najbliższe aktywne kubełki, H≤7 dni) degraduje volume dalej
-  (0.78/0.75), ale sonda czasu pokazuje: mediana opóźnienia iniekcji tylko 1.2–1.4 dnia (vs
-  14–51 dni unbounded), sam czas iniekcji separuje 0.73–0.86 AUC — część przewagi volume nad
-  adaptacyjnym insiderem to struktura czasu wstrzyknięcia. Lekcja: gęstość tła to wybór
-  pierwszorzędny.
-- **Granice operacyjne**: przy realnej częstości (1:10⁴) na punkt pracy COMPA (r=0.26) przypada
-  ~390 fałszywych alarmów; detektory odbiorcze pracują niżej (r=0.10–0.11, ~1000 FA); reżim
-  skryty r≤0.15 → narzędzie triage, nie autonomiczna obrona. Szum etykiet najszybciej degraduje
-  model nauczony (temporal 0.70→0.58 przy 20% szumu, COMPA tylko 0.59→0.57).
-- **Fuzja detektorów (R15/R17, prerejestracja b11e7bf)**: regresja logistyczna na rangach
-  percentylowych trzech detektorów, uczona na wynikach out-of-fold (GroupKFold-5 po ofiarach);
-  fuzja rangowa (średnia rang, bez uczenia) jako punkt odniesienia. **H3 niepotwierdzona w
-  brzmieniu ścisłym**: fuzja OOF najlepsza/równa najlepszemu w 23/26 reżimów, ale istotnie
-  gorsza przy pojedynczym nośniku (K=1, Δ=+0.061) i na Enronie w reżimie skrytym (Δ≈+0.01,
-  kontekst 0.99 dominuje). H4 (fuzja rangowa wystarcza) niepotwierdzona: 15/26. H5 (incydentowa)
-  niepotwierdzona: 9/11 (fail: legal stealth i stealth K=5; przeliczone 19.12.2026). Kaskada domyślna: fuzja 0.892±0.008 AUC (więcej niż kontekst z wyrocznią
-  0.887), czujność 0.32; fale legalne 0.89/0.87; w metrykach incydentowych wariant rangowy
-  trzyma 94% kampanii przy budżecie 1/1000 (przeciwko COMPA 87%). Fuzja weszła do A (R17) jako
-  decyzja autorska post-hoc — pełna tabela w suplemencie S9; wyniki: `r15_*_perseed.csv`,
-  `r15_verdicts.csv`, `r15_real_verdicts.csv`, dumpy `scores/*_oof_*.parquet`.
+| Paper item | Producing scripts (`experiments/`) | Preregistration | Summary (`results/`) |
+|---|---|---|---|
+| Table I, default cascade under three splits: tabular detectors | `exp_cascade.py` (no argument, `cascade`, `joint`) | cascade split `R19_PREREG.md` (C), joint split `R20_PREREG.md`; victim split: none | `exp_cascade_weeks3_perseed.csv` (victim), `exp_cascade_r19cascade_weeks3_perseed.csv`, `exp_cascade_r20joint_weeks3_perseed.csv` |
+| Table I: static and temporal GNN rows | `exp_r27.py hier` | `R27_PREREG.md` | `r27_hier_summary.csv` |
+| Table II, blast and adaptive rows: SNAP, tabular detectors | `exp_r24_real.py tab` | `R24_PREREG.md` | `r24_perseed.csv`, `r24_summary.csv` |
+| Table II, blast and adaptive rows: all Enron cells, SNAP GNN | `exp_r27_parse.py`, `exp_r27.py tab` and `gnn` | `R27_PREREG.md` | `r27_real_perseed.csv`, `r27_real_summary.csv` |
+| Table II, stealthy det and emp rows (all graphs, all detectors) | `exp_r28.py tab` and `gnn` | `R28_PREREG.md` (B) | `r28_real_summary.csv` (`variant=base`; column "j, past" is `tab_ctx`, `variant=strict`) |
+| Table III, stealthy attacker on the study organization | `exp_r28.py a` | `R28_PREREG.md` (A) | `r28_a_summary.csv` (`level=60`; `split=joint`, last column `victim`) |
+| Table IV, ablation of the cascade context | `exp_r28.py a` | `R28_PREREG.md` (A) | `r28_a_summary.csv` (`level=60`, `det`, `joint`; `ctx_nofresh`, `ctx_nowave` = without burst and propagation, `fresh_bit`) |
+| Table V, background density | `exp_r28.py a` | `R28_PREREG.md` (A; level 20 is descriptive) | `r28_a_summary.csv` (`level` 20 and 60, `det`, `joint`) |
+| Table VI, forwarding delay | `exp_r28.py dly` | `R28_PREREG.md` (A) | `r28_dly_summary.csv` (`split=joint`, column `increment`) |
+| Table VII, alert threshold set on past traffic | `exp_r28.py c` | `R28_PREREG.md` (C) | `r28_inc_summary.csv` (`share`; the value in parentheses is `fpr` times 1000) |
 
-### Artykuł B (IEEE) — multiplex grafu wiedzy i rhythm-leak pitfall
+The current text has no figure. `fig_split`, shown in an earlier draft of the TNSM version, was removed;
+`A-Journal/tnsm/make_figures.py` and `figures/fig_split.pdf` are kept, and draw on the earlier R20 and R27 runs, in
+which the background grew with K.
 
-- **Multiplex + warstwy**: AUC 0.70→0.875 (warstwy strukturalne+OSINT) i likwidacja 100% fałszywych alarmów na legalnych nowych nadawcach.
-  Uczciwa kontrola (tasowanie **tylko** warstw OSINT) pokazuje jednak, że zysk niosą kontakty+rytm, a OSINT
-  dokłada ~0.08 AUC pod rytmem estymowanym z historii (~0.03 pod rytmem z generatora) — wartość metody leży po stronie fałszywych alarmów, nie wykrywania podszywek
-  (zimna impersonacja: czujność 0.04 przy FPR 1%). Nowy tc-split lokalizuje ten margines: na plasterku
-  "znany nadawca" multipleks nic nie zmienia (0.79=0.79), na plasterku "w rytmie" (atak mimicry)
-  0.58→0.64, na "nowym nadawcy" 0.81→0.90 — tasowanie OSINT cofa oba plasterki, więc to przyczynowy
-  wkład OSINT. Przy 100% fabrykacji OSINT multipleks spada do 0.71 przy kontroli shuffle 0.53
-  (krzywa pełna: 0.88/0.81/0.74/0.69/0.69/0.71 przy 0–100%), a fałszywe alarmy na nowych nadawcach
-  wracają (1.4%) — pełny fałszywy slad jest nierozróżnialny od prawdziwego.
-- **Odkrycie metodyczne — rhythm-leak pitfall**: rytm nadawcy liczony na pełnej historii zawyża czujność
-  detektora rytmu do 0.73 przy FPR 1%; uczciwy podział czasowy (rytm z wczesnych 60%) daje **0.00 nawet przy
-  FPR 5%**, bo ponad 5% legalnej poczty wypada poza uczciwie policzonym rytmem. Pełny multiplex trzyma
-  czujność **0.14 (AUC 0.82)** — warstwy strukturalne liczone z wczesnych 60%, jak rytm. Ostrzeżenie dla
-  całej klasy detektorów behawioralnych.
-- **Susceptibility (miara detektorowa, nie ludzka)**: ekspozycję ofiary napędza **kanał ataku, nie ranga** —
-  zimna impersonacja zostawia strukturalną podłogę Susc=1.000 (czułość 0.00 przy FPR 1%); w kanale
-  lateral podłoga ≥0.96 (compromised 0.956), a executive jest najbardziej narażony (0.985) —
-  bogatsze osadzenie w grafie nie kupuje ochrony.
-- **Fuzja graf+treść**: treść i graf zawodzą na różnych atakach (treść widzi atak z błędem treściowym 0.997,
-  ale jest ślepa na mimikrię 0.50; graf odwrotnie 0.86), a fuzja trzyma się blisko lepszego z nich w każdym
-  reżimie — argument za systemem hybrydowym.
+Detector names in the files: `compa` = volume, `compa_w` = windowed volume, `tab_ctx` / `ctx` = cascade context,
+`gnn` / `gnn_temporal` = temporal GNN, `rank_mean` = combined score, `time_only` = time-only control,
+`probe_joint` = timing probe under the joint split.
 
-## Uruchomienie eksperymentów
+### Experiments reported only in the text
 
-### Wymagania
+| Statement | Source in `results/` |
+|---|---|
+| Margins and intervals on the study organization (context and GNN against the volume counters and each other), background density included | `r28_contrasts.csv` (block `A`) |
+| Margins of the better volume counter over the context with past contacts and over the GNN, stealthy real graphs | `r28_contrasts.csv` (block `B`), `r28_verdicts.csv` (H28-B1, H28-B2) |
+| Time-only control on real graphs, average AUC lost from victim to joint split | `r24_perseed.csv`, `r27_real_perseed.csv` (blast, adaptive), `r28_real_summary.csv` (stealthy) |
+| Order of events inside a bucket (`appended` vs `random`) | `r24_perseed.csv` (SNAP), `r27_real_perseed.csv` (Enron), `r28_parts/tab_*.csv` (stealthy) |
+| Share of attack sends from inactive accounts | column `inactive_share` of `r28_parts/tab_*.csv` |
+| Carriers restricted to active accounts; timing probe; test attacks per seed | `r28_real_summary.csv` (`variant=active`, `detector=probe_joint`, `att_test`) |
+| Third, stricter schedule (`emp2`), run with the earlier background | `r20_auc_summary.csv`, `r20_split_summary.csv` (generator: `R18_PREREG.md`) |
+| Earlier density sweep with a background proportional to the attack | `r27_dens_summary.csv` |
+| Sends dropped after the week; share of sends in the bucket of infection | `r28_a_summary.csv` (`n_attack`, `n_dropped`, `same_bucket_share`) |
+| Delay: attack event counts; drop and window contrasts | `r28_dly_summary.csv`, `r28_contrasts.csv` (block `dly`), `r28_verdicts.csv` (H28-A4) |
+| Alert budget: messages and accounts before the first alarm; interval of the combined score | `r28_inc_summary.csv`, `r28_verdicts.csv` (H28-C1) |
+| Seven of nine hypotheses of the redesigned runs held | `r28_verdicts.csv` |
+| New organizations (19, 30, 200 firms; `split=org`) | `r27_org_summary.csv` |
+| Legitimate forwarding waves | `r27_fusion_summary.csv` (`dataset=legal`) |
+| Enron de-duplication counts | `r27_enron_parse.json` |
 
-- Python 3.12 (wystarczy CPU; GPU niewymagany)
-- Pakiety: `numpy`, `pandas`, `scikit-learn`, `lightgbm`, `torch`, `torch-geometric`
-  (wersje zbliżone do: lightgbm 4.6, scikit-learn 1.8, torch 2.x, torch-geometric 2.x)
-- Korpus Enron (maildir) — publiczny, wypakowany poza repozytorium;
-  domyślna ścieżka w skryptach: `../projects/personalized-phishing-defense/code/data/enron/maildir`
-  (do zmiany w nagłówkach plików `code/experiments/exp_enron_*.py` oraz `code/experiments/exp_cascade_enron.py`)
-- Grafy SNAP (`email-Eu-core`, `CollegeMsg`) — **dołączone** w `code/data/realgraphs/`
+Some values in the text are computed from the per-seed or part files but are not written out by any committed script:
+the ablation differences and their intervals; the average and maximum AUC lost between splits on the real graphs; the
+ranges of the event-order effect; and the share of sends from inactive accounts. The Enron core-account and
+delivery-event counts (1974 and about 561 000) are printed to the run logs, which are not committed.
 
-### Mapa: tabela w artykule → skrypt → wynikowy CSV
+## Reproducing paper A
 
-| Tabela / figura | Skrypt (`code/experiments/`) | CSV (`code/results/`) |
-|---|---|---|
-| A: hierarchia detektorów (Tab. 1) | `exp_cascade.py` | `exp_cascade.csv` |
-| A: library TGN (wiersz Tab. 1) | `exp_cascade_tgn.py` | `exp_cascade_tgn.csv` |
-| A: stealthy attacker (Tab. 2) + audyt rytmu | `exp_cascade_stealth.py` | `exp_cascade_stealth.csv`, `exp_cascade_stealth_tc.csv` |
-| A: baselines (a)/(b) (Tab. 3) | `exp_cb_stealth.py [surgical]` | `cb_hopper_stealth.csv`, `cb_surgical_fanout.csv` |
-| A: label noise (Tab. S4) | `exp_cb_stealth.py labelnoise` | `cb_labelnoise.csv` |
-| A: sweep p_inf (Tab. S2) | `exp_cascade_sweep.py` | `exp_cascade_sweep.csv` |
-| A: walidacja indukcyjna (Tab. S3) | `exp_cascade.py org [scaleN=…]` | `exp_cascade_org*.csv` |
-| A: Enron pełna gęstość (Tab. 6a) | `exp_cascade_realtime_enron_full.py` | `exp_cascade_realtime_enron_full.csv` |
-| A: SNAP z prawdziwym zegarem (Tab. 6b) | `exp_cascade_realgraphs_temporal.py` | `exp_cascade_realgraphs_temporal.csv` |
-| A: protokół sampled (suplement S4) | `exp_cascade_realtime_enron.py`, `exp_cascade_realgraphs.py` | `exp_cascade_realtime_enron.csv`, `exp_cascade_realgraphs.csv` |
-| A: kontrasty statystyczne | `cascadebench.experiments.headline_ci` | `cb_headline_ci.csv`, `cb_headline_contrasts.csv` |
-| B: multiplex vs contacts (Tab. inv1) | `exp_multiplex.py` | `exp_multiplex.csv` |
-| B: ablacja warstw | `exp_extended.py` | `exp_ablation.csv` |
-| B: **kontrola shuffle tylko OSINT** | `exp_osint_shuffle.py` | `exp_osint_shuffle.csv` |
-| B: rhythm-leak @FPR 1/2/5% (Tab. enronsplit) | `exp_enron_temporal_split.py` | `exp_enron_temporal_split.csv` |
-| B: spójność jawna vs konkatenacja | `exp_consistency.py` | `exp_consistency.csv` |
-| B: susceptibility (Tab. susc) | `exp_susceptibility.py` | `exp_susceptibility.csv` |
-| B: fusion graf+treść | `exp_content_fusion.py` | `exp_content_fusion.csv` |
+### Environment
 
-Pełna mapa: `code/README.md`. Figury: `code/analysis/plot_cascade.py` i `plot_figures.py`
-(czytają `code/results/*.csv`, piszą PDF-y figur).
-
-### A3 (recenzja wewnetrzna r2 / R11): dwa harnessy i dlaczego liczby „volume" roznia sie miedzy tabelami
-
-W paczce sa DWA harnessy o roznych protokolach benign (oba z jedna regula przyczynowosci
-zdarzeniowej po A1 — liczniki i cechy widza wylacznie zdarzenia o scisle wczesniejszym
-znaczniku czasu t(e) = kubelek + pozycja na liscie). **R11: ocena w OBU harnessach na
-tygodniu ataku** (przy WEEKS>1; tygodnie historii zasilaja tylko estymatory).
-
-1. **harness domyslnej kaskady** (`exp_cascade._simulate`): atak = naiwna kaskada
-   (P_INFECT=0.6, H=4), benign = punktowy ruch kontaktow W RYTMIE nadawcy (60/kubełek,
-   85/15, rytm per-seed). Uzywaja go: Tab. S2 (sweep p_inf), Fig. S5 (krzywa FPR),
-   Tab. 1 (hierarchia). Po R11: COMPA 0.78 z czuloscia 0.26 (rankuje nizej niz przed
-   R11 — ocena attack-week zabiera jej separujacy sygnal numeru kubełka).
-2. **harness stealth** (`exp_cascade_stealth._simulate_stealth`): atak skryty/blast,
-   benign matched 3:1 PO RYTMEM NADAWCY (R11-A3: slot losowany raz, bucket = week*T+slot;
-   bylo kubełek niezalezny od slotu → benign 28-30% w rytmie). Po R11 COMPA 0.49-0.59
-   na calym gridzie. **harness cb** (`cascadebench.build_scenario`): po R11-A5 (wariant 2)
-   BEZ bitu rytmu (kolumna 0.5) i bez kontrol oracle — w uprzęży jedno-okresowej est
-   zwraca same NaN, a bit z wyroczni byl odwracany przez mimikre (45-48% atakow w rytmie
-   vs 18-20% legalnych). Uzywaja go: Tab. 2 (stealth sweep), Tab. 3 (baselines),
-   kontrasty Wilcoxona (headline-CI) — w tym statyczny GCN (+0.126 nad temporalnym).
-
-Tozsamosc modeli (A3): **„Temporal GNN" w Tab. 1 to klasa `TemporalGNN` z
-`exp_cascade.py`** (TGN-lite z GRU-pamiecia, 120 epok, 5 ziaren) → po R11 0.818/0.103.
-Wiersz „Library TGN" to oficjalny TGN z PyG (`exp_cascade_tgn.py`) → 0.827, a „TGN-lite /
-TGAT-lite" z Tab. S1 to ta sama architektura trenowana w `exp_cascade_arch.py`
-(100 epok; po R11: GRU 0.818, attn 0.817) — roznice rzędu 0.01 AUC to epoch-count +
-niedeterminizm watkow, nie rozne modele.
-
-### Komendy
+Python 3.13 was used; package versions are pinned in `code/requirements.txt`. CPU only.
 
 ```bash
 cd code
-
-# pojedynczy eksperyment (np. stealth, 20 seedów, ~2 h CPU):
-python experiments/exp_cascade_stealth.py
-
-# wszystkie eksperymenty po fixach (5 równoległych ścieżek, OMP=4):
-bash experiments/run_reruns2.sh lane1  # panel cb (COMPA/hopper/hopper-no-precursor/reczny/TGN)
-bash experiments/run_reruns2.sh lane2  # exp_cascade + org/scale + sweep + arch + tgn
-bash experiments/run_reruns2.sh lane3  # Enron (split + kaskady blast/stealthy) + stealth sweep
-bash experiments/run_reruns2.sh lane4  # headline-CI + mechanism + fpr + realgraphs + compromised
-bash experiments/run_reruns2.sh lane5  # NOWE: legal_cascade + tc_split + osint_shuffle + multiplex
-
-# figury z nowych CSV:
-python analysis/plot_cascade.py
+python3.13 -m venv .venv-r18
+.venv-r18/bin/pip install -r requirements.txt
+export PYTHONHASHSEED=0      # required: some generators iterate over string sets
 ```
 
-Odtwarzalność: eksperymenty są deterministyczne (nasılıwańe `seed`), z dwoma zastrzeżeniami:
-liczba wątków torch może dawać różnice rzędu ±0.01 AUC między maszynami, a LightGBM
-zaleca się `n_jobs=1` (przy wielu wątkach na Windows trening bywa o rzędy wielkości wolniejszy).
+### Regenerate the summaries from the committed per-seed and part files
 
-## Kompilacja artykułów
-
-Kompilacja przez tectonic w Docker (bez instalowania LaTeX-a):
+No data download is needed. The scripts overwrite the committed summaries in place; on 2026-12-24, run on a
+clean copy of the tracked files, every CSV they wrote was byte-identical to the committed one.
 
 ```bash
-docker run --rm -v "$PWD/A-Journal://work" -w //work fabianhauser/tectonic main.tex
-docker run --rm -v "$PWD/A-Journal://work" -w //work fabianhauser/tectonic supplementary.tex
-docker run --rm -v "$PWD/B-Conference://work" -w //work fabianhauser/tectonic main.tex
+cd code
+export PYTHONHASHSEED=0 R9_WEEKS=3
+# merge part files into per-seed files (R18-R23)
+for n in 18 19 20 21 22 23; do .venv-r18/bin/python experiments/exp_r${n}_stealth.py --merge; done
+# summaries and verdicts
+for s in r18_analyze r19_analyze r20_analyze r20_control_split r20_descriptive r21_analyze \
+         r22_analyze r22_descriptive r23_analyze r24_analyze r25_analyze r26_analyze r27_analyze \
+         r28_analyze r18_emp2_vs_control r18_scale_budget; do
+  .venv-r18/bin/python experiments/$s.py
+done
+.venv-r18/bin/python ../A-Journal/tnsm/make_figures.py
 ```
 
-## Naprawione wycieki danych (leak-aware)
+### Data for rerunning experiments
 
-Wcześniejsza wersja pakietu miała trzy usterki, usunięte przed przeliczeniem WSZYSTKICH wyników:
+The synthetic organization is in `code/data/twins/` and `code/data/org_graph.py`.
 
-1. **momentum** (baseline path-based) liczył wysyłki z przyszłych kubełków `[b, b+W]` → okno przeszłe `[b−W, b−1]`
-2. **liczniki volume/COMPA** liczone na całym strumieniu (w tym zbiór testowy) → tylko kubełki `< b`
-3. **cechy węzłów GNN** ze stopni liczonych na całym strumieniu → tylko ze splitu treningowego
+**SNAP graphs** (in the repository under `code/data/realgraphs/`; not part of the reproducibility package).
+Unpack and rename:
 
-Zasada po fixie: każda cecha strumieniowa liczona wyłącznie z przeszłych kubełków (≤ b−1),
-zgodnie z pamięcią modelu temporalnego. Szczegóły: komentarze `% ZMIANA` w plikach `.tex`.
+| Download | Save as `code/data/realgraphs/` |
+|---|---|
+| <https://snap.stanford.edu/data/CollegeMsg.txt.gz> | `college.txt` |
+| <https://snap.stanford.edu/data/email-Eu-core-temporal.txt.gz> | `eu_temporal.txt` |
+| <https://snap.stanford.edu/data/email-Eu-core.txt.gz> (older runs only) | `eu.txt` |
 
-Korpus Enron jest publiczny (Klimt & Yang, 2004); nie jest dołączony do repozytorium
-ze względu na rozmiar — wystarczy wypakować oryginalny maildir i wskazać ścieżkę.
+**Enron** (not included). Download the CMU release of 7 May 2015,
+<https://www.cs.cmu.edu/~enron/enron_mail_20150507.tar.gz>, and place its `maildir/` at
+`code/data/enron/maildir` (517 401 files). Then build the de-duplicated stream:
 
-### Artykuł C (IEEE, roboczy) — graf wiedzy jako narzędzie i cel ataku
+```bash
+.venv-r18/bin/python experiments/exp_r27_parse.py     # writes data/enron_dedup/
+```
 
-Trzecia publikacja kompletu: knowledge graphs jako narzędzie operacyjne (CTI KG,
-note-grafy, GraphRAG) i jako powierzchnia ataku (fabrykacja OSINT, trucie korpusu,
-fabrykacja trójek). Dwa tory ewaluacji: kontrolowany (multipleks 150 person z flagami
-fabrykacji) i publiczny (FB15k-237). Wyniki:
+The R18 runs used a maildir rebuilt from the Kaggle `emails.csv` edition of the same corpus.
 
-- **Detekcja sfabrykowanych krawędzi (RQ1) — negatywny**: przy fabrykacji i.i.d. z
-  rozkładu łącznego cechy istnienia są bez mocy (AUC ~0.50), kontrola permutacji 0.50;
-  pozorny sygnał spójności (0.56–0.65) to artefakt definicji genuineness (ujawniony).
-- **Trucie GraphRAG-lite (RQ2)**: atak zoptymalizowany pod zapytanie (recepta PoisonedRAG)
-  korumpuje 100% top-5 ofiar; bramka spójności (wsparcie wewn. LUB ≥2 niezależne ślady
-  OSINT) zeruje go przy k=0 — atakujący musi posadzić ≥2 niezależne sfałszowane publiczne
-  ślady na ofiarę. Cena na czystym korpusie: 92.5% ofiar traci z top-5 legalny
-  międzyorganizacyjny jedno-faktowy ślad (lekcja FP z artykułu B).
-- **FB15k-237 (RQ3)**: spójność relacyjna (wspólni sąsiedzi) ranguje sfabrykowane trójki
-  AUC 0.71–0.72 przy cechach istnienia 0.52 (kontrast Wilcoxon p=0.005, δ=1.0, 10 ziaren);
-  ale sens@FPR1% ≈ 0 (podłoga izolowanych trójek prawdziwych) — narzędzie triażu, nie filtr
-  progowy.
-- **Wyścig zbrojeń feature-by-feature**: fabrykator path-preserving (tail z 2-hop sąsiedztwa
-  h — przeciwnik ZNA cechę wspólnych sąsiadów) neutralizuje ją: cn AUC 0.71→0.56, combined
-  0.72→0.59, a najlepszą cechą staje się suma stopni (0.71) — czyli dokładnie ta, którą
-  fabrykatory marginalne uczyniły bezużyteczną. Sygnał nie znika, tylko się przemieszcza.
-- **Bramka w dwóch trybach**: hard (skip) i soft (demote ×0.25) — oba zerują atak
-  zoptymalizowany przy k=0; tryb demote to ranking-prior dla analityka (nic nie jest ukrywane).
+### Rerun the experiments
 
-| Tabela w C | Skrypt (`code/experiments/`) | CSV (`code/results/`) |
-|---|---|---|
-| C: fabrykacja OSINT (Tab. I) + kontrasty | `exp_fab_detection.py` | `exp_fab_edge_detection.csv`, `exp_fab_contrasts.csv` |
-| C: kontrola warstwowana artefaktu etykiety (RQ1) | `exp_fab_stratified.py` | `exp_fab_stratified.csv` |
-| C: trucie GraphRAG-lite (Tab. II) | `exp_rag_poison.py` | `exp_rag_poison.csv` |
-| C: FB15k-237 (Tab. III) + kontrasty | `exp_kg_poison_fb15k.py` | `exp_kg_poisoning.csv`, `exp_kg_contrasts.csv` |
+Rerunning overwrites committed results, so work in a copy. The R24, R25, R27 and R28 queues **skip part files that
+already exist**: move `results/r24_parts`, `r25_parts`, `r27_parts` or `r28_parts` aside to compute them again.
 
-FB15k-237 pobierany do `code/data/fb15k237/` (publiczny, ConvE repo). Trzy skrypty są
-czystym stdlib (bez sklearn) i deterministyczne (C1/C3: 10 ziaren; C2: 5 ziaren).
+```bash
+cd code
+export PYTHONHASHSEED=0 OMP_NUM_THREADS=1
+# Table I, tabular detectors
+R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py
+R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py cascade
+R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py joint
+# Table II stealthy rows and Tables III-VII; needs data/realgraphs and data/enron_dedup
+.venv-r18/bin/python experiments/run_r28.py
+.venv-r18/bin/python experiments/r28_analyze.py
+# Table I GNN rows, Table II blast and adaptive rows, new organizations, legitimate waves, density sweep
+.venv-r18/bin/python experiments/run_r24.py                 # SNAP tabular; needs Enron maildir for its Enron jobs
+.venv-r18/bin/python experiments/run_r27.py                 # needs data/enron_dedup
+.venv-r18/bin/python experiments/r24_analyze.py
+.venv-r18/bin/python experiments/r27_analyze.py
+# emp2 schedule (text), and the earlier runs behind the unused figure
+PY=.venv-r18/bin/python NPROC=8 sh experiments/run_r20.sh
+R9_WEEKS=3 .venv-r18/bin/python experiments/exp_cascade_stealth.py
+# other series: earlier or supporting runs, not behind a current table
+PY=.venv-r18/bin/python NPROC=8 sh experiments/run_r18.sh
+PY=.venv-r18/bin/python NPROC=8 sh experiments/run_r19.sh
+PY=.venv-r18/bin/python NPROC=8 sh experiments/run_r21.sh
+PY=.venv-r18/bin/python NPROC=8 sh experiments/run_r22.sh
+PY=.venv-r18/bin/python NPROC=8 sh experiments/run_r23.sh
+.venv-r18/bin/python experiments/run_r25.py
+```
+
+The reference machine was an Apple M1 Pro (8 cores, 16 GB) with one thread per process. The preregistrations
+estimated about 8-10 h for R18 and about a day for R27.
+
+Determinism: tabular (LightGBM) results reproduced exactly in the reruns checked. The temporal GNN is repeatable on
+one machine but differs between CPU architectures and library versions. The **static GNN is not bit-repeatable even
+on one machine** (in reruns of one R27 seed its AUC moved by up to 0.01). Some older schedules depend on the Python
+hash seed (see below), and Enron figures depend on how the corpus is parsed.
+
+## Deviations from preregistrations and corrections
+
+Collected from `code/experiments/R*_PREREG.md` and `code/results/R*_RESULTS.md`.
+
+**R14** (earlier version of paper A)
+- Event records were written by the runner `exp_r14.py` and `return_cids` in three harnesses, not by a flag in
+  each experiment's `main()`. GNN epochs followed each harness's baseline.
+- Tuning ran in parallel; the configuration was still chosen on seeds 100-104 only.
+- Configuration selection was widened from the best mean to a lower confidence bound, an evidence gate and a
+  re-test on extra validation seeds 105-109.
+- The `cascade_shipped` variant was added after seeing test results and is marked exploratory.
+- CUDA was tested and was slower, so CPU was used. Incident metrics were computed locally from stored scores.
+  Some dates were first recorded wrongly and corrected.
+
+**R15** (earlier version of paper A)
+- A sanity criterion was changed before the full run, because fusion exceeding the best single detector is not
+  by itself a sign of leakage.
+- The incident-level hypothesis H5 was computed on test events only.
+- An error in the implementation of a decision criterion was fixed before the final verdicts.
+- H5 was restricted to synthetic regimes (too little legitimate traffic on real graphs for a 1/1000 threshold).
+- The author raised the compute budget during the round; Enron ran in parallel per seed, protocol unchanged.
+- A later recomputation gave different counts for H5 than the first one (noted in `R15_RESULTS.md`).
+
+**R18**
+- Found before the runs: some generators depend on `PYTHONHASHSEED`. Existing results of the matched-core SNAP
+  protocol, the `emp` variant of the stealth harness, the `cascadebench` environment and the old
+  `exp_cascade_enron.py` cannot be reproduced bit for bit. All later runs fix `PYTHONHASHSEED=0`; old tables were
+  not recomputed.
+- The R18-E acceptance criterion (AUC identical to existing files) was therefore replaced by density
+  instrumentation only.
+- In `emp2`, sends falling after the week are dropped, which makes the attack smaller; comparing `emp2` with
+  `det` mixes the change of gaps with the change of attack size.
+- GNN values differ from the reference files on a different CPU architecture.
+- Decided after the results: the old `emp` schedule stayed the main variant and `emp2` is reported beside it.
+
+**R19**
+- Block A (needs an LLM) had not been run when the results note was written.
+
+**R20**
+- Erratum: the dates in the preregistration header are wrong (design and acceptance were recorded on
+  21 December 2026, before code and results). Content unchanged.
+- Correction: the statement that the GNN regains its advantage over volume only from K = 5 was inaccurate. It
+  exceeds volume at K = 3 (+0.06); it exceeds the time-only control only from K = 5.
+
+**R22**
+- Cells with window W = 5 for delay 4 were added after the first run (the grid had omitted them); hypotheses and
+  rules unchanged.
+- Correction: the `fit` mode does not do what the preregistration says (design error): it does not remove dropped
+  sends and it narrows the range of start times. The claim that a delayed cascade has a different position
+  signature does not follow, and two statements ("the attacker wins the race", "the windowed counter wins only at
+  the previous placement") were withdrawn from the dissertation text.
+
+**R24**
+- The Enron results of earlier runs were not reproduced, because the earlier run parsed the maildir differently;
+  comparisons in R24 are within one run. SNAP reproduced.
+- H24-6 as written included the volume detector, whose features do not depend on contacts (design error).
+
+**R25**
+- Execution error: the first run of block D computed one week instead of three. The wrong numbers were seen
+  before the fix; the block was recomputed with hypotheses and analysis unchanged.
+- A descriptive control cell (victim split, test events only) was added after acceptance and before the code.
+
+**R26**
+- The preregistered method (campaign-level alerting) failed and, by the stop rule, is not in the paper.
+- Side observation: the low detected-campaign shares of R25 are to a large part caused by truncating test
+  campaigns, so statements built on them were too pessimistic.
+
+**R27** (corrective runs after review; the preregistration says the hypotheses were not blind)
+- Corrections: copies of the same Enron message are removed; GNN node degrees computed from training events only
+  are replaced by causal running counts; the start range of unlimited stealthy campaigns is fixed; campaign
+  alerts are scored on separate simulations with full test campaigns; background density is measured under the
+  joint split.
+- A first attempt was wrong (patches were reapplied at every seed: 31 jobs failed and the new-organization block
+  ran with doubled features); results were removed and recomputed.
+- Deviation: the share of legitimate events with a twin before and after de-duplication and the share of
+  repeated SNAP rows were not computed.
+
+**R28** (redesign after review: background that does not depend on K, forwarding only after receipt on the real
+graphs, alert thresholds from past traffic; `R28_PREREG.md` accepted 24 December 2026, before code)
+- Designed after seeing the results of R20-R27, therefore run on new seeds. It replaces the earlier stealth, delay,
+  real-graph stealthy and alert results in the paper; the earlier files remain in the repository.
+- Clarifications added after acceptance and before the runs, hypotheses unchanged: detector ranks in the combined
+  score are percentiles of the legitimate history of the test simulation; infected accounts before the first alarm
+  are counted as distinct senders (a lower bound); under `emp` the first send stays in the bucket of infection.
+- Of nine hypotheses seven held. H28-C2 (no detector notices more than 20% of campaigns at K <= 3) and H28-C3
+  (realized false alarms between 0.5 and 2 per 1000) failed. H28-C1 holds as stated, but at a realized 4.9 false
+  alarms per 1000.
+- The message of commit `559c802` says "8 of 10"; that is wrong (note in `R28_RESULTS.md`).
+- The ablation finding (burst and propagation lower AUC) and the explanation of the threshold failure by
+  accumulating counts are post hoc.
+
+## Papers B and C
+
+The map of result files to the tables of paper B is in `code/README.md`. Paper C uses `exp_fab_detection.py`,
+`exp_fab_stratified.py`, `exp_rag_poison.py` and `exp_kg_poison_fb15k.py` (FB15k-237 is downloaded separately).
