@@ -31,7 +31,7 @@ STAB = 3
 SIGMA_REPEATS = 5
 COPIES_GRID = [1, 2, 3]
 N_SEEDS = 5
-THREADS = 8
+THREADS = 4  # infra: tst endpoint concurrency limit ~4 (calibrated, Wpis 15a)
 
 _print_lock = threading.Lock()
 _out_lock = threading.Lock()

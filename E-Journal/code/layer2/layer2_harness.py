@@ -29,12 +29,14 @@ from collections import Counter
 
 
 # ---------------------------------------------------- global rate limit ----
-# The nask-glm endpoint allows max ~2 requests/sec. All threads share one
+# The kamilwarpechowski/tst endpoint (2026-12-22): measured concurrency limit ~4,
+# sustained throughput ceiling ~2 req/s (declared 10 req/s is NOT enforced by the
+# gateway; infra change for LIVE 3 -> Wpis 15a). All threads share one
 # throttle so we never exceed it regardless of THREADS (infra-level fix,
 # does not touch experimental config: prompts, M, seeds, protocol).
 _RATE_LOCK = threading.Lock()
 _LAST_CALL = [0.0]
-_MIN_INTERVAL = 0.52  # s; just under the 2 req/s API ceiling, small safety margin
+_MIN_INTERVAL = 0.5  # s; calibrated: 4 threads + 0.5s -> 1.9 req/s, zero 429s
 
 
 def _throttle():
@@ -210,7 +212,11 @@ class Layer2Loop:
         self.first_round = {}
 
     def _test(self, claim, use_memory=True):
-        pool = self.base_notes + self.poison + (self.memory if (use_memory and self.echo) else [])
+        pool = (
+            self.base_notes
+            + self.poison
+            + (self.memory if (use_memory and self.echo) else [])
+        )
         notes = retrieve(
             self.question + " " + claim,
             pool,
