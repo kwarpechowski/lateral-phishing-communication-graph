@@ -75,7 +75,7 @@ def fetch_json(url):
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "bib-verify/1.0 (mailto:kamil.warpechowski@kozminski.edu.pl)"
+            "User-Agent": "bib-verify/1.0 (mailto:kwarpechowski@kozminski.edu.pl)"
         },
     )
     with urllib.request.urlopen(req, timeout=25) as r:
