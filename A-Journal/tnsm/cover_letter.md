@@ -14,8 +14,8 @@ it to four detector families:
 - alert rate: thresholds set once on past traffic missed a one-per-1000 budget by up to 100 times; only one detector
   held it in every regime, and it notices few campaigns.
 
-The paper does not propose a new learning architecture. Its contribution is the test, the evidence of what each gate
-catches, and the resulting advice for deploying such detectors in security management. All attacks are injected into a
+The paper does not propose a new learning architecture. Its contribution is the test with its pass criteria and a script that
+runs it on a header log, the evidence of what each gate catches, and the resulting advice for deploying such detectors in security management. All attacks are injected into a
 synthetic organization and three public communication graphs, and the manuscript states this limit and the other
 threats to validity.
 

@@ -298,6 +298,11 @@ graphs, alert thresholds from past traffic; `R28_PREREG.md` accepted 24 December
   (the preregistration names R28 only) and is descriptive.
 - The preregistration plans no further runs before submission.
 
+## Acceptance test on your own header log
+
+`code/tool/acceptance_test.py` runs the three gates on a file with `sender recipient unix_time` per line; see
+`code/tool/README.md`. It is separate from the experiment code and no number in the paper comes from it.
+
 ## Papers B and C
 
 The map of result files to the tables of paper B is in `code/README.md`. Paper C uses `exp_fab_detection.py`,

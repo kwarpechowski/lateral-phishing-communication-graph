@@ -108,11 +108,40 @@ time of a message. A control far above chance means the figures of every detecto
 \item \emph{Gate 2.} Compare the candidate with volume counters and with local features in a simple learner. Keep the
 candidate only if it beats both.
 \item \emph{Gate 3.} Set the threshold exactly as it will be set in operation, using no labels, and measure the false
-alarm rate on a later period. Reject a configuration whose rate exceeds the budget by more than a stated tolerance (here a factor of two), however
-many campaigns it notices.
+alarm rate on a later period. Reject a configuration whose rate differs from the budget by more than a stated factor (here two), however many
+campaigns it notices.
 \item \emph{Decide the action.} Use the scores to order triage; keep out-of-band verification for payment and
 credential requests.
 \end{enumerate}
+
+Table~\ref{tab:criteria} states each gate as a pass criterion. The parameters are the operator's and have to be fixed
+before the results are seen; we fixed $\tau=2$ in advance for Gate~3 and report Gates~1 and~2 without a preset
+$\delta_c$.
+\begin{table}[t]
+\centering
+\caption{Pass Criteria of the Three Gates. $\delta_c$, $\delta$ and $\tau$ Are Set by the Operator; Intervals Are Over
+Repeated Injections}
+\label{tab:criteria}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.13\columnwidth}p{0.42\columnwidth}p{0.37\columnwidth}@{}}
+\toprule
+Gate & Passes if & If it fails\\
+\midrule
+1 Leakage & lower bound of the time-only control's AUC under the joint split $\le 0.5+\delta_c$ & treat every AUC on this log as inflated by timing\\
+2 Baselines & lower bound of candidate minus best cheap baseline $>\delta\ (\ge 0)$ & run the baseline instead\\
+3 Alert rate & realized false alarms between $1/\tau$ and $\tau$ times the budget in every attack scenario & do not operate this configuration\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Running the Test}
+The repository contains a script (\texttt{code/tool}) that takes a file with one delivery per line (sender, recipient,
+time), pseudonyms allowed, injects fan-out and stealthy campaigns, and reports the three gates for volume, local and
+context detectors. It reads the log locally and writes aggregate figures only, so it can run inside the organization.
+It trains on one week, takes the first threshold from the following week and operates on the one after; it uses six
+weeks of log by default and at least four, and finishes within a few minutes for
+a graph of the size of \texttt{CollegeMsg} on a laptop. It has no graph network and is separate from the code that
+produced the figures below.
 
 \section{System Model and Detectors}
 \subsection{Graph, Threat and Task}
@@ -453,6 +482,25 @@ Cascade statistics & Add only if they beat both on the replayed log. No gain ove
 Graph network & Not justified by this evidence: at most 0.08 over local features, below volume on real graphs. A tuned network may differ.\\
 Threshold & Only the cascade context held the budget in every regime (17--22\% of fan-out campaigns noticed). Windowed inputs with rolling recalibration brought the others close, not within tolerance; verify the realized rate.\\
 Action & Triage only.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The alert rate decides the analyst's load. Table~\ref{tab:load} converts the measured false-alarm rates into alarms
+per day. It is arithmetic, not a measurement: it assumes that a rate measured on the study organization carries over to
+the stated volume, which was not tested.
+\begin{table}[t]
+\centering
+\caption{Illustrative False Alarms per Day by Daily Volume of Legitimate Deliveries}
+\label{tab:load}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Rate per 1000 (Table~\ref{tab:incident}) & 500 & 5\,000 & 50\,000\\
+\midrule
+1 (the budget) & 0.5 & 5 & 50\\
+0.3--2.1 (windowed, rolling) & 0.15--1.1 & 1.5--11 & 15--105\\
+up to 103 (worst fixed threshold) & 52 & 515 & 5\,150\\
 \bottomrule
 \end{tabular}
 \end{table}
