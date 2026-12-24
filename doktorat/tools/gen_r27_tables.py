@@ -91,11 +91,11 @@ REG = [("default", "kaskada domyślna"), ("1", "skryty $K{=}1$"), ("2", "skryty 
        ("3", "skryty $K{=}3$"), ("999", "skryty blast")]
 DETS = ["compa", "ctx", "gnn", "rank_mean", "time_only"]
 write("tab_r27_incident", [
-    " & ".join([lab] + [f(inc.loc[("pooled", r, d, 1), "share"]) for d in DETS]
-               + [f"${inc.loc[('pooled', r, 'compa', 1), 'campaigns']:.0f}$"]) + r" \\" for r, lab in REG])
+    " & ".join([lab] + [f(inc.loc[("per_run", r, d, 1), "share"]) for d in DETS]
+               + [f"${inc.loc[('per_run', r, 'compa', 1), 'campaigns']:.0f}$"]) + r" \\" for r, lab in REG])
 rows = []
 for r, lab in REG:
-    for i, (th, tl) in enumerate((("pooled", "łączony"), ("per_run", "w przebiegu"))):
+    for i, (th, tl) in enumerate((("per_run", "w przebiegu"), ("pooled", "łączony"))):
         rows.append(" & ".join([lab if i == 0 else "", tl]
                                + [f(inc.loc[(th, r, d, b), "share"]) for b in (1, 10) for d in DETS[:4]]) + r" \\")
     if r != "999":

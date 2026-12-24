@@ -122,7 +122,7 @@ trzy statystyki odbiorcze: burst (odsetek kontaktów ofiary, które dostały poc
 świeżość nadawcy (freshness) i~propagacja (odsetek kontaktów ofiary, które same wysyłają);
 \item \textbf{GNN statyczny}: topologia zagregowanego grafu, bez czasu;
 \item \textbf{GNN temporalny z~pamięcią węzłów}: pamięć aktualizowana
-porcjami zdarzeń, czytana \emph{przed} aktualizacją porcją, do której należy oceniane zdarzenie --- cechy krawędzi i~odczyt pamięci są przyczynowe (def.~\ref{def:causal-feature}), wejścia węzłowe w~R27 liczą tylko zdarzenia wcześniejsze (w~przebiegach sprzed R27 stopnie z~treningowej części tygodnia ataku nie były przyczynowe); warunku czasowego
+porcjami zdarzeń, czytana \emph{przed} aktualizacją porcją, do której należy oceniane zdarzenie --- cechy krawędzi i~odczyt pamięci są przyczynowe (def.~\ref{def:causal-feature}), w~R27 cechą węzła jest już tylko liczność kontaktów (na grafach realnych brak statycznej cechy węzła), a~liczniki wcześniejszych wysyłek i~odbiorów są wejściami krawędziowymi (w~przebiegach sprzed R27 stopnie z~treningowej części tygodnia ataku nie były przyczynowe); warunku czasowego
 podziału z~def.~\ref{def:causal-detector}(b) protokół nie realizuje, bo trening i~test pochodzą
 z~tego samego tygodnia ataku i~różnią się ofiarami;
 \item \textbf{COMPA (wolumetryczny)}: trzy liczniki nadawcy bez okna wielokubełkowego ---
@@ -940,9 +940,9 @@ nosicieli do kont niedawno aktywnych (\emph{active}) COMPA nadal wyprzedza konte
 korpusu, więc z~dostępem do przyszłości) o~$0{,}28$--$0{,}36$ w~reżimach skrytych. Przewaga wolumetrii nie stoi więc na uśpieniu nosicieli.
 
 \paragraph{Granice tych liczb.} Sonda widząca tylko czas wstrzyknięcia nadal rozdziela klasy (AUC
-$0{,}76$--$0{,}92$), więc wyniki na realnych grafach nie są czystym oszacowaniem wykrywalności. W~przyroście
+$0{,}67$--$0{,}92$), więc wyniki na realnych grafach nie są czystym oszacowaniem wykrywalności. W~przyroście
 ponad sam numer kubełka (detektor z~numerem kubełka minus sam numer kubełka) licznik okienkowy daje
-w~reżimach skrytych $+0{,}28$--$0{,}45$, a~kontekst ręczny tylko $+0{,}04$--$0{,}13$, na \texttt{CollegeMsg}
+w~reżimach skrytych $+0{,}28$--$0{,}44$, a~kontekst ręczny tylko $+0{,}04$--$0{,}13$, na \texttt{CollegeMsg}
 emp nieistotnie. Poza blastem w~teście jest średnio $5$--$16$ zdarzeń ataku na
 ziarno, więc czułość@1\% ma grubą rozdzielczość, a~przedziały są szerokie. Pełny układ $2\times2$ i~warianty
 kontrolne podają tab.~\ref{tab:d-r24-2x2} i~\ref{tab:d-r24-ctrl}.
@@ -1064,10 +1064,12 @@ harmonogram ataku deterministyczny, \emph{emp} --- odstępy losowane z~empiryczn
 Zespół bezpieczeństwa potrzebuje jednego alarmu na kampanię, więc obok metryk zdarzeniowych liczymy odsetek
 kampanii z~co najmniej jednym wykryciem przy budżecie $1$ fałszywego alarmu na $1000$ wiadomości legalnych
 (tab.~\ref{tab:k-kampanie}; R27, sekcja~\ref{sec:d-r27}). Każdy detektor uczy się na jednej symulacji, a~ocenia
-\emph{całe} kampanie innej ($40$ ziaren), więc żadnej kampanii nie obcina podział. Próg jest łączony po
-przebiegach, a~konwencja to oczekiwany budżet: tygodnie testowe w~reżimie skrytym mają tylko $64$--$535$ wiadomości
-legalnych ($K{=}1$--$3$), a~prerejestracja R25 wymagała łączenia poniżej $1000$. Prerejestracja R27 (P4) zmieniła to
-na próg w~każdym przebiegu; te liczby podajemy jako drugorzędne (tab.~\ref{tab:d-r27-kampanie}).
+\emph{całe} kampanie innej ($40$ ziaren), więc żadnej kampanii nie obcina podział. Zgodnie z~prerejestracją
+R27 (P4) próg ustalamy w~każdym przebiegu osobno, a~konwencja to oczekiwany budżet (losowe rozstrzyganie przy wyniku
+równym progowi). Tygodnie testowe w~reżimie skrytym mają średnio tylko $64$--$535$ wiadomości legalnych
+($K{=}1$--$3$), więc budżet jest tam gruby; próg łączony po przebiegach, którego wymagała prerejestracja R25 poniżej
+$1000$ wiadomości, podajemy jako drugorzędny (tab.~\ref{tab:d-r27-kampanie}). Oba progi korzystają z~wyników
+legalnych z~tygodni testowych; kalibracji na przeszłym ruchu nie badano.
 
 \begin{table}[htbp]\centering\small
 \begin{tabular}{lcccccc}
@@ -1079,16 +1081,16 @@ Reżim (emp) & COMPA & ręczny & temporalny & średnia rang & kubełek & kampani
 \end{tabular}
 \caption[Kampanie wykryte przy budżecie 1/1000]{Odsetek pełnych kampanii wykrytych przy budżecie $1$ fałszywego
 alarmu na $1000$ wiadomości legalnych, trening i~test na osobnych symulacjach, $40$ ziaren
-(próg łączony po przebiegach; \texttt{r27\_incident\_summary.csv}; „średnia rang” łączy trzy detektory bez etykiet; kaskada domyślna ma własny
+(próg w~każdym przebiegu; \texttt{r27\_incident\_summary.csv}; „średnia rang” łączy trzy detektory bez etykiet; kaskada domyślna ma własny
 harmonogram, „emp” dotyczy wierszy skrytych).}
 \label{tab:k-kampanie}
 \end{table}
 
-W~kaskadzie domyślnej COMPA wykrywa $55\%$ kampanii, więcej niż kontekst ręczny ($29\%$) i~GNN temporalny
-($15\%$), a~bezetykietowa średnia rang $82\%$. W~reżimie skrytym przy $K{\le}3$ żaden detektor ani średnia rang nie
-przekracza $8\%$ kampanii. W~blaście najwięcej ma średnia rang ($38\%$), potem GNN ($20\%$). Przy progu w~każdym
-przebiegu (wynik drugorzędny) jest to: kaskada domyślna COMPA $65\%$ i~średnia rang $81\%$, a~przy $K{\le}3$
-najwyżej $14\%$.
+W~kaskadzie domyślnej COMPA wykrywa $65\%$ kampanii, więcej niż kontekst ręczny ($36\%$) i~GNN temporalny
+($27\%$), a~bezetykietowa średnia rang $81\%$. W~reżimie skrytym przy $K{\le}3$ żaden detektor ani średnia rang nie
+przekracza $14\%$ kampanii. W~blaście najwięcej ma średnia rang ($43\%$), potem GNN ($39\%$). Przy progu łączonym
+(wynik drugorzędny) liczby są w~większości niższe: kaskada domyślna COMPA $55\%$ i~średnia rang $82\%$, przy
+$K{\le}3$ najwyżej $8\%$, a~w~blaście $13$--$38\%$.
 
 Wcześniejsze tabele alarmów zostały zastąpione. Wersja z~R25 liczyła kampanie testowe obcięte do ofiar testowych
 (około jednej trzeciej wiadomości kampanii) ze starymi cechami GNN i~stąd podawała najwyżej $3\%$ przy $K{\le}3$;
@@ -1201,7 +1203,7 @@ przy pełnej rozłączności), a~w~uprzęży skrytej kontrola zostaje przy pełn
 $K{\le}5$), $0{,}55$--$0{,}67$ (emp2) i~$0{,}56$ (blast det po R27), więc od $K{=}2$, pod emp2 i~w~blaście jest tam resztkową sygnaturą iniekcji i~warunek (iii)
 nie jest spełniony w~pełni (sekcje~\ref{sec:d-r19} i~\ref{sec:d-r20}). Na grafach realnych podział po ofiarach
 zawyża tę kontrolę aż do $0{,}99$; przy rozłącznym spada ona do $0{,}41$--$0{,}76$, ale sonda samego czasu
-wstrzyknięcia nadal rozdziela klasy z~AUC $0{,}76$--$0{,}92$ (tab.~\ref{tab:d-r24-ctrl}). Warunek (iii) nie jest
+wstrzyknięcia nadal rozdziela klasy z~AUC $0{,}67$--$0{,}92$ (tab.~\ref{tab:d-r24-ctrl}). Warunek (iii) nie jest
 więc na grafach realnych spełniony w~żadnym reżimie, a~bezwzględnych AUC z~tab.~\ref{tab:k-enron}
 i~\ref{tab:k-snap} nie należy czytać jako oszacowań wykrywalności.
 
@@ -1267,8 +1269,8 @@ wszystkich badanych detektorów (środowisko bez bitu rytmu); przy fan-oucie $\g
 kubełków widzą go detektory czytające łączną aktywność nadawcy --- wolumetryczny ($0{,}66$--$0{,}82$) i~GNN temporalny
 ($0{,}55$--$0{,}75$) --- a~kontekst ręczny i~hopper nie, natomiast przy prawdziwym burście widać także falę odbiorczą
 (sekcja~\ref{sec:d-r18}, podział po ofiarach). Na poziomie kampanii przy budżecie $1/1000$ ocena pojedynczych
-wiadomości wykrywa przy $K{\le}3$ najwyżej $8\%$ kampanii skrytych, a~w~kaskadzie domyślnej $55\%$ (COMPA) i~$82\%$
-(średnia rang; próg łączony, R27). Przewaga kontekstu ręcznego nad COMPA maleje z~gęstością tła, ale nie zmienia znaku (tab.~\ref{tab:k-gestosc}).
+wiadomości wykrywa przy $K{\le}3$ najwyżej $14\%$ kampanii skrytych, a~w~kaskadzie domyślnej $65\%$ (COMPA) i~$81\%$
+(średnia rang; próg w~każdym przebiegu, R27). Przewaga kontekstu ręcznego nad COMPA maleje z~gęstością tła, ale nie zmienia znaku (tab.~\ref{tab:k-gestosc}).
 Pod szumem etykiet tracą COMPA, kontekst i~hopper ($0{,}60\to0{,}56$, $0{,}60\to0{,}55$, $0{,}58\to0{,}53$ przy $20\%$), a~GNN
 temporalny jest w~tym środowisku na poziomie kontroli już bez szumu; między organizacjami kontekst ręczny ma AUC nie
 niższe niż GNN, a~COMPA ma najlepszą czułość. Przy realnej prewalencji detektory są instrumentem triażu (rzędu
