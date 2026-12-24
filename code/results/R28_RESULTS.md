@@ -38,3 +38,5 @@ błędów. Pliki: `r28_{a,dly,real}_summary.csv`, `r28_inc_{perrun,summary}.csv`
 H28-C3 była regułą opisową dla detektorów i średniej rang; kontrola numeru kubełka alarmuje na 37–93% legalnych
 wiadomości, bo tydzień ataku leży poza zakresem historii.
 
+
+Korekta: hipotez było 9 (A1–A4, B1–B2, C1–C3), spełnionych 7; opis commita 559c802 („8 z 10”) jest błędny.
