@@ -11,8 +11,8 @@ test that an operator can run on the service's delivery logs with injected attac
 families:
 
 - leakage: a split by recipient alone lets a classifier that sees only time reach AUC up to 0.99 on real graphs;
-- cheap baselines: volume counters lead on the real graphs and simple local features largely match or beat the
-  elaborate detectors on a synthetic organization, so rankings did not transfer between testbeds;
+- cheap baselines: volume counters lead on the real graphs; on a synthetic organization local features lead, mostly
+  through a weekly-rhythm property of the injected attack, and volume's lead on the real graphs also depends on how attack mail was injected; rankings did not transfer between testbeds;
 - alert rate: thresholds set once on past traffic missed a one-per-1000 budget by up to 100 times; only one detector
   held it in every regime, and it notices few campaigns.
 
