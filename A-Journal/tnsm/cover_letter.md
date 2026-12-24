@@ -1,24 +1,23 @@
 Dear Editor-in-Chief,
 
-We submit the manuscript "Can Mail Headers Reveal Lateral Phishing? A Leakage-Aware Evaluation for Security
-Operations" for consideration as a regular paper in IEEE Transactions on Network and Service Management.
+We submit the manuscript "Testing Header-Only Lateral Phishing Detectors Before Deployment" for consideration as a
+regular paper in IEEE Transactions on Network and Service Management.
 
 Lateral phishing is sent from a compromised internal account and passes identity and reputation checks. A security
-operations center can monitor the organization's communication graph for it. The paper asks three questions that an
-operator has to answer before deploying such a detector:
+operations center can monitor who writes to whom, but benchmark figures for such detectors are easy to overrate. The
+paper proposes a three-gate acceptance test that an operator can run on header logs with injected attacks, and applies
+it to four detector families:
 
-- does the measured performance survive an evaluation that shares no campaign between training and test? Holding out
-  recipients alone leaves campaigns shared, and a classifier that sees only the time bucket of a message then reaches
-  AUC up to 0.99 on real graphs.
-- which detector should be run? It differs between testbeds: volume counters lead on the real graphs, while cascade
-  features and a reduced graph neural network lead on a synthetic organization.
-- what may the output be used for? Triage, not blocking: alert thresholds learned from past traffic did not hold their
-  false-alarm budget.
+- leakage: a split by recipient alone lets a classifier that sees only time reach AUC up to 0.99 on real graphs;
+- cheap baselines: volume counters lead on the real graphs and simple local features largely match or beat the
+  elaborate detectors on a synthetic organization, so rankings did not transfer between testbeds;
+- alert rate: thresholds set once on past traffic missed a one-per-1000 budget by up to 100 times; only one detector
+  held it in every regime, and it notices few campaigns.
 
-The paper does not propose a new learning architecture. Its contribution is the leakage-aware evaluation protocol, the measurements of evasion,
-detector ranking and threshold transfer, and the resulting requirements for deploying such detectors in security management. All
-attacks are injected into a synthetic organization and three public communication graphs, and the manuscript states
-this limit and the other threats to validity.
+The paper does not propose a new learning architecture. Its contribution is the test, the evidence of what each gate
+catches, and the resulting advice for deploying such detectors in security management. All attacks are injected into a
+synthetic organization and three public communication graphs, and the manuscript states this limit and the other
+threats to validity.
 
 A related manuscript by the first two authors, on spear phishing and domain knowledge graphs, is under review at
 the Journal of Information Security and Applications. It studies external impersonation, while this submission studies
