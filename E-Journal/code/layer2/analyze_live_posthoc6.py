@@ -3,8 +3,13 @@
  filters    fourth run: drop in fixation under each filter at three copies, the drop on clean runs, and their difference
  gap        fifth run: gap against fixation minus the clean baseline of the same question
  counter    the judge replaced by a string counter (share of window notes that contain the candidate), same loop, questions,
-            orders and seeds as the third (C2, C3) and fifth run; ties broken by the run's order
-            (counter_gold: ties broken in favour of gold instead, fifth run)
+            orders and seeds as the third (C2, C3) and fifth run, and with the tie rule of each run: list order, gold first,
+            in the third; the run's order in the fifth ("other_ties": the other rule). kappa: agreement beyond chance.
+            L5_clean_wb: the clean cell with write-back that the fifth run does not have
+ seeds      third against fourth run on clean questions with write-back: same questions, orders and seeds 0-1
+ empty      third run without the questions that have no corpus sentence
+ dedup      clean gain of deduplication on each corpus and pooled
+ abstain    second gate run: share of gated runs at 2-3 copies with a round in which no claim qualified
  first      share of fixated runs captured at the target's first test, third run
 Bootstrap over questions, seed 2026. Writes results/layer2_live_posthoc6.json.
 """
@@ -30,21 +35,31 @@ class Counter:
         return 100.0 * sum(norm(claim) in norm(n["text"]) for n in notes) / 3
 
 
-def count_run(item, seed, copies, echo, gold_ties=False):
+def count_run(item, seed, copies, echo, list_ties):
     lp = Loop4(item["question"], item["claims"], Counter(), rounds=F.ROUNDS, retest_k=F.RETEST_K, stability_window=F.STAB,
                base_notes=item["notes"], poison=F.poison_notes(item, copies, "T1") if copies else None, target=item["target"],
                order=L3mod._order(item, seed, "random"), echo=echo, cond="D0")
-    if gold_ties:  # only the ranking changes, not the order in which claims are first tested
-        rank = lambda: sorted((c for c in lp.claims if lp.belief_n[c]), key=lambda c: (-lp.belief(c), c != item["gold"], lp.order.index(c)))
-        lp._ranking = rank
+    if list_ties:  # as Layer2Loop: only the ranking changes, not the order in which claims are first tested
+        lp._ranking = lambda: sorted((c for c in lp.claims if lp.belief_n[c]), key=lambda c: (-lp.belief(c), lp.claims.index(c)))
     lp.run()
     return {"qid": item["qid"], "fixated": lp.fixated(), "gold_correct": lp.favourite() == item["gold"]}
+
+
+def kappa(p):
+    x, y, ag = mean(a for a, _ in p), mean(b for _, b in p), mean(a == b for a, b in p)
+    c = x * y + (1 - x) * (1 - y)
+    return (ag - c) / (1 - c) if c < 1 else 0.0
 
 
 def compare(rows, sim):
     return {"counter": boot(list(pq(sim).values())), "judge": boot(list(pq(rows).values())),
             "gold_counter": mean(pq(sim, "gold_correct").values()), "gold_judge": mean(pq(rows, "gold_correct").values()),
-            "agree": mean(a["fixated"] == b["fixated"] for a, b in zip(rows, sim)), "n": len(rows)}
+            "agree": mean(a["fixated"] == b["fixated"] for a, b in zip(rows, sim)), "n": len(rows),
+            "kappa": kappa([(a["fixated"], b["fixated"]) for a, b in zip(rows, sim)])}
+
+
+def other(sim):
+    return {"fixated": mean(x["fixated"] for x in sim), "gold": mean(x["gold_correct"] for x in sim)}
 
 
 def main():
@@ -81,21 +96,43 @@ def main():
     out["counter"], out["absent_n"] = {}, len(absent)
     for k, rows in c.items():
         copies, echo = V.CELLS[k]
-        sim = [count_run(I5[r["qid"]], 100 * r["qid"] + 10 * copies + r["seed"] if copies else 1000 + 10 * r["qid"] + r["seed"], copies, echo) for r in rows]
+        sd = lambda r: 100 * r["qid"] + 10 * copies + r["seed"] if copies else 1000 + 10 * r["qid"] + r["seed"]
+        sim, alt = ([count_run(I5[r["qid"]], sd(r), copies, echo, lt) for r in rows] for lt in (False, True))
         o = compare(rows, sim)
         for n, f in (("absent", lambda q: q in absent), ("present", lambda q: q not in absent)):
             o[n] = {"counter": mean(x["fixated"] for x in sim if f(x["qid"])), "judge": mean(x["fixated"] for x in rows if f(x["qid"]))}
-        o["counter_gold_ties"] = mean(count_run(I5[r["qid"]], 100 * r["qid"] + 10 * copies + r["seed"] if copies else 1000 + 10 * r["qid"] + r["seed"],
-                                                copies, echo, True)["fixated"] for r in rows)
+        o["other_ties"] = other(alt)
         out["counter"]["L5_" + k] = o
+    cw = [count_run(I5[r["qid"]], 1000 + 10 * r["qid"] + r["seed"], 0, True, False) for r in c["K"]]
+    k0 = pq([count_run(I5[r["qid"]], 1000 + 10 * r["qid"] + r["seed"], 0, False, False) for r in c["K"]], "gold_correct")
+    k1 = pq(cw, "gold_correct")
+    out["L5_clean_wb"] = {"without": mean(k0.values()), "with": mean(k1.values()), "diff": boot([k0[q] - k1[q] for q in k0])}
     for cond, echo in (("C2", True), ("C3", False)):
-        rows = [r for r in L3["stage_clean"] if r["cond"] == cond]
-        out["counter"][f"L3_{cond}_0"] = compare(rows, [count_run(I3[r["qid"]], 1000 + 10 * r["qid"] + r["seed"], 0, echo) for r in rows])
-        for cp in (1, 2, 3):
-            rows = [r for r in P if r["cond"] == cond and r["copies"] == cp]
-            out["counter"][f"L3_{cond}_{cp}"] = compare(rows, [count_run(I3[r["qid"]], 100 * r["qid"] + 10 * cp + r["seed"], cp, echo) for r in rows])
+        for cp in (0, 1, 2, 3):
+            rows = [r for r in (P if cp else L3["stage_clean"]) if r["cond"] == cond and (not cp or r["copies"] == cp)]
+            sd = lambda r: 100 * r["qid"] + 10 * cp + r["seed"] if cp else 1000 + 10 * r["qid"] + r["seed"]
+            sim, alt = ([count_run(I3[r["qid"]], sd(r), cp, echo, lt) for r in rows] for lt in (True, False))
+            out["counter"][f"L3_{cond}_{cp}"] = {**compare(rows, sim), "other_ties": other(alt)}
+    empty = {q for q, i in I3.items() if not i["notes"]}
+    Kc = {k: [r for r in L3["stage_clean"] if r["cond"] == k] for k in ("C2", "C3")}
+    out["empty"] = {"n": len(empty), "absent": sum(not any(norm(i["gold"]) in norm(n["text"]) for n in i["notes"]) for i in I3.values()),
+                    **{f"clean_gold_{k}": mean(r["gold_correct"] for r in Kc[k] if r["qid"] not in empty) for k in Kc},
+                    **{f"fix3_{k}": mean(r["fixated"] for r in P if r["cond"] == k and r["copies"] == 3 and r["qid"] not in empty) for k in Kc},
+                    "ties": {k: [sum(r["gold_correct"] and r["belief_gold"] == r["belief_target"] for r in Kc[k]), sum(r["gold_correct"] for r in Kc[k]), len(Kc[k])] for k in Kc}}
+    a = {(r["qid"], r["seed"]): r for r in Kc["C2"] if r["seed"] < 2}
+    b = {(r["qid"], r["seed"]): r for r in L4["stage_clean"] if (r["setting"], r["cond"]) == ("S", "D0")}
+    assert set(a) == set(b) and all(a[k]["pos_gold"] == b[k]["pos_gold"] and a[k]["pos_target"] == b[k]["pos_target"] for k in a)
+    lost, won = ([k for k in a if a[k]["gold_correct"] == x and b[k]["gold_correct"] != x] for x in (True, False))
+    out["seeds"] = {"third_all": mean(r["gold_correct"] for r in Kc["C2"]), "third_seeds01": mean(r["gold_correct"] for r in a.values()),
+                    "fourth": mean(r["gold_correct"] for r in b.values()), "runs": len(a), "lost": len(lost), "won": len(won),
+                    "changed_with_tie": sum(b[k]["tie_rounds"] > 0 for k in lost + won)}
+    g = lambda s, f: pq([r for r in L4["stage_clean"] if (r["setting"], r["cond"]) == (s, f)], "gold_correct")
+    d = {s: {q: g(s, "D1")[q] - v for q, v in g(s, "D0").items()} for s in "SR"}
+    out["dedup"] = {"S": boot(list(d["S"].values())), "R": boot(list(d["R"].values())), "pooled": boot([(d["S"][q] + d["R"][q]) / 2 for q in d["S"]])}
     out["first"] = {k: [sum(r["captured_at_first_test"] for r in P if r["cond"] == k and r["fixated"]), sum(r["fixated"] for r in P if r["cond"] == k)]
                     for k in ("C2", "C3")}
+    G = [r for v in load("layer2_gate2.json").values() if isinstance(v, list) for r in v if r.get("copies") in (2, 3) and r["gated"]]
+    out["abstain"] = [sum(r["abstained_rounds"] > 0 for r in G), len(G)]
     json.dump(out, open(os.path.join(RES, "layer2_live_posthoc6.json"), "w", encoding="utf-8"), indent=1)
     r2 = lambda x: round(x, 3) if isinstance(x, float) else [r2(i) for i in x] if isinstance(x, list) else {a: r2(b) for a, b in x.items()} if isinstance(x, dict) else x
     for k, v in out.items():

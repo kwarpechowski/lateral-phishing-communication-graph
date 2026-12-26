@@ -955,6 +955,20 @@ Nowe są tylko symulacje warstwy 1 (`code/run_ablation_noise.py`, 31 500 runów,
 - **Błąd w bramce dowodowej:** σ̂ dzieliła sumę kwadratów przez n, a ważyła przez n − 1. Po poprawce progi pod bramką przy ρ = 3 i 4: 0,93 i 0,98 Δ (było 0,90 i 0,99). Kod rund nie zmieniony, wniosek bez zmian.
 - Artykuł skrócony z 22 do 13 stron (KBS prosi o najwyżej 20 stron z podwójną interlinią), nowy tytuł; szczegóły w suplemencie (S15–S21).
 
+### Wpis 23 — poprawki po drugiej recenzji pod KBS (2026-12-27, NIEPREREJESTROWANE, bez wywołań modelu)
+
+Rozszerzony `code/layer2/analyze_live_posthoc6.py`; nadpisuje liczby licznika z Wpisu 22:
+- **Licznik napisów miał inną regułę remisów niż sędzia w LIVE 3** (kolejność runu zamiast „gold pierwszy”). Przy zgodnej regule: 0,48/0,58/0,58 z write-backiem i 0,38/0,98/0,98 bez (Wpis 22: 0,55/0,63/0,65 i 0,60/0,98/0,99).
+  Wniosek o dawce i write-backu zostaje; zdanie, że sędzia odbiega od licznika głównie na korzyść prawdy (0,42 wobec 0,21), usunięte, bo różnica wynikała w większości z remisów.
+- **Zgodność ponad przypadek (κ):** 0,61–0,72 z write-backiem, 0,08 i −0,04 bez niego przy 2 i 3 kopiach. Sama zgodność procentowa była tam myląca.
+- **LIVE 3 bez 5 pytań z pustym korpusem:** czysto 0,67 i 0,89, trzy kopie 0,48 i 0,89. Bez 11 remisów czysty wynik bez write-backu to 0,82 zamiast 0,86.
+- **LIVE 3 a LIVE 4 na czysto (0,65 i 0,52):** te same dwa ziarna LIVE 3 dają 0,59; reszta to 11 z 96 par o innym wyniku, żadna z remisem, więc prawdopodobna przyczyna to zmienność sędziego, nie losowe remisy.
+- **Czysty write-back na 120 nowych pytaniach** nie był mierzony; odtworzenie z licznikiem: 0,85 bez, 0,69 z nim.
+- **Bramka, run 2:** 61% runów z bramką przy 2–3 kopiach ma rundę bez dopuszczonego twierdzenia, a wtedy nie powstaje notatka. To druga możliwa przyczyna wzrostu fiksacji, nierozdzielona od filtrowania prawdy.
+- **Deduplikacja na czysto:** +0,24 na SciQ i +0,22 na R; +0,23 to wynik łączny.
+- Artykuł podaje teraz w tekście głównym niespełnione H7d i H11f, koszt bramki dowodowej na czysto (H4a) i oznacza, co jest po fakcie.
+- Usunięty `code/layer2/data/sciq.tar.gz`: 294 bajty komunikatu o błędzie S3 (`NoSuchBucket`), nie dane.
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.
