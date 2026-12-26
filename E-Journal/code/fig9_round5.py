@@ -19,7 +19,7 @@ for i, s in enumerate(seeds):
     cb = [c for c in d["cells_5B"] if c["landscape_seed"] == s]
     b.plot([c["delta"] for c in cb], [c["bstar"] for c in cb], "o", ms=5, label=f"landscape {i + 1}")
 a.axhline(1.0, ls="--", c="gray", lw=1)
-a.set_xlabel(r"noise-to-gap ratio $\rho$")
+a.set_xlabel(r"noise-to-spread ratio $\rho$")
 a.set_ylabel(r"measured $b^{*}/\Delta$ (no gate)")
 a.set_title("(a) crossed design, 6 landscapes x 6 noise levels", fontsize=9)
 lim = [0, 19]

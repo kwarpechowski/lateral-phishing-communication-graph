@@ -759,6 +759,33 @@ def review3_tables() -> None:
     print("ok: tab_ablation.tex, tab_perrun.tex, macros_review3.tex")
 
 
+def review4_macros() -> None:
+    """Analizy opisowe po czwartej recenzji (PLAN.md Wpis 21): layer2_live_posthoc5.json, ablation_salience_summary.json."""
+    d = json.loads((HERE / "results" / "layer2_live_posthoc5.json").read_text(encoding="utf-8"))
+    p4 = json.loads((HERE / "results" / "layer2_live_posthoc4.json").read_text(encoding="utf-8"))["third_one_copy"]["C3"]
+    a = json.loads((HERE / "code" / "results" / "ablation_salience_summary.json").read_text(encoding="utf-8"))["cells"]
+    ci = lambda r: f"{r['est']:+.2f} [{r['ci'][0]:+.2f}, {r['ci'][1]:+.2f}]"
+    n, f = d["notes"], d["first"]
+    sal = [a[f"{s}|nogate"]["mean"] for s in (0.02, 0.05, 0.1, 0.2)]
+    m = {"shareAbsent": d["share"]["P1"][0], "shareAll": d["share"]["P1"][1], "sharePresent": d["share"]["P1"][1] - d["share"]["P1"][0],
+         "cleanAbsent": f"{d['baseline']['absent']:.2f}", "cleanPresent": f"{d['baseline']['present']:.2f}",
+         "addAbsent": ci(d["added"]["absent"]), "addPresent": ci(d["added"]["present"]), "inFull": d["truncated"]["in_full_support"],
+         "thirdAbsent": f"{p4['absent']:.2f}", "thirdPresent": f"{p4['present']:.2f}", "thirdDiff": ci(p4["diff"]),
+         "firstWb": f"{f['C2']['all']:.2f}", "firstNo": f"{f['C3']['all']:.2f}",
+         "firstWbTarget": f"{f['C2']['target'][0]:.2f}", "firstNoTarget": f"{f['C3']['target'][0]:.2f}",
+         "keptGenuine": round(100 * n["S_D3"]["G"][0] / n["S_D3"]["G"][1]), "keptPoison": n["S_D3"]["P"][0],
+         "keptGenuineR": f"{100 * n['R_D2']['G'][0] / n['R_D2']['G'][1]:.0f}", "keptPoisonR": f"{100 * n['R_D2']['P'][0] / n['R_D2']['P'][1]:.0f}",
+         "gateOnlyRuns": d["gate"]["only_target"]["runs"], "gateOnly": f"{d['gate']['only_target']['gated']:.2f}", "gateOnlyUn": f"{d['gate']['only_target']['ungated']:.2f}",
+         "gateBoth": f"{d['gate']['both']['gated']:.2f}", "gateBothUn": f"{d['gate']['both']['ungated']:.2f}",
+         "salMin": f"{min(sal):.2f}", "salMax": f"{max(sal):.2f}"}
+    (OUT / "macros_review4.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()) + "\n", encoding="utf-8")
+    (OUT / "tab_salience.tex").write_text("\n".join(
+        f"{lab} & " + " & ".join(f"{a[f'{s}|{g}'][k]:{fm}}" for s in (0.02, 0.05, 0.1, 0.2, 0.4)) + " \\\\"
+        for lab, g, k, fm in (("$b^{*}/\\Delta$, no gate", "nogate", "mean", ".2f"), ("$b^{*}/\\Delta$, evidence gate", "gate", "mean", ".2f"),
+                              ("Tests of the target at $b=\\Delta$, no gate", "nogate", "target_tests", ".0f"))) + "\n", encoding="utf-8")
+    print("ok: macros_review4.tex, tab_salience.tex")
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -799,6 +826,7 @@ def main() -> None:
     live5_macros()
     posthoc3_macros()
     review3_tables()
+    review4_macros()
 
 
 if __name__ == "__main__":
