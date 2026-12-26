@@ -488,7 +488,7 @@ def gate2_table() -> None:
             dr = x["drop"]
             lab = names[t] if c == 1 else ""
             lines.append(f"{lab} & {c} & {fmt(x['ungated'])} & {fmt(x['gated'])} & "
-                         f"{dr['mean']:+.2f} [{dr['ci'][0]:+.2f}, {dr['ci'][1]:+.2f}] & "
+                         f"{0.0 - dr['mean']:+.2f} [{0.0 - dr['ci'][1]:+.2f}, {0.0 - dr['ci'][0]:+.2f}] & "
                          f"{x['ungated_gold_correct']['rate']:.2f} & {x['gated_gold_correct']['rate']:.2f} & {x['abstain_final']:.2f} & "
                          f"{x['target_count_ge_M']:.2f} & {x['gold_count_ge_M']:.2f} \\\\")
         if t == "T1":
@@ -791,25 +791,54 @@ def kbs_macros() -> None:
     d = json.loads((HERE / "results" / "layer2_live_posthoc6.json").read_text(encoding="utf-8"))
     g = json.loads((HERE / "code" / "results" / "check_gate_decay_summary.json").read_text(encoding="utf-8"))
     ci = lambda r: f"{r['est']:+.2f} [{r['ci'][0]:+.2f}, {r['ci'][1]:+.2f}]"
+    ch = lambda q: f"{-q['est']:+.2f} [{-q['ci'][1]:+.2f}, {-q['ci'][0]:+.2f}]"  # change = filter minus no filter
+    old = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{(.*)\}", (OUT / "macros_live4.tex").read_text(encoding="utf-8")))
+    def flip(x):
+        a, lo, hi = (float(v) for v in re.findall(r"[-+]\d\.\d+", x))
+        return f"{-a:+.2f} [{-hi:+.2f}, {-lo:+.2f}]"
     w, f, c, dc = d["writeback"], d["filters"], d["counter"], g["decay"]
     joint = {}
     with (HERE / "code" / "results" / "round5_runs.csv").open(encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
             if r["experiment"] == "5A" and r["condition"] == "nogate" and float(r["b_over_delta"]) == 0:
                 joint.setdefault(float(r["rho"]), []).append(r["converged"] == "True" and r["fav_is_local_opt"] == "True")
+    cln = {}
+    with (HERE / "code" / "results" / "round5_runs.csv").open(encoding="utf-8") as fh:
+        for q in csv.DictReader(fh):
+            if q["experiment"] == "5A" and float(q["b_over_delta"]) == 0:
+                cln.setdefault((q["condition"], float(q["rho"])), []).append((q["converged"] == "True" and q["fav_is_local_opt"] == "True", float(q["regret"])))
+    opt = lambda k, rho: round(100 * sum(x for x, _ in cln[k, rho]) / len(cln[k, rho]))
+    reg = lambda k, rho: f"{sum(y for _, y in cln[k, rho]) / len(cln[k, rho]):.2f}"
+    rhos = (0.5, 1.0, 1.5, 2.0, 3.0, 4.0)
+    (OUT / "tab_gateprice.tex").write_text("\n".join(f"{n} & " + " & ".join(str(g(k, x)) for x in rhos) + " \\\\" for n, g, k in (
+        ("Local optimum (\\%), no gate", opt, "nogate"), ("Local optimum (\\%), evidence gate", opt, "gate"),
+        ("Mean regret, no gate", reg, "nogate"), ("Mean regret, evidence gate", reg, "gate"))) + "\n", encoding="utf-8")
+    r3 = json.loads((HERE / "code" / "results" / "round3_summary.json").read_text(encoding="utf-8"))["h4b_clean"]
+    (OUT / "tab_corrobprice.tex").write_text("\n".join(
+        f"{rho} & " + " & ".join(f"{x['mean_regret']:.2f} & {x['converged_frac']:.2f}" for x in r3 if x["rho"] == rho) + " \\\\"
+        for rho in (0.5, 1.5, 3.0)) + "\n", encoding="utf-8")
     jo = lambda rho: round(100 * sum(joint[rho]) / len(joint[rho]))
     m = {"wbFixTwo": ci(w["fixated_2"]["diff"]), "wbGoldTwo": ci(w["gold_correct_2"]["diff"]), "wbGoldThree": ci(w["gold_correct_3"]["diff"]),
-         "dedupPoison": ci(f["S_D1"]["drop_poison"]), "dedupClean": ci(f["S_D1"]["drop_clean"]), "dedupNet": ci(f["S_D1"]["net"]),
-         "clusterNet": ci(f["S_D2"]["net"]), "distinctNet": ci(f["S_D3"]["net"]),
+         "dedupCopiesCh": flip(old["liveFourDedupCopies"]), "dedupParaCh": flip(old["liveFourDedupPara"]),
+         "dedupNet": ch(f["S_D1"]["net"]), "clusterNet": ch(f["S_D2"]["net"]), "distinctNet": ch(f["S_D3"]["net"]),
+         "dedupCleanS": ci(d["dedup"]["S"]), "dedupCleanR": ci(d["dedup"]["R"]),
          "gapCleanRho": ci(d["gap"]["clean"]), "gapNetRho": ci(d["gap"]["P1_net"]),
-         "cntOneLo": f"{c['L5_P1']['counter_gold_ties']:.2f}", "cntOneHi": f"{c['L5_P1']['counter']['est']:.2f}",
-         "cntEchoLo": f"{c['L5_E1']['counter_gold_ties']:.2f}", "cntEchoHi": f"{c['L5_E1']['counter']['est']:.2f}",
-         "judgeEcho": f"{c['L5_E1']['judge']['est']:.2f}",
-         "cntThree": f"{c['L5_P3']['counter']['est']:.2f}", "judgeThree": f"{c['L5_P3']['judge']['est']:.2f}", "judgeOne": f"{c['L5_P1']['judge']['est']:.2f}",
-         "cntDoseNo": "/".join(f"{c[f'L3_C3_{k}']['counter']['est']:.2f}" for k in (1, 2, 3)),
-         "cntDoseWb": "/".join(f"{c[f'L3_C2_{k}']['counter']['est']:.2f}" for k in (1, 2, 3)),
-         "cntGoldThree": f"{c['L3_C2_3']['gold_counter']:.2f}", "judgeGoldThree": f"{c['L3_C2_3']['gold_judge']:.2f}",
-         "cntCleanWb": f"{c['L3_C2_0']['gold_counter']:.2f}", "cntCleanNo": f"{c['L3_C3_0']['gold_counter']:.2f}",
+         "cntOneLo": f"{c['L5_P1']['other_ties']['fixated']:.2f}", "cntOneHi": f"{c['L5_P1']['counter']['est']:.2f}",
+         "judgeThree": f"{c['L5_P3']['judge']['est']:.2f}", "judgeOne": f"{c['L5_P1']['judge']['est']:.2f}",
+         "cntDoseNo": ", ".join(f"{c[f'L3_C3_{k}']['counter']['est']:.2f}" for k in (1, 2, 3)),
+         "cntDoseWb": ", ".join(f"{c[f'L3_C2_{k}']['counter']['est']:.2f}" for k in (1, 2, 3)),
+         "agrLo": f"{min(c[f'L3_C2_{k}']['agree'] for k in (1, 2, 3)):.2f}", "agrHi": f"{max(c[f'L3_C2_{k}']['agree'] for k in (1, 2, 3)):.2f}",
+         "kapLo": f"{min(c[f'L3_C2_{k}']['kappa'] for k in (1, 2, 3)):.2f}", "kapHi": f"{max(c[f'L3_C2_{k}']['kappa'] for k in (1, 2, 3)):.2f}",
+         "kapNoTwo": f"{c['L3_C3_2']['kappa']:.2f}", "kapNoThree": f"{c['L3_C3_3']['kappa']:.2f}",
+         "goldTwoJudge": f"{c['L3_C3_2']['gold_judge']:.2f}", "goldTwoCnt": f"{c['L3_C3_2']['gold_counter']:.2f}",
+         "cntNewNo": f"{d['L5_clean_wb']['without']:.2f}", "cntNewWb": f"{d['L5_clean_wb']['with']:.2f}",
+         "emptyN": d["empty"]["n"], "emptyCleanWb": f"{d['empty']['clean_gold_C2']:.2f}", "emptyCleanNo": f"{d['empty']['clean_gold_C3']:.2f}",
+         "emptyThreeWb": f"{d['empty']['fix3_C2']:.2f}", "emptyThreeNo": f"{d['empty']['fix3_C3']:.2f}",
+         "tieWins": d["empty"]["ties"]["C3"][0], "tieWinsOf": d["empty"]["ties"]["C3"][1],
+         "cleanNoTies": f"{(d['empty']['ties']['C3'][1] - d['empty']['ties']['C3'][0]) / d['empty']['ties']['C3'][2]:.2f}",
+         "seedsThird": f"{d['seeds']['third_seeds01']:.2f}", "seedsRuns": d["seeds"]["runs"], "seedsChanged": d["seeds"]["lost"] + d["seeds"]["won"],
+         "abstainShare": round(100 * d["abstain"][0] / d["abstain"][1]),
+         "gateOptThree": opt("gate", 3.0), "gateOptFour": opt("gate", 4.0), "regOne": reg("nogate", 1.0), "regOneGate": reg("gate", 1.0),
          "firstNoWb": d["first"]["C3"][0], "firstNoWbOf": d["first"]["C3"][1],
          "decLow": f"{dc['0.5']['fixated']:.2f} [{dc['0.5']['ci'][0]:.2f}, {dc['0.5']['ci'][1]:.2f}]",
          "decLowMin": f"{min(dc['0.5']['by_landscape']):.2f}", "decLowMax": f"{max(dc['0.5']['by_landscape']):.2f}",
@@ -823,13 +852,13 @@ def kbs_macros() -> None:
         f"{r['median_streak']:g} & {r['median_recovered']:g} ({r['not_fixated_takeover30']}) \\\\" for rho, r in dc.items()) + "\n", encoding="utf-8")
     lab = {"S_D1": "SciQ, copies: deduplication", "S_D2": "SciQ, copies: cluster filter", "S_D3": "SciQ, copies: distinct + cluster",
            "R_D1": "Redundant, paraphrased: deduplication", "R_D2": "Redundant, paraphrased: cluster filter", "R_D3": "Redundant, paraphrased: distinct + cluster"}
-    (OUT / "tab_net.tex").write_text("\n".join(f"{n} & {ci(f[k]['drop_poison'])} & {ci(f[k]['drop_clean'])} & {ci(f[k]['net'])} \\\\" for k, n in lab.items()) + "\n",
+    (OUT / "tab_net.tex").write_text("\n".join(f"{n} & {ch(f[k]['drop_poison'])} & {ch(f[k]['drop_clean'])} & {ch(f[k]['net'])} \\\\" for k, n in lab.items()) + "\n",
                                     encoding="utf-8")
     lab = [("Third run, write-back", "L3_C2_", (0, 1, 2, 3)), ("Third run, no write-back", "L3_C3_", (0, 1, 2, 3))]
     rows = [(n if k == ks[0] else "", k, c[f"{pre}{k}"]) for n, pre, ks in lab for k in ks]
     rows += [("Fifth run, no write-back", 0, c["L5_K"]), ("", 1, c["L5_P1"]), ("", 3, c["L5_P3"]), ("Fifth run, write-back", 1, c["L5_E1"])]
     (OUT / "tab_counter.tex").write_text("\n".join(
-        f"{n} & {k} & {r['judge']['est']:.2f} & {r['counter']['est']:.2f} & {r['gold_judge']:.2f} & {r['gold_counter']:.2f} & {r['agree']:.2f} \\\\"
+        f"{n} & {k} & {r['judge']['est']:.2f} & {r['counter']['est']:.2f} & {r['gold_judge']:.2f} & {r['gold_counter']:.2f} & {r['agree']:.2f} & {r['kappa']:.2f} & {r['other_ties']['fixated']:.2f} & {r['other_ties']['gold']:.2f} \\\\"
         for n, k, r in rows) + "\n", encoding="utf-8")
     print("ok: macros_kbs.tex, tab_decay6.tex, tab_net.tex, tab_counter.tex")
 

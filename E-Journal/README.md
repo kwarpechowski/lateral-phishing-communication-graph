@@ -7,7 +7,7 @@ Wersja konferencyjna (`E-Conference/`, IEEEtran) usunięta 19.12.2026.
 
 ## Stan (27.12.2026)
 
-Artykuł: `main.tex`, 13 stron (20 z podwójną interlinią) plus suplement (`supplement.tex`, 12 stron), kompiluje się (`tectonic main.tex`). Wszystkie liczby w tekście
+Artykuł: `main.tex`, 13 stron (21 z podwójną interlinią, razem ze stroną highlights) plus suplement (`supplement.tex`, 13 stron), kompiluje się (`tectonic main.tex`). Wszystkie liczby w tekście
 pochodzą z tabel i makr generowanych przez `make_tables.py` z plików wyników.
 
 | Runda | Hipotezy | Runy | Kluczowy wynik |
@@ -35,9 +35,9 @@ deklaracja konfliktu interesów z narzędzia Elsevier (.docx). Guide for Authors
 
 | Ścieżka | Zawartość |
 |---|---|
-| `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–22: konfiguracje zamrożone przed runami, wyniki po) |
+| `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–23: konfiguracje zamrożone przed runami, wyniki po) |
 | `main.tex`, `bibliography.bib`, `cas-*.cls/sty/bst` | artykuł (Elsevier CAS) |
-| `supplement.tex` | suplement: algorytm S1, tabele S1–S21, rysunki S1–S5 (numery S są wpisane w `main.tex` jako tekst) |
+| `supplement.tex` | suplement: algorytm S1, tabele S1–S23, rysunki S1–S5 (numery S są wpisane w `main.tex` jako tekst) |
 | `make_tables.py`, `tables/` | generator tabel i makr LaTeX z plików wyników |
 | `figures/` | rysunki do artykułu (fig4–fig10) |
 | `code/e_loop/` | symulacja warstwy 1 (krajobraz, pętla, atak, bramki, metryki, rundy 2–5) |
