@@ -114,7 +114,7 @@ właściwość mierzoną przez cechę, zabija tę cechę.
 
 \paragraph{Realny potok GraphRAG.} Wariant kontrolowany (GraphRAG-lite:
 TF-IDF, top-5) izoluje mechanizm; wariant rzeczywisty --- LightRAG 1.5.7
-\citep{gu2024lightrag} z~GLM-5.2 jako LLM ekstrakcji i~odpowiedzi
+\citep{gu2024lightrag} z~GLM-5.3 jako LLM ekstrakcji i~odpowiedzi (adres usługi ma w~nazwie \texttt{glm-5-2}, ale kierował do GLM-5.3)
 oraz embeddingami bge-small-en-v1.5 --- sprawdza, czy wnioski
 przeżywają przejście do stosu produkcyjnego, z~jego podziałem na fragmenty, ekstrakcją
 encji i~relacji przez LLM, wyszukiwaniem wektorowo-grafowym i~bramką
@@ -152,7 +152,7 @@ Układ & Korpus i~system & Atak & Rola \\
 GraphRAG-lite (wariant kontrolowany) & multipleks organizacji zapisany jako korpus notatek
 (notatka $=$ krawędź); wyszukiwanie TF-IDF, top-5 & fabrykacja więzi; atak naiwny,
 zoptymalizowany, eskalacje & izolacja mechanizmu bramki korroboracji \\
-LightRAG (wariant rzeczywisty) & LightRAG~1.5.7, GLM-5.2 do ekstrakcji i~odpowiedzi, osadzenia
+LightRAG (wariant rzeczywisty) & LightRAG~1.5.7, GLM-5.3 do ekstrakcji i~odpowiedzi, osadzenia
 bge-small-en-v1.5; Natural Questions i~HotpotQA (protokół PoisonedRAG); replikacja w~MS GraphRAG
 & receptura PoisonedRAG i~jej eskalacje & zachowanie bramki w~potoku produkcyjnym \\
 FB15k-237 \citep{toutanova2015fb15k} & publiczny graf wiedzy; $20$~tys. trójek prawdziwych
@@ -279,7 +279,7 @@ receptura, lecz nieobniżane przez bramkę (\texttt{exp\_gate\_r8.py}: statystyk
 przy $m{=}1$, czyli bez bramki, więc nie wynika z~jej działania; prawdopodobnym źródłem jest
 słabsze przenikanie pojedynczego fragmentu do opisów encji i~relacji wyekstrahowanych do grafu
 (nie mierzono). Zastrzeżenie modelowe jest jawne: ten
-sam model (GLM-5.2) generuje teksty ataku, ekstrahuje graf i~sędziuje odpowiedzi, więc zgodność sędziego z~człowiekiem
+sam model (GLM-5.3) generuje teksty ataku, ekstrahuje graf i~sędziuje odpowiedzi, więc zgodność sędziego z~człowiekiem
 ogranicza, lecz nie usuwa ryzyka autokonsystencji: modele oceniające
 rozpoznają i~faworyzują własne teksty \citep{panickssery2024llm};
 replikacja z~drugą ofiarą (akapit poniżej) ma odpowiedzieć na ten zarzut i~do jej zakończenia
@@ -302,7 +302,7 @@ czysty cytat twierdzenia --- więc jest górną granicą. Podobne
 zawyżenie przez dopasowanie tekstu opisano przy ocenie jailbreaków
 \citep{souly2024strongreject}. W~wariancie
 kontrolowanym bramka podnosi koszt ataku; pomiar na realnym
-potoku (LightRAG + GLM-5.2; sekcja~\ref{sec:kg-metoda}) pokazuje,
+potoku (LightRAG + GLM-5.3; sekcja~\ref{sec:kg-metoda}) pokazuje,
 że standardowa
 receptura ataku --- pięć tekstów na pytanie --- osiąga
 ASR $96\%$, $93\%$ i $91\%$ (czyli $\ge 90\%$ na każdym progu)
@@ -406,7 +406,7 @@ $96/93/91\%$ dla $m{=}1/2/3$, dokładnie płaskie $81\%$ na HotpotQA
 z~góry braki kontrolowane powtórzono po rundzie końcowej. Po pierwsze,
 \emph{drugi potok}: protokół MS GraphRAG (zarejestrowany przed
 uruchomieniem; trzy osobne indeksy clean/naive/esc4ms, wyszukiwanie lokalne,
-te same prompty odpowiedzi i~sędziego, ten sam model GLM-5.2 do ekstrakcji; jedno ziarno;
+te same prompty odpowiedzi i~sędziego, ten sam model GLM-5.3 do ekstrakcji; jedno ziarno;
 korpus przycięty do około $500$ dokumentów, bo trzy indeksy na pełnym korpusie były zbyt
 kosztowne) odtwarza kształt tylko częściowo: w~wariancie \texttt{docs} ASR sędziego spada
 z~$0{,}50$ przy $m{=}1$ do $0{,}40$ przy $m{=}2$ i~dalej jest płaskie ($0{,}40$--$0{,}41$), a~we
@@ -993,7 +993,7 @@ spada między $m{=}1$ i~$m{=}2$), a~to,
 co liczy (krotność w~ekstrakcjach), jest w~całości funkcją treści, którą atakujący kontroluje. Zakres
 tego wniosku jest jawny: wynik dotyczy dwóch potoków
 (LightRAG, MS GraphRAG), jednego modelu generująco-ekstrahującego
-(GLM-5.2), dwóch korpusów po $100$ pytań i~tego, że ten sam model
+(GLM-5.3), dwóch korpusów po $100$ pytań i~tego, że ten sam model
 ocenia \citep{panickssery2024llm} --- nie jest to własność całej
 klasy systemów GraphRAG.
 Połączenie obu granic daje hipotezę projektową, którą rozdział wnosi

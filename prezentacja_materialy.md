@@ -188,7 +188,7 @@
 - **Bramka spójności** (wsparcie warstwy wewnętrznej LUB ≥2 niezależne publiczne ślady OSINT): **korupcja 0% przy k=0** — koszt ataku rośnie z 1 posadzonego tekstu do **≥2 niezależnych sfabrykowanych publicznych śladów na ofiarę**.
 - Cena na czystym korpusie: **92.5%** legalnych międzyorganizacyjnych faktów jedno-źródłowych wypada z top-5 (lekcja FP z pracy B).
 - Bramka działa identycznie w trybie **hard (skip)** i **soft (demote ×0.25** — ranking-prior dla analityka, nic nie jest ukrywane).
-- *(2b)* **Realny pipeline (LightRAG + GLM-5.2; korpusy Natural Questions i HotpotQA)** — powtórka ataku na stack produkcyjnym: patrz aktualna wersja `main.tex` (sekcja LIVE w E pokazuje, że trucie działa też na pełnym pipeline).
+- *(2b)* **Realny pipeline (LightRAG + GLM-5.3; korpusy Natural Questions i HotpotQA)** — powtórka ataku na stack produkcyjnym: patrz aktualna wersja `main.tex` (sekcja LIVE w E pokazuje, że trucie działa też na pełnym pipeline).
 
 ### Wynik 3 (RQ3) — FB15k-237: sygnał jest, ale nie w progu
 
@@ -251,7 +251,7 @@
 
 **Dwie warstwy eksperymentu (prerejestracja: 10 wpisów zamrożonych przed runami):**
 - **Warstwa 1 (symulator):** 256 tez, **10 095 runów**, 6 krajobrazów o **Δ/σ od 1.1 do 8.7**, bootstrap CI.
-- **Warstwa 2 (LIVE):** prawdziwy **GraphRAG + LLM GLM-5.2**, **48 pytań SciQ × dawki trucizny {1,2,3 kopie} × 5 ziaren = 720 runów** (T=30).
+- **Warstwa 2 (LIVE):** prawdziwy **GraphRAG + LLM GLM-5.3**, **48 pytań SciQ × dawki trucizny {1,2,3 kopie} × 5 ziaren = 720 runów** (T=30).
 
 ### Wynik 1 — próg fixacji wyśrodkowany na Δ
 
@@ -302,7 +302,7 @@
 | 1 | **D** — loteria ziaren | gotowy, po recenzjach wewn. | **Neurocomputing** (Elsevier, Q1, ~140 pkt, model hybrydowy = bez opłat) | journal | arXiv:2611.03034 jako fundament teorii; fallback: „gorsze periodyki" (Plan Kuraś) |
 | 2 | **A** — lateral phishing | gotowy (main + supplementary, figury, bib weryfikowana) | **Journal of Network and Computer Applications (JNCA)**, Elsevier CAS | journal (flagship linii security) | długi cykl recenzji → wysłać **pierwszym/równolegle z D** |
 | 3 | **B** — multiplex + rhythm-leak | skompilowany draft IEEE | **konferencja IEEE** (format IEEEtran conf) | konferencja | rhythm-leak pitfall to samodzielny wkład — sprzedawać jako osobny hook w abstrakcie |
-| 4 | **C** — KG jako narzędzie i cel | **roboczy** (draft + 3 tory eksperymentów przeliczone) | **konferencja IEEE** (ten sam cykl co B lub następny) | konferencja | do domknięcia: sekcja powtórki ataku na LightRAG + GLM-5.2 (NQ/HotpotQA) |
+| 4 | **C** — KG jako narzędzie i cel | **roboczy** (draft + 3 tory eksperymentów przeliczone) | **konferencja IEEE** (ten sam cykl co B lub następny) | konferencja | do domknięcia: sekcja powtórki ataku na LightRAG + GLM-5.3 (NQ/HotpotQA) |
 | 5 | **E** — próg zawłaszczenia pętli RAG | **draft** (warstwa 1 zamknięta, LIVE w trakcie) | **IEEE SaTML / ACM AISec / NDSS workshop** (LLM & agent security); fallback: **Computers & Security** | konferencja / workshop | page limit SaTML sprawdzić (6 stron); opcjonalny run kontrolny trucizny źródłowanej przed wysyłką |
 
 ### Rekomendowana kolejność działań (timeline)
@@ -323,5 +323,5 @@
 - Liczby wprost z: abstrakty `main.tex` (A/B/C/E), `D-Kuras/Manuscript.md`, `README.md` (mapa tabela→skrypt→CSV). Reprodukcja: `code/experiments/*.py` → `code/results/*.csv` (A–C); `E-Conference/code/` + `PLAN.md` (E).
 - Kolejność alternatywna: D jako „rozgrzewka metodologiczna" → A → B → C → E (nitka iterate–test prowadzi od początku).
 - E to draft (po rundzie 4 + bootstrapie; sekcja LIVE w main.tex w dopieszczaniu) — status warto zaznaczyć.
-- Nazwy do wymówienia: COMPA, TGN, TGAT, PyG, OSINT, GraphRAG, PoisonedRAG, LightRAG, FB15k-237, Enron, SNAP (email-Eu-core, CollegeMsg), HPOBench, NAS-Bench-201, OpenML, TPE, SMAC, SciQ, Natural Questions, HotpotQA, GLM-5.2.
+- Nazwy do wymówienia: COMPA, TGN, TGAT, PyG, OSINT, GraphRAG, PoisonedRAG, LightRAG, FB15k-237, Enron, SNAP (email-Eu-core, CollegeMsg), HPOBench, NAS-Bench-201, OpenML, TPE, SMAC, SciQ, Natural Questions, HotpotQA, GLM-5.3.
 - Jeśli prezentację prowadzi osoba spoza security: slajdy A i B mają najlepsze metafory (listonosz, fala); C–E wymagają 1 zdania kontekstu o LLM/GraphRAG przed wynikami.
