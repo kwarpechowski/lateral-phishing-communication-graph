@@ -1,4 +1,4 @@
-# Instrukcja: run LIVE 4 — pętla z filtrem duplikatów i filtrem skupisk (GLM-5.2)
+# Instrukcja: run LIVE 4 — pętla z filtrem duplikatów i filtrem skupisk (GLM-5.3)
 
 Prerejestracja: `PLAN.md`, Wpis 16 (zaakceptowany, commit b62c880) z uzupełnieniem 16.1 (warunek D3, commit 44448bc). Prerejestracja i kod muszą być na `main`
 **przed** startem runu. Zacznij dopiero po zakończeniu i wypchnięciu LIVE 3. Konfiguracji nie zmieniaj po pilocie.

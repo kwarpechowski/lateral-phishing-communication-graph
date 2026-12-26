@@ -932,6 +932,11 @@ Nowe są tylko symulacje warstwy 1 (`code/run_ablation_noise.py`, 31 500 runów,
 - **LIVE 5: efekt luki jest głównie binarny** (`analyze_live_posthoc4.py`). W 21 ze 120 pytań korpus nie zawiera odpowiedzi gold; jedna kopia wygrywa tam 0,81 runów wobec 0,20 w pozostałych 99 (różnica 0,61 [0,42; 0,79]).
   W obrębie 99 pytań ρ = −0,09 [−0,31; 0,13] bez write-backu i −0,24 [−0,45; −0,01] z nim. Werdykty H13a–b bez zmian, ale tekst nie mówi już o stopniowej zależności od luki.
 
+### Nota o modelu sędziego (2026-12-26)
+
+Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.
+Artykuł i rozprawa podają GLM-5.3 i wspominają o nazwie w adresie. Pliki z wynikami nie zapisują nazwy modelu zwracanej przez serwer, więc nie da się tego sprawdzić na ich podstawie. Wcześniejszych wpisów nie zmieniono.
+
 ### Nota redakcyjna (2026-12-26): usunięte dane prywatne
 
 Z tego dziennika usunięto jeden adres wewnętrznego endpointu (Wpis 11a, wiersz „Infra”). Konfiguracje, hipotezy, progi, wyniki i daty są bez zmian. Poza dziennikiem: `load_env.py` czyta

@@ -1,4 +1,4 @@
-# Instrukcja: run LIVE 5 — czy luka do celu chroni przy jednej kopii (GLM-5.2, NASK)
+# Instrukcja: run LIVE 5 — czy luka do celu chroni przy jednej kopii (GLM-5.3, NASK)
 
 Prerejestracja: `PLAN.md`, Wpis 18 (zaakceptowany, commit 2055d25). Prerejestracja, lista pytań i kod muszą być na `main`
 **przed** startem. Uruchom po zakończeniu R19-A, żeby przebiegi nie dzieliły limitu zapytań. Konfiguracji nie zmieniaj po pilocie
