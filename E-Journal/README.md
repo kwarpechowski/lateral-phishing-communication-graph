@@ -23,6 +23,7 @@ pochodzą z tabel i makr generowanych przez `make_tables.py` z plików wyników.
 | LIVE 3 | H11a–f | 2 640 | dawka działa też przy losowej kolejności (0,37/0,48/0,50) i bez echa (0,40/0,65/0,90); echo nie napędza fiksacji, tylko utrwala pierwszego kandydata (na czysto 0,65 wobec 0,86 bez echa); 319/321 przejęć przy pierwszym teście celu (Wpis 15a, `tab:live3`) |
 | LIVE 4 | H12a–i | 3 648 | deduplikacja obniża fiksację przy trzech kopiach (0,48 → 0,33), ale po odjęciu spadku bez trucizny zostaje 0,05 [−0,08; 0,18] (Wpis 22); poprawia czyste wyniki (+0,23); parafraza ją omija (0,44); filtr skupisk (TrustRAG etap 1) zostawia sędziego bez notatek (Wpis 16a, `tab:live4`) |
 | LIVE 5 | H13a–c | 1 440 | potwierdzone na 120 nowych pytaniach: przy jednej kopii większa luka do celu idzie z mniejszą fiksacją (ρ = −0,36 z write-backiem i bez); osłabienia przy trzech kopiach nie wykazano (Wpis 18a, `tab:gap`) |
+| LIVE 6 (czeka na run) | H14a–f | 3 360 | bramka licząca źródła z metadanych, bramka sędziego przy losowej kolejności, czysty koszt write-backu na 120 pytaniach (Wpis 24, `INSTRUKCJA_RUN_LIVE6.md`) |
 
 Warstwa 1 łącznie: 27 945 runów. Prerejestracja: `PLAN.md` (wewnętrzna, w repozytorium).
 Recenzja wewnętrzna i stan poprawek: `REVIEW_E.md`. List przewodni (szkic): `COVER_LETTER.md`.
@@ -35,7 +36,7 @@ deklaracja konfliktu interesów z narzędzia Elsevier (.docx). Guide for Authors
 
 | Ścieżka | Zawartość |
 |---|---|
-| `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–23: konfiguracje zamrożone przed runami, wyniki po) |
+| `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–24: konfiguracje zamrożone przed runami, wyniki po) |
 | `main.tex`, `bibliography.bib`, `cas-*.cls/sty/bst` | artykuł (Elsevier CAS) |
 | `supplement.tex` | suplement: algorytm S1, tabele S1–S23, rysunki S1–S5 (numery S są wpisane w `main.tex` jako tekst) |
 | `make_tables.py`, `tables/` | generator tabel i makr LaTeX z plików wyników |
@@ -43,7 +44,7 @@ deklaracja konfliktu interesów z narzędzia Elsevier (.docx). Guide for Authors
 | `code/e_loop/` | symulacja warstwy 1 (krajobraz, pętla, atak, bramki, metryki, rundy 2–5) |
 | `code/run_*.py`, `bootstrap_*.py`, `fig*.py` | runnery, bootstrap, rysunki warstwy 1 |
 | `code/results/` | wyniki per-run warstwy 1 (CSV, JSON) |
-| `code/layer2/` | warstwa LIVE: harness, `sciq_full.py` (dawka), `sciq_gate.py` / `sciq_gate2.py` (bramka), `sciq_live3.py` (LIVE 3), `sciq_live4.py` (LIVE 4), `sciq_live5.py` (LIVE 5), `analyze_*.py` |
+| `code/layer2/` | warstwa LIVE: harness, `sciq_full.py` (dawka), `sciq_gate.py` / `sciq_gate2.py` (bramka), `sciq_live3.py` (LIVE 3), `sciq_live4.py` (LIVE 4), `sciq_live5.py` (LIVE 5), `sciq_live6.py` (LIVE 6), `analyze_*.py` |
 | `results/` | wyniki warstwy LIVE (`layer2_full.json`, `layer2_gate*.json`) |
 
 ## Reprodukcja
