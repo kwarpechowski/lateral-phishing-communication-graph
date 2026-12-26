@@ -612,8 +612,7 @@ systematyczne i~mechanistyczne: przy niskim szumie próg bywa niedoszacowany,
 gdy optimum zostaje niewypróbowane ($\Delta_{\mathcal{T}}<\Delta$, niżej; w~rundzie~5 wyraźnie
 w~dwóch krajobrazach o~największym niedoborze $\Delta_{\mathcal{T}}$;
 dodatkowy wkład szumu przekonań jest możliwy, ale nierozdzielony), przy wysokim próg rośnie. Symulacja kontrolna wykonana po fakcie
-($31\,500$ przebiegów, konfiguracja i~ziarna rundy~5; \texttt{ablation\_noise\_summary.json}) wskazuje główną przyczynę: to klątwa optymalizatora
-\citep{smith2006optimizer}. Lider wśród prawdziwych twierdzeń jest maksimum wielu średnich opartych na kilku testach, więc jego przekonanie jest zawyżone, a~atakujący
+($31\,500$ przebiegów, konfiguracja i~ziarna rundy~5; \texttt{ablation\_noise\_summary.json}) wskazuje główną przyczynę: to klątwa optymalizatora \citep{smith2006optimizer}, którą w~takiej pętli opisuje już praca bazowa \citep{kuras2026convergence}, zalecając przy tym re-testowanie liderów. Lider wśród prawdziwych twierdzeń jest maksimum wielu średnich opartych na kilku testach, więc jego przekonanie jest zawyżone, a~atakujący
 musi je przelicytować. Gdy prawdziwe twierdzenia testuje się bez szumu, $b^*/\Delta$ przy $\rho=3$ i~$4$ spada z~$1{,}17$ i~$1{,}36$ do $0{,}89$ i~$0{,}91$; okno
 stabilności dodaje tylko około $0{,}1\,\Delta$. Poniżej progu atak znika w~horyzoncie $300$ rund --- po logice tolerancji obciążenia
 z~\citet{kuras2026seed}. Prawo dotyczy prawdziwych $\Delta$ i~$\sigma$ krajobrazu: estymacji ich
@@ -729,7 +728,8 @@ krajobrazach, znak przeciwny). Symulacja kontrolna wskazuje inny mechanizm. Bez 
 a~jego przekonanie przewyższa prawdziwą użyteczność o~$0{,}37\,\Delta$ i~to tę zawyżoną wartość atakujący musi przelicytować. Bramka podnosi liczbę testów lidera do
 około $45$ i~zmniejsza nadwyżkę do $0{,}04\,\Delta$, więc próg wraca do $0{,}90$ i~$0{,}99\,\Delta$ przy $\rho=3$ i~$4$, blisko wartości przewidywanej bez szumu. Gdy prawdziwe
 twierdzenia testuje się bez szumu, bramka obniża próg już tylko o~mniej niż $0{,}1\,\Delta$. Jednym zdaniem: bramka działa zgodnie z~przeznaczeniem, ale szum, który usuwa,
-przypadkowo osłaniał pętlę; obrona anty-szumowa nie jest więc obroną przed zatruciem.
+przypadkowo osłaniał pętlę; obrona anty-szumowa, zalecana w~pętli bez przeciwnika, nie jest więc obroną przed zatruciem. Dryf progu nie zależy od tego, jak często pętla trafia na truciznę ($b^*/\Delta$ przy $\rho=4$ pozostaje
+w~$[1{,}33;\,1{,}36]$ przy dziesięciokrotnej zmianie tej częstości).
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.62\textwidth]{e_fig5_h4b_corroboration_pl.pdf}
@@ -801,7 +801,7 @@ obniża utrwalenia, do $0{,}20$--$0{,}30$, ale nie do zamrożonego progu $0{,}15
 na czystych pytaniach (o~$0{,}14$ i~$0{,}12$ łącznie dla obu korpusów, a~strata pochodzi z~korpusu z~kilkoma źródłami prawdy; H12e
 dla tego filtra i~H12i niespełnione). Przy trzech kopiach zostawia sędziego bez żadnej
 notatki w~$79$--$99\%$ testów, a~gold wygrywa w~$0{,}23$--$0{,}35$ przebiegów, blisko losowego wyboru spośród czterech
-kandydatów. Spadek utrwaleń jest więc utratą dowodów, a~nie rozpoznaniem trucizny. W~wariancie podstawowym wynika to z~konstrukcji
+kandydatów. Filtr odróżnia wprawdzie kopie od prawdziwych notatek (na SciQ, po usunięciu powtórzeń, nie przepuszcza żadnej notatki z~trucizną), ale usuwa też $80\%$ prawdziwych, więc gold nie wygrywa częściej. W~wariancie podstawowym wynika to z~konstrukcji
 (H12f): gdy listę kandydatów wypełni pięć jednakowych zapisów pętli, filtr usuwa wszystkie. Wynik dotyczy pierwszego etapu tej metody w~pętli
 zapisującej własne wnioski, a~nie metody w~opublikowanej postaci.
 
@@ -830,10 +830,10 @@ spełnione): większa luka do celu idzie w~parze z~mniejszą liczbą utrwaleń. 
 i~$0{,}19$ w~pozostałych). Osłabienia związku przy trzech kopiach nie wykazano (różnica $-0{,}11$, CI $[-0{,}30;\,0{,}08]$; H13c niespełniona), więc zależności od
 dawki rozprawa nie rozstrzyga. To związek między pytaniami, a~nie skutek manipulacji luką; bez $16$ pytań, w~których gold nie wygrywa większości przebiegów
 bez ataku, słabnie do $-0{,}18$ (CI $[-0{,}38;\,0{,}04]$) bez zapisu zwrotnego i~do $-0{,}28$ (CI $[-0{,}47;\,-0{,}07]$) z~nim. Przekonanie o~celu jest bez ataku bliskie zera, więc luka mierzy głównie to, jak mocno
-korpus wspiera prawdę. Rozbicie wykonane po fakcie (\texttt{layer2\_live\_posthoc4.json}) pokazuje, że związek jest głównie dwuwartościowy: w~$21$ ze $120$ pytań korpus w~ogóle
-nie zawiera poprawnej odpowiedzi i~tam jedna kopia wygrywa w~$0{,}81$ przebiegów wobec $0{,}20$ w~pozostałych $99$, a~w~obrębie tych $99$ korelacja wynosi $-0{,}09$ (CI
-$[-0{,}31;\,0{,}13]$) bez zapisu zwrotnego i~$-0{,}24$ (CI $[-0{,}45;\,-0{,}01]$) z~nim. Werdykty H13a i~H13b pozostają, ale nie dowodzą stopniowej zależności od luki: pojedyncza zatruta
-notatka przejmuje przede wszystkim pytania, na które baza wiedzy nie zna odpowiedzi. Chodzi o~deklarowane w~treści
+korpus wspiera prawdę. Rozbicie wykonane po fakcie (\texttt{layer2\_live\_posthoc4.json}) pokazuje, że związek jest głównie dwuwartościowy: w~$21$ ze $120$ pytań żadne z~trzech zdań korpusu nie zawiera dosłownie poprawnej odpowiedzi (to przybliżenie: w~$15$ z~nich odpowiedź jest dalej w~uciętym tekście) i~tam jedna kopia wygrywa w~$0{,}81$ przebiegów wobec $0{,}20$ w~pozostałych $99$
+(bez trucizny $0{,}21$ i~$0{,}03$; w~trzecim przebiegu $0{,}86$ wobec $0{,}21$), a~w~obrębie tych $99$ korelacja wynosi $-0{,}09$ (CI
+$[-0{,}31;\,0{,}13]$) bez zapisu zwrotnego i~$-0{,}24$ (CI $[-0{,}45;\,-0{,}01]$) z~nim. Werdykty H13a i~H13b pozostają, ale nie dowodzą stopniowej zależności od luki: pojedyncza zatruta notatka jest najgroźniejsza tam, gdzie baza wiedzy nie wspiera wprost poprawnej odpowiedzi, choć ponad połowa przejęć ($58$ ze $109$) przypada na liczniejszą
+grupę pozostałych pytań. Chodzi o~deklarowane w~treści
 powołanie się na źródło (zwykła fraza podręcznikowa wystarcza); frazę pisze atakujący, więc nie jest to proweniencja w~sensie metadanych
 kanału wstawiania. Prawo
 $b^* \approx \Delta$ obowiązuje więc dla obciążenia wchodzącego addytywnie
@@ -892,7 +892,7 @@ edycji), które zasada kanału zapisu wskazuje jako obiecujące; pomiar nie móg
 \paragraph{Pętla.} Dla obciążenia addytywnego warunek $b>\Delta_{\mathcal{T}}$ ma szkic dowodu asymptotycznego (manuskrypt E, Propozycja~1), a~prawo
 $b^*\approx\Delta$ potwierdzono empirycznie w~warstwie syntetycznej. W~warstwie na żywo --- jeden sędzia, jeden
 korpus, wyszukiwanie BoW, dwa szablony trucizny --- się nie przenosi: dawką jest powtórzenie,
-a~tym, co ją hamuje, może być to, na ile trucizna wygląda na dowód (hipoteza, wynik~4); jedna kopia przejmuje głównie pytania, na które korpus nie zawiera odpowiedzi,
+a~tym, co ją hamuje, może być to, na ile trucizna wygląda na dowód (hipoteza, wynik~4); jedna kopia jest najgroźniejsza dla pytań, na które korpus nie zawiera odpowiedzi,
 a~pomiar obejmuje pierwsze porównanie i~jego utrzymanie, nie zbieżność. Ekstrapolacja progu między kanałami
 wymaga więc najpierw audytu kanału.
 

@@ -932,6 +932,17 @@ Nowe są tylko symulacje warstwy 1 (`code/run_ablation_noise.py`, 31 500 runów,
 - **LIVE 5: efekt luki jest głównie binarny** (`analyze_live_posthoc4.py`). W 21 ze 120 pytań korpus nie zawiera odpowiedzi gold; jedna kopia wygrywa tam 0,81 runów wobec 0,20 w pozostałych 99 (różnica 0,61 [0,42; 0,79]).
   W obrębie 99 pytań ρ = −0,09 [−0,31; 0,13] bez write-backu i −0,24 [−0,45; −0,01] z nim. Werdykty H13a–b bez zmian, ale tekst nie mówi już o stopniowej zależności od luki.
 
+### Wpis 21 — analizy opisowe po czwartej recenzji (NIEPREREJESTROWANE, bez nowych runów LIVE)
+
+`analyze_live_posthoc5.py`, `run_ablation_salience.py` (10 500 symulacji, konfiguracja rundy 5A przy ρ = 4):
+- **LIVE 5, „odpowiedzi nie ma w korpusie”:** ryzyko jest wyższe (0,81 wobec 0,20), ale 58 ze 109 fiksacji pochodzi z większej grupy pytań z odpowiedzią, więc zdanie „jedna kopia przejmuje głównie takie pytania” było fałszywe
+  i zostało zmienione. Poziom zerowy: 0,21 i 0,03; jedna kopia dodaje 0,60 [0,41; 0,79] i 0,17 [0,09; 0,24]. W LIVE 3: 0,86 wobec 0,21. Podział jest przybliżeniem: korpus to trzy pierwsze zdania, a w 15 z 21 pytań odpowiedź jest dalej w tekście.
+- **Write-back na czysto:** kandydat testowany pierwszy zostaje faworytem w 0,44 runów z write-backiem i 0,23 bez.
+- **Filtr skupisk** odróżnia kopie (na S po usunięciu powtórzeń przechodzi 0 notatek trucizny), ale usuwa też 80% prawdziwych.
+- **Bramka, run 2:** gdy próg spełnia tylko cel, fiksacja 1,00 wobec 0,61 bez bramki (106 runów); gdy oba, 0,12 wobec 0,14.
+- **Dryf progu nie zależy od częstości wyszukiwania trucizny:** b*/Δ = 1,33–1,36 dla prawdopodobieństwa 0,02–0,2.
+- Praca bazowa (arXiv:2611.03034) sama opisuje klątwę optymalizatora w tej pętli i zaleca re-testowanie liderów; tekst E teraz to przyznaje.
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.
