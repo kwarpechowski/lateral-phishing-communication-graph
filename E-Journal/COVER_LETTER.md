@@ -2,7 +2,6 @@
   [DOI]   DOI archiwum Zenodo pracy E (KBS wymaga zlozenia danych w repozytorium i linku przy zgloszeniu)
   [C/D]   decyzja autorow: czy proponujemy recenzentom powiazane rekopisy
   [EMAIL] adres korespondencyjny: w main.tex jest kwarpechowski@kozminski.edu.pl, w liscie A kamil.warpechowski@kozminski.edu.pl - ujednolicic
-  [KLECZ] e-mail D. Kleczynskiego
   Osobno: highlights.txt, deklaracja konfliktu interesow (.docx z narzedzia Elsevier). Recenzja single anonymized. -->
 
 # Cover letter — Knowledge-Based Systems
@@ -44,4 +43,4 @@ pkuras@kozminski.edu.pl
 
 Daniel Kleczyński
 Rzeszów University of Technology, Rzeszów, Poland
-[KLECZ]
+d.kleczynski@prz.edu.pl
