@@ -7,7 +7,7 @@ Wersja konferencyjna (`E-Conference/`, IEEEtran) usunięta 19.12.2026.
 
 ## Stan (26.12.2026)
 
-Artykuł: `main.tex`, ok. 22 strony, kompiluje się (`tectonic main.tex`). Wszystkie liczby w tekście
+Artykuł: `main.tex`, ok. 19 stron plus suplement (`supplement.tex`, 7 stron), kompiluje się (`tectonic main.tex`). Wszystkie liczby w tekście
 pochodzą z tabel i makr generowanych przez `make_tables.py` z plików wyników.
 
 | Runda | Hipotezy | Runy | Kluczowy wynik |
@@ -36,6 +36,7 @@ sprawdzenie wymagań w Guide for Authors KBS (nieodczytane, strona wydawcy bloku
 |---|---|
 | `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–16: konfiguracje zamrożone przed runami, wyniki po) |
 | `main.tex`, `bibliography.bib`, `cas-*.cls/sty/bst` | artykuł (Elsevier CAS) |
+| `supplement.tex` | suplement: tabele S1–S11, rysunki S1–S4 (numery S są wpisane w `main.tex` jako tekst) |
 | `make_tables.py`, `tables/` | generator tabel i makr LaTeX z plików wyników |
 | `figures/` | rysunki do artykułu (fig4–fig9) |
 | `code/e_loop/` | symulacja warstwy 1 (krajobraz, pętla, atak, bramki, metryki, rundy 2–5) |
@@ -55,6 +56,7 @@ python code/run_round4.py && python code/bootstrap_bstar.py
 python code/run_round5.py && python code/bootstrap_round5.py
 python make_tables.py              # tabele i makra
 tectonic main.tex                  # artykuł
+tectonic supplement.tex            # suplement
 ```
 
 Warstwa LIVE wymaga dostępu do API (instrukcje: `INSTRUKCJA_RUN_BRAMKA.md`, `INSTRUKCJA_RUN_BRAMKA2.md`, `INSTRUKCJA_RUN_LIVE3.md`).

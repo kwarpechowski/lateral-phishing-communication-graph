@@ -826,6 +826,19 @@ Liczby z `results/layer2_live4_summary.json` (`analyze_live4.py`, odtworzone bez
 - **D0 powtarza C2 z LIVE 3** (opisowo): 0,35 / 0,48 wobec 0,37 / 0,50 przy 1 i 3 kopiach.
 - **Odstępstwa infrastrukturalne** (commit 6df5406): 4 wątki, odstęp 0,5 s, endpoint jak w LIVE 3; 12 runów po błędach API wykonano ponownie; etap K raz wznowiono.
 
+### Wpis 17 — analizy opisowe po recenzji (2026-12-26, NIEPREREJESTROWANE, bez nowych runów)
+
+Po niezależnym przeglądzie policzono na istniejących danych (`code/layer2/analyze_live_posthoc2.py`, `results/layer2_live_posthoc2.json`):
+- **Luka do celu a fiksacja przy każdej dawce** (Spearman po 48 pytaniach). Przy jednej kopii korelacja jest ujemna w pięciu z pięciu układów LIVE 3 i 4
+  (−0,45 do −0,50, CI 95% bez zera), przy trzech bliska zera poza stałą kolejnością (−0,27) i LIVE 4 na SciQ (−0,21). Bez 5 pytań bez notatek w korpusie jest słabsza (−0,30 do −0,40,
+  dwa z pięciu CI obejmują zero). Werdykt H11f (dawka 3) bez zmian: niespełniona. Wynik wymaga runu potwierdzającego.
+- **Echo a kolejność** (z echem minus bez): przy jednej kopii +0,24 [0,11; 0,37], gdy cel jest przed gold, i −0,29 [−0,43; −0,16], gdy po nim; łącznie −0,03.
+  Zdanie „echo nie napędza przejęcia” zastąpiono „echo wzmacnia prowadzącego”.
+- **Bramka w runie z Wpisu 14** z korektą na cztery komórki (CI 98,75%): trzy nadal bez zera, T1 × 3 nie: +0,10 [−0,02; 0,23].
+- **Zgodność ziaren** (0/5 lub 5/5) przy trzech kopiach: 0,69 w runie głównym, 0,19 przy losowej kolejności z echem, 0,94 bez echa.
+- **H12a:** dolna granica CI 99% zależy od ziarna bootstrapu (0,004 albo 0,000), więc tekst nazywa wynik granicznym.
+- **Ochrona przez redundantny korpus** zależała od kolejności: parafraza, jedna kopia, bez bramki 0,004 (gold pierwszy) wobec 0,30 (losowo).
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*

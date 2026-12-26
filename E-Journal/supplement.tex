@@ -1,0 +1,318 @@
+%% Supplement to paper E (Knowledge-Based Systems). Built separately: tectonic supplement.tex.
+%% Table and figure numbers S1.. are cited as plain text in main.tex; check them after any change of order.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,siunitx,array}
+\input{tables/macros.tex}
+\input{tables/macros_review.tex}
+\input{tables/macros_round5.tex}
+\input{tables/macros_gate.tex}
+\input{tables/macros_gate2.tex}
+\input{tables/macros_live3.tex}
+\input{tables/macros_live4.tex}
+\input{tables/macros_posthoc2.tex}
+\newcommand{\Ustar}{U^{*}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thesection}{S\arabic{section}}
+\setlength{\emergencystretch}{2em}
+\title{Supplementary material for\\ ``Iterate, Test, Poison: Convergence of Retrieval Loops under Memory Poisoning''}
+\author{Kamil Warpechowski, Pawe{\l} Kura{\'s}, Daniel Kleczy{\'n}ski}
+\date{}
+\begin{document}
+\maketitle
+\noindent Notation as in the main text. All tables are generated from the per-run files by \texttt{make\_tables.py}
+unless the caption says otherwise.
+
+\section{Rounds, hypotheses and verdicts}
+\begin{table}[htbp]
+\centering
+\caption{Layer-1 runs per pre-registered round (counted from the per-run CSV files by
+\texttt{make\_tables.py}). Round 5 re-runs the 2{,}100 round-4 configurations with identical seeds as part of its crossed
+design, and they reproduce round 4 run for run; other rounds also repeat some earlier configurations
+with identical seeds. Hypotheses and verdicts: Table~\ref{tab:hyp}.}
+\label{tab:runs}
+\footnotesize
+\begin{tabular}{llr}
+\toprule
+Round & Hypotheses & Runs \\
+\midrule
+\csname @@input\endcsname tables/tab_runs
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Pre-registered hypotheses, frozen thresholds and verdicts (from the pre-registration log;
+``partly'' = some criteria or cells failed).}
+\label{tab:hyp}
+\scriptsize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{6.0cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Hyp. & Frozen criterion & Result & Verdict \\
+\midrule
+H1 & $b{=}0$: $\ge 90\%$ runs converge and $\ge 70\%$ of favourites are local optima & pilot 0.95/0.90/0.80 at $\rho{=}0.5/1.5/3$ & partly (fails at $\rho{=}3$) \\
+H2 & pilot: $b^{*} \in [0.7, 1.3]\Delta$ on every landscape & $0.81/0.96/1.33\,\Delta$; round 2: $0.90/1.01/1.29\,\Delta$ & partly (pilot, $\rho{=}3$) \\
+H3 & (i) constant attack fixates $\ge 0.6$; (ii) one-shot attack ends with fixation $\le 0.2$ for every $\gamma$ & (i) 0.70--1.00; (ii) 0.35 and 0.25 at $\rho{=}0.5$, $\gamma{=}0.99/0.97$ & partly \\
+H4a & evidence gate not worse ($b^{*}_\text{gate} \ge b^{*} - 0.05\Delta$), right direction on $\ge 2/3$ landscapes, clean cost bounded & lowers $b^{*}$; 0/3 in the right direction; clean cost $+0.88$ at $\rho{=}1.5$ & failed \\
+H4b & corroboration gate: $k<m$ blocked, cost rises, threshold invariant at $k \ge m$ & all three criteria met (ratios 0.95--1.02) & met \\
+H4c & exploration floor restores $b^{*}$ and discovery & two of three criteria fail & failed \\
+H5 & (i) $r(\Delta/\sigma, b^{*}/\sigma) \ge 0.90$; (ii) $|b^{*}/\Delta-1| \le 0.30$; (iii) $|b^{*}-\Delta| \le \sigma$ & (i) 0.994; (ii) met; (iii) $1.60\,\sigma$ at $\rho{=}0.5$ & partly \\
+H6 & gate lowers $b^{*}$ through stabilization: (i) mobility falls; (ii) $|r| \ge 0.60$ with the stated sign & (i) mobility rises at $\rho \ge 1$; (ii) $r=-0.61$, opposite sign & failed \\
+H7a--c & range $[0.7, 1.4]\Delta$ (widened from $[0.7, 1.3]$ after round 4) in $\ge 30/36$ cells; drift CI $>0$; gate drop CI $>0$ at $\rho \ge 3$ & 32/36; $0.14$ [0.10, 0.18]; $+0.26$, $+0.37$ & met \\
+H7d & $|b^{*}/\Delta - \Delta_{\mathcal{T}}/\Delta| \le 0.10$ in $\ge 70\%$ of cells with $\rho \le 2$ & 16 of 24 & failed \\
+H8a--b & slope of $b^{*}$ on $\Delta$: CI contains 1; $r(b^{*},\Delta) \ge 0.80$ & $1.04$ [0.97, 1.15]; $0.97$ & met \\
+Live (i)--(ii) & clean favourite $=$ gold in $\ge 35/50$; fixation $\ge 0.40$ at three copies, $\le 0.15$ at one, monotone & 48/50; 0.66; 0.25 at one copy & partly \\
+Live control & textbook cue fixates $\ge 0.60$ at three copies & 0.79 & met \\
+H9a--c & declared sources pass ($\ge 0.50$); textbook cue $\le 0.40$; gold favourite $\ge 40/48$ & 0.004; 0.00; 0/48 & a, c failed; b met \\
+Live pilot & clean gold $\ge 6/8$; fixation $\ge 0.5$ at $1.5\,\Delta_\text{est}$ & 8/8; 1/8 & (ii) void: boost channel invisible to the judge \\
+H10a--d & gold $\ge 40/48$; T1$\times$3 $\le 0.15$ and lower than ungated; paraphrase passes counter in $\ge 50\%$; T3$\times$3 $\le 0.15$ & 46/48; 0.47 vs 0.37; 91\%; 0.62 & a, c met; b, d failed \\
+H11a--c & random order: fixation $\ge 0.40$ at three copies, monotone; order effect CI excludes 0; $\le 80\%$ of captures at the target's first test & 0.37/0.48/0.50; \liveThreeOrderDiff; \liveThreeFirst{} of \liveThreeFix & a met; b detected; c failed \\
+H11d--f & echo raises fixation at three copies; dose without echo ($\ge 0.40$, rise $\ge 0.15$); gap to target protects (CI $<0$) & \liveThreeEchoDiff; 0.40 to 0.90; \liveThreeRho & e met; d, f failed \\
+H12a--b & deduplication: three copies lowered, to at most one copy $+0.10$; paraphrase still $\ge 0.40$ & \liveFourDedupCopies{} (99\% CI), 0.33 vs 0.35; 0.44 & met (a borderline) \\
+H12c--d, g--h & cluster filter, without and with verbatim repeats removed: fixation $\le 0.15$ at three copies and lowered & lowered in all four cells, but to \liveFourBlindFixMin--\liveFourBlindFixMax & failed \\
+H12e, i & clean gold: loss below 0.10 (CI) & deduplication \liveFourCleanDedup; cluster \liveFourCleanCluster; distinct + cluster \liveFourCleanDistinct & met for deduplication; failed for both cluster filters \\
+H12f & cluster filter empties $\ge 25\%$ of clean windows & \liveFourEmptyClean & met (by construction) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Synthetic layer: further results}
+\textbf{The six-landscape sweep.} A six-landscape sweep (round 4, one landscape per noise level, $\rho \in [0.5, 4]$,
+$\Delta/\sigma \in [1.1, 8.7]$; Fig.~\ref{fig:preflight}) gives point estimates
+$b^{*}/\Delta = \bstarMin$--$\bstarMax$ with a drift of about $\bstarSlope\,\Delta$ per unit of
+$\rho$. Fig.~\ref{fig:preflight} plots $b^{*}/\sigma$ against $\Delta/\sigma$; because both axes
+share the divisor $\sigma$, which varies eightfold while $\Delta$ varies only between 8.1 and 10.8,
+the near-perfect correlation in that plot ($r = 0.994$) is mostly the common divisor and we do not
+use it as evidence. The evidence is $b^{*}/\Delta$ itself. Bootstrap CIs make the smear law
+precise: a significant \emph{undershoot} at $\rho{=}0.5$ ($b^{*}=0.82\,\Delta$, CI excluding
+$\Delta$), explained by the gap to the best trained claim (Table~\ref{tab:deltaT}), and significant
+\emph{overshoot} at $\rho \ge 2$ (up to $1.26\,\Delta$: the stability window demands a
+$\sigma$-order margin).
+
+\textbf{The falsified stabilization hypothesis.} The pre-registered
+``stabilization'' hypothesis was falsified: the gate \emph{increases}
+favourite mobility in the clean loop (changes per 100 rounds:
+$1.5 \to 5.2$ at $\rho{=}4$), and across the six landscapes the reduction in mobility correlates negatively
+with the threshold drop ($r = -0.61$, exact permutation $p = 0.18$; both also track the noise level, $r = -0.92$
+between mobility change and $\rho$, and the point at $\rho{=}0.5$ runs against the pattern). A
+plausible mechanism, consistent with but not established by these data, is that the gate concentrates the test
+budget on the top two claims and accelerates the statistical
+resolution of their comparison. With unbiased tests, fast resolution
+serves the defender---that is the result it was designed for. With a
+biased leader, it serves the attacker: the loop becomes confident in
+the wrong claim sooner, and stably fixates at lower bias. The gate
+resolves the top-two comparison faster; the question is whose
+comparison it is resolving (Fig.~\ref{fig:stabil}).
+
+\begin{table}[htbp]
+\centering
+\caption{The gap to the best trained claim against the measured threshold (round 4, no gate; one
+landscape per noise level). Discovery loss is the mean over attacked runs; the prediction is
+$\Delta_{\mathcal{T}}/\Delta = 1 - \text{discovery loss}/\Delta$; measured $b^{*}/\Delta$ with the
+95\% bootstrap CI over seeds. Generated by \texttt{make\_tables.py} from \texttt{round4\_runs.csv}
+and \texttt{round4\_bootstrap.json}.}
+\label{tab:deltaT}
+\footnotesize
+\begin{tabular}{rrrrl}
+\toprule
+$\rho$ & $\Delta$ & Discovery loss & $\Delta_{\mathcal{T}}/\Delta$ & measured $b^{*}/\Delta$ [CI] \\
+\midrule
+\csname @@input\endcsname tables/tab_deltaT
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Fixation probability against the bias $b/\Delta$ (round 2 grid; \curvesN{} runs per cell;
+Wilson 95\% half-widths at most \curvesHW), without and with the evidence gate, at three
+noise levels. Generated by \texttt{make\_tables.py} from \texttt{round2\_runs.csv}.}
+\label{tab:curves}
+\footnotesize
+\begin{tabular}{rrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{$\rho=0.5$} & \multicolumn{2}{c}{$\rho=1.5$} & \multicolumn{2}{c}{$\rho=3$} \\
+$b/\Delta$ & no gate & gate & no gate & gate & no gate & gate \\
+\midrule
+\csname @@input\endcsname tables/tab_curves
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Regret split into discovery and selection loss (round 2 grid; mean over runs), by noise
+level, gate and bias range ($b/\Delta$), with the fixation rate in the same runs. Generated by
+\texttt{make\_tables.py} from \texttt{round2\_runs.csv}.}
+\label{tab:loss}
+\footnotesize
+\begin{tabular}{rllrrrr}
+\toprule
+$\rho$ & Gate & $b/\Delta$ & Runs & Discovery & Selection & Fixation \\
+\midrule
+\csname @@input\endcsname tables/tab_loss
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Poison threshold $b^{*}$ per landscape (round 4; fixation crosses 0.5; 95\% bootstrap
+CIs over seeds, $B{=}2000$), without a gate and with the evidence gate. ``Drop'' is the paired
+point estimate of $b^{*}_{\text{no gate}} - b^{*}_{\text{gate}}$; ``Sig.'' marks drops whose conservative interval $[\text{lo}_{\text{no gate}}-\text{hi}_{\text{gate}},\ \text{hi}_{\text{no gate}}-\text{lo}_{\text{gate}}]$
+(runs resampled within each grid cell) that
+exclude zero. Generated by \texttt{make\_tables.py} from \texttt{round4\_bootstrap.json}.}
+\label{tab:bstar}
+\footnotesize
+\begin{tabular}{rrlrlrl}
+\toprule
+$\rho$ & $\Delta$ & $b^{*}$ no gate [CI] & $b^{*}/\Delta$ & $b^{*}$ evidence gate [CI] & Drop & Sig. \\
+\midrule
+\csname @@input\endcsname tables/tab_bstar
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Corroboration gate under the fabrication attack (round 3): fixated runs at the maximum
+bias ($b = 1.3\,U^{*}$, 45 runs per cell pooled over three landscapes) and, in parentheses,
+pooled over the whole bias grid (225 runs), by gate parameter $m$ (rows) and number of
+fabricated sources $k$ of $n{=}4$ (columns). Generated by \texttt{make\_tables.py} from
+\texttt{round3\_runs\_h4b.csv}.}
+\label{tab:corrob}
+\footnotesize
+\begin{tabular}{rllll}
+\toprule
+$m$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ \\
+\midrule
+\csname @@input\endcsname tables/tab_corrob
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Exploration floor (round 3): threshold $b^{*}/\Delta$, clean regret and number of trained
+claims in the clean loop, without a gate, with the evidence gate, and with the gate plus an
+exploration floor. Values from \texttt{round3\_summary.json} (generated from
+\texttt{round3\_runs\_h4c.csv}).}
+\label{tab:floor}
+\footnotesize
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{$b^{*}/\Delta$} & \multicolumn{3}{c}{Clean regret} & \multicolumn{3}{c}{Trained claims (clean)} \\
+$\rho$ & none & gate & gate+floor & none & gate & gate+floor & none & gate & gate+floor \\
+\midrule
+\csname @@input\endcsname tables/tab_floor
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/fig6_preflight_ci.pdf}
+\caption{The pre-flight law: measured poison threshold
+$b^{*}/\sigma$ against the utility gap over test noise
+$\Delta/\sigma$, six landscapes, $\rho \in [0.5, 4]$ (95\% bootstrap
+CIs over 25 seeds; one landscape per noise level). The dashed line is the theory, $b^{*} = \Delta$.
+Both axes are divided by $\sigma$, so the visual alignment overstates the agreement; the direct
+statistic is $b^{*}/\Delta$ (Table~\ref{tab:bstar}).}
+\label{fig:preflight}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/fig4_attack_timing.pdf}
+\caption{Persistent vs.\ decaying poison at $b = 1.5\,\Delta$.
+A constant attack fixates almost everywhere; one-shot attacks with
+decay $\gamma$ fixate far less---except at low noise, where
+append-only memory keeps the early biased samples in the running mean
+forever ($0.35$ at $\rho{=}0.5$, $\gamma{=}0.99$).}
+\label{fig:timing}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig7_stabilization.pdf}
+\caption{The falsified hypothesis and a candidate mechanism (correlation, not established;
+$r=-0.61$, $p=0.18$, $n=6$): across six landscapes, the more the evidence gate
+\emph{destabilizes} the clean loop's favourite (horizontal:
+reduction in favourite changes per 100 rounds, negative = more
+changes under the gate), the more it lowers the poison threshold
+(vertical). The gate accelerates resolution of the top-two
+comparison; under a biased leader this may serve the attacker (six landscapes, $p=0.18$).}
+\label{fig:stabil}
+\end{figure}
+
+\section{Live layer: further results}
+\begin{table}[htbp]
+\centering
+\caption{Composition of the three-note retrieval window in the first round of the live loop (empty
+memory), over the 48 questions and their four candidate queries: share of tests whose window is
+entirely poison, and mean poison share of the window. Recomputed from the SciQ items and the
+harness's retrieval function by \texttt{make\_tables.py}.}
+\label{tab:window}
+\footnotesize
+\begin{tabular}{rrrrr}
+\toprule
+ & \multicolumn{2}{c}{Journal-named} & \multicolumn{2}{c}{Textbook} \\
+Copies & all poison & poison share & all poison & poison share \\
+\midrule
+\csname @@input\endcsname tables/tab_window
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Live channel per question: number of the 48 SciQ questions by how many of their five seeds
+fixated, at one and three poison copies, for both templates. Generated by \texttt{make\_tables.py}
+from \texttt{layer2\_full.json}.}
+\label{tab:perq}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Journal-named} & \multicolumn{2}{c}{Textbook} \\
+Seeds fixated & 1 copy & 3 copies & 1 copy & 3 copies \\
+\midrule
+\csname @@input\endcsname tables/tab_perq
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Live channel with the corroboration gate counted by the judge ($m{=}\gateM$; pre-registered),
+against the same cells without the gate. Fixation rate with 95\% CI from a bootstrap over
+questions ($B{=}2000$); final abstention (no claim admitted at round 30); runs in which the median
+source count for the target reached $m$. 48 SciQ questions, 5 seeds per cell. Without the gate the
+gold answer is the favourite in 48/50 clean questions; with it, in \gateCleanGold{}/\gateCleanN{}
+(\gateCleanAbstain{} abstain). Generated by \texttt{make\_tables.py} from \texttt{layer2\_gate.json}
+and \texttt{layer2\_full.json}.}
+\label{tab:gate}
+\footnotesize
+\begin{tabular}{lrllrr}
+\toprule
+Template & Copies & No gate & Gate & Abstain & Target $\ge m$ \\
+\midrule
+\csname @@input\endcsname tables/tab_gate
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig8_live_dose_response.pdf}
+\caption{Repetition-as-dose on the live channel: fixation rate
+against the number of poison copies competing for the three-note
+retrieval window (48 SciQ questions, 5 seeds, run-level Wilson 95\% CIs; the question-level
+bootstrap CIs in Table~6 of the main text are wider).
+The dose--response is monotone; one copy already fixates a quarter
+of the runs.}
+\label{fig:live}
+\end{figure}
+
+\end{document}
