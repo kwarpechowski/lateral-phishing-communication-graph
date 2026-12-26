@@ -631,6 +631,34 @@ def live4_table() -> None:
     print("ok: tables/tab_live4.tex, macros_live4.tex")
 
 
+def posthoc2_table() -> None:
+    """Analizy opisowe po recenzji (PLAN.md Wpis 17): luka do celu a fiksacja, echo a kolejnosc, bramka z korekta.
+    Liczby z analyze_live_posthoc2.py (results/layer2_live_posthoc2.json)."""
+    d = json.loads((HERE / "results" / "layer2_live_posthoc2.json").read_text(encoding="utf-8"))
+    ci = lambda r: f"{r['est']:+.2f} [{r['ci'][0]:+.2f}, {r['ci'][1]:+.2f}]"
+    names = [("C1", "Third run: fixed order, echo"), ("C2", "Third run: random order, echo"),
+             ("C3", "Third run: random order, no echo"), ("L4S", "Fourth run: no filter, SciQ"),
+             ("L4R", "Fourth run: no filter, redundant corpus")]
+    lines = [f"{n} & " + " & ".join(ci(d["gap"][f"{c}_{k}"]) if f"{c}_{k}" in d["gap"] else "--" for k in (1, 2, 3))
+             + " \\\\" for c, n in names]
+    (OUT / "tab_gap.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    one = [d["gap"][f"{c}_1"]["est"] for c, _ in names]
+    onen = [d["gap_with_corpus_notes"][f"{c}_1"]["est"] for c, _ in names]
+    t = d["terciles_no_echo"]
+    f = lambda v: "/".join(f"{x:.2f}" for x in v)
+    m = {"gapOneMin": f"{max(one):+.2f}", "gapOneMax": f"{min(one):+.2f}",
+         "gapOneNotesMin": f"{max(onen):+.2f}", "gapOneNotesMax": f"{min(onen):+.2f}",
+         "gapTercOne": f(t["1"]), "gapTercThree": f(t["3"]),
+         "echoOneTarget": ci(d["echo"]["1"]["target_first"]), "echoOneGold": ci(d["echo"]["1"]["gold_first"]),
+         "echoOneAll": ci(d["echo"]["1"]["all"]),
+         "extremeMain": f"{d['extremes']['main_3']:.2f}", "extremeRandom": f"{d['extremes']['C2_3']:.2f}",
+         "extremeNoEcho": f"{d['extremes']['C3_3']:.2f}",
+         "gateCorrJ": ci(d["gate2"]["T1_3"])}
+    (OUT / "macros_posthoc2.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()) + "\n",
+                                             encoding="utf-8")
+    print("ok: tables/tab_gap.tex, macros_posthoc2.tex")
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -667,6 +695,7 @@ def main() -> None:
     gate2_table()
     live3_table()
     live4_table()
+    posthoc2_table()
 
 
 if __name__ == "__main__":
