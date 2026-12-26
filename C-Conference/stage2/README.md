@@ -1,7 +1,7 @@
 # Stage 2 — corroboration gate in a real GraphRAG pipeline (RQ2b)
 
 Pipeline: LightRAG 1.5.7 (chunking, LLM entity/relation extraction, embedding
-retrieval) + GLM-5.2 (extraction & answering LLM, served via an
+retrieval) + GLM-5.3 (extraction & answering LLM, served via an
 OpenAI-compatible endpoint) + bge-small-en-v1.5
 embeddings. Protocol: PoisonedRAG on Natural Questions (target questions,
 victim corpus = top-5 passages/question), cumulative attack states:

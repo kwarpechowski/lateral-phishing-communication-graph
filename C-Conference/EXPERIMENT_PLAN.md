@@ -1,5 +1,8 @@
 # EXPERIMENT_PLAN.md — Paper C: independent corroboration as a defense of GraphRAG against knowledge poisoning
 
+> **Nota o modelu (26.12.2026):** ten dziennik i kod nazywają model GLM-5.2, bo tak brzmi nazwa w adresie usługi (`glm-5-2`). Według informacji autora adres kierował do **GLM-5.3** we wszystkich
+> przebiegach. Artykuł i rozprawa podają GLM-5.3. Wcześniejszych wpisów nie zmieniono; pliki wyników nie zapisują nazwy modelu zwracanej przez serwer.
+
 Pre-registered plan (rule 2 of the rebuild brief). **No experiment in the
 pre-registered grids below is run before this plan is committed.** Changes to
 this plan are appended to §7 with a dated justification.
