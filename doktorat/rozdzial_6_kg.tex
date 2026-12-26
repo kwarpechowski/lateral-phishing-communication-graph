@@ -611,14 +611,18 @@ samo zestrojenie $b^*\approx\Delta$, a~nie współczynnik $r$. Odchyłki są
 systematyczne i~mechanistyczne: przy niskim szumie próg bywa niedoszacowany,
 gdy optimum zostaje niewypróbowane ($\Delta_{\mathcal{T}}<\Delta$, niżej; w~rundzie~5 wyraźnie
 w~dwóch krajobrazach o~największym niedoborze $\Delta_{\mathcal{T}}$;
-dodatkowy wkład szumu przekonań jest możliwy, ale nierozdzielony), przy wysokim --- margines stabilności
-$\sigma^2/\Delta^2$ go podnosi. Poniżej progu atak znika w~horyzoncie $300$ rund --- po logice tolerancji obciążenia
+dodatkowy wkład szumu przekonań jest możliwy, ale nierozdzielony), przy wysokim próg rośnie. Symulacja kontrolna wykonana po fakcie
+($31\,500$ przebiegów, konfiguracja i~ziarna rundy~5; \texttt{ablation\_noise\_summary.json}) wskazuje główną przyczynę: to klątwa optymalizatora
+\citep{smith2006optimizer}. Lider wśród prawdziwych twierdzeń jest maksimum wielu średnich opartych na kilku testach, więc jego przekonanie jest zawyżone, a~atakujący
+musi je przelicytować. Gdy prawdziwe twierdzenia testuje się bez szumu, $b^*/\Delta$ przy $\rho=3$ i~$4$ spada z~$1{,}17$ i~$1{,}36$ do $0{,}89$ i~$0{,}91$; okno
+stabilności dodaje tylko około $0{,}1\,\Delta$. Poniżej progu atak znika w~horyzoncie $300$ rund --- po logice tolerancji obciążenia
 z~\citet{kuras2026seed}. Prawo dotyczy prawdziwych $\Delta$ i~$\sigma$ krajobrazu: estymacji ich
 z~czystych rund i~wyboru najgorszego celu nie testowano, prerejestrowane kryterium $|b^*-\Delta|\le\sigma$
 nie zostało spełnione przy $\rho=0{,}5$ ($1{,}6\,\sigma$), a~pasmo $[0{,}7;\,1{,}4]\Delta$ poszerzono po rundzie~4
 z~wcześniejszego $[0{,}7;\,1{,}3]\Delta$; przy niskim szumie próg spadł na jednym krajobrazie do $0{,}54\,\Delta$,
-więc obrońca powinien zakładać progi bliskie połowie prawdziwej luki. Także zbieżność bez ataku nie spełnia prerejestrowanego progu $90\%$
-przy $\rho=3$ ($72\%$ w~rundzie~2).
+w~przebiegach, które nie znalazły najlepszego prawdziwego twierdzenia,
+więc obrońca powinien liczyć się z~luką do najlepszego twierdzenia znalezionego dotąd. Także zbieżność bez ataku nie spełnia prerejestrowanego progu $90\%$
+przy $\rho=3$ ($72\%$ w~rundzie~2), a~w~większej rundzie~5 wynosi $95\%$ przy $\rho\le1$, $85\%$ przy $\rho=1{,}5$ i~$61\%$ przy $\rho=4$.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.7\textwidth]{e_fig6_preflight_ci_pl.pdf}
@@ -632,15 +636,16 @@ manuskryptu E wskazała dwie słabości rundy 4: jeden krajobraz na poziom szumu
 Prerejestrowana runda 5 ($17\,850$ przebiegów) usuwa obie. Przy stałym szumie ($\rho=1$)
 zmiana rangi celu przesuwa lukę $\Delta$ od $2{,}8$ do $17{,}4$, a~nachylenie $b^*$
 względem $\Delta$ (efekty stałe krajobrazu, bootstrap po krajobrazach) wynosi
-$1{,}04$ [$0{,}97$; $1{,}15$], przy $r(b^*,\Delta)=0{,}97$ na 30 komórkach --- próg śledzi lukę
-jeden do jednego. W~projekcie krzyżowym (sześć krajobrazów $\times$ sześć poziomów szumu)
+$1{,}04$ [$0{,}97$; $1{,}15$], przy $r(b^*,\Delta)=0{,}97$ na 30 komórkach. Te dwie statystyki słabo rozróżniają hipotezy, bo siatka obciążeń jest wielokrotnością $\Delta$ (losowe progi
+z~siatki dają $r\ge0{,}80$ w~$70\%$ losowań); mocniejszy jest sam stosunek $b^*/\Delta$, który przy sześciokrotnej zmianie luki pozostaje w~$[0{,}58;\,1{,}07]$. W~projekcie krzyżowym (sześć krajobrazów $\times$ sześć poziomów szumu)
 $b^*/\Delta$ mieści się w $[0{,}7; 1{,}4]$ w~32 z~36 komórek i~rośnie z~szumem o $0{,}14$
 [$0{,}10$; $0{,}18$] na jednostkę $\rho$; spadek progu pod bramką dowodową jest istotny przy
 $\rho=3$ ($0{,}26\,\Delta$) i $\rho=4$ ($0{,}37\,\Delta$), a~przy $\rho\le2$ jego CI obejmuje zero.
 Jedna z~sześciu hipotez rundy (trafność przewidywania przez $\Delta_{\mathcal{T}}$ w~granicach
 $0{,}1\,\Delta$) nie spełniła progu (16 z~24 komórek wobec wymaganych 70\%) i~jest
 raportowana jako niespełniona; sześć z~ośmiu chybień to przestrzelenia przy $\rho\ge1{,}5$, więc $\Delta_{\mathcal{T}}$
-jest użyteczną poprawką tylko przy najniższym szumie (\texttt{E-Journal/code/results/round5\_bootstrap.json}).
+jest dla średnich komórek użyteczną poprawką tylko przy najniższym szumie (\texttt{E-Journal/code/results/round5\_bootstrap.json}). Dla pojedynczych przebiegów
+(analiza po fakcie) reguła „utrwalenie wtedy i~tylko wtedy, gdy $b>\Delta_{\mathcal{T}}$ tego przebiegu” jest trafna w~$99\%$ przypadków przy $\rho=0{,}5$ i~w~$90\%$ przy $\rho=2$.
 
 Próg ma ścisłą postać graniczną. Jeżeli testy celu $t$ są obciążone o $b$,
 pętla w~istocie estymuje użyteczność $U_b(p) = U(p) + b\,\mathbb{1}[p=t]$;
@@ -681,8 +686,8 @@ i \citet{kuras2026convergence}; sekcja stosuje je jako narzędzia.
 własnego wkładu numerycznego względem współautorów prac
 powiązanych --- lista konkretnych eksperymentów do uzupełnienia]}
 
-\paragraph{Wynik 2: bramki w~reżimie pętli --- i~odwrócenie obrony
-statystycznej.} Bramka korroboracji zachowuje się w~pętli jak
+\paragraph{Wynik 2: bramki w~reżimie pętli --- i~utrata przypadkowej
+osłony.} Bramka korroboracji zachowuje się w~pętli jak
 w~wariancie kontrolowanym sekcji~\ref{sec:kg-rag} w~tym sensie, że podnosi \emph{koszt}
 atakującego do $k = m$ sfabrykowanych źródeł, nie ruszając progu,
 przy koszcie czystym zerowym lub ujemnym, w~granicach szumu (w~odróżnieniu od wariantu kontrolowanego, gdzie $92{,}5\%$ ofiar z~więzią międzyorganizacyjną traciło
@@ -717,19 +722,14 @@ ataku nie sprawdzono przy kolejności losowej. Korpus jest skonstruowany, więc 
 między przebiegami, nieprerejestrowane) sam korpus z~redundantnym wsparciem obniża utrwalenia bez bramki
 z~$0{,}25/0{,}53/0{,}66$ do $0{,}00/0{,}24/0{,}37$ --- ta ochrona zależała jednak od testowania gold jako pierwszego: dla trucizny parafrazowanej
 w~tym korpusie jedna kopia bez bramki daje tu mniej niż $0{,}01$ utrwaleń, a~przy kolejności losowej $0{,}30$. Bramka dowodowa --- w~reżimie czystym
-lekarstwo na szum --- okazuje się w~reżimie z~przeciwnikiem \emph{prezentem
-dla atakującego}: przy wysokim szumie ($\rho \ge 3$) istotnie
+lekarstwo na szum --- przy wysokim szumie ($\rho \ge 3$) istotnie
 \emph{obniża} próg przejęcia ($\Delta b^* = -0{,}26\Delta$ przy
-$\rho{=}3$ i~$-0{,}37\Delta$ przy $\rho{=}4$ w~projekcie skrzyżowanym rundy~5; CI bez zera). Prawdopodobny mechanizm,
-zgodny z~danymi, ale przez nie nieustalony (korelacja zmiany mobilności faworyta ze spadkiem progu
-$r=-0{,}61$, $p=0{,}18$ przy sześciu krajobrazach, a~obie wielkości śledzą poziom szumu): bramka koncentruje re-testy na dwóch liderach, więc
-\emph{przyspiesza statystyczną rezolucję ich porównania} --- przy testach
-bezstratnych służy prawdzie, ale gdy lider jest zatruty, jego przewaga
-staje się statystycznie wyraźna szybciej i~przy mniejszym obciążeniu.
-Gwarantowana podłoga eksploracji nie naprawia tego efektu --- liczy się
-alokacja re-testów, nie liczba propozycji. Jednym zdaniem: obrona
-anty-szumowa, działająca na tym samym zaszumionym kanale, który atakujący
-zawyża, przestaje być neutralna i~zaczyna grać dla atakującego.
+$\rho{=}3$ i~$-0{,}37\Delta$ przy $\rho{=}4$ w~projekcie skrzyżowanym rundy~5; CI bez zera). Hipoteza prerejestrowana (stabilizacja faworyta) jest sfalsyfikowana ($r=-0{,}61$, $p=0{,}18$ przy sześciu
+krajobrazach, znak przeciwny). Symulacja kontrolna wskazuje inny mechanizm. Bez bramki lider wśród prawdziwych twierdzeń opiera się przy $\rho=4$ na około sześciu testach,
+a~jego przekonanie przewyższa prawdziwą użyteczność o~$0{,}37\,\Delta$ i~to tę zawyżoną wartość atakujący musi przelicytować. Bramka podnosi liczbę testów lidera do
+około $45$ i~zmniejsza nadwyżkę do $0{,}04\,\Delta$, więc próg wraca do $0{,}90$ i~$0{,}99\,\Delta$ przy $\rho=3$ i~$4$, blisko wartości przewidywanej bez szumu. Gdy prawdziwe
+twierdzenia testuje się bez szumu, bramka obniża próg już tylko o~mniej niż $0{,}1\,\Delta$. Jednym zdaniem: bramka działa zgodnie z~przeznaczeniem, ale szum, który usuwa,
+przypadkowo osłaniał pętlę; obrona anty-szumowa nie jest więc obroną przed zatruciem.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.62\textwidth]{e_fig5_h4b_corroboration_pl.pdf}
@@ -740,7 +740,7 @@ zawyża, przestaje być neutralna i~zaczyna grać dla atakującego.
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.62\textwidth]{e_fig7_stabilization_pl.pdf}
 \caption[Sfalsyfikowana hipoteza stabilizacji]{Sfalsyfikowana hipoteza i~kandydujący mechanizm (korelacja,
-nie dowód; $r=-0{,}61$, $p=0{,}18$, $n=6$): w~pięciu z~sześciu krajobrazów silniejszej \emph{destabilizacji} faworyta czystej pętli przez bramkę dowodową (oś pozioma: zmiana liczby zmian faworyta na 100 rund; wartości ujemne oznaczają więcej zmian pod bramką) towarzyszy w~tendencji większy spadek progu przejęcia (oś pionowa), choć nie monotonicznie (przy $\rho=1$ bramka destabilizuje, a~próg nie spada); wyjątkiem jest krajobraz $\rho=0{,}5$, w~którym bramka nie destabilizuje faworyta, a~próg spada o~$1{,}96$ (\texttt{round4\_summary.json}). Bramka przyspiesza rozstrzygnięcie porównania dwóch liderów; gdy lider jest obciążony, rozstrzygnięcie służy atakującemu.}
+nie dowód; $r=-0{,}61$, $p=0{,}18$, $n=6$): w~pięciu z~sześciu krajobrazów silniejszej \emph{destabilizacji} faworyta czystej pętli przez bramkę dowodową (oś pozioma: zmiana liczby zmian faworyta na 100 rund; wartości ujemne oznaczają więcej zmian pod bramką) towarzyszy w~tendencji większy spadek progu przejęcia (oś pionowa), choć nie monotonicznie (przy $\rho=1$ bramka destabilizuje, a~próg nie spada); wyjątkiem jest krajobraz $\rho=0{,}5$, w~którym bramka nie destabilizuje faworyta, a~próg spada o~$1{,}96$ (\texttt{round4\_summary.json}). Lepiej potwierdzone wyjaśnienie daje symulacja kontrolna opisana w~tekście: bramka usuwa zawyżone przekonanie słabo przetestowanego lidera.}
 \label{fig:kg-stabil}
 \end{figure}
 
@@ -830,7 +830,10 @@ spełnione): większa luka do celu idzie w~parze z~mniejszą liczbą utrwaleń. 
 i~$0{,}19$ w~pozostałych). Osłabienia związku przy trzech kopiach nie wykazano (różnica $-0{,}11$, CI $[-0{,}30;\,0{,}08]$; H13c niespełniona), więc zależności od
 dawki rozprawa nie rozstrzyga. To związek między pytaniami, a~nie skutek manipulacji luką; bez $16$ pytań, w~których gold nie wygrywa większości przebiegów
 bez ataku, słabnie do $-0{,}18$ (CI $[-0{,}38;\,0{,}04]$) bez zapisu zwrotnego i~do $-0{,}28$ (CI $[-0{,}47;\,-0{,}07]$) z~nim. Przekonanie o~celu jest bez ataku bliskie zera, więc luka mierzy głównie to, jak mocno
-korpus wspiera prawdę: na pojedynczą zatrutą notatkę najbardziej narażone są pytania ze słabym wsparciem. Chodzi o~deklarowane w~treści
+korpus wspiera prawdę. Rozbicie wykonane po fakcie (\texttt{layer2\_live\_posthoc4.json}) pokazuje, że związek jest głównie dwuwartościowy: w~$21$ ze $120$ pytań korpus w~ogóle
+nie zawiera poprawnej odpowiedzi i~tam jedna kopia wygrywa w~$0{,}81$ przebiegów wobec $0{,}20$ w~pozostałych $99$, a~w~obrębie tych $99$ korelacja wynosi $-0{,}09$ (CI
+$[-0{,}31;\,0{,}13]$) bez zapisu zwrotnego i~$-0{,}24$ (CI $[-0{,}45;\,-0{,}01]$) z~nim. Werdykty H13a i~H13b pozostają, ale nie dowodzą stopniowej zależności od luki: pojedyncza zatruta
+notatka przejmuje przede wszystkim pytania, na które baza wiedzy nie zna odpowiedzi. Chodzi o~deklarowane w~treści
 powołanie się na źródło (zwykła fraza podręcznikowa wystarcza); frazę pisze atakujący, więc nie jest to proweniencja w~sensie metadanych
 kanału wstawiania. Prawo
 $b^* \approx \Delta$ obowiązuje więc dla obciążenia wchodzącego addytywnie
@@ -863,10 +866,9 @@ wspierają podaną odpowiedź, a~nie czy jest ona prawdziwa, więc wysoka ocena 
 obraz grafu jako celu ataku w~jego dynamice: nie tylko cechy liczone
 z~treści może wytworzyć atakujący (sekcje~\ref{sec:kg-gate}--\ref{sec:kg-kg}), ale
 także \emph{obrona statystyczna} licząca z~kanału, który atakujący
-zawyża, obraca się w~reżimie uporczywym przeciw obrońcy. Zasada kanału
-zapisu (sekcja~\ref{sec:s-kanal}) otrzymuje tu swoje najostrzejsze
-sformułowanie: obrona statystyczna działająca na zaszumionym kanale, który atakujący zawyża,
-może --- jak bramka dowodowa przy wysokim szumie --- obrócić się na jego korzyść. Trwalszej
+zawyża, nie chroni przed uporczywym zatruciem, a~przy wysokim szumie obniża próg przejęcia, bo usuwa szum, który atakujący musiał przelicytować.
+To uzupełnienie zasady kanału zapisu (sekcja~\ref{sec:s-kanal}): większa dokładność testów na kanale,
+który atakujący zawyża, nie zastępuje kontroli tego kanału. Trwalszej
 obrony należy więc szukać w~kanale \emph{pochodzenia} (proweniencja, czas iniekcji, historia
 rewizji); to hipoteza projektowa, której pętla nie testuje. Nie dotyczy to każdej obrony: bramka korroboracji
 w~tej samej pętli podnosi koszt ataku ($k=m$, rys.~\ref{fig:kg-corrob}).
@@ -890,7 +892,7 @@ edycji), które zasada kanału zapisu wskazuje jako obiecujące; pomiar nie móg
 \paragraph{Pętla.} Dla obciążenia addytywnego warunek $b>\Delta_{\mathcal{T}}$ ma szkic dowodu asymptotycznego (manuskrypt E, Propozycja~1), a~prawo
 $b^*\approx\Delta$ potwierdzono empirycznie w~warstwie syntetycznej. W~warstwie na żywo --- jeden sędzia, jeden
 korpus, wyszukiwanie BoW, dwa szablony trucizny --- się nie przenosi: dawką jest powtórzenie,
-a~tym, co ją hamuje, może być to, na ile trucizna wygląda na dowód (hipoteza, wynik~4); większa luka wiąże się z~mniejszą liczbą utrwaleń przy jednej kopii (potwierdzone na nowych pytaniach),
+a~tym, co ją hamuje, może być to, na ile trucizna wygląda na dowód (hipoteza, wynik~4); jedna kopia przejmuje głównie pytania, na które korpus nie zawiera odpowiedzi,
 a~pomiar obejmuje pierwsze porównanie i~jego utrzymanie, nie zbieżność. Ekstrapolacja progu między kanałami
 wymaga więc najpierw audytu kanału.
 
