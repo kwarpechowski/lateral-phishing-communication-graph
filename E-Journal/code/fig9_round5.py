@@ -32,4 +32,5 @@ fig.tight_layout()
 for out in (os.path.join(HERE, "results", "fig9_round5.png"),
             os.path.join(HERE, "..", "figures", "fig9_round5.png")):
     fig.savefig(out, dpi=300)
+    fig.savefig(str(out).replace(".png", ".pdf"))
 print("ok fig9")
