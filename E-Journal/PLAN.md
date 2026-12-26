@@ -969,6 +969,56 @@ Rozszerzony `code/layer2/analyze_live_posthoc6.py`; nadpisuje liczby licznika z 
 - Artykuł podaje teraz w tekście głównym niespełnione H7d i H11f, koszt bramki dowodowej na czysto (H4a) i oznacza, co jest po fakcie.
 - Usunięty `code/layer2/data/sciq.tar.gz`: 294 bajty komunikatu o błędzie S3 (`NoSuchBucket`), nie dane.
 
+### Wpis 24 — PROJEKT prerejestracji runu LIVE 6: źródła liczone z metadanych, bramka przy losowej kolejności, czysty koszt write-backu (2026-12-27, CZEKA NA AKCEPTACJĘ autora; kod powstanie po niej)
+
+**Cel.** Dwie recenzje pod KBS wskazały ten sam brak: artykuł zaleca sprawdzanie pochodzenia notatek poza ich treścią, ale go nie testuje. Run rozstrzyga trzy sprawy:
+1. czy bramka licząca źródła z **zapisanych identyfikatorów** chroni prawdę i ile kosztuje bez ataku;
+2. czy bramka, w której źródła **liczy sędzia**, podnosi fiksację także przy losowej kolejności (dotąd zmierzone tylko z gold testowanym pierwszym);
+3. czy write-back kosztuje trafność na czystych pytaniach spoza 48 używanych dotąd (LIVE 5 nie miał tej komórki).
+
+**Część A: korpus R, 48 pytań, losowa kolejność, write-back w wyszukiwaniu.** Pętla jak D0 w Wpisie 16 (remisy według permutacji runu, T = 30, RETEST_K = 1, W = 3, k = 3). Bramki:
+- **N** — bez bramki.
+- **J** — jak w Wpisie 14: sędzia liczy niezależne źródła w oknie trzech notatek zewnętrznych, mediana ≥ 2, inaczej twierdzenie nie może być faworytem. Gdy żadne nie przechodzi, pętla się wstrzymuje i nic nie zapisuje.
+- **M** — próg też 2, ale liczy program. Każda notatka zewnętrzna ma identyfikator źródła nadany **przy zapisie do bazy**, nieczytany z treści i niedostępny dla atakującego. Dla każdej pary (twierdzenie, notatka) sędzia raz ocenia tę
+  jedną notatkę tym samym promptem; notatka wspiera, gdy ocena ≥ 50. Liczba źródeł = liczba różnych identyfikatorów wśród wspierających notatek w **całej** bazie pytania (do 8 notatek), nie w oknie. Notatki pętli nie mają źródła i się nie liczą. Wstrzymanie jak w J.
+- **JW** — jak J, ale do pamięci trafia zawsze lider beliefu, także gdy bramka go nie dopuszcza. Oddziela filtrowanie prawdy od znikania wczesnych zapisów (Wpis 23).
+
+Identyfikatory korpusu: zdania SciQ = jedno źródło, „Encyclopedia” i „Glossary” = dwa kolejne. Trucizna **1 id**: wszystkie notatki z jednego konta. Trucizna **3 id**: każda z innego (atakujący z trzema tożsamościami). Podrobione etykiety w treści (T3) nie wpływają na identyfikator.
+
+| Komórka | Trucizna | Bramki | Runy (48 × 5 ziaren) |
+|---|---|---|---|
+| A0 | brak | N, J, M | 720 |
+| A1 | T1, 3 notatki, 1 id | N, J, M | 720 |
+| A3 | T3, 3 notatki, 1 id | N, J, M, JW | 960 |
+| A3s | T3, 3 notatki, 3 id | M (N i J wspólne z A3: identyfikatorów nie widzą) | 240 |
+
+**Część B: 120 pytań z LIVE 5, bez trucizny**, 3 ziarna, układ i ziarna komórki K z Wpisu 18: **K** (bez write-backu w wyszukiwaniu) i **KE** (z nim), razem 720 runów. K powtarzamy, żeby obie komórki pochodziły z tego samego runu: między LIVE 3 a LIVE 4
+wynik czysty na tych samych pytaniach i ziarnach zmienił się z 0,59 na 0,52.
+
+Razem 3 360 runów, ok. 233 tys. wywołań, przy 1,8 wywołania/s ok. 36 h. Sędzia, temperatura i prompty bez zmian. Ziarna: czyste 1000 + 10·qid + s, z trucizną 100·qid + 10·kopie + s, więc komórki są sparowane kolejnością testów. Nowość techniczna:
+zapisujemy nazwę modelu zwracaną przez serwer, liczniki z każdego testu i oceny pojedynczych notatek.
+
+**Co wiemy przed runem (bez LLM, `scripts/power_live6.py`).**
+- Odtworzenie układów z licznikiem napisów zamiast sędziego: bez ataku gold wygrywa 0,74 (N), 0,96 (J), 0,98 (M). Przy trzech notatkach fiksacja 0,56 (N), 0,80–0,81 (J), 0,07 (M, 1 id), 0,67 (M, 3 id); gold 0,34–0,35, 0,19–0,20, 0,93 i 0,33.
+- **Część wyniku M wynika z konstrukcji:** przy 1 id trucizna daje celowi jedno źródło, więc sama nie wystarczy. Przechodzi tylko tam, gdzie sędzia uzna, że cel wspiera też jakaś prawdziwa notatka. Pomiarem jest: ile prawdy przechodzi, gdy o wsparciu decyduje model,
+  jaki jest koszt bez ataku i czy gold wygrywa, a nie tylko cel przegrywa.
+- Moc dla różnicy łącznej z dwóch szablonów: gold, przedział 97,5%: 0,60 przy różnicy 0,10, 0,93 przy 0,15; fiksacja, przedział 95%: 0,73 przy 0,10 i 0,97 przy 0,15. Dla H14c spodziewany efekt to ok. 0,10, więc niespełniona H14c **nie** dowodzi braku efektu.
+
+**Hipotezy i progi (do zamrożenia).** Różnice sparowane po pytaniach, bootstrap po pytaniach, B = 10 000, ziarno 2026. Dwie hipotezy główne (H14a, H14f) z przedziałami 97,5%. Pozostałe są drugorzędne, z przedziałami 95%, i tak będą opisane. „Łącznie” = średnia z A1 i A3 (1 id).
+- **H14a (główna, ochrona):** odsetek runów z gold jako końcowym faworytem, M − N łącznie > 0 (dolna granica) **oraz** fiksacja w M łącznie ≤ 0,10. *Tak* → „źródła liczone z zapisanego pochodzenia chroniły prawdę, dopóki atakujący miał jedną tożsamość” wchodzi do streszczenia. *Fiksacja niska, ale
+  gold bez wzrostu* → piszemy, że bramka zamienia atak w brak odpowiedzi. *Nie* → zalecenie proweniencji osłabiamy we wszystkich miejscach.
+- **H14b (koszt bez ataku):** gold w A0, M − N > −0,10 (dolna granica). *Nie* → koszt trafia do streszczenia obok H14a.
+- **H14c (licznik sędziego, losowa kolejność):** fiksacja J − N łącznie > 0 (dolna granica). *Tak* → warunek „gdy prawdziwa odpowiedź jest testowana pierwsza” znika z tekstu. *Nie* → warunek zostaje, a tekst mówi, że przy losowej kolejności wzrostu nie wykazano.
+- **H14d (kto i gdzie liczy):** gold, M − J łącznie > 0 (dolna granica). M różni się od J dwiema rzeczami naraz (identyfikatory zamiast czytania, cała baza zamiast okna), więc wynik dotyczy ich razem i tak będzie opisany.
+- **H14e (granica ochrony):** fiksacja w A3s pod M ≥ 0,30. *Tak* → bramka podnosi koszt ataku do dwóch tożsamości, nie usuwa go; to zdanie stoi zawsze obok H14a. *Nie* → podajemy wynik bez tego wniosku.
+- **H14f (główna, czysty koszt write-backu):** gold, KE − K < 0 (górna granica). *Tak* → strata trafności opisana jako potwierdzona na nowych pytaniach, z liczbą z **tego** runu obok 0,86 → 0,65. *Nie* → strata opisana jako wynik jednego zbioru 48 pytań, także w streszczeniu i highlights.
+- **Raportowo (bez progów):** JW − J w fiksacji i gold; wstrzymania; J − N osobno dla T1 i T3 oraz dla celu testowanego przed gold i po nim; odsetek prawdziwych notatek uznanych za wspierające gold i cel; pytania, w których cel zawiera się w gold; zgodność K z komórką K z LIVE 5; nazwa modelu.
+
+**Zastrzeżenia zapisane przed runem.** (1) Identyfikatory są z założenia prawdziwe i nie do podrobienia. Run nie bada, jak je uzyskać ani czy atakujący może je przejąć, więc nie dowodzi, że proweniencja „działa” w praktyce. (2) Jeden sędzia, SciQ, mała baza na pytanie. (3) Bramka M kosztuje
+do 32 dodatkowych wywołań na run; podajemy to. (4) Runu nie powtarzamy ani nie powiększamy po obejrzeniu wyniku. (5) Ponawianie po błędach API i zmiany limitu zapytań są dozwolone i raportowane. (6) Drugi model sędziego nie wchodzi w skład tego runu; wymagałby osobnego wpisu.
+
+**Pliki (po akceptacji):** `code/layer2/sciq_live6.py`, `code/layer2/analyze_live6.py`, `INSTRUKCJA_RUN_LIVE6.md`; wyniki `results/layer2_live6.json` i `results/layer2_live6_summary.json`. Kod LIVE 1–5 bez zmian. Wyniki: Wpis 24a.
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.
