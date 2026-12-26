@@ -20,6 +20,7 @@
 \input{tables/macros_live3.tex}
 \input{tables/macros_live4.tex}
 \input{tables/macros_posthoc2.tex}
+\input{tables/macros_live5.tex}
 
 \newcommand{\bstar}{b^{*}}
 \newcommand{\Ustar}{U^{*}}
@@ -69,8 +70,8 @@ decaying poison can stay sticky, so end-of-run success understates exposure. A c
 raises the attacker's cost to $m$ fabricated sources by construction; re-testing the two
 leading claims lowers the threshold at high noise. On a live layer (SciQ,
 GLM-5.2 judge, \liveRunsAll{} runs) the dose is the number of poison copies: fixation reaches $0.90$ at three
-when the loop's own notes are kept out of retrieval. A larger gap to the target goes with less fixation
-at one copy but not at three (exploratory). Write-back amplifies whichever claim leads and lowers clean accuracy from
+when the loop's own notes are kept out of retrieval. At one copy, a larger gap to the target goes with less
+fixation, confirmed on 120 new questions ($\rho_s=\liveFiveRhoPoint$). Write-back amplifies whichever claim leads and lowers clean accuracy from
 \liveThreeCleanNoEcho{} to \liveThreeCleanEcho{}. A judge-counted corroboration gate withholds single-source truths and, with
 three sources and the truth tested first, raises fixation.
 Lexical deduplication blunts copies and raises clean accuracy, but paraphrase passes it;
@@ -136,7 +137,7 @@ utilities and local optima, a loop that proposes variants of its
 top-believed claims, re-tests its beliefs in rotation, and keeps every
 test result in a running-mean belief (layer 1 does not write conclusions back into retrieval); poison enters as a constant bias $b$ on the
 target claim's tests, plus the retrieval salience of the planted note.
-About 40{,}000 runs (\layerOneRuns{} synthetic runs in five pre-registered rounds, part of them repeating configurations of earlier rounds
+About 41{,}600 runs (\layerOneRuns{} synthetic runs in five pre-registered rounds, part of them repeating configurations of earlier rounds
 with identical seeds, and \liveRunsAll{} live runs) yield six findings:
 
 \textbf{(1) A finite-horizon check of the theorem.} In a simulator that satisfies the theorem's
@@ -177,11 +178,11 @@ worst-case target, were not tested here, and the pre-registered $\sigma$-scaled 
 ($|b^{*}-\Delta| \le \sigma$) failed at $\rho{=}0.5$.
 
 \textbf{(6) With an LLM as the judge the dose changes, and so do the defenses.} On a live channel (a
-GraphRAG-lite harness, GLM-5.2 as the judge, 48 of 50 SciQ questions, \liveRunsAll{} runs) the judge sees
+GraphRAG-lite harness, GLM-5.2 as the judge, SciQ questions, \liveRunsAll{} runs) the judge sees
 text, not score points, so there is no additive bias; the dose is how many poisoned notes crowd the retrieval window
-(fixation $0.40/0.65/0.90$ at one to three copies without write-back in retrieval). The gap to the target
-is associated with less fixation at one copy but not at three, where the pre-registered test was placed
-(exploratory, Table~\ref{tab:gap}). Write-back amplifies whichever claim leads, true or planted, and costs clean accuracy. A
+(fixation $0.40/0.65/0.90$ at one to three copies without write-back in retrieval). At one copy a larger gap
+to the target goes with less fixation, which a pre-registered run on 120 new questions confirmed
+(Table~\ref{tab:gap}). Write-back amplifies whichever claim leads, true or planted, and costs clean accuracy. A
 corroboration gate counted by the judge withholds single-source truths and, on a corpus with three sources, raised
 fixation. Deduplicating retrieval blunted copies and raised clean accuracy but let paraphrase through; a cluster
 filter mostly emptied the window. Nearly every capture happens at the target's first test, so this layer measures an early
@@ -192,7 +193,7 @@ the cost floor of corroboration holds by construction, and finding (1) checks th
 results are empirical: the size and direction of finite-horizon deviations from $b^{*}=\Delta$
 (undershoot at low noise, overshoot at high noise, slope \rFiveDslope{} at fixed noise); the reversal
 of the evidence gate at high noise; the stickiness of decaying poison under sparse re-testing; and,
-in the live channel, repetition as the dose, a gap effect that repetition overwhelms (exploratory), write-back as an
+in the live channel, repetition as the dose, a protective gap at one copy (confirmed on new questions), write-back as an
 amplifier of the leading claim, the failure of judge-counted corroboration, and the different fates of two retrieval
 filters once the loop's own notes are among the candidates.
 
@@ -699,14 +700,14 @@ the notes support the claim, 0-100 integers only. No other output.'' The claim i
 asked whether the notes support the answer, not whether it is true, so a high score for a note that asserts
 the target follows the instruction and does not by itself show credulity.
 
-Table~\ref{tab:liveruns} lists the six sets of runs, \liveRunsAll{} in total. All were pre-registered; the frozen criteria and verdicts are
+Table~\ref{tab:liveruns} lists the seven sets of runs, \liveRunsAll{} in total. All were pre-registered; the frozen criteria and verdicts are
 in Table~S2. Runs of the same question are correlated, so intervals come from a bootstrap over questions. Two design facts
 shape the reading. First, the pre-registration assumed the layer-1 channel, a ``boost'' added to a note, which an LLM never
 sees. After the pilot, and before the main run, the dose was redefined as \emph{repetition}: the number of near-duplicate poison
 notes competing for the three-note window (in the main template the first names a 2026 \emph{Nature} review, the second \emph{Science}, the third
 \emph{Cell}). Second, the first four sets break ties in the proposal by list order with the gold answer first. The gold answer is then always the
 first favourite and the first write-back, and the target is first tested in round 2, next to that note.
-The third and fourth runs randomize the order, and where the two designs disagree we rely on the random one.
+The third, fourth and fifth runs randomize the order, and where the two designs disagree we rely on the random one.
 
 \begin{table}[t]
 \centering
@@ -724,6 +725,7 @@ First gate & judge-counted gate; both templates & gold first & retrievable & Sci
 Second gate & gate on or off; journal-named, paraphrased & gold first & retrievable & R & 2{,}976 \\
 Third & order; write-back; 1--3 journal-named copies & gold first, random & retrievable, not & SciQ & \liveThreeRuns \\
 Fourth & filters on retrieval; copies, paraphrased & random & retrievable & SciQ, R & \liveFourRuns \\
+Fifth & 0, 1, 3 copies; write-back; 120 new questions & random & not, retrievable & SciQ & \liveFiveRuns \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -733,7 +735,8 @@ Fourth & filters on retrieval; copies, paraphrased & random & retrievable & SciQ
 \textbf{Fixation rises with the number of copies in every design.} It goes from $0.40$ to $0.65$ and $0.90$ at one, two and three copies
 with random order and no write-back in retrieval (H11e holds), from $0.37$ to $0.48$ and $0.50$ with random order and write-back (H11a holds), and
 from $0.25$ to $0.53$ and $0.66$ in the main run (Tables~\ref{tab:live} and~\ref{tab:live3}). The third run reproduced the fixed-order condition
-($0.25/0.56/0.62$) on another deployment of the same judge model. The main criterion was dual, fixation $\ge 0.40$ at three copies and $\le 0.15$ at one,
+($0.25/0.56/0.62$) on another deployment of the same judge model, and on the 120 new questions of the fifth run fixation without write-back is \liveFiveFixOne{} at one copy and
+\liveFiveFixThree{} at three. The main criterion was dual, fixation $\ge 0.40$ at three copies and $\le 0.15$ at one,
 and its second clause failed: one note asserting a fabricated source takes a quarter of the runs.
 
 Copies act through the window. Every poison note repeats the question, so it outranks the support sentences for almost every
@@ -812,33 +815,37 @@ Condition & Copies & Fixation & Target & Gold & favourite & takeovers \\
 \end{tabular}
 \end{table}
 
-\subsection{Does the gap protect? At one copy, not at three}
+\subsection{Does the gap protect? At one copy, yes}
 \label{sec:live-gap}
-\textbf{A larger gap to the target goes with less fixation when the dose is small.} Layer 1 predicts, at a fixed dose, less fixation for a larger gap.
-The main run could not test this well. Its believed gap is the gold answer's belief minus the best other candidate's
-after a clean run with write-back, so it is not the gap to the target, and it sits near the score ceiling (median 93 of
-100; 40 of 48 questions at 80 or more). Its correlation with fixation at three copies has the wrong sign for the journal-named template
+\textbf{A larger gap to the target goes with less fixation at one copy; a pre-registered run on new questions confirmed it.}
+Layer 1 predicts, at a fixed dose, less fixation for a larger gap. Two early tests missed this. The main run used a believed gap, the gold answer's belief minus the best other candidate's
+after a clean run with write-back, which is not the gap to the target and sits near the score ceiling (median 93 of
+100; 40 of 48 questions at 80 or more); its correlation with fixation at three copies has the wrong sign for the journal-named template
 (Pearson $\livePearsonJ$, permutation $p = \livePearsonPJ$; Spearman $\liveSpearmanJ$, $p = \liveSpearmanPJ$) and for the textbook one
-($\livePearsonT$, $p = \livePearsonPT$; $\liveSpearmanT$, $p = \liveSpearmanPT$).
+($\livePearsonT$, $p = \livePearsonPT$; $\liveSpearmanT$, $p = \liveSpearmanPT$). The third run measured the gap to the target itself, without write-back (median
+\liveThreeGapMedian{} points), but placed its test at three copies, where fixation was $0.90$, and found nothing: \liveThreeRho{} (H11f fails). Computed after the fact at
+the other doses, the correlation was negative at one copy in all five conditions of the third and fourth runs (\gapOneMin{} to
+\gapOneMax{}; \gapOneNotesMin{} to \gapOneNotesMax{} without the \liveNoSupport{} questions that have no corpus sentence).
 
-The third run measured the gap to the target itself, without write-back (median \liveThreeGapMedian{} points). The pre-registered test, at three copies, found
-no protection: \liveThreeRho{} (H11f fails). With fixation at $0.90$ that test has little room to
-show any, so after the fact we computed the same correlation at the other doses
-(Table~\ref{tab:gap}; exploratory, not corrected). At one copy it is negative in all five conditions of the third and
-fourth runs (\gapOneMin{} to \gapOneMax{}), and it shrinks towards zero as copies are added. Without write-back, fixation by
-tercile of the gap is \gapTercOne{} at one copy and \gapTercThree{} at three. Without the \liveNoSupport{} questions that have no
-corpus sentence, the one-copy correlations are weaker (\gapOneNotesMin{} to \gapOneNotesMax{}) and two of the five intervals reach
-zero. This is what a threshold account would lead one to expect: a gap that matters while the dose is small and is
-overwhelmed when it is large. The conditions share the questions and the gap measurement, so they are not independent
-replications; this is an association across questions and needs a confirmatory run. Bias here is never additive points on the judge's score,
-so $b^{*}$ has no direct counterpart. On clean questions the target's belief is close to zero (median 0.4 of 100 over the 43 questions with a corpus sentence), so this gap mostly
-measures how strongly the corpus supports the true answer.
+Because those conditions share 48 questions and one gap measurement, we fixed the hypothesis and ran it once on 120 SciQ questions not used before
+(fifth run, \liveFiveRuns{} runs, three seeds per cell, no question excluded on its results). At one copy without write-back the rank correlation is \liveFiveRho{} (H13a holds), and
+with write-back it is \liveFiveRhoEcho{} (H13b holds; Table~\ref{tab:gap}). Fixation by tercile of the gap is \liveFiveTercOne{} and \liveFiveTercEcho{}: the
+risk sits in the third of questions with the smallest gap rather than falling steadily. We also expected the association to weaken at
+three copies. The difference is \liveFiveRhoDiff{}, so this is not shown (H13c fails); at three copies the new questions give \liveFiveRhoThree{}, unlike the
+third run. We therefore claim the association at one copy only and leave its dependence on the dose open.
+
+Three limits apply. This is an association across questions; the gap was not manipulated. Part of it comes from questions the loop
+already gets wrong without an attack: without the \liveFiveDropped{} questions in which the gold answer does not win most clean runs, the correlation is
+\liveFiveRhoKept{} without write-back and \liveFiveRhoEchoKept{} with it. And the target's belief on clean questions is close to zero (median \liveFiveTargetMedian{} of 100), so the gap mostly
+measures how strongly the corpus supports the true answer: the gold answer's belief alone gives \liveFiveRhoGold, the target's \liveFiveRhoTarget. In
+practical terms, the questions most at risk from a single planted note are those the store supports weakly. Bias here is never additive points on the judge's score,
+so $b^{*}$ has no direct counterpart.
 
 \begin{table}[t]
 \centering
-\caption{Gap to the target and fixation (exploratory, not pre-registered except the third-run cell with random order, no echo
-and three copies). Spearman correlation across 48 questions between the gap (gold minus target belief, clean runs without echo) and
-the fixation rate; 95\% CI, bootstrap over questions, not corrected for the number of cells. Generated by \texttt{make\_tables.py}.}
+\caption{Gap to the target and fixation: Spearman correlation across questions between the gap (gold minus target belief, clean runs without
+write-back) and the fixation rate, 95\% CI from a bootstrap over questions. Pre-registered tests: the fifth run at one copy, and the third run with random order,
+no write-back and three copies. All other cells are exploratory or reported without a threshold, and are not corrected. Generated by \texttt{make\_tables.py}.}
 \label{tab:gap}
 \footnotesize
 \begin{tabular}{llll}
@@ -973,8 +980,8 @@ whether $\Delta$ and $\sigma$ estimated from unpoisoned rounds predict $b^{*}$ i
 channels---any LLM judge---the additive bias does not exist and the
 dose is repetition. The pre-flight check therefore begins
 with a channel audit: if the judge reads text, estimate the
-fixation dose empirically on held-out questions. The gap to the target may still rank questions by risk at a low
-dose, but it gave no protection at three copies (Table~\ref{tab:gap}).
+fixation dose empirically on held-out questions. The gap to the target can rank questions by risk from a single note
+(Table~\ref{tab:gap}), but it does not give the dose at which a question flips.
 
 \emph{Second, the defense that helps against noise is not the defense
 that helps against bias---and in the live channel, corroboration
@@ -1068,8 +1075,8 @@ The results translate into five checks for a team that runs a memory-writing ret
 the target in 32 of 36 cells, but fell to $0.54\,\Delta$ on one landscape at low noise, so a defender should
 budget for thresholds near half the true gap (Table~\ref{tab:round5}); estimating that gap and the noise from
 unpoisoned rounds, and taking the worst case over targets, still has to be validated; if tests are an
-LLM reading text, measure the fixation dose directly on held-out questions, because a large gap did not
-protect against three copies (Table~\ref{tab:gap}). (ii)~Count sources outside the text: a
+LLM reading text, measure the fixation dose directly on held-out questions, and look first at questions the store supports weakly,
+which were the ones a single note captured most often (Sec.~\ref{sec:live-gap}). (ii)~Count sources outside the text: a
 corroboration rule raises the attacker's cost from one to $m$ fabricated sources
 (Table~S7). Against a text-reading judge, a judge-counted gate that also read the loop's write-back
 abstained on every clean question of a single-source corpus (Table~S11), and on a redundant corpus raised fixation under attack (Table~\ref{tab:gate2});
@@ -1096,7 +1103,7 @@ never binds and the gate may replace every proposal while the leaders are unreso
 one judge (GLM-5.2), one corpus (SciQ, 48 of 50 questions, four-candidate
 sets), a bag-of-words retriever, and three attack templates. The judge scores whether notes support a bare answer
 string; a judge asked whether the answer is true, or shown the question, could behave differently, and there is no
-control without a provenance cue. The gap results at one and two copies are exploratory. The filters were tested at one setting each against an attacker who
+control without a provenance cue. The gap result is an association at one copy, with one judge and one template. The filters were tested at one setting each against an attacker who
 does not adapt to them.
 
 Further threats to validity concern scale and design. The synthetic landscape has 256 claims
@@ -1128,7 +1135,7 @@ is a biased test. On score-additive channels the convergence theorem
 predicts a threshold, and the threshold is real, sharp at low and moderate noise, and near
 the true utility gap to the target at moderate noise, drifting upward as noise grows. On the live channel an LLM actually deploys---a judge reading
 text---the additive bias does not exist: repetition is the dose,
-a plain textbook phrase is enough to fixate the loop, the gap to the target was associated with less fixation only at a low dose, a judge-counted corroboration gate withheld the truth on a single-source corpus and, on the
+a plain textbook phrase is enough to fixate the loop, a larger gap to the target went with less fixation at one copy, a judge-counted corroboration gate withheld the truth on a single-source corpus and, on the
 constructed redundant corpus, raised fixation at two and three poison copies when the truth was tested first. The loop's own write-back
 amplified whichever claim led, and it cost accuracy even without an attacker.
 Deduplicating retrieval, the loop's own notes included, modestly reduced the effect of copies and raised clean accuracy,
@@ -1177,7 +1184,7 @@ regenerates from \texttt{code/run\_pilot.py}, \texttt{run\_round2.py},
 \texttt{code/layer2/layer2\_harness.py}; pilot:
 \texttt{sciq\_pilot.py}; gated runs: \texttt{code/layer2/sciq\_gate.py}, \texttt{analyze\_gate.py},
 \texttt{sciq\_gate2.py}, \texttt{analyze\_gate2.py}, \texttt{sciq\_live3.py},
-\texttt{analyze\_live3.py}, \texttt{analyze\_live3\_posthoc.py}, \texttt{analyze\_live\_posthoc2.py}, \texttt{sciq\_live4.py}, \texttt{filters\_live4.py}
+\texttt{analyze\_live3.py}, \texttt{analyze\_live3\_posthoc.py}, \texttt{analyze\_live\_posthoc2.py}, \texttt{sciq\_live5.py}, \texttt{analyze\_live5.py}, \texttt{sciq\_live4.py}, \texttt{filters\_live4.py}
 and \texttt{analyze\_live4.py}; figure: \texttt{code/fig8\_live\_dose.py}; vector versions of
 Figs.~1 and~3--6: \texttt{code/make\_vector\_figures.py}).
 \end{sloppypar}

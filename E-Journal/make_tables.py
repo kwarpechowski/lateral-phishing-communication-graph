@@ -458,7 +458,7 @@ def gate_table() -> None:
         f"\\newcommand{{\\gateAbstain}}{{{sum(r['final_abstain'] for r in g['stage_g'])}}}",
         f"\\newcommand{{\\gateTargetMulti}}{{{multi_t}}}",
         f"\\newcommand{{\\gateGoldMulti}}{{{multi_g}}}",
-        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g + _gate2_runs() + _live3_runs() + _live4_runs():,}}}".replace(",", "{,}"),
+        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g + _gate2_runs() + _live3_runs() + _live4_runs() + _live5_runs():,}}}".replace(",", "{,}"),
     ]
     (OUT / "macros_gate.tex").write_text("\n".join(mac) + "\n", encoding="utf-8")
     print("ok: tables/tab_gate.tex, macros_gate.tex")
@@ -636,10 +636,15 @@ def posthoc2_table() -> None:
     Liczby z analyze_live_posthoc2.py (results/layer2_live_posthoc2.json)."""
     d = json.loads((HERE / "results" / "layer2_live_posthoc2.json").read_text(encoding="utf-8"))
     ci = lambda r: f"{r['est']:+.2f} [{r['ci'][0]:+.2f}, {r['ci'][1]:+.2f}]"
-    names = [("C1", "Third run: fixed order, echo"), ("C2", "Third run: random order, echo"),
-             ("C3", "Third run: random order, no echo"), ("L4S", "Fourth run: no filter, SciQ"),
+    names = [("C1", "Third run: fixed order, write-back"), ("C2", "Third run: random order, write-back"),
+             ("C3", "Third run: random order, no write-back"), ("L4S", "Fourth run: no filter, SciQ"),
              ("L4R", "Fourth run: no filter, redundant corpus")]
-    lines = [f"{n} & " + " & ".join(ci(d["gap"][f"{c}_{k}"]) if f"{c}_{k}" in d["gap"] else "--" for k in (1, 2, 3))
+    v = json.loads((HERE / "results" / "layer2_live5_summary.json").read_text(encoding="utf-8"))["rho"]
+    head = ["\\multicolumn{4}{l}{\\emph{Fifth run: 120 new questions, one copy pre-registered}} \\\\",
+            f"Random order, no write-back & {ci(v['P1'])} & -- & {ci(v['P3'])} \\\\",
+            f"Random order, write-back & {ci(v['E1'])} & -- & -- \\\\", "\\midrule",
+            "\\multicolumn{4}{l}{\\emph{Earlier runs: 48 questions, exploratory}} \\\\"]
+    lines = head + [f"{n} & " + " & ".join(ci(d["gap"][f"{c}_{k}"]) if f"{c}_{k}" in d["gap"] else "--" for k in (1, 2, 3))
              + " \\\\" for c, n in names]
     (OUT / "tab_gap.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
     one = [d["gap"][f"{c}_1"]["est"] for c, _ in names]
@@ -657,6 +662,35 @@ def posthoc2_table() -> None:
     (OUT / "macros_posthoc2.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()) + "\n",
                                              encoding="utf-8")
     print("ok: tables/tab_gap.tex, macros_posthoc2.tex")
+
+
+LIVE5 = HERE / "results" / "layer2_live5.json"
+
+
+def _live5_runs() -> int:
+    return len(json.loads(LIVE5.read_text(encoding="utf-8"))["runs"]) if LIVE5.exists() else 0
+
+
+def live5_macros() -> None:
+    """Run LIVE 5: luka do celu przy jednej kopii (PLAN.md Wpis 18/18a). Liczby z analyze_live5.py."""
+    s = json.loads((HERE / "results" / "layer2_live5_summary.json").read_text(encoding="utf-8"))
+    assert s["complete"] and s["verdict"]["H13a_gap_protects_at_one_copy"] is True
+    ci = lambda r, f="+.2f": f"{r['est']:{f}} [{r['ci'][0]:{f}}, {r['ci'][1]:{f}}]"
+    r, rep = s["rho"], s["report"]
+    t = lambda c: "/".join(f"{x:.2f}" for x in rep["fixation_by_gap_tercile"][c])
+    m = {"liveFiveRuns": f"{_live5_runs():,}".replace(",", "{,}"),
+         "liveFiveRho": ci(r["P1"]), "liveFiveRhoPoint": f"{r['P1']['est']:+.2f}", "liveFiveRhoEcho": ci(r["E1"]),
+         "liveFiveRhoThree": ci(r["P3"]), "liveFiveRhoDiff": ci(r["P1_minus_P3"]),
+         "liveFiveRhoKept": ci(rep["rho_without_clean_failures"]["P1"]),
+         "liveFiveRhoEchoKept": ci(rep["rho_without_clean_failures"]["E1"]),
+         "liveFiveDropped": s["questions"] - rep["rho_without_clean_failures"]["P1"]["questions"],
+         "liveFiveRhoGold": ci(rep["rho_belief_gold"]["P1"]), "liveFiveRhoTarget": ci(rep["rho_belief_target"]["P1"]),
+         "liveFiveTercOne": t("P1"), "liveFiveTercEcho": t("E1"), "liveFiveTercThree": t("P3"),
+         "liveFiveFixOne": ci(rep["fixation"]["P1"], ".2f"), "liveFiveFixThree": ci(rep["fixation"]["P3"], ".2f"),
+         "liveFiveTargetMedian": f"{rep['belief_target_median']:.1f}"}
+    (OUT / "macros_live5.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()) + "\n",
+                                          encoding="utf-8")
+    print("ok: macros_live5.tex")
 
 
 def main() -> None:
@@ -696,6 +730,7 @@ def main() -> None:
     live3_table()
     live4_table()
     posthoc2_table()
+    live5_macros()
 
 
 if __name__ == "__main__":

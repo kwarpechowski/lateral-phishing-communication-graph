@@ -891,6 +891,24 @@ i ponawianie po błędach API są dozwolone i raportowane.
 **Lista pytań (26.12.2026, przed runem; `make_live5_items.py`).** Pozycje 50–190 zbioru testowego; pominięto 21: 18 bez notatek, 1 z powtórzoną odpowiedzią, 2 z gold i celem
 zawartymi jedno w drugim. Żadne pytanie nie powtarza się z pozycji 0–49. Gold występuje dosłownie w notatkach 99 ze 120 pytań, cel w 8. Suma SHA-256 pliku źródłowego jest w skrypcie.
 
+### Wpis 18a — wyniki runu LIVE 5 (2026-12-26, po runie z Wpisu 18; 1 440 runów, komplet, bez duplikatów)
+
+Liczby z `results/layer2_live5_summary.json` (`analyze_live5.py`, odtworzone bez zmian) i `make_tables.py` (`macros_live5.tex`, `tab_gap.tex`).
+
+| Hipoteza | Wynik | Próg | Werdykt |
+|---|---|---|---|
+| H13a luka chroni przy jednej kopii (bez write-backu) | ρ = −0,36 [−0,53; −0,17] | górna granica < 0 | **spełniona** |
+| H13b to samo z write-backiem | ρ = −0,36 [−0,53; −0,17] | górna granica < 0 | **spełniona** |
+| H13c związek słabszy przy trzech kopiach | ρ(P1) − ρ(P3) = −0,11 [−0,30; 0,08] | górna granica < 0 | **niespełniona** |
+
+- **Odczyt ustalony przed runem:** H13a → zdanie o luce przy jednej kopii wchodzi do tekstu jako potwierdzone, z ρ z tego runu. H13c nie → piszemy tylko o jednej kopii; zdanie,
+  że duża dawka przytłacza lukę, usunięte z E i rozprawy.
+- **Trzy kopie (raportowo):** ρ = −0,25 [−0,40; −0,09] na nowych pytaniach wobec −0,03 w LIVE 3. Zależności od dawki nie rozstrzygamy.
+- **Skład efektu (raportowo):** tercyle luki przy jednej kopii 0,56 / 0,16 / 0,19 (z write-backiem 0,45 / 0,15 / 0,14), czyli ryzyko skupia się w najsłabszym tercylu. Bez 16 pytań, w których gold
+  nie wygrywa większości czystych runów, ρ = −0,18 [−0,38; 0,04] bez write-backu i −0,28 [−0,47; −0,07] z nim. Sam belief gold: −0,34; sam belief celu: +0,11 [−0,08; 0,29].
+- **Dawka na nowych pytaniach (opisowo):** fiksacja 0,30 przy jednej kopii i 0,83 przy trzech; gold faworytem w 0,87 czystych runów.
+- **Infrastruktura** (commit 92baf00): jak w LIVE 3 i 4; 12 runów P3 po błędach API wykonano ponownie.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*
