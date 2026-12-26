@@ -920,6 +920,18 @@ Liczby z `results/layer2_live5_summary.json` (`analyze_live5.py`, odtworzone bez
 - **Przejęcia przejściowe** z write-backiem: 1 z 960 bez filtra, 24 z 480 z deduplikacją, 183 z 1 440 z filtrem skupisk, 93 z 1 440 z bramką (run 1).
 - **Opis twierdzenia bazowego poprawiony:** arXiv:2611.03034 samo dowodzi granicy 2B przy ograniczonym biasie i pokazuje symulacyjnie próg dla biasu faworyta; nowością E jest próg dla podstawionego twierdzenia.
 
+### Wpis 20 — analizy opisowe po trzeciej recenzji (2026-12-26, NIEPREREJESTROWANE)
+
+Nowe są tylko symulacje warstwy 1 (`code/run_ablation_noise.py`, 31 500 runów, konfiguracja i ziarna rundy 5A; `analyze_ablation_noise.py`). Komórki bez zmian odtwarzają rundę 5 w 12 600 na 12 600 runów.
+- **Dryf progu w górę to głównie klątwa optymalizatora, nie okno stabilności.** Gdy prawdziwe twierdzenia testuje się bez szumu, b*/Δ przy ρ = 3 i 4 wynosi 0,89 i 0,91 (normalnie 1,17 i 1,36). Bez okna 30 rund: 1,10 i 1,26.
+- **Bramka dowodowa** usuwa zawyżony belief lidera (nadwyżka 0,37 → 0,04 Δ przy ρ = 4), więc próg wraca do 0,90 i 0,99 Δ. Bez szumu prawdziwych twierdzeń obniża go tylko o 0,07–0,08 Δ. Wcześniejsze wyjaśnienie
+  („szybsza rezolucja służy obciążonemu liderowi”) usunięte z E i rozprawy. Prerejestrowane werdykty H4a, H6, H7 bez zmian.
+- **H8a–b słabo rozróżniają:** siatka b jest wielokrotnością Δ, więc losowe progi z siatki dają r ≥ 0,80 w 70% losowań. Mocniejszą statystyką jest stosunek b*/Δ: 0,58–1,07 w 30 komórkach, bez cenzury.
+- **Propozycja 1 dla pojedynczych runów:** reguła „fiksacja ⇔ b > Δ_T tego runu” trafna w 99% runów przy ρ = 0,5 i 90% przy ρ = 2. H7d (średnie komórek) pozostaje niespełniona.
+- **Zbieżność bez ataku w rundzie 5:** 95% przy ρ ≤ 1, 85% przy 1,5, 61% przy 4, gorzej niż w rundzie 2.
+- **LIVE 5: efekt luki jest głównie binarny** (`analyze_live_posthoc4.py`). W 21 ze 120 pytań korpus nie zawiera odpowiedzi gold; jedna kopia wygrywa tam 0,81 runów wobec 0,20 w pozostałych 99 (różnica 0,61 [0,42; 0,79]).
+  W obrębie 99 pytań ρ = −0,09 [−0,31; 0,13] bez write-backu i −0,24 [−0,45; −0,01] z nim. Werdykty H13a–b bez zmian, ale tekst nie mówi już o stopniowej zależności od luki.
+
 ### Nota redakcyjna (2026-12-26): usunięte dane prywatne
 
 Z tego dziennika usunięto jeden adres wewnętrznego endpointu (Wpis 11a, wiersz „Infra”). Konfiguracje, hipotezy, progi, wyniki i daty są bez zmian. Poza dziennikiem: `load_env.py` czyta

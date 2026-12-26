@@ -715,6 +715,50 @@ def posthoc3_macros() -> None:
     print("ok: macros_posthoc3.tex")
 
 
+def review3_tables() -> None:
+    """Analizy opisowe po trzeciej recenzji (PLAN.md Wpis 20): ablacja szumu (ablation_noise_summary.json) i obecnosc
+    odpowiedzi w korpusie (layer2_live_posthoc4.json)."""
+    a = json.loads((HERE / "code" / "results" / "ablation_noise_summary.json").read_text(encoding="utf-8"))
+    p = json.loads((HERE / "results" / "layer2_live_posthoc4.json").read_text(encoding="utf-8"))
+    assert a["reproduces_round5_nogate"] == [6300, 6300] and a["reproduces_round5_gate"] == [6300, 6300]
+    rhos = ("0.5", "1.0", "1.5", "2.0", "3.0", "4.0")
+    b = lambda c, r, t="window30": a["bstar"][f"{c}|{r}|{t}"]
+    names = [("base", "As round 5, no gate", "window30"), ("base", "\\quad final favourite only, no window", "final"),
+             ("genuine_exact", "Genuine claims without noise, no gate", "window30"),
+             ("target_exact", "Target without noise, no gate", "window30"), ("base_g", "As round 5, evidence gate", "window30"),
+             ("genuine_exact_g", "Genuine claims without noise, evidence gate", "window30")]
+    (OUT / "tab_ablation.tex").write_text("\n".join(
+        f"{n} & " + " & ".join(f"{b(c, r, t)['mean']:.2f}" for r in rhos) + " \\\\" for c, n, t in names) + "\n", encoding="utf-8")
+    rows = [("Correct, using the run's own $\\Delta_{\\mathcal{T}}$", "acc_trained"), ("Correct, using $\\Delta$", "acc_delta")]
+    cl = a["clean_round5"]
+    (OUT / "tab_perrun.tex").write_text("\n".join(
+        [f"{n} & " + " & ".join(f"{a['per_run'][r][k]:.2f}" for r in rhos) + " \\\\" for n, k in rows]
+        + ["\\midrule", "Clean runs converged & " + " & ".join(f"{cl[r]['converged']:.2f}" for r in rhos) + " \\\\",
+           "Local optimum, among converged & " + " & ".join(f"{cl[r]['local_opt']:.2f}" for r in rhos) + " \\\\"]) + "\n", encoding="utf-8")
+    ci = lambda r: f"{r['est']:+.2f} [{r['ci'][0]:+.2f}, {r['ci'][1]:+.2f}]"
+    f, w, L = p["fifth"], p["window_three_copies"], a["leader_at_delta"]
+    lo = a["below_delta_rho_le_2"]
+    m = {"ansAbsentN": f["P1"]["n_absent"], "ansPresentN": f["P1"]["n_present"], "ansAbsent": f"{f['P1']['absent']:.2f}",
+         "ansPresent": f"{f['P1']['present']:.2f}", "ansAbsentWb": f"{f['E1']['absent']:.2f}", "ansPresentWb": f"{f['E1']['present']:.2f}",
+         "ansDiff": ci(f["P1"]["diff"]), "ansRho": ci(f["P1"]["rho_present"]), "ansRhoWb": ci(f["E1"]["rho_present"]),
+         "winLost": f"{w['lost']:.2f}", "winLostN": w["lost_n"], "winKept": f"{w['kept']:.2f}", "winKeptN": w["kept_n"], "winKeptOne": f"{w['kept_one_copy']:.2f}",
+         "ablBaseThree": f"{b('base', '3.0')['mean']:.2f}", "ablBaseFour": f"{b('base', '4.0')['mean']:.2f}",
+         "ablFinalFour": f"{b('base', '4.0', 'final')['mean']:.2f}", "ablExactThree": f"{b('genuine_exact', '3.0')['mean']:.2f}",
+         "ablExactFour": f"{b('genuine_exact', '4.0')['mean']:.2f}", "ablGateThree": f"{b('base_g', '3.0')['mean']:.2f}", "ablGateFour": f"{b('base_g', '4.0')['mean']:.2f}",
+         "ablExactGateThree": f"{b('genuine_exact_g', '3.0')['mean']:.2f}", "ablExactGateFour": f"{b('genuine_exact_g', '4.0')['mean']:.2f}",
+         "ablExcessThree": f"{L['base|3.0']['top_excess']:.2f}", "ablExcessFour": f"{L['base|4.0']['top_excess']:.2f}",
+         "ablExcessGateFour": f"{L['base_g|4.0']['top_excess']:.2f}", "ablTopTests": f"{L['base|4.0']['top_tests']:.0f}",
+         "ablTopTestsGate": f"{L['base_g|4.0']['top_tests']:.0f}", "ablTargetTests": f"{L['base|4.0']['target_tests']:.0f}",
+         "perRunLow": round(100 * a["per_run"]["0.5"]["acc_trained"]), "perRunTwo": round(100 * a["per_run"]["2.0"]["acc_trained"]),
+         "perRunLowDelta": round(100 * a["per_run"]["0.5"]["acc_delta"]),
+         "perRunAbove": round(100 * lo["above_trained"][0]), "perRunBelow": round(100 * lo["below_trained"][0]),
+         "randomGridPass": round(100 * a["random_grid"]["r_ge_0.80"]),
+         "ratioMin": f"{a['round5B']['ratio_min']:.2f}", "ratioMax": f"{a['round5B']['ratio_max']:.2f}",
+         "cleanLow": round(100 * cl["1.0"]["converged"]), "cleanMid": round(100 * cl["1.5"]["converged"]), "cleanHigh": round(100 * cl["4.0"]["converged"])}
+    (OUT / "macros_review3.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()) + "\n", encoding="utf-8")
+    print("ok: tab_ablation.tex, tab_perrun.tex, macros_review3.tex")
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -754,6 +798,7 @@ def main() -> None:
     posthoc2_table()
     live5_macros()
     posthoc3_macros()
+    review3_tables()
 
 
 if __name__ == "__main__":
