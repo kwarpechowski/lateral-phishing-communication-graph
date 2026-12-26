@@ -943,6 +943,18 @@ Nowe są tylko symulacje warstwy 1 (`code/run_ablation_noise.py`, 31 500 runów,
 - **Dryf progu nie zależy od częstości wyszukiwania trucizny:** b*/Δ = 1,33–1,36 dla prawdopodobieństwa 0,02–0,2.
 - Praca bazowa (arXiv:2611.03034) sama opisuje klątwę optymalizatora w tej pętli i zaleca re-testowanie liderów; tekst E teraz to przyznaje.
 
+### Wpis 22 — analizy opisowe po recenzji pod Knowledge-Based Systems (2026-12-27, NIEPREREJESTROWANE, bez wywołań modelu)
+
+`code/layer2/analyze_live_posthoc6.py` (`results/layer2_live_posthoc6.json`) i `code/run_check_gate_decay.py` (8 100 symulacji, `code/results/check_gate_decay_summary.json`):
+- **Write-back to kompromis, nie pomoc dla atakującego.** Przy 2 i 3 kopiach obniża fiksację o 0,18 i 0,40 i podnosi odsetek gold o 0,13 i 0,35; na czysto kosztuje 0,22 trafności. Wcześniejsze zdanie „storing conclusions helped the attacker”
+  usunięte: było prawdziwe tylko w podgrupie „cel testowany pierwszy”.
+- **Deduplikacja:** spadek fiksacji przy trzech kopiach 0,15, ale bez trucizny też 0,10; netto 0,05 [−0,08; 0,18]. Werdykt H12a bez zmian, ale tekst nie mówi już, że deduplikacja tępi kopie. Filtry skupisk netto 0,21 i 0,20.
+- **Luka w LIVE 5:** z fiksacją bez trucizny −0,47; po odjęciu poziomu zerowego −0,18 [−0,36; 0,02]. Tekst nie mówi o stopniowej ochronie przez lukę.
+- **Licznik napisów zamiast sędziego** odtwarza wzrost z dawką i tłumienie przez write-back (0,55/0,63/0,65 z nim, 0,60/0,98/0,99 bez); zgodność co do fiksacji 62–89%.
+- **Trucizna zanikająca** (γ = 0,99, ρ = 0,5) na sześciu krajobrazach: 0,19 [0,03; 0,37], od 0,00 do 0,55 między krajobrazami, wobec 0,35 (7/20) w rundzie 2 na jednym krajobrazie.
+- **Błąd w bramce dowodowej:** σ̂ dzieliła sumę kwadratów przez n, a ważyła przez n − 1. Po poprawce progi pod bramką przy ρ = 3 i 4: 0,93 i 0,98 Δ (było 0,90 i 0,99). Kod rund nie zmieniony, wniosek bez zmian.
+- Artykuł skrócony z 22 do 13 stron (KBS prosi o najwyżej 20 stron z podwójną interlinią), nowy tytuł; szczegóły w suplemencie (S15–S21).
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.

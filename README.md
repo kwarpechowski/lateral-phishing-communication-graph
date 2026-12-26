@@ -24,7 +24,7 @@ reproducibility package, for the TNSM version, is archived at
 | `B-Conference/` | Conference version of paper B (IEEE format) |
 | `C-Conference/` | Paper C: *The Organizational Knowledge Graph under Attack: Realistic Fabrication, Corpus Poisoning, and the Limits of Cross-Layer Consistency* |
 | `D-Kuras/` | Paper D: *Seed noise makes neural model search a selection problem and tabular benchmarks overconfident* |
-| `E-Journal/` | Paper E: *Iterate, Test, Poison: Convergence of Retrieval Loops under Memory Poisoning* |
+| `E-Journal/` | Paper E: *Validating a knowledge store that writes to itself: Planted claims in retrieval-augmented loops* |
 | `F-Conference/` | Paper F, *The Price of the Graph*: plan and code scaffold for a GraphRAG cost-quality benchmark |
 | `doktorat/` | Doctoral dissertation (in Polish) |
 | `ksiazka/` | Book for computer scientists on the same topics (in Polish) |

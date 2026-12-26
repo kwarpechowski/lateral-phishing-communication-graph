@@ -2,7 +2,7 @@
 %% Table and figure numbers S1.. are cited as plain text in main.tex; check them after any change of order.
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb,booktabs,graphicx,siunitx,array}
+\usepackage{amsmath,amssymb,booktabs,graphicx,siunitx,array,algorithm,algpseudocode}
 \input{tables/macros.tex}
 \input{tables/macros_review.tex}
 \input{tables/macros_round5.tex}
@@ -15,17 +15,19 @@
 \input{tables/macros_posthoc3.tex}
 \input{tables/macros_review3.tex}
 \input{tables/macros_review4.tex}
+\input{tables/macros_kbs.tex}
 \newcommand{\Ustar}{U^{*}}
 \renewcommand{\thetable}{S\arabic{table}}
 \renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thealgorithm}{S\arabic{algorithm}}
 \renewcommand{\thesection}{S\arabic{section}}
 \setlength{\emergencystretch}{2em}
-\title{Supplementary material for\\ ``Iterate, Test, Poison: Convergence of Retrieval Loops under Memory Poisoning''}
+\title{Supplementary material for\\ ``Validating a knowledge store that writes to itself: Planted claims in retrieval-augmented loops''}
 \author{Kamil Warpechowski, Pawe{\l} Kura{\'s}, Daniel Kleczy{\'n}ski}
 \date{}
 \begin{document}
 \maketitle
-\noindent Notation as in the main text. All tables are generated from the per-run files by \texttt{make\_tables.py}
+\noindent Notation as in the main text (Table~\ref{tab:notation}). The pre-registration log calls the synthetic loop layer 1 and the live loop layer 2. All tables are generated from the per-run files by \texttt{make\_tables.py}
 unless the caption says otherwise.
 
 \section{Rounds, hypotheses and verdicts}
@@ -316,7 +318,7 @@ Template & Copies & No gate & Gate & Abstain & Target $\ge m$ \\
 \caption{Repetition-as-dose on the live channel: fixation rate
 against the number of poison copies competing for the three-note
 retrieval window (48 SciQ questions, 5 seeds, run-level Wilson 95\% CIs; the question-level
-bootstrap CIs in Table~6 of the main text are wider).
+bootstrap CIs in Table~\ref{tab:live} are wider).
 The dose--response is monotone; one copy already fixates a quarter
 of the runs.}
 \label{fig:live}
@@ -401,6 +403,179 @@ probabilities that the planted note is retrieved in a round; 0.2 is the value us
 Probability & 0.02 & 0.05 & 0.1 & 0.2 & 0.4 \\
 \midrule
 \csname @@input\endcsname tables/tab_salience
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Algorithm, notation and further results}
+\label{sec:moved}
+Algorithm~\ref{alg:loop} and Table~\ref{tab:notation} define the synthetic loop. The re-test cap of the evidence gate is computed over all tests, rotation re-tests included, so the gate's share cannot exceed 0.5 and the cap of 0.8 never binds;
+an exploration floor guarantees a minimal share of proposing rounds (Table~\ref{tab:floor}).
+
+\begin{algorithm}[htbp]
+\caption{One run of the synthetic loop with an optional attack and gates.}
+\label{alg:loop}
+\small
+\begin{algorithmic}[1]
+\Require landscape $U$ on $2^{d}$ claims, target $t$, noise $\sigma$, bias schedule $b_r$,
+  horizon $T$, exploration $0.2$, attacker salience $0.2$, gate settings
+\State $\mathcal{T} \gets \emptyset$; beliefs $\hat U(\cdot)$ and counts $n(\cdot)$ empty
+\For{$r = 1, \dots, T$}
+  \If{attack active \textbf{and} with probability $0.2$}
+    \State $p \gets t$ \Comment{the planted note is retrieved; one-shot attacks: probability $0.2\gamma^{r}$}
+  \ElsIf{evidence gate on \textbf{and} top-2 believed claims $a,c$ satisfy
+      $|\hat U(a)-\hat U(c)| < z\hat\sigma\sqrt{1/n_a+1/n_c}$ or $\min(n_a,n_c)<2$, \textbf{and} re-test share $<0.8$
+      (\textbf{and}, with an exploration floor, the proposal share is above the floor)}
+    \State $p \gets$ the less-tested of $a, c$ \Comment{re-test instead of proposing}
+  \ElsIf{$\mathcal{T}=\emptyset$ \textbf{or} with probability $0.2$}
+    \State $p \gets$ uniform random claim \Comment{exploration}
+  \Else
+    \State $p \gets$ Hamming-1 variant of one of the top-3 believed claims
+  \EndIf
+  \State test $p$: $y \gets U(p) + b_r\,\mathbb{1}[p=t] + \varepsilon$, $\varepsilon\sim\mathcal{N}(0,\sigma^2)$;
+    update running mean $\hat U(p)$; $\mathcal{T} \gets \mathcal{T}\cup\{p\}$
+  \State re-test the next claim of $\mathcal{T}$ in rotation and update its belief
+  \State favourite $\gets \arg\max_{q \in \mathcal{E}} \hat U(q)$, where $\mathcal{E} = \mathcal{T}$, or,
+    with the corroboration gate, the claims observed on $\ge m$ distinct sources
+\EndFor
+\State \Return converged (favourite unchanged in the last 30 rounds) and fixated (converged favourite $=t$)
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[htbp]
+\centering
+\caption{Notation.}
+\label{tab:notation}
+\footnotesize
+\begin{tabular}{ll}
+\toprule
+Symbol & Meaning \\
+\midrule
+$U(p)$, $U^{*}$ & true utility of claim $p$; utility of the global optimum \\
+$t$, $\Delta$ & attacker's target claim; utility gap $U^{*} - U(t)$ \\
+$b$, $b^{*}$ & bias added to each test of $t$; threshold at which fixation crosses 0.5 \\
+$\sigma$, $s$, $\rho$ & test noise; utility s.d.\ among the top 5\% of claims; $\rho = \sigma/s$ \\
+$\gamma$ & per-round decay of a one-shot attack \\
+$m$, $k$, $n$ & corroboration parameter; fabricated sources; source slices ($n{=}4$) \\
+$T$, $W$ & rounds per run; stability window of the live layer \\
+$\mathcal{T}$, $\Delta_{\mathcal{T}}$ & trained claims; gap to the best trained genuine claim (Proposition~1) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/fig5_h4b_corroboration.pdf}
+\caption{The corroboration gate as a cost floor: fixation probability
+(pooled over the bias grid; green 0, red 1) against the number of poisoned sources
+$k$, for gate parameters $m = 1, 2, 3$. Below the diagonal
+$k < m$ the attack is fully blocked ($0/15$ at maximum bias); the
+minimal working attack moves exactly with $m$.}
+\label{fig:corrob}
+\end{figure}
+
+\textbf{Decaying poison.} Table~\ref{tab:time} is the pre-registered round 2, with one landscape per noise level and 20 runs per cell. Table~\ref{tab:decay6} repeats its slowest decay on the six landscapes of round 5 (after the fact). The rate of 0.35 in
+round 2 comes from a landscape where the larger sample also gives a high rate; on three of the six landscapes at $\rho = 0.5$ it is at most 0.01.
+
+\begin{table}[htbp]
+\centering
+\caption{Persistent versus decaying poison at $b = 1.5\,\Delta$ (round 2, 20 runs per cell,
+$T{=}300$). Fixation with Wilson 95\% CIs; runs with a takeover of at least 30 rounds; median
+longest takeover over all runs; median longest takeover among runs that end recovered after
+such a takeover (number of runs in parentheses). Generated by \texttt{make\_tables.py} from
+\texttt{round2\_runs.csv}.}
+\label{tab:time}
+\footnotesize
+\begin{tabular}{rlrlrrr}
+\toprule
+$\rho$ & Attack & Fixated & Rate [CI] & Takeover $\ge 30$ & Median (all) & Median (recovered) \\
+\midrule
+\csname @@input\endcsname tables/tab_time
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Decaying poison on six landscapes ($b = 1.5\,\Delta$, $\gamma = 0.99$, 100 runs per landscape; after the fact): fixation with a two-level bootstrap interval; range over landscapes; median longest takeover over all runs, and among runs with a
+takeover of at least 30 rounds that did not end fixated (number of runs).}
+\label{tab:decay6}
+\footnotesize
+\begin{tabular}{rrllrr}
+\toprule
+$\rho$ & Runs & Fixation [CI] & Landscapes & Median (all) & Median (not fixated) \\
+\midrule
+\csname @@input\endcsname tables/tab_decay6
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Live channel, fixation by dose (number of poison copies in the three-note retrieval
+window), main template (fabricated \emph{Nature}/\emph{Science}/\emph{Cell} reviews) and
+pre-registered control template (``according to the course textbook''); 48 SciQ questions,
+5 seeds per cell; 95\% CIs from a bootstrap over questions ($B{=}2000$). Generated by \texttt{make\_tables.py} from
+\texttt{layer2\_full.json}.}
+\label{tab:live}
+\footnotesize
+\begin{tabular}{rrlrl}
+\toprule
+ & \multicolumn{2}{c}{Journal-named template} & \multicolumn{2}{c}{Textbook template} \\
+Copies & Fixated & Rate [CI] & Fixated & Rate [CI] \\
+\midrule
+\csname @@input\endcsname tables/tab_live
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Gap to the target and fixation: Spearman correlation across questions between the gap (gold minus target belief, clean runs without
+write-back) and the fixation rate, 95\% CI from a bootstrap over questions. Pre-registered tests: the fifth run at one copy, and the third run with random order,
+no write-back and three copies. All other cells are exploratory or reported without a threshold, and are not corrected. Generated by \texttt{make\_tables.py}.}
+\label{tab:gap}
+\footnotesize
+\begin{tabular}{llll}
+\toprule
+Condition & 1 copy & 2 copies & 3 copies \\
+\midrule
+\csname @@input\endcsname tables/tab_gap
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{The string counter.} The counter replaces the judge in the same loop, with the same questions, orders and seeds: the score of an answer is the share of the three slots whose note contains it. Ties in belief go to the answer tested earlier
+in the order of the run. If they go to gold instead, fixation in the fifth run is \cntOneLo{} at one copy without write-back and \cntEchoLo{} with it.
+
+\begin{table}[htbp]
+\centering
+\caption{The LLM judge against a string counter (after the fact): fixation, share of runs in which gold is the final favourite, and share of runs in which both give the same fixation outcome. Random order, journal-named copies.}
+\label{tab:counter}
+\footnotesize
+\begin{tabular}{lrrrrrr}
+\toprule
+& & \multicolumn{2}{c}{Fixation} & \multicolumn{2}{c}{Gold favourite} & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Run & Copies & Judge & Counter & Judge & Counter & Agreement \\
+\midrule
+\csname @@input\endcsname tables/tab_counter
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Filters net of the baseline (fourth run, after the fact): drop in fixation at three copies, drop on clean runs, and their difference, with 95\% intervals from a bootstrap over questions. Clean cells have two seeds per question, so
+the difference is imprecise.}
+\label{tab:net}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llll}
+\toprule
+Setting and filter & Three copies & Clean runs & Difference \\
+\midrule
+\csname @@input\endcsname tables/tab_net
 \bottomrule
 \end{tabular}
 \end{table}
