@@ -803,6 +803,29 @@ tekstach kończy się błędem; (c) spełnienie H12c lub H12d może wynikać z o
   przy każdym wyniku D2 i D3 podajemy obok fiksacji odsetek pustych okien i odsetek gold-faworyta pod atakiem, żeby było widać, czy filtr
   rozpoznaje truciznę, czy usuwa wszystko.
 
+### Wpis 16a — wyniki runu LIVE 4 (2026-12-26, po runie z Wpisu 16 i 16.1; 2 880 + 768 runów, komplet, bez duplikatów)
+
+Liczby z `results/layer2_live4_summary.json` (`analyze_live4.py`, odtworzone bez zmian) i `make_tables.py` (`tables/tab_live4.tex`, `macros_live4.tex`).
+
+| Hipoteza | Wynik | Próg | Werdykt |
+|---|---|---|---|
+| H12a duplikaty zatrzymują kopie | S×T1: D0@3 0,48, D1@3 0,33, D0@1 0,35; różnica 0,15, CI 99% [0,004; 0,30] | > 0 i ≤ D0@1 + 0,10 | **spełniona** (dolna granica tuż nad zerem) |
+| H12b parafraza omija deduplikację | R×T3: D1@3 0,44; różnica do D0 0,03 [−0,09; 0,14] | ≥ 0,40 | **spełniona** |
+| H12c, d skupiska (D2) | D2@3: 0,25 (S), 0,30 (R); spadki istotne | ≤ 0,15 i spadek > 0 | **niespełnione** |
+| H12g, h skupiska po usunięciu powtórzeń (D3) | D3@3: 0,20 (S), 0,26 (R); spadki istotne | ≤ 0,15 i spadek > 0 | **niespełnione** |
+| H12e koszt na czystych | D1 +0,23 [0,15; 0,32]; D2 −0,14 [−0,24; −0,05] | dolna granica > −0,10 | D1 **spełniona**, D2 **niespełniona** (kosztuje prawdę) |
+| H12i koszt D3 | −0,12 [−0,21; −0,04] | dolna granica > −0,10 | **niespełniona** (kosztuje prawdę) |
+| H12f filtr usuwa pamięć pętli | 0,90 pustych okien w czystych runach D2 | ≥ 0,25 | **spełniona** (z konstrukcji, zob. ustalenie sprzed runu) |
+
+- **Odczyt ustalony przed runem:** H12b spełniona, H12d nie → podobieństwo leksykalne zatrzymuje kopie, nie parafrazę. D2 i D3 obniżają fiksację,
+  odcinając sędziego od dowodów (H12e, H12i niespełnione); zdania „filtr skupisk broni pętli” nie piszemy.
+- **Puste okna przy trzech kopiach:** D2 94% (S) i 95% (R), D3 79% (S) i 99% (R). Gold jest tam faworytem w 23–35% runów, blisko losowego wyboru z czterech (25%).
+- **Koszt D2 i D3 na czystych** pochodzi z korpusu R (0,77 → 0,45 i 0,47); na S nie ma straty (0,52 → 0,56 i 0,57). Próg był ustalony dla obu korpusów łącznie.
+- **Deduplikacja poprawia czyste wyniki:** S 0,52 → 0,76, R 0,77 → 0,99. Hipotezy o poprawie nie było. Zgodne z Wpisem 15a (echo utrwala pierwszego kandydata),
+  ale ten run nie izoluje przyczyny.
+- **D0 powtarza C2 z LIVE 3** (opisowo): 0,35 / 0,48 wobec 0,37 / 0,50 przy 1 i 3 kopiach.
+- **Odstępstwa infrastrukturalne** (commit 6df5406): 4 wątki, odstęp 0,5 s, endpoint jak w LIVE 3; 12 runów po błędach API wykonano ponownie; etap K raz wznowiono.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*
