@@ -111,8 +111,8 @@ harm until it is about as large as the noise of one test. We study a different b
 claim. The loop then settles on a local optimum of the utility its biased tests estimate, and the question is when
 that optimum is the attacker's claim.
 
-Memory poisoning~\citep{zou2024poisonedrag,warpechowski26kgattack} is
-such a bias: a planted note inflates the apparent support of
+Memory poisoning~\citep{chen2024agentpoison,sunil2026memory} can be
+modelled as such a bias: a planted note inflates the apparent support of
 a chosen claim on every round that retrieves it. Work on poisoning has
 measured attack success rates on static pipelines
 \citep{zhong2023poisoning,zou2024poisonedrag,chen2024agentpoison,dong2025minja}; it has not, to our
@@ -124,10 +124,7 @@ The theory predicts a threshold. A bias harms
 only once it can reverse the comparisons the evidence would otherwise
 decide---a quantity governed by the utility gap $\Delta$ between the
 attacker's target and what the loop would otherwise believe, and by the
-noise $\sigma$ of a single test. This is the same logic that makes
-neural model search a selection problem rather than a discovery
-problem~\citep{kuraskleczynskiwarpechowski26}, transplanted from
-hyperparameter noise to retrieval and answer noise.
+noise $\sigma$ of a single test.
 
 We therefore build the measurement the theory calls for. Our testbed
 is an enumerable synthetic knowledge landscape: 256 claims with known
@@ -160,8 +157,8 @@ exposure (Sec.~\ref{sec:time}).
 \textbf{(4) In the score-additive layer one defense raises the attacker's cost; the other lowers the threshold at high noise.}
 A corroboration gate raises the attacker's cost from one to $m$
 fabricated sources and leaves the threshold unchanged, both by construction, and is nearly free in the
-absence of attack. The evidence gate, designed to remove
-selection noise in neural model search, \emph{lowers} the threshold at high noise (significantly at
+absence of attack. The evidence gate, designed to tell two noisy
+leaders apart before the loop moves on, \emph{lowers} the threshold at high noise (significantly at
 $\rho \ge 3$ across six landscapes), mainly because it removes the inflated beliefs that the attacker had to outbid
 (Sec.~\ref{sec:defenses}).
 
@@ -186,8 +183,8 @@ comparison and its retention, not convergence (Sec.~\ref{sec:live}).
 the cost floor of corroboration holds by construction, and finding (1) checks the testbed. The new
 results are empirical. That bias acts through a threshold was already observed for a bias towards the favourite~\citep{kurasorgisciak26};
 new here are, for a planted claim, the scaling of the threshold with $\Delta$ and the size, direction and causes of finite-horizon deviations from $b^{*}=\Delta$
-(unfound claims at low noise, an optimizer's curse at high noise); the reversal
-of the evidence gate at high noise; the stickiness of decaying poison under sparse re-testing; and,
+(unfound claims at low noise, an optimizer's curse at high noise); the lower threshold
+under the evidence gate at high noise; the stickiness of decaying poison under sparse re-testing; and,
 in the live channel, repetition as the dose, the exposure of questions whose answer the corpus lacks to a single copy, write-back as an
 amplifier of the leading claim, the failure of judge-counted corroboration, and the different fates of two retrieval
 filters once the loop's own notes are among the candidates.
@@ -209,15 +206,9 @@ is almost surely eventually a fixed local optimum of $U$.
 \subsection{Poisoning retrieval pipelines}
 PoisonedRAG~\citep{zou2024poisonedrag} plants a handful of
 query-optimized texts and corrupts a large share of victim retrievals.
-A companion study~\citep{warpechowski26kgattack} measures fabrication
-and poisoning against knowledge graphs and GraphRAG memory, and finds
-that a corroboration gate (trust a claim only with $\ge m$ independent
-sources) does not remove the attacker but raises the cost from one
-planted text to $\ge m$ independent fabricated traces---and that
-fabrication copying the joint distribution of genuine traces is
-undetectable at the edge level. Both works measure \emph{static}
-pipelines; the loops studied here add the memory that makes the
-attack's effect compound.
+Knowledge graphs do not remove the problem: attacks written for plain RAG lose effect on GraphRAG, but its shared relations
+open a new surface through which one text can affect several queries~\citep{liang2026graphrag}. These works measure
+\emph{static} pipelines; the loops studied here add the memory that makes the attack's effect compound.
 
 \section{Related work}
 \label{sec:related}
@@ -231,12 +222,15 @@ a graph-and-vector index in LightRAG \citep{guo2024lightrag}. Agent architecture
 further and write back: MemGPT manages a tiered memory that the model edits
 \citep{packer2023memgpt}, generative agents store observations and synthesized reflections that
 later retrievals surface \citep{park2023generative}, and Reflexion keeps verbal self-feedback in an
-episodic buffer across trials \citep{shinn2023reflexion}. These systems are the object of our
+episodic buffer across trials \citep{shinn2023reflexion}; a recent survey orders such mechanisms from storage through reflection to
+experience \citep{luo2026storage}. These systems are the object of our
 analysis: once conclusions are appended to the store that later rounds retrieve from, the system
 is a closed loop whose fixed points are a property of the loop, not of any single query. A
 related closed-loop effect is model collapse, where models trained on their own outputs lose the
 tails of the original distribution \citep{shumailov2024collapse}; our loops do not retrain, but
-they share the mechanism of a system consuming its own echo. The closest study of that echo in
+they share the mechanism of a system consuming its own echo. Without any attacker, agents that reuse stored
+executions repeat past errors, which then compound \citep{xiong2025memory}; our clean runs show a related cost for a loop that stores its own
+answers. The closest study of that echo in
 retrieval iterates a RAG pipeline whose outputs re-enter the corpus and finds that LLM-generated
 text progressively outranks human-written text \citep{chen2024spiral}. Neural retrievers have been
 found to rank LLM-generated text higher \citep{dai2024sourcebias}, a preference that later work traces
@@ -260,12 +254,21 @@ few texts per target question so that the generator outputs an attacker-chosen a
 backdoors in the retrieval path \citep{xue2024badrag,cheng2024trojanrag,chaudhari2024phantom}.
 Agent memory is a target in its own right: AgentPoison poisons an agent's memory or knowledge base
 with optimized triggers \citep{chen2024agentpoison}, and MINJA injects malicious records into
-memory through ordinary queries alone \citep{dong2025minja}; indirect prompt injection reaches the
-same systems through retrieved content \citep{greshake2023indirect}. On the defense side, RobustRAG
+memory through ordinary queries alone \citep{dong2025minja}, although legitimate entries already in memory reduce its success
+sharply \citep{sunil2026memory}. MemoryGraft implants fabricated successful experiences \citep{srivastava2025memorygraft}, and a poisoned model can
+plant markers that its own memory later returns to it \citep{wan2026asynchronous}. Two recent benchmarks follow malicious content from writing to
+consequence across several memory systems \citep{yang2026memorydojo,chen2026memsecbench}; one of them finds every system susceptible, to very different degrees
+\citep{yang2026memorydojo}. Indirect prompt injection reaches the
+same systems through retrieved content \citep{greshake2023indirect}. 
+
+On the defense side, RobustRAG
 isolates retrieved passages and aggregates their answers securely to obtain certifiable robustness
 \citep{xiang2024robustrag}, TrustRAG removes tight embedding clusters of retrieved texts, as multiple poison copies tend to form,
-and then lets the model weigh its own knowledge against what remains \citep{zhou2025trustrag}, and a corroboration requirement for knowledge-graph claims raises the
-number of fabricated sources an attacker needs \citep{warpechowski26kgattack}. Copied sources are a classical problem in truth discovery, where dependence between sources is
+and then lets the model weigh its own knowledge against what remains \citep{zhou2025trustrag}, and RAGSentinel filters geometric outliers under an honest-majority
+assumption \citep{quan2026ragsentinel}. Agreement among retrieved texts is itself open to attack: coordinated passages often form the retrieved majority, where
+consistency-based defenses barely lower attack success \citep{li2026consistency}, and a few published articles suffice to move LLM forecasts
+\citep{lu2026corroboration}. SMSR therefore signs memory entries when they are written, arguing that no retrieval-time filter without provenance can
+be certified against an adaptive attacker \citep{sharma2026smsr}. We measure what happens when the judge itself does the counting. Copied sources are a classical problem in truth discovery, where dependence between sources is
 estimated before their votes are counted \citep{dong2009conflicting}. What counts as a
 separate source remains open with language models: a systematic review of generative multi-agent systems, covering 82
 central studies in full text, finds that several agents need not be independent information sources,
@@ -281,7 +284,8 @@ discards every retrieved text even when all are benign \citep{zhang2025benchmark
 loop-structured RAG and agents with a memory database, but its loops repeat retrieval within one query
 and do not write conclusions back to the store. Further, a factorial study of 432 configurations reports that deeper
 retrieval raises exposure and that replicating poison across databases amplifies it, while additional
-clean sources can mitigate it \citep{pereira2026influence}. These works measure attack success. Our
+clean sources can mitigate it \citep{pereira2026influence}. Attack success alone also hides failures that a defense introduces
+\citep{dahal2026prevented}, which is why we report clean accuracy and empty windows next to fixation. These works measure attack success. Our
 question is different: given a loop that re-reads and re-writes its memory, when does a constant
 poison \emph{capture} the loop, and how does the capture point relate to the utility gap?
 
@@ -292,14 +296,15 @@ their parametric knowledge they are receptive to coherent, convincing evidence e
 \citep{xie2023chameleon}; across six models, incorrect retrieved content overrode correct prior
 knowledge more than 60\% of the time, though less often the more implausible it was
 \citep{wu2024clasheval}; and generated misinformation inserted into a corpus degrades open-domain
-question answering \citep{pan2023misinformation}. These findings predict that in a text-mediated
-channel the attacker's lever is how evidence-like the poison reads, not an additive score, and our
-layer-2 results quantify that prediction as a dose--response in the number of poison copies.
+question answering \citep{pan2023misinformation}. Judges have their own weaknesses: semantics-preserving changes of style alone can raise the scores they give
+\citep{yang2026bite}. These findings suggest that in a text-mediated
+channel the attacker works through properties of the text rather than through an additive score. Our live layer varies one such property, the
+number of poison copies in the window, and leaves the wording almost fixed.
 
 \subsection{Bandits with corrupted rewards}
 A loop that keeps beliefs about candidates and re-tests the leaders is a sequential selection
 procedure in the bandit sense \citep{auer2002finite,lattimore2020bandit}. Corrupted-reward bandits
-study exactly the attack we model: an adversary perturbs observed rewards, and algorithms robust to
+study a closely related attack: an adversary perturbs observed rewards, and algorithms robust to
 a total corruption budget degrade gracefully with it \citep{lykouris2018corruptions,
 gupta2019corruptions}, while standard algorithms can be steered to a target arm at small cost
 \citep{jun2018attacks}. Two differences make our setting distinct. First, the attacker's bias is
@@ -417,7 +422,7 @@ enumerated. The attack target is the rank-15 claim (never the optimum);
 $\Delta = U^{*} - U(\text{target})$. Test noise is
 $\varepsilon \sim \mathcal{N}(0, \sigma^2)$ with $\sigma = \rho \cdot
 s$, $s$ the s.d.\ of utility among the top 5\% of claims---the
-noise-to-spread ratio $\rho = \sigma/s$ of~\citep{kuraskleczynskiwarpechowski26}.
+noise-to-spread ratio $\rho = \sigma/s$.
 
 \textbf{Loop.} Each round runs two tests: (i) a proposal---a Hamming-1
 variant of one of the top-3 believed claims (exploration with
@@ -434,11 +439,11 @@ $\gamma$ per round. Fabrication (Sec.~\ref{sec:defenses}): a claim
 outside the landscape (true utility 0) whose only sources are $k$
 poisoned slices of $n{=}4$.
 
-\textbf{Gates.} Evidence gate (from~\citep{kuraskleczynskiwarpechowski26},
-Algorithm 1): when the top-2 believed claims are closer than
+\textbf{Gates.} The \emph{evidence gate} spends tests on the two leaders until they can be told apart, a two-arm $z$-test rule in the spirit of
+best-arm identification \citep{lattimore2020bandit}: when the top-2 believed claims are closer than
 $z\hat\sigma\sqrt{1/n_a + 1/n_b}$ ($z{=}1$, pooled $\hat\sigma$,
 re-test cap 0.8, which in our implementation never binds; Sec.~\ref{sec:limitations}), or when either
-leader has fewer than two tests, the round re-tests the less-tested leader instead of proposing. Corroboration gate (from~\citep{warpechowski26kgattack}): a
+leader has fewer than two tests, the round re-tests the less-tested leader instead of proposing. The \emph{corroboration gate} requires support from several sources: a
 claim may become the favourite only after observations on $\ge m$
 distinct sources. Algorithm~\ref{alg:loop} summarizes one run and Table~\ref{tab:notation} the
 notation.
@@ -566,8 +571,7 @@ target claim by chance.
 two utility points in every condition while selection loss reaches 5.6--10.7: the loop finds a
 good genuine claim and then asserts the attacker's. In a fixated run the selection loss equals $\Delta$ minus the discovery loss by definition, so
 the split restates fixation in units of utility.
-This is the selection failure that Proposition~\ref{prop:capture} predicts, and the same split that
-makes neural model search a selection problem \citep{kuraskleczynskiwarpechowski26}. The evidence
+This is the selection failure that Proposition~\ref{prop:capture} predicts. The evidence
 gate shifts the split in the clean loop, lowering selection loss at $\rho{=}3$ while raising
 discovery loss, which is the trade behind its effect on the threshold
 (Sec.~\ref{sec:defenses}).
@@ -651,8 +655,7 @@ every landscape and every $m$, and the minimal number of fabricated
 sources with any fixation is exactly $m$ for $m = 1, 2, 3$
 (Table~S7). This part holds by construction---a claim
 with fewer than $m$ sources is never eligible---and serves as a check
-of the implementation and of the cost floor of the companion
-study~\citep{warpechowski26kgattack}. The same holds for the bias threshold, which is invariant in $m$ (ratios $0.95$--$1.02$), because once the claim is
+of the implementation. The same holds for the bias threshold, which is invariant in $m$ (ratios $0.95$--$1.02$), because once the claim is
 eligible every fabricated source returns the same bias: the gate raises
 \emph{cost}, not \emph{threshold} (Fig.~\ref{fig:corrob}). What had to be measured is the price without an attack, and it is small: regret is unchanged and convergence changes by at most 0.07
 ($\rho \le 1.5$) or improved (at $\rho{=}3$ clean regret falls
@@ -670,8 +673,8 @@ minimal working attack moves exactly with $m$.}
 \label{fig:corrob}
 \end{figure}
 
-\textbf{Evidence re-testing removes an accidental protection.} The evidence gate was designed to remove selection
-noise in neural model search. Used unchanged here, it
+\textbf{Evidence re-testing removes an accidental protection.} The evidence gate is a remedy for selection
+noise: it re-tests the two leaders until they can be told apart. In the poisoned loop it
 \emph{lowers} the poison threshold at high noise: conservative bootstrap intervals
 give a significant drop of $0.26\,\Delta$ at $\rho{=}3$ and
 $0.31\,\Delta$ at $\rho{=}4$, and no significant effect at
@@ -1011,9 +1014,8 @@ fixation dose empirically on held-out questions. The questions to look at first 
 that helps against bias---and in the live channel, corroboration
 must be \emph{verifiable}.} Corroboration gates and provenance floors
 attack the attacker's budget; evidence re-testing attacks the
-defender's own noise. Under memory poisoning these point in opposite
-directions, and the noise-suppressing gate helps the
-attacker at high noise. The live runs add a third point. In a text channel the judge-counted gate was non-selective on a
+defender's own noise. Under memory poisoning these are not interchangeable: at high noise the
+noise-suppressing gate lowers the bias an attacker needs. The live runs add a third point. In a text channel the judge-counted gate was non-selective on a
 single-source corpus (where, for the journal-named notes, its blocking came from counting the loop's own write-back) and, on a redundant one, admitted the truth but amplified the attack once the
 poison crowded the retrieval window: counting sources inside the window that the attacker fills is
 not corroboration. This is a single-judge instance of a concern raised for multi-agent fusion, where
@@ -1125,9 +1127,8 @@ right answer hid the cost of write-back in our first run (Table~\ref{tab:live3})
 known utilities; proposal salience is modeled at the level of the loop, not of a
 specific retriever, and layer 1 has no write-back into retrieval (only the live layer does). The
 claim set is finite (assumption A1 is literal here, approximate in
-open domains). The evidence gate is transplanted with its
-pre-specified settings ($z{=}1$, cap 0.8) rather than re-tuned---by
-design, since the question was whether it transfers. Because our implementation computes the cap over
+open domains). The evidence gate was run at one
+pre-specified setting ($z{=}1$, cap 0.8) and was not tuned. Because our implementation computes the cap over
 all tests, including rotation re-tests, the gate's re-test share cannot exceed 0.5, so the 0.8 cap
 never binds and the gate may replace every proposal while the leaders are unresolved. The synthetic landscape has 256 claims
 and a single planted target per run; larger claim sets or several competing attackers may interact
@@ -1147,9 +1148,9 @@ does not adapt to them.
 The live layer uses short loops ($T{=}30$ rounds) on
 four-candidate SciQ questions, and without a cluster filter almost every capture happens at the target's first test (with one, \firstCluster{} of \firstClusterFix{}), so it measures
 one early comparison and its retention, not convergence or the long-horizon recovery studied in
-layer 1; the textbook template and both gated runs were run only with the fixed, gold-first order; ties in belief went to the
+layer 1. The textbook template and both gated runs were run only with the fixed, gold-first order. Ties in belief went to the
 gold answer in all runs but the fourth and fifth, and clean accuracy with random order and write-back was 0.65 in the third run and 0.52 on the same corpus in the
-fourth, which used fewer seeds and random tie-breaking (we did not isolate the cause); its judge samples at temperature 0.7, and its runs are clustered by question, which is why
+fourth, which used fewer seeds and random tie-breaking (we did not isolate the cause). The judge samples at temperature 0.7, and runs are clustered by question, which is why
 we report question-level bootstrap CIs. The live corroboration gate was run at one threshold
 ($m{=}\gateM$), with the judge as its own source counter, on two corpora: SciQ with one support
 passage per answer and the constructed redundant corpus R, whose extra passages were written for the
@@ -1166,8 +1167,8 @@ dual criterion's failed clause is reported rather than revised (Sec.~\ref{sec:li
 An agentic loop with memory is an iterate--test loop; memory poisoning
 is a biased test. On score-additive channels the convergence theorem
 predicts a threshold, and the threshold is real and scales with the utility gap to the target: lower in runs that have not found the best claim,
-higher when noise inflates the beliefs the attacker must outbid. On the live channel an LLM actually deploys---a judge reading
-text---the additive bias does not exist: repetition is the dose,
+higher when noise inflates the beliefs the attacker must outbid. In the live channel, where an LLM judge reads
+text, there is no additive bias: repetition is the dose,
 a plain textbook phrase is enough to fixate the loop, a single copy mostly captured questions whose answer the corpus lacks, a judge-counted corroboration gate withheld the truth on a single-source corpus and, on the
 constructed redundant corpus, raised fixation at two and three poison copies when the truth was tested first. The loop's own write-back
 amplified whichever claim led, and it cost accuracy even without an attacker.
@@ -1178,9 +1179,10 @@ only corroboration we could test, counted by the judge inside the retrieval wind
 defense; whether corroboration verified outside the text would be one remains to be tested.
 
 \section*{CRediT authorship contribution statement}
-%% TODO-AUTOR: role CRediT trzech autorow (w wersji konferencyjnej nie byly podane)
-\textbf{Kamil Warpechowski:} [TODO-AUTOR]. \textbf{Pawe{\l} Kura{\'s}:} [TODO-AUTOR].
-\textbf{Daniel Kleczy{\'n}ski:} [TODO-AUTOR].
+%% TODO-AUTOR: PROPOZYCJA wedlug kolejnosci autorow (26.12.2026), do zatwierdzenia przez wszystkich trzech autorow przed zgloszeniem.
+\textbf{Kamil Warpechowski:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Visualization,
+Writing -- original draft, Project administration. \textbf{Pawe{\l} Kura{\'s}:} Conceptualization, Methodology, Formal analysis,
+Writing -- review \& editing. \textbf{Daniel Kleczy{\'n}ski:} Validation, Writing -- review \& editing.
 
 \section*{Declaration of competing interests}
 The authors declare that they have no known competing financial interests or personal relationships
