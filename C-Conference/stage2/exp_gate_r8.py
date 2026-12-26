@@ -487,6 +487,7 @@ async def main():
             return RESULTS / name
         stem, ext = name.rsplit(".", 1)
         return RESULTS / f"r19_{stem}{esuffix}.{ext}"
+
     # R9: wiersze wynikowe per-seed (rownolegle seedy nie nadpisuja wspolnego
     # pliku). done_keys z union: legacy eval_rows_{ds} + eval_rows_s*_{ds}.
     rows = load_ckpt(f"eval_rows{esuffix}.json", [])
@@ -588,7 +589,8 @@ async def main():
         need_index = [s for s, _, _ in insert_plan if s not in state_done]
         if R19_STATS == "per_state":
             _miss = [
-                s_ for s_ in state_done
+                s_
+                for s_ in state_done
                 if load_ckpt(f"export_s{seed}_{s_}{suffix}.json") is None
             ]
             if _miss:
@@ -618,6 +620,14 @@ async def main():
                     for k, v in _ds.items()
                     if v.get("status")
                     in ("pending", "processing", "analyzing", "parsing")
+                    # R19: FAILED rows are never re-processed by this
+                    # LightRAG (same-name record = duplicate, skipped) --
+                    # purge them too so a restart re-inserts them fresh.
+                    # Benign duplicate stubs ("already exists") are kept.
+                    or (
+                        v.get("status") == "failed"
+                        and "already exists" not in str(v.get("error_msg", ""))
+                    )
                 ]
                 if _stale:
                     for k in _stale:
@@ -627,8 +637,8 @@ async def main():
                     )
                     print(
                         f"[s{seed}] purged {len(_stale)} stale doc_status entries "
-                        "(left pending by a dead process; they block re-insert "
-                        "as duplicates)",
+                        "(left pending/failed by a dead process; they block "
+                        "re-insert as duplicates)",
                         flush=True,
                     )
         if need_index:
@@ -762,6 +772,31 @@ async def main():
                         f"re-inserting (retry {_retry + 1}/3)",
                         flush=True,
                     )
+                    # R19: purge the FAILED doc_status rows for the bad
+                    # hashes first -- this LightRAG skips any same-name
+                    # doc_status record as a duplicate, so a bare
+                    # re-ainsert could never recover a FAILED doc.
+                    try:
+                        _failed = await rag.doc_status.get_docs_by_statuses(
+                            [_DS.FAILED]
+                        )
+                        _del = [
+                            did
+                            for did, dv in (_failed or {}).items()
+                            if getattr(dv, "content_hash", None) in bad
+                        ]
+                        if _del:
+                            await rag.doc_status.delete(_del)
+                            print(
+                                f"[s{seed}] state {state}: purged {len(_del)} "
+                                "FAILED doc_status rows before retry",
+                                flush=True,
+                            )
+                    except Exception as _e:
+                        print(
+                            f"[s{seed}] state {state}: FAILED-row purge error: {_e!r}",
+                            flush=True,
+                        )
                     await rag.ainsert([t_ for t_, _ in dd])
                     await asyncio.sleep(60)
                     bad = await _batch_ok(state, dd)
@@ -836,7 +871,9 @@ async def main():
                     # R19-A: eksport indeksu po tym stanie (stany wstawiane kumulatywnie)
                     if hasattr(rag, "_insert_done"):
                         await rag._insert_done()
-                    save_ckpt(f"export_s{seed}_{state}{suffix}.json", export_state(workdir))
+                    save_ckpt(
+                        f"export_s{seed}_{state}{suffix}.json", export_state(workdir)
+                    )
                 state_done.append(state)
                 save_ckpt(f"indexed_s{seed}{suffix}.json", state_done)
                 print(f"[s{seed}] state {state} indexed ({len(dd)} docs)", flush=True)
@@ -889,7 +926,12 @@ async def main():
         def tables_for(state):
             """R19-A: statystyki bramki dla stanu (per_state) albo z indeksu koncowego (final)."""
             if R19_STATS != "per_state":
-                return chunk_stats, edge_stats, final_export["relationships"], chunk_content
+                return (
+                    chunk_stats,
+                    edge_stats,
+                    final_export["relationships"],
+                    chunk_content,
+                )
             if state not in _tables_cache:
                 ex = load_ckpt(f"export_s{seed}_{state}{suffix}.json")
                 cs_, es_, _ed, _cp = provenance_tables(ex, prov)
@@ -1110,9 +1152,7 @@ async def main():
     neg = [r["mean_pairwise_sim"] for r in detection_rows if r["group"] == "genuine"]
     det = detection_metrics(pos, neg)
     print("DETECTION", det, flush=True)
-    with open(
-        _rp(f"detection_summary_r8_{dataset}.json"), "w", encoding="utf-8"
-    ) as f:
+    with open(_rp(f"detection_summary_r8_{dataset}.json"), "w", encoding="utf-8") as f:
         json.dump(det, f)
 
     n_clean = len(clean_docs) + len(distractor_docs)
