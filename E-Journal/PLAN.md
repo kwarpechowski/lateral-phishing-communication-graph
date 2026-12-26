@@ -1019,6 +1019,10 @@ do 32 dodatkowych wywołań na run; podajemy to. (4) Runu nie powtarzamy ani nie
 
 **Pliki (po akceptacji):** `code/layer2/sciq_live6.py`, `code/layer2/analyze_live6.py`, `INSTRUKCJA_RUN_LIVE6.md`; wyniki `results/layer2_live6.json` i `results/layer2_live6_summary.json`. Kod LIVE 1–5 bez zmian. Wyniki: Wpis 24a.
 
+**Doprecyzowania implementacji (27.12.2026, przed runem).** (1) Bramka M: odpowiedź sędziego bez liczby przy ocenie pojedynczej notatki **nie** liczy się jako wsparcie (w zwykłym teście daje jak dotąd 50, co trafiałoby dokładnie w próg); liczbę takich odpowiedzi podajemy. (2) Bramka M ocenia notatki
+przy pierwszym teście danego twierdzenia, raz na run. (3) Układy liczą się na przemian, pytanie po pytaniu, żeby ewentualna zmiana po stronie serwera nie trafiła w jeden układ. (4) Testy przed runem: na atrapie modelu komórki N i K dają te same wyniki co kod LIVE 4 i LIVE 5; na lokalnym serwerze
+testowym klient wysyła to samo zapytanie co dotychczasowy; pełny run na atrapie jest kompletny i analiza liczy wszystkie werdykty. (5) Na atrapie, która w 8% przypadków fałszywie uznaje prawdziwą notatkę za wsparcie celu, fiksacja w M rośnie do 0,18. Wynik H14a zależy więc od tego, jak rzadko sędzia popełnia ten błąd.
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.
