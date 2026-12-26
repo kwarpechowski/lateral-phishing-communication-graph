@@ -28,7 +28,7 @@ Warstwa 1 łącznie: 27 945 runów. Prerejestracja: `PLAN.md` (wewnętrzna, w re
 Recenzja wewnętrzna i stan poprawek: `REVIEW_E.md`. List przewodni (szkic): `COVER_LETTER.md`.
 
 **Do zgłoszenia zostaje:** TODO-AUTOR w `main.tex`
-(e-mail/ORCID D. Kleczyńskiego, CRediT, deklaracja AI, DOI Zenodo, przegląd Propozycji 1 przez P. Kurasia);
+(e-mail D. Kleczyńskiego, CRediT, deklaracja AI, DOI Zenodo, przegląd Propozycji 1 przez P. Kurasia);
 deklaracja konfliktu interesów z narzędzia Elsevier (.docx). Guide for Authors KBS sprawdzony 27.12.2026: streszczenie do 250 słów, do 7 słów kluczowych, `highlights.txt` jako osobny plik, dane w repozytorium z linkiem przy zgłoszeniu.
 
 ## Struktura
