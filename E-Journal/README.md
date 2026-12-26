@@ -22,6 +22,7 @@ pochodzą z tabel i makr generowanych przez `make_tables.py` z plików wyników.
 | LIVE z bramką, run 2 | H10a–d | 2 976 | korpus redundantny: prawda dopuszczona 46/48, ale fiksacja wyższa o 0,10–0,13 przy 2–3 kopiach; parafraza przechodzi licznik w 91% (Wpis 14a, `tab:gate2`) |
 | LIVE 3 | H11a–f | 2 640 | dawka działa też przy losowej kolejności (0,37/0,48/0,50) i bez echa (0,40/0,65/0,90); echo nie napędza fiksacji, tylko utrwala pierwszego kandydata (na czysto 0,65 wobec 0,86 bez echa); 319/321 przejęć przy pierwszym teście celu (Wpis 15a, `tab:live3`) |
 | LIVE 4 | H12a–i | 3 648 | deduplikacja sprowadza trzy kopie do skutku jednej (0,48 → 0,33) i poprawia czyste wyniki (+0,23), ale parafraza ją omija (0,44); filtr skupisk (TrustRAG etap 1) zostawia sędziego bez notatek (Wpis 16a, `tab:live4`) |
+| LIVE 5 | H13a–c | — | **do uruchomienia** na drugim komputerze po R19-A: czy luka do celu chroni przy jednej kopii, 120 nowych pytań (Wpis 18, `INSTRUKCJA_RUN_LIVE5.md`) |
 
 Warstwa 1 łącznie: 27 945 runów. Prerejestracja: `PLAN.md` (wewnętrzna, w repozytorium).
 Recenzja wewnętrzna i stan poprawek: `REVIEW_E.md`. List przewodni (szkic): `COVER_LETTER.md`.
@@ -34,7 +35,7 @@ sprawdzenie wymagań w Guide for Authors KBS (nieodczytane, strona wydawcy bloku
 
 | Ścieżka | Zawartość |
 |---|---|
-| `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–16: konfiguracje zamrożone przed runami, wyniki po) |
+| `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–18: konfiguracje zamrożone przed runami, wyniki po) |
 | `main.tex`, `bibliography.bib`, `cas-*.cls/sty/bst` | artykuł (Elsevier CAS) |
 | `supplement.tex` | suplement: tabele S1–S11, rysunki S1–S4 (numery S są wpisane w `main.tex` jako tekst) |
 | `make_tables.py`, `tables/` | generator tabel i makr LaTeX z plików wyników |
@@ -42,7 +43,7 @@ sprawdzenie wymagań w Guide for Authors KBS (nieodczytane, strona wydawcy bloku
 | `code/e_loop/` | symulacja warstwy 1 (krajobraz, pętla, atak, bramki, metryki, rundy 2–5) |
 | `code/run_*.py`, `bootstrap_*.py`, `fig*.py` | runnery, bootstrap, rysunki warstwy 1 |
 | `code/results/` | wyniki per-run warstwy 1 (CSV, JSON) |
-| `code/layer2/` | warstwa LIVE: harness, `sciq_full.py` (dawka), `sciq_gate.py` / `sciq_gate2.py` (bramka), `sciq_live3.py` (LIVE 3), `sciq_live4.py` (LIVE 4), `analyze_*.py` |
+| `code/layer2/` | warstwa LIVE: harness, `sciq_full.py` (dawka), `sciq_gate.py` / `sciq_gate2.py` (bramka), `sciq_live3.py` (LIVE 3), `sciq_live4.py` (LIVE 4), `sciq_live5.py` (LIVE 5), `analyze_*.py` |
 | `results/` | wyniki warstwy LIVE (`layer2_full.json`, `layer2_gate*.json`) |
 
 ## Reprodukcja

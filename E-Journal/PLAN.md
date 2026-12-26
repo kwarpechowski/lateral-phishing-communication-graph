@@ -888,6 +888,9 @@ i ponawianie po błędach API są dozwolone i raportowane.
 **Pliki (po akceptacji):** `code/layer2/data/sciq_live5.json` (120 pytań z pozycjami; wymaga pobrania pliku testowego SciQ, 343 kB, licencja CC BY-NC 3.0), `code/layer2/sciq_live5.py`,
 `code/layer2/analyze_live5.py`, `INSTRUKCJA_RUN_LIVE5.md`; wyniki `results/layer2_live5.json` i `results/layer2_live5_summary.json`. Wyniki: Wpis 18a po runie.
 
+**Lista pytań (26.12.2026, przed runem; `make_live5_items.py`).** Pozycje 50–190 zbioru testowego; pominięto 21: 18 bez notatek, 1 z powtórzoną odpowiedzią, 2 z gold i celem
+zawartymi jedno w drugim. Żadne pytanie nie powtarza się z pozycji 0–49. Gold występuje dosłownie w notatkach 99 ze 120 pytań, cel w 8. Suma SHA-256 pliku źródłowego jest w skrypcie.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*
