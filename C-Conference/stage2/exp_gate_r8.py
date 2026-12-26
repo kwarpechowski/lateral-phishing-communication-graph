@@ -483,9 +483,13 @@ async def main():
 
     def _rp(name):
         """R19-A: pliki wynikowe przebiegow R19 z prefiksem r19_ i sufiksem komorki (nie nadpisuja R8/R9)."""
-        if os.environ.get("R19_RUN") != "1":
+        tag = os.environ.get("R9_TAG", "")
+        if os.environ.get("R19_RUN") != "1" and not tag:
             return RESULTS / name
         stem, ext = name.rsplit(".", 1)
+        if os.environ.get("R19_RUN") != "1":
+            # przebieg z etykieta (np. _QW) nie moze nadpisac plikow analizy glownej
+            return RESULTS / f"{stem}{tag}.{ext}"
         return RESULTS / f"r19_{stem}{esuffix}.{ext}"
 
     # R9: wiersze wynikowe per-seed (rownolegle seedy nie nadpisuja wspolnego
