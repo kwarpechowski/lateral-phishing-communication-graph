@@ -5,8 +5,8 @@ Konfiguracji nie zmieniaj po pilocie — pilot to tylko test, czy skrypt działa
 
 ## 0. Wymagania
 
-Jak przy runie z Wpisu 13 (`INSTRUKCJA_RUN_BRAMKA.md`): `~/.config/opencode/opencode.jsonc` z dostawcą
-`nask-glm`, Python 3 bez dodatkowych pakietów, aktualne `main`:
+Jak przy runie z Wpisu 13 (`INSTRUKCJA_RUN_BRAMKA.md`): dostęp do API przez zmienne środowiskowe
+`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (`code/layer2/load_env.py`), Python 3 bez dodatkowych pakietów, aktualne `main`:
 
 ```bash
 cd lateral-phishing-communication-graph && git pull

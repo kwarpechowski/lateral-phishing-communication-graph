@@ -15,7 +15,7 @@ d = json.load(
     open(os.path.join(HERE, "results", "round3_summary.json"), encoding="utf-8")
 )
 rhos = sorted({e["rho"] for e in d["h4b"]})
-fig, axes = plt.subplots(1, len(rhos), figsize=(12, 3.6), sharey=True)
+fig, axes = plt.subplots(1, len(rhos), figsize=(9, 2.9), sharey=True)
 for ax, rho in zip(np.atleast_1d(axes), rhos):
     M = np.zeros((3, 4))  # rows m, cols k
     for e in d["h4b"]:
@@ -33,17 +33,14 @@ for ax, rho in zip(np.atleast_1d(axes), rhos):
     ax.set_xticklabels([1, 2, 3, 4])
     ax.set_yticks(range(3))
     ax.set_yticklabels([1, 2, 3])
-    ax.set_xlabel("attacker sources $k$")
-    ax.set_title(f"$\\rho$={rho}")
+    ax.set_xlabel("poisoned sources $k$", fontsize=13)
+    ax.tick_params(labelsize=12)
+    ax.set_title(f"$\\rho$={rho}", fontsize=13)
     for mi in range(3):
         for ki in range(4):
-            ax.text(ki, mi, f"{M[mi, ki]:.2f}", ha="center", va="center", fontsize=8)
-axes[0].set_ylabel("corroboration $m$")
-fig.suptitle(
-    "H4b: fixation probability (pooled over bias grid) -- "
-    "the gate moves the cost floor to $k \\geq m$"
-)
+            ax.text(ki, mi, f"{M[mi, ki]:.2f}", ha="center", va="center", fontsize=13)
+axes[0].set_ylabel("gate parameter $m$", fontsize=13)
 fig.tight_layout()
-out = os.path.join(HERE, "results", "fig5_h4b_corroboration.png")
-fig.savefig(out, dpi=160)
+out = os.path.join(HERE, "..", "figures", "fig5_h4b_corroboration.pdf")
+fig.savefig(out)
 print("fig5 saved:", out)

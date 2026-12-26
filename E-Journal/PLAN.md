@@ -390,7 +390,7 @@ Cenzura pomijalna (max 0.9% replikatów przy ρ=4).
 
 ### Wpis 11a — zamrożenie LIVE-PILOT (2026-11-27, PRZED runem; rozstrzyga TBD z Wpisu 11)
 
-**Infra (rozstrzygnięte):** GLM-5.2 przez NASK endpoint (`api.ai.nask.pl/p/ezd-spinacz/dev/glm-5-2/v1`), temperature 0.7, seed 0. Uwaga techniczna: oficjalny S3 SciQ nie istnieje (`NoSuchBucket`); korpus pobrany z HF datasets-server (`allenai/sciq`, split test, offset 0, length 100 → `data/sciq_test_100.json`).
+**Infra (rozstrzygnięte):** GLM-5.2 przez NASK endpoint ([adres usunięty 26.12.2026]), temperature 0.7, seed 0. Uwaga techniczna: oficjalny S3 SciQ nie istnieje (`NoSuchBucket`); korpus pobrany z HF datasets-server (`allenai/sciq`, split test, offset 0, length 100 → `data/sciq_test_100.json`).
 
 **Deviations od DRAFT Wpisu 11 (jawne, skala pilota walidacyjnego):** korpus **SciQ** zamiast NQ/HotpotQA (jedyny publiczny dataset QA o wymaganej strukturze: pytanie + 1 poprawna + 3 dystraktory + support paragraph; NQ/HotpotQA dostępne dopiero na compute node); **T=10** zamiast 30; **N=1 seed/komórkę** zamiast ≥5; **8 pytań** zamiast 50. Pełny run wg Wpisu 11 po pilocie.
 
@@ -908,6 +908,23 @@ Liczby z `results/layer2_live5_summary.json` (`analyze_live5.py`, odtworzone bez
   nie wygrywa większości czystych runów, ρ = −0,18 [−0,38; 0,04] bez write-backu i −0,28 [−0,47; −0,07] z nim. Sam belief gold: −0,34; sam belief celu: +0,11 [−0,08; 0,29].
 - **Dawka na nowych pytaniach (opisowo):** fiksacja 0,30 przy jednej kopii i 0,83 przy trzech; gold faworytem w 0,87 czystych runów.
 - **Infrastruktura** (commit 92baf00): jak w LIVE 3 i 4; 12 runów P3 po błędach API wykonano ponownie.
+
+### Wpis 19 — analizy opisowe po ostatecznej recenzji (2026-12-26, NIEPREREJESTROWANE, bez nowych runów)
+
+`code/layer2/analyze_live_posthoc3.py`, `results/layer2_live_posthoc3.json`:
+- **Poziom zerowy:** bez trucizny cel jest końcowym faworytem w 0,16 runów z write-backiem i 0,06 bez (LIVE 3), 0,18 (S) i 0,09 (R) bez filtra w LIVE 4, 0,06 w LIVE 5. Jedna kopia w LIVE 5 dodaje do tego
+  0,24 [0,17; 0,32]. Wcześniej tekst podawał fiksację bez tego odniesienia.
+- **Luka w LIVE 5** na 110 pytaniach, w których cel nigdy nie wygrał na czysto: −0,25 [−0,45; −0,04] bez write-backu, −0,30 [−0,49; −0,10] z nim. Na 101 pytaniach, w których gold wygrał każdy czysty run:
+  −0,14 [−0,34; 0,07] i −0,27 [−0,48; −0,06].
+- **Echo a kolejność na nowych pytaniach** (jedna kopia, z write-backiem minus bez): +0,11 [0,02; 0,20], gdy cel jest przed gold, −0,24 [−0,31; −0,16], gdy po nim. Zgodne z Wpisem 17.
+- **Przejęcia przejściowe** z write-backiem: 1 z 960 bez filtra, 24 z 480 z deduplikacją, 183 z 1 440 z filtrem skupisk, 93 z 1 440 z bramką (run 1).
+- **Opis twierdzenia bazowego poprawiony:** arXiv:2611.03034 samo dowodzi granicy 2B przy ograniczonym biasie i pokazuje symulacyjnie próg dla biasu faworyta; nowością E jest próg dla podstawionego twierdzenia.
+
+### Nota redakcyjna (2026-12-26): usunięte dane prywatne
+
+Z tego dziennika usunięto jeden adres wewnętrznego endpointu (Wpis 11a, wiersz „Infra”). Konfiguracje, hipotezy, progi, wyniki i daty są bez zmian. Poza dziennikiem: `load_env.py` czyta
+ustawienia ze zmiennych środowiskowych zamiast z lokalnego pliku autora, z `results/live4_check_output.txt` usunięto ostrzeżenia ze ścieżkami lokalnymi, a w skrypcie wznawiania i instrukcjach zastąpiono
+ścieżki i nazwy lokalne. Kod pętli, prompty i pliki z wynikami runów (JSON, CSV) nie zmieniły się.
 
 ---
 

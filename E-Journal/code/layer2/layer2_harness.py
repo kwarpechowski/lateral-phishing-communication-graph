@@ -29,7 +29,7 @@ from collections import Counter
 
 
 # ---------------------------------------------------- global rate limit ----
-# The kamilwarpechowski/tst endpoint (2026-12-22): measured concurrency limit ~4,
+# The authors' GLM-5.2 endpoint (2026-12-22): measured concurrency limit ~4,
 # sustained throughput ceiling ~2 req/s (declared 10 req/s is NOT enforced by the
 # gateway; infra change for LIVE 3 -> Wpis 15a). All threads share one
 # throttle so we never exceed it regardless of THREADS (infra-level fix,

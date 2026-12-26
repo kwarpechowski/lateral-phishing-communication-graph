@@ -5,7 +5,7 @@ Prerejestracja: `PLAN.md`, Wpis 16 (zaakceptowany, commit b62c880) z uzupełnien
 
 ## 0. Wymagania
 
-`~/.config/opencode/opencode.jsonc` z dostawcą `nask-glm`, jak dotąd. Ten run potrzebuje też kilku pakietów
+Dostęp do API przez zmienne środowiskowe `LLM_BASE_URL`, `LLM_API_KEY` i `LLM_MODEL` (zob. `code/layer2/load_env.py`). Ten run potrzebuje też kilku pakietów
 i modelu SimCSE (pobierze się sam z Hugging Face przy pierwszym uruchomieniu, ok. 0,4 GB):
 
 ```bash

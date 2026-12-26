@@ -5,9 +5,8 @@ po pilocie — pilot to tylko test, czy skrypt działa.
 
 ## 0. Wymagania
 
-- Ten sam komputer i dostęp, z którego szły runy Wpisu 11c/11f: plik `~/.config/opencode/opencode.jsonc`
-  z dostawcą `nask-glm` (skrypt czyta z niego `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` przez `load_env.py`;
-  klucz nie trafia do repozytorium).
+- Dostęp do tego samego endpointu co w runach Wpisu 11c/11f, przez zmienne środowiskowe `LLM_BASE_URL`, `LLM_API_KEY` i `LLM_MODEL`
+  (zob. `code/layer2/load_env.py`; klucz nie trafia do repozytorium).
 - Python 3 (bez dodatkowych pakietów; harness używa tylko biblioteki standardowej). Na Windows zamiast `python3` użyj `python`, tak jak przy `stageD_resume.sh`.
 - Aktualne `main` z repozytorium:
 

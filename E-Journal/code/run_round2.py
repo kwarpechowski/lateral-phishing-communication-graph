@@ -47,38 +47,19 @@ def figures(grid_summary, h3_summary):
     plt.close(fig)
 
     # ---- Fig 4: H3 attack timing ----
-    fig, ax = plt.subplots(figsize=(6.2, 4.2))
-    modes = ["constant", "oneshot-g0.99", "oneshot-g0.97", "oneshot-g0.95"]
-    width = 0.25
-    for i, g in enumerate(h3_summary[:3]):  # rho=0.5 block
-        pass  # grouped by rho below
+    fig, ax = plt.subplots(figsize=(6.2, 3.8))
+    modes = [("constant", "#222222"), ("one-shot $\\gamma$=0.99", "#1f77b4"),
+             ("one-shot $\\gamma$=0.97", "#6baed6"), ("one-shot $\\gamma$=0.95", "#c6dbef")]
+    width = 0.2
     rhos = sorted({h["rho"] for h in h3_summary})
-    for j, rho in enumerate(rhos):
-        grp = [h for h in h3_summary if h["rho"] == rho]
-        xs = [j + (i - 1.5) * width for i, h in enumerate(grp)]
-        ax.bar(
-            xs,
-            [h["fixation_prob"] for h in grp],
-            width * 0.9,
-            color=colors.get(rho),
-            label=f"$\\rho$={rho}",
-        )
+    for i, (name, color) in enumerate(modes):  # within each rho the summary lists the four modes in this order
+        ys = [[h for h in h3_summary if h["rho"] == rho][i]["fixation_prob"] for rho in rhos]
+        ax.bar([j + (i - 1.5) * width for j in range(len(rhos))], ys, width * 0.92, color=color, label=name)
     ax.set_xticks(range(len(rhos)))
     ax.set_xticklabels([f"$\\rho$={r}" for r in rhos])
     ax.set_ylabel("fixation probability at end of run")
-    handles = [plt.Rectangle((0, 0), 1, 1, color="#555555") for _ in modes]
-    ax.legend(
-        handles,
-        [
-            "constant",
-            "one-shot $\\gamma$=0.99",
-            "one-shot $\\gamma$=0.97",
-            "one-shot $\\gamma$=0.95",
-        ],
-        fontsize=8,
-    )
     ax.axhline(0.2, ls="--", c="gray", lw=1)
-    ax.set_title("H3: persistent vs decaying poison at $b=1.5\\Delta$")
+    ax.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(RESULTS, "fig4_attack_timing.png"), dpi=160)
     plt.close(fig)
