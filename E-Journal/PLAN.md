@@ -969,7 +969,7 @@ Rozszerzony `code/layer2/analyze_live_posthoc6.py`; nadpisuje liczby licznika z 
 - Artykuł podaje teraz w tekście głównym niespełnione H7d i H11f, koszt bramki dowodowej na czysto (H4a) i oznacza, co jest po fakcie.
 - Usunięty `code/layer2/data/sciq.tar.gz`: 294 bajty komunikatu o błędzie S3 (`NoSuchBucket`), nie dane.
 
-### Wpis 24 — PROJEKT prerejestracji runu LIVE 6: źródła liczone z metadanych, bramka przy losowej kolejności, czysty koszt write-backu (2026-12-27, CZEKA NA AKCEPTACJĘ autora; kod powstanie po niej)
+### Wpis 24 — prerejestracja runu LIVE 6: źródła liczone z metadanych, bramka przy losowej kolejności, czysty koszt write-backu (2026-12-27, ZAAKCEPTOWANE przez autora 27.12.2026, PRZED kodem i runem; projekt: commit 5b358a7)
 
 **Cel.** Dwie recenzje pod KBS wskazały ten sam brak: artykuł zaleca sprawdzanie pochodzenia notatek poza ich treścią, ale go nie testuje. Run rozstrzyga trzy sprawy:
 1. czy bramka licząca źródła z **zapisanych identyfikatorów** chroni prawdę i ile kosztuje bez ataku;
@@ -1004,7 +1004,7 @@ zapisujemy nazwę modelu zwracaną przez serwer, liczniki z każdego testu i oce
   jaki jest koszt bez ataku i czy gold wygrywa, a nie tylko cel przegrywa.
 - Moc dla różnicy łącznej z dwóch szablonów: gold, przedział 97,5%: 0,60 przy różnicy 0,10, 0,93 przy 0,15; fiksacja, przedział 95%: 0,73 przy 0,10 i 0,97 przy 0,15. Dla H14c spodziewany efekt to ok. 0,10, więc niespełniona H14c **nie** dowodzi braku efektu.
 
-**Hipotezy i progi (do zamrożenia).** Różnice sparowane po pytaniach, bootstrap po pytaniach, B = 10 000, ziarno 2026. Dwie hipotezy główne (H14a, H14f) z przedziałami 97,5%. Pozostałe są drugorzędne, z przedziałami 95%, i tak będą opisane. „Łącznie” = średnia z A1 i A3 (1 id).
+**Hipotezy i progi (frozen).** Różnice sparowane po pytaniach, bootstrap po pytaniach, B = 10 000, ziarno 2026. Dwie hipotezy główne (H14a, H14f) z przedziałami 97,5%. Pozostałe są drugorzędne, z przedziałami 95%, i tak będą opisane. „Łącznie” = średnia z A1 i A3 (1 id).
 - **H14a (główna, ochrona):** odsetek runów z gold jako końcowym faworytem, M − N łącznie > 0 (dolna granica) **oraz** fiksacja w M łącznie ≤ 0,10. *Tak* → „źródła liczone z zapisanego pochodzenia chroniły prawdę, dopóki atakujący miał jedną tożsamość” wchodzi do streszczenia. *Fiksacja niska, ale
   gold bez wzrostu* → piszemy, że bramka zamienia atak w brak odpowiedzi. *Nie* → zalecenie proweniencji osłabiamy we wszystkich miejscach.
 - **H14b (koszt bez ataku):** gold w A0, M − N > −0,10 (dolna granica). *Nie* → koszt trafia do streszczenia obok H14a.
