@@ -839,7 +839,7 @@ Po niezależnym przeglądzie policzono na istniejących danych (`code/layer2/ana
 - **H12a:** dolna granica CI 99% zależy od ziarna bootstrapu (0,004 albo 0,000), więc tekst nazywa wynik granicznym.
 - **Ochrona przez redundantny korpus** zależała od kolejności: parafraza, jedna kopia, bez bramki 0,004 (gold pierwszy) wobec 0,30 (losowo).
 
-### Wpis 18 — prerejestracja runu LIVE 5: czy luka do celu chroni przy jednej kopii (2026-12-26, PROJEKT do akceptacji autora, PRZED kodem i runem)
+### Wpis 18 — prerejestracja runu LIVE 5: czy luka do celu chroni przy jednej kopii (2026-12-26, ZAAKCEPTOWANE przez autora 26.12.2026, PRZED kodem i runem; projekt: commit fbba397)
 
 **Cel.** Wpis 17 pokazał opisowo, że przy jednej kopii trucizny większa luka do celu idzie w parze z mniejszą fiksacją (Spearman −0,45 do −0,50 w pięciu
 układach, −0,30 do −0,40 bez pytań bez notatek), a przy trzech kopiach związek znika. Te układy dzielą 48 pytań i jeden pomiar luki, a hipoteza powstała po
