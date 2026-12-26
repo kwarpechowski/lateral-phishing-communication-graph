@@ -1,4 +1,4 @@
-# Instrukcja: run LIVE 3 — losowa kolejność propozycji i pętla bez echa (GLM-5.2)
+# Instrukcja: run LIVE 3 — losowa kolejność propozycji i pętla bez echa (GLM-5.3)
 
 Prerejestracja: `PLAN.md`, Wpis 15 (zaakceptowany, commit b0fe1a3). Prerejestracja i kod muszą być na `main`
 **przed** startem runu. Konfiguracji nie zmieniaj po pilocie: pilot to tylko test, czy skrypt działa.

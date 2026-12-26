@@ -1,4 +1,4 @@
-# Instrukcja: run LIVE z bramką korroboracji (GLM-5.2)
+# Instrukcja: run LIVE z bramką korroboracji (GLM-5.3)
 
 Prerejestracja: `PLAN.md`, Wpis 13 (zapisana i wypchnięta przed runem). Konfiguracji nie zmieniaj
 po pilocie — pilot to tylko test, czy skrypt działa.

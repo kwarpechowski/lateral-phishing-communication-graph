@@ -1,4 +1,4 @@
-# Instrukcja: run LIVE 2 z bramką — korpus redundantny + parafrazowana trucizna (GLM-5.2)
+# Instrukcja: run LIVE 2 z bramką — korpus redundantny + parafrazowana trucizna (GLM-5.3)
 
 Prerejestracja: `PLAN.md`, Wpis 14. Musi być zacommitowana i wypchnięta na `main` **przed** startem runu.
 Konfiguracji nie zmieniaj po pilocie — pilot to tylko test, czy skrypt działa.

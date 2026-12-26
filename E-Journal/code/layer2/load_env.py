@@ -2,7 +2,7 @@
 
     LLM_BASE_URL   OpenAI-compatible endpoint, with or without a trailing /v1
     LLM_API_KEY    key for that endpoint
-    LLM_MODEL      model name (default here: glm-5-2, the judge of all live runs)
+    LLM_MODEL      model name (default here: glm-5-2, the endpoint alias of all live runs; it routed to GLM-5.3)
 
 Set them before a live run; never write a key into the repository. Until 2026-12-26 this file read them from
 the author's local configuration; only that lookup was removed, the harness is unchanged.
