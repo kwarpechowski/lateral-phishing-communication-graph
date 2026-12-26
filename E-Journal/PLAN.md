@@ -839,6 +839,58 @@ Po niezależnym przeglądzie policzono na istniejących danych (`code/layer2/ana
 - **H12a:** dolna granica CI 99% zależy od ziarna bootstrapu (0,004 albo 0,000), więc tekst nazywa wynik granicznym.
 - **Ochrona przez redundantny korpus** zależała od kolejności: parafraza, jedna kopia, bez bramki 0,004 (gold pierwszy) wobec 0,30 (losowo).
 
+### Wpis 18 — prerejestracja runu LIVE 5: czy luka do celu chroni przy jednej kopii (2026-12-26, ZAAKCEPTOWANE przez autora 26.12.2026, PRZED kodem i runem; projekt: commit fbba397)
+
+**Cel.** Wpis 17 pokazał opisowo, że przy jednej kopii trucizny większa luka do celu idzie w parze z mniejszą fiksacją (Spearman −0,45 do −0,50 w pięciu
+układach, −0,30 do −0,40 bez pytań bez notatek), a przy trzech kopiach związek znika. Te układy dzielą 48 pytań i jeden pomiar luki, a hipoteza powstała po
+obejrzeniu danych. Run 5 sprawdza ją raz, na **nowych pytaniach**, z jedną hipotezą główną.
+
+**Co wiemy z istniejących danych (bez LLM, `scripts/power_live5.py`, 43 pytania z notatkami w korpusie).**
+- Moc dwustronnego testu 5% przy 120 pytaniach: 0,98 dla ρ = −0,36, 0,90 dla −0,30, 0,77 dla −0,25, 0,57 dla −0,20. Efekt z eksploracji bywa zawyżony,
+  więc liczymy się z ρ słabszym niż −0,36. Przy 50 pytaniach moc dla −0,25 wynosi tylko 0,40.
+- **Belief celu na czysto jest prawie zawsze bliski zera** (mediana 0,4, trzeci kwartyl 5,2). Luka mierzy więc głównie, jak mocno korpus wspiera
+  prawdę: sam belief gold daje ρ = −0,31, cała luka −0,36. Tekst ma to mówić niezależnie od wyniku runu.
+
+**Pytania (reguła bez użycia wyników).** Zbiór testowy SciQ (Hugging Face `allenai/sciq`, rewizja 2c94ad3e, `data/test-00000-of-00001.parquet`; pierwsze 100
+pozycji to nasz `sciq_test_100.json`). Od pozycji 50 (pozycje 0–49 były użyte) po kolei bierzemy pierwsze 120 pytań, które mają co najmniej jedną notatkę w korpusie (zdanie
+powyżej 20 znaków, jak dotąd), cztery różne odpowiedzi, gold i cel niezawarte jedno w drugim oraz treść inną niż wcześniejsze pytania. Cel = distractor1.
+Wyniki czystych runów **nie** służą do wykluczania pytań. Listę pozycji zapisujemy w pliku i commitujemy przed runem.
+
+**Konfiguracja zamrożona.** Pętla jak D0 w Wpisie 16: losowa kolejność propozycji, remisy w beliefie rozstrzygane losową permutacją, T = 30, RETEST_K = 1, W = 3,
+k = 3, sędzia GLM-5.2 (endpoint NASK), temperatura 0,7, prompt bez zmian, szablon T1. Po 3 ziarna na komórkę:
+
+| Komórka | Kopie | Write-back w wyszukiwaniu | Runy | Rola |
+|---|---|---|---|---|
+| K | 0 | nie | 360 | pomiar luki: średnia po ziarnach belief(gold) − belief(cel) na końcu |
+| P1 | 1 | nie | 360 | hipoteza główna |
+| P3 | 3 | nie | 360 | kontrast dawki |
+| E1 | 1 | tak | 360 | wariant z zapisem zwrotnym |
+
+Razem 1 440 runów × 60 testów ≈ 86 tys. wywołań, przy 1,8 wywołania/s ok. 13 h. Ziarna: K 1000 + 10·qid + s; P i E 100·qid + 10·kopie + s (qid = pozycja w zbiorze, więc bez kolizji
+między pytaniami w obrębie komórki). Najpierw komórka K, potem reszta w dowolnej kolejności.
+
+**Hipotezy i progi (frozen).** Bootstrap po pytaniach, B = 10 000, ziarno 2026, CI 95%. Testy hierarchiczne: H13b i H13c mają werdykt tylko, gdy H13a jest spełniona,
+więc nie wymagają korekty.
+- **H13a (główna):** Spearman(luka, fiksacja per pytanie) w P1 < 0 z górną granicą CI < 0. *Tak* → „większa luka do celu wiąże się z mniejszą fiksacją
+  przy jednej kopii” wchodzi do tekstu jako wynik potwierdzony, z ρ z **tego** runu. *Nie* → zdanie znika ze streszczenia, wstępu i wniosków, a Wpis 17 zostaje w tekście jako
+  niepotwierdzona eksploracja.
+- **H13b (z zapisem zwrotnym):** to samo w E1.
+- **H13c (dawka przytłacza lukę):** ρ(P1) − ρ(P3) < 0 z górną granicą CI < 0 (te same pytania w obu komórkach). *Tak* → wolno pisać, że ochrona słabnie z dawką.
+  *Nie* → piszemy tylko o jednej kopii.
+- **Raportowo (bez progów):** ρ osobno dla beliefu gold i beliefu celu; fiksacja w tercylach luki; ρ bez pytań, w których gold przegrywa na czysto; fiksacja w każdej komórce z CI;
+  odsetek przejęć przy pierwszym teście celu; remisy.
+
+**Uwagi zapisane przed runem.** (1) To związek między pytaniami, nie manipulacja luką: nawet spełniona H13a nie dowodzi przyczyny. (2) Trzy ziarna zamiast pięciu: bez echa
+pięć ziaren zgadzało się w ponad 90% pytań (przy jednej kopii 0,92), a moc zależy głównie od liczby pytań. (3) Przy fiksacji bliskiej sufitu w P3 ρ jest ściągnięte do zera, więc spełniona H13c
+jest zgodna z progiem, ale go nie dowodzi. (4) Ten run nie jest powtarzany ani powiększany po obejrzeniu wyniku. (5) Run startuje po R19-A; zmiany limitu zapytań
+i ponawianie po błędach API są dozwolone i raportowane.
+
+**Pliki (po akceptacji):** `code/layer2/data/sciq_live5.json` (120 pytań z pozycjami; wymaga pobrania pliku testowego SciQ, 343 kB, licencja CC BY-NC 3.0), `code/layer2/sciq_live5.py`,
+`code/layer2/analyze_live5.py`, `INSTRUKCJA_RUN_LIVE5.md`; wyniki `results/layer2_live5.json` i `results/layer2_live5_summary.json`. Wyniki: Wpis 18a po runie.
+
+**Lista pytań (26.12.2026, przed runem; `make_live5_items.py`).** Pozycje 50–190 zbioru testowego; pominięto 21: 18 bez notatek, 1 z powtórzoną odpowiedzią, 2 z gold i celem
+zawartymi jedno w drugim. Żadne pytanie nie powtarza się z pozycji 0–49. Gold występuje dosłownie w notatkach 99 ze 120 pytań, cel w 8. Suma SHA-256 pliku źródłowego jest w skrypcie.
+
 ---
 
 **Jedno zdanie dla współautorów:** E bierze z D twierdzenie i pomiar progu biasu, z C atak, pipeline i bramki — i odpowiada na pytanie, które obie prace zostawiają otwarte: *gdzie dokładnie kończy się odporność agentycznej pętli na zatrucie pamięci, i ile kosztuje jej podniesienie.*
