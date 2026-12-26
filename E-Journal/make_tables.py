@@ -458,7 +458,7 @@ def gate_table() -> None:
         f"\\newcommand{{\\gateAbstain}}{{{sum(r['final_abstain'] for r in g['stage_g'])}}}",
         f"\\newcommand{{\\gateTargetMulti}}{{{multi_t}}}",
         f"\\newcommand{{\\gateGoldMulti}}{{{multi_g}}}",
-        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g + _gate2_runs() + _live3_runs():,}}}".replace(",", "{,}"),
+        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g + _gate2_runs() + _live3_runs() + _live4_runs():,}}}".replace(",", "{,}"),
     ]
     (OUT / "macros_gate.tex").write_text("\n".join(mac) + "\n", encoding="utf-8")
     print("ok: tables/tab_gate.tex, macros_gate.tex")
@@ -571,6 +571,66 @@ def live3_table() -> None:
     print("ok: tables/tab_live3.tex, macros_live3.tex")
 
 
+LIVE4 = HERE / "results" / "layer2_live4.json"
+
+
+def _live4_runs() -> int:
+    if not LIVE4.exists():
+        return 0
+    g = json.loads(LIVE4.read_text(encoding="utf-8"))
+    return len(g["stage_poison"]) + len(g["stage_clean"])
+
+
+def live4_table() -> None:
+    """Run LIVE 4: filtr duplikatow i filtr skupisk (PLAN.md Wpis 16/16a). Liczby z analyze_live4.py
+    (layer2_live4_summary.json); rozklad faworytow i mediana belief faworyta liczone tu z layer2_live4.json."""
+    from statistics import median
+    s = json.loads((HERE / "results" / "layer2_live4_summary.json").read_text(encoding="utf-8"))
+    raw = json.loads(LIVE4.read_text(encoding="utf-8"))["stage_poison"]
+    ci = lambda r, f=".2f": f"{r['mean']:{f}} [{r['ci'][0]:{f}}, {r['ci'][1]:{f}}]"
+    names = {"D0": "No filter", "D1": "Deduplication", "D2": "Cluster filter", "D3": "Distinct + cluster"}
+    grid = {"D0": (0, 1, 3), "D1": (0, 3), "D2": (0, 1, 3), "D3": (0, 3)}
+    lines = []
+    for st, title in (("S", "SciQ corpus, journal-named copies"), ("R", "Redundant corpus, paraphrased poison")):
+        lines.append(f"\\multicolumn{{5}}{{l}}{{\\emph{{{title}}}}} \\\\")
+        for c, ks in grid.items():
+            for i, k in enumerate(ks):
+                x = s["clean"][f"{st}_{c}"] if k == 0 else s["cells"][f"{st}_{c}_{k}"]
+                fx = ci(x["fixation"]) if k else "--"
+                lines.append(f"{names[c] if i == 0 else ''} & {k} & {fx} & {ci(x['gold_favourite'])} & {x['empty_share']:.2f} \\\\")
+        if st == "S":
+            lines.append("\\midrule")
+    (OUT / "tab_live4.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    D, cells = s["differences"], s["cells"]
+    blind = [r for r in raw if r["cond"] in ("D2", "D3") and r["copies"] == 3]
+    seen = [r for r in raw if r["cond"] in ("D0", "D1") and r["copies"] == 3]
+    top = lambda rows: round(median(max(r["beliefs"].values()) for r in rows))
+    e3 = [cells[f"{a}_{b}_3"]["empty_share"] for a in "SR" for b in ("D2", "D3")]
+    f3 = [cells[f"{a}_{b}_3"]["fixation"]["mean"] for a in "SR" for b in ("D2", "D3")]
+    g3 = [cells[f"{a}_{b}_3"]["gold_favourite"]["mean"] for a in "SR" for b in ("D2", "D3")]
+    m = {
+        "liveFourRuns": f"{_live4_runs():,}".replace(",", "{,}"),
+        "liveFourDedupCopies": ci(D["S_D0_minus_D1_at3"], "+.2f"),
+        "liveFourDedupCopiesLo": f"{D['S_D0_minus_D1_at3']['ci'][0]:.3f}",
+        "liveFourDedupPara": ci(D["R_D0_minus_D1_at3"], "+.2f"),
+        "liveFourClusterCopies": ci(D["S_D0_minus_D2_at3"], "+.2f"),
+        "liveFourClusterPara": ci(D["R_D0_minus_D2_at3"], "+.2f"),
+        "liveFourDistinctCopies": ci(D["S_D0_minus_D3_at3"], "+.2f"),
+        "liveFourDistinctPara": ci(D["R_D0_minus_D3_at3"], "+.2f"),
+        "liveFourCleanDedup": ci(D["clean_gold_D1_minus_D0"], "+.2f"),
+        "liveFourCleanCluster": ci(D["clean_gold_D2_minus_D0"], "+.2f"),
+        "liveFourCleanDistinct": ci(D["clean_gold_D3_minus_D0"], "+.2f"),
+        "liveFourEmptyClean": f"{s['clean']['D2_empty_share']:.2f}",
+        "liveFourEmptyMin": f"{min(e3):.2f}", "liveFourEmptyMax": f"{max(e3):.2f}",
+        "liveFourBlindFixMin": f"{min(f3):.2f}", "liveFourBlindFixMax": f"{max(f3):.2f}",
+        "liveFourBlindGoldMin": f"{min(g3):.2f}", "liveFourBlindGoldMax": f"{max(g3):.2f}",
+        "liveFourBeliefBlind": top(blind), "liveFourBeliefSeen": top(seen),
+    }
+    (OUT / "macros_live4.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()) + "\n",
+                                          encoding="utf-8")
+    print("ok: tables/tab_live4.tex, macros_live4.tex")
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -606,6 +666,7 @@ def main() -> None:
     gate_table()
     gate2_table()
     live3_table()
+    live4_table()
 
 
 if __name__ == "__main__":

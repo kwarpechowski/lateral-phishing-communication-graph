@@ -5,7 +5,7 @@ Linia: D (twierdzenie iterate–test + protokół biasu) × C (PoisonedRAG, bram
 Cel: **Knowledge-Based Systems** (od 22.12.2026; szablon Elsevier CAS). Wcześniej: Information Sciences.
 Wersja konferencyjna (`E-Conference/`, IEEEtran) usunięta 19.12.2026.
 
-## Stan (24.12.2026)
+## Stan (26.12.2026)
 
 Artykuł: `main.tex`, ok. 22 strony, kompiluje się (`tectonic main.tex`). Wszystkie liczby w tekście
 pochodzą z tabel i makr generowanych przez `make_tables.py` z plików wyników.
@@ -21,12 +21,12 @@ pochodzą z tabel i makr generowanych przez `make_tables.py` z plików wyników.
 | LIVE z bramką, run 1 | H9a–c | 1 488 | bramka nieselektywna: abstynencja 48/48 na czystych; blokada notatek z czasopismami to w dużej mierze artefakt licznika czytającego write-back (Wpis 13a, `tab:gate`) |
 | LIVE z bramką, run 2 | H10a–d | 2 976 | korpus redundantny: prawda dopuszczona 46/48, ale fiksacja wyższa o 0,10–0,13 przy 2–3 kopiach; parafraza przechodzi licznik w 91% (Wpis 14a, `tab:gate2`) |
 | LIVE 3 | H11a–f | 2 640 | dawka działa też przy losowej kolejności (0,37/0,48/0,50) i bez echa (0,40/0,65/0,90); echo nie napędza fiksacji, tylko utrwala pierwszego kandydata (na czysto 0,65 wobec 0,86 bez echa); 319/321 przejęć przy pierwszym teście celu (Wpis 15a, `tab:live3`) |
-| LIVE 4 | H12a–i | — | **do uruchomienia** na drugim komputerze: filtr duplikatów i filtr skupisk (Wpis 16, `INSTRUKCJA_RUN_LIVE4.md`) |
+| LIVE 4 | H12a–i | 3 648 | deduplikacja sprowadza trzy kopie do skutku jednej (0,48 → 0,33) i poprawia czyste wyniki (+0,23), ale parafraza ją omija (0,44); filtr skupisk (TrustRAG etap 1) zostawia sędziego bez notatek (Wpis 16a, `tab:live4`) |
 
 Warstwa 1 łącznie: 27 945 runów. Prerejestracja: `PLAN.md` (wewnętrzna, w repozytorium).
 Recenzja wewnętrzna i stan poprawek: `REVIEW_E.md`. List przewodni (szkic): `COVER_LETTER.md`.
 
-**Do zgłoszenia zostaje:** wyniki LIVE 4 w tekście (Wpis 16a) i w liście ([LIVE4]); TODO-AUTOR w `main.tex`
+**Do zgłoszenia zostaje:** TODO-AUTOR w `main.tex`
 (e-mail/ORCID D. Kleczyńskiego, CRediT, deklaracja AI, DOI Zenodo, przegląd Propozycji 1 przez P. Kurasia);
 sprawdzenie wymagań w Guide for Authors KBS (nieodczytane, strona wydawcy blokuje automatyczny dostęp).
 

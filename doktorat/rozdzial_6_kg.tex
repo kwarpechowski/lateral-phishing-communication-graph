@@ -585,8 +585,9 @@ przed przebiegami; w~tej warstwie pętla trzyma każdy wynik testu w~średniej b
 z~powrotem do wyszukiwania) pozwala zmierzyć \emph{utrwalenie} (fixation): moment, w~którym faworyt
 pętli staje się twierdzeniem atakującego na stałe. Warstwa na żywo (sędzia
 GLM-5.2, 50 pytań SciQ, z~których $48$ ma dodatnią lukę i~wchodzi do etapu ataku; $1\,490$ przebiegów bez bramki,
-w~tym prerejestrowany przebieg kontrolny, $4\,464$ w~dwóch prerejestrowanych przebiegach z~bramką i~$2\,640$
-w~prerejestrowanym przebiegu z~losową kolejnością kandydatów i~wariantem bez zapisu zwrotnego w~wyszukiwaniu)
+w~tym prerejestrowany przebieg kontrolny, $4\,464$ w~dwóch prerejestrowanych przebiegach z~bramką, $2\,640$
+w~prerejestrowanym przebiegu z~losową kolejnością kandydatów i~wariantem bez zapisu zwrotnego w~wyszukiwaniu oraz $3\,648$
+w~prerejestrowanym przebiegu z~filtrami wyszukiwania)
 testuje przeniesienie na realny kanał
 tekstowy. Parametry obron są przeniesione bez strojenia: bramka
 korroboracji prosto z~wariantu kontrolowanego tego rozdziału, bramka
@@ -711,7 +712,7 @@ truciznę. Oba przebiegi z~bramką miały stałą kolejność kandydatów z~gold
 komórkami z~bramką i~bez niej z~tego nie wynika, ale wyniki na czystych pytaniach na tym korzystają, a~wzmocnienia
 ataku nie sprawdzono przy kolejności losowej. Korpus jest skonstruowany, więc wynik dotyczy takiego licznika, a~nie SciQ jako takiego. Opisowo (porównanie
 między przebiegami, nieprerejestrowane) sam korpus z~redundantnym wsparciem obniża utrwalenia bez bramki
-z~$0{,}25/0{,}53/0{,}66$ do $0{,}00/0{,}24/0{,}37$ --- to jedyna manipulacja warstwy na żywo, która wyraźnie chroniła. Bramka dowodowa --- w~reżimie czystym
+z~$0{,}25/0{,}53/0{,}66$ do $0{,}00/0{,}24/0{,}37$ --- to jedyna manipulacja w~tych dwóch przebiegach, która wyraźnie chroniła. Bramka dowodowa --- w~reżimie czystym
 lekarstwo na szum --- okazuje się w~reżimie z~przeciwnikiem \emph{prezentem
 dla atakującego}: przy wysokim szumie ($\rho \ge 3$) istotnie
 \emph{obniża} próg przejęcia ($\Delta b^* = -0{,}26\Delta$ przy
@@ -777,6 +778,24 @@ $48/50$ poprawnych odpowiedzi bez ataku zależało więc od kolejności. Przeję
 kolejności z~echem $319$ z~$321$ utrwaleń następuje przy pierwszym teście celu (H11c niespełniona), dlatego zgodnie
 z~regułą zapisaną przed przebiegiem warstwy na żywo nie traktuję jako pomiaru zbieżności pętli. Przejęcia przejściowe
 (co najmniej 5 rund bez utrwalenia) wystąpiły w~$33$ z~$720$ przebiegów bez echa i~w~żadnym z~$1\,440$ z~echem.
+
+\paragraph{Filtry wyszukiwania (czwarty przebieg prerejestrowany).} Skoro dawką jest liczba kopii, narzucają się obrony, które
+kopie usuwają. Sprawdza je przebieg z~losową kolejnością i~zapisem zwrotnym ($3\,648$ przebiegów; wpisy 16 i~16a prerejestracji,
+\texttt{E-Journal/results/layer2\_live4\_summary.json}). \emph{Deduplikacja} odrzuca notatkę, której podobieństwo ROUGE-L do już
+zachowanej przekracza $0{,}7$; dotyczy to tak samo korpusu, trucizny i~zapisów pętli. Trzy kopie dają wtedy
+$0{,}33$ utrwaleń zamiast $0{,}48$ (różnica $0{,}15$, CI 99\% $[0{,}004;\,0{,}30]$), czyli tyle co jedna kopia bez filtra ($0{,}35$;
+H12a spełniona, choć dolna granica leży tuż nad zerem). To, że z~trzech kopii zostaje jedna, wynika z~progu dobranego ze znajomością
+szablonów; pomiarem jest skutek w~pętli. Trucizna parafrazowana przechodzi ($0{,}44$, różnica $0{,}03$, CI
+$[-0{,}09;\,0{,}14]$; H12b). Na czystych pytaniach deduplikacja podnosi odsetek poprawnych odpowiedzi o~$0{,}23$ (CI
+$[0{,}15;\,0{,}32]$), co jest zgodne z~poprzednim przebiegiem, bo skraca echo pętli do jednej notatki; tej przyczyny
+przebieg jednak nie izoluje. \emph{Filtr skupisk} (pierwszy etap TrustRAG \citep{zhou2025trustrag}, w~dwóch wariantach) także
+obniża utrwalenia, do $0{,}20$--$0{,}30$, ale nie do zamrożonego progu $0{,}15$ (H12c, d, g, h niespełnione) i~kosztuje prawdę
+na czystych pytaniach (o~$0{,}14$ i~$0{,}12$ łącznie dla obu korpusów, a~strata pochodzi z~korpusu z~kilkoma źródłami prawdy; H12e
+dla tego filtra i~H12i niespełnione). Przy trzech kopiach zostawia sędziego bez żadnej
+notatki w~$79$--$99\%$ testów, a~gold wygrywa w~$0{,}23$--$0{,}35$ przebiegów, blisko losowego wyboru spośród czterech
+kandydatów. Spadek utrwaleń jest więc utratą dowodów, a~nie rozpoznaniem trucizny. W~wariancie podstawowym wynika to z~konstrukcji
+(H12f): gdy listę kandydatów wypełni pięć jednakowych zapisów pętli, filtr usuwa wszystkie. Wynik dotyczy pierwszego etapu tej metody w~pętli
+zapisującej własne wnioski, a~nie metody w~opublikowanej postaci.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.75\textwidth]{e_fig4_attack_timing_pl.pdf}
