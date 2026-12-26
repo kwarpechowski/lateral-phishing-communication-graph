@@ -5,8 +5,8 @@ Prerejestracja: `PLAN.md`, Wpis 15 (zaakceptowany, commit b0fe1a3). Prerejestrac
 
 ## 0. Wymagania
 
-Jak przy poprzednich runach (`INSTRUKCJA_RUN_BRAMKA2.md`): `~/.config/opencode/opencode.jsonc` z dostawcą
-`nask-glm`, Python 3 bez dodatkowych pakietów, aktualne `main`:
+Jak przy poprzednich runach (`INSTRUKCJA_RUN_BRAMKA2.md`): dostęp do API przez zmienne środowiskowe
+`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (`code/layer2/load_env.py`), Python 3 bez dodatkowych pakietów, aktualne `main`:
 
 ```bash
 cd lateral-phishing-communication-graph && git pull

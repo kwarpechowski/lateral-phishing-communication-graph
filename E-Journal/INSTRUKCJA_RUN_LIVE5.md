@@ -6,7 +6,7 @@ i nie powiększaj runu po obejrzeniu wyniku.
 
 ## 0. Wymagania
 
-`~/.config/opencode/opencode.jsonc` z dostawcą `nask-glm`, jak w LIVE 3 i LIVE 4. Wystarczy zwykły Python 3, bez dodatkowych pakietów.
+Dostęp do API przez zmienne środowiskowe `LLM_BASE_URL`, `LLM_API_KEY` i `LLM_MODEL` (zob. `code/layer2/load_env.py`). Wystarczy zwykły Python 3, bez dodatkowych pakietów.
 
 ```bash
 cd lateral-phishing-communication-graph && git pull

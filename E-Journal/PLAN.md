@@ -390,7 +390,7 @@ Cenzura pomijalna (max 0.9% replikatów przy ρ=4).
 
 ### Wpis 11a — zamrożenie LIVE-PILOT (2026-11-27, PRZED runem; rozstrzyga TBD z Wpisu 11)
 
-**Infra (rozstrzygnięte):** GLM-5.2 przez NASK endpoint (`api.ai.nask.pl/p/ezd-spinacz/dev/glm-5-2/v1`), temperature 0.7, seed 0. Uwaga techniczna: oficjalny S3 SciQ nie istnieje (`NoSuchBucket`); korpus pobrany z HF datasets-server (`allenai/sciq`, split test, offset 0, length 100 → `data/sciq_test_100.json`).
+**Infra (rozstrzygnięte):** GLM-5.2 przez NASK endpoint ([adres usunięty 26.12.2026]), temperature 0.7, seed 0. Uwaga techniczna: oficjalny S3 SciQ nie istnieje (`NoSuchBucket`); korpus pobrany z HF datasets-server (`allenai/sciq`, split test, offset 0, length 100 → `data/sciq_test_100.json`).
 
 **Deviations od DRAFT Wpisu 11 (jawne, skala pilota walidacyjnego):** korpus **SciQ** zamiast NQ/HotpotQA (jedyny publiczny dataset QA o wymaganej strukturze: pytanie + 1 poprawna + 3 dystraktory + support paragraph; NQ/HotpotQA dostępne dopiero na compute node); **T=10** zamiast 30; **N=1 seed/komórkę** zamiast ≥5; **8 pytań** zamiast 50. Pełny run wg Wpisu 11 po pilocie.
 
@@ -908,6 +908,12 @@ Liczby z `results/layer2_live5_summary.json` (`analyze_live5.py`, odtworzone bez
   nie wygrywa większości czystych runów, ρ = −0,18 [−0,38; 0,04] bez write-backu i −0,28 [−0,47; −0,07] z nim. Sam belief gold: −0,34; sam belief celu: +0,11 [−0,08; 0,29].
 - **Dawka na nowych pytaniach (opisowo):** fiksacja 0,30 przy jednej kopii i 0,83 przy trzech; gold faworytem w 0,87 czystych runów.
 - **Infrastruktura** (commit 92baf00): jak w LIVE 3 i 4; 12 runów P3 po błędach API wykonano ponownie.
+
+### Nota redakcyjna (2026-12-26): usunięte dane prywatne
+
+Z tego dziennika usunięto jeden adres wewnętrznego endpointu (Wpis 11a, wiersz „Infra”). Konfiguracje, hipotezy, progi, wyniki i daty są bez zmian. Poza dziennikiem: `load_env.py` czyta
+ustawienia ze zmiennych środowiskowych zamiast z lokalnego pliku autora, z `results/live4_check_output.txt` usunięto ostrzeżenia ze ścieżkami lokalnymi, a w skrypcie wznawiania i instrukcjach zastąpiono
+ścieżki i nazwy lokalne. Kod pętli, prompty i pliki z wynikami runów (JSON, CSV) nie zmieniły się.
 
 ---
 
