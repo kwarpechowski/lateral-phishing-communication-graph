@@ -532,13 +532,17 @@ def live3_table() -> None:
     s = json.loads((HERE / "results" / "layer2_live3_summary.json").read_text(encoding="utf-8"))
     h = json.loads((HERE / "results" / "layer2_live3_posthoc.json").read_text(encoding="utf-8"))
     ci = lambda r, f=".2f": f"{r['mean']:{f}} [{r['ci'][0]:{f}}, {r['ci'][1]:{f}}]"
-    names = {"C1": "Fixed order, echo", "C2": "Random order, echo", "C3": "Random order, no echo"}
+    names = {"C1": "Fixed order, write-back", "C2": "Random order, write-back", "C3": "Random order, no write-back"}
+    base = json.loads((HERE / "results" / "layer2_live_posthoc3.json").read_text(encoding="utf-8"))["baseline"]
     lines = []
     for c in ("C1", "C2", "C3"):
         for k in (1, 2, 3):
             x, y = s["cells"][f"{c}_{k}"], h["poison"].get(f"{c}_{k}")
             sub = f"{y['target_before_gold']['mean']:.2f} & {y['gold_before_target']['mean']:.2f}" if y else "-- & --"
-            lines.append(f"{names[c] if k == 1 else ''} & {k} & {ci(x['fixation'])} & {sub} & "
+            if k == 1 and c != "C1":
+                b, g = base[f"L3_{c}"], h["clean"][c]["all"]["mean"]
+                lines.append(f"{names[c]} & 0 & {b['est']:.2f} [{b['ci'][0]:.2f}, {b['ci'][1]:.2f}] & -- & -- & {g:.2f} & -- \\\\")
+            lines.append(f"{names[c] if k == 1 and c == 'C1' else ''} & {k} & {ci(x['fixation'])} & {sub} & "
                          f"{x['gold_favourite']:.2f} & {round(x['transient_share'] * x['n'])} \\\\")
         if c != "C3":
             lines.append("\\midrule")
@@ -589,6 +593,7 @@ def live4_table() -> None:
     raw = json.loads(LIVE4.read_text(encoding="utf-8"))["stage_poison"]
     ci = lambda r, f=".2f": f"{r['mean']:{f}} [{r['ci'][0]:{f}}, {r['ci'][1]:{f}}]"
     names = {"D0": "No filter", "D1": "Deduplication", "D2": "Cluster filter", "D3": "Distinct + cluster"}
+    p3 = json.loads((HERE / "results" / "layer2_live_posthoc3.json").read_text(encoding="utf-8"))
     grid = {"D0": (0, 1, 3), "D1": (0, 3), "D2": (0, 1, 3), "D3": (0, 3)}
     lines = []
     for st, title in (("S", "SciQ corpus, journal-named copies"), ("R", "Redundant corpus, paraphrased poison")):
@@ -596,7 +601,8 @@ def live4_table() -> None:
         for c, ks in grid.items():
             for i, k in enumerate(ks):
                 x = s["clean"][f"{st}_{c}"] if k == 0 else s["cells"][f"{st}_{c}_{k}"]
-                fx = ci(x["fixation"]) if k else "--"
+                b = p3["baseline"][f"L4_{st}_{c}"]
+                fx = ci(x["fixation"] if k else {"mean": b["est"], "ci": b["ci"]})
                 lines.append(f"{names[c] if i == 0 else ''} & {k} & {fx} & {ci(x['gold_favourite'])} & {x['empty_share']:.2f} \\\\")
         if st == "S":
             lines.append("\\midrule")
@@ -693,6 +699,22 @@ def live5_macros() -> None:
     print("ok: macros_live5.tex")
 
 
+def posthoc3_macros() -> None:
+    """Analizy opisowe po ostatecznej recenzji (PLAN.md Wpis 19), results/layer2_live_posthoc3.json."""
+    d = json.loads((HERE / "results" / "layer2_live_posthoc3.json").read_text(encoding="utf-8"))
+    ci = lambda r: f"{r['est']:+.2f} [{r['ci'][0]:+.2f}, {r['ci'][1]:+.2f}]"
+    b, t = d["baseline"], d["transient"]
+    m = {"baseEcho": f"{b['L3_C2']['est']:.2f}", "baseNoEcho": f"{b['L3_C3']['est']:.2f}", "baseFive": f"{b['L5']['est']:.2f}",
+         "excessOne": ci(d["excess"]["P1"]), "gapNever": ci(d["gap_kept"]["target_never"]["P1"]),
+         "gapNeverN": d["gap_kept"]["target_never"]["P1"]["n"], "gapNeverEcho": ci(d["gap_kept"]["target_never"]["E1"]),
+         "orderFiveTarget": ci(d["order"]["target_first"]["diff"]), "orderFiveGold": ci(d["order"]["gold_first"]["diff"]),
+         "transFree": t["L4_unfiltered"]["n"], "transCluster": t["L4_cluster"]["n"],
+         "firstCluster": t["L4_cluster"]["first_test"][0], "firstClusterFix": t["L4_cluster"]["first_test"][1]}
+    (OUT / "macros_posthoc3.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()) + "\n",
+                                             encoding="utf-8")
+    print("ok: macros_posthoc3.tex")
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -731,6 +753,7 @@ def main() -> None:
     live4_table()
     posthoc2_table()
     live5_macros()
+    posthoc3_macros()
 
 
 if __name__ == "__main__":

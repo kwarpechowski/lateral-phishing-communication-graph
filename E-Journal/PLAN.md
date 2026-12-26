@@ -909,6 +909,17 @@ Liczby z `results/layer2_live5_summary.json` (`analyze_live5.py`, odtworzone bez
 - **Dawka na nowych pytaniach (opisowo):** fiksacja 0,30 przy jednej kopii i 0,83 przy trzech; gold faworytem w 0,87 czystych runów.
 - **Infrastruktura** (commit 92baf00): jak w LIVE 3 i 4; 12 runów P3 po błędach API wykonano ponownie.
 
+### Wpis 19 — analizy opisowe po ostatecznej recenzji (2026-12-26, NIEPREREJESTROWANE, bez nowych runów)
+
+`code/layer2/analyze_live_posthoc3.py`, `results/layer2_live_posthoc3.json`:
+- **Poziom zerowy:** bez trucizny cel jest końcowym faworytem w 0,16 runów z write-backiem i 0,06 bez (LIVE 3), 0,18 (S) i 0,09 (R) bez filtra w LIVE 4, 0,06 w LIVE 5. Jedna kopia w LIVE 5 dodaje do tego
+  0,24 [0,17; 0,32]. Wcześniej tekst podawał fiksację bez tego odniesienia.
+- **Luka w LIVE 5** na 110 pytaniach, w których cel nigdy nie wygrał na czysto: −0,25 [−0,45; −0,04] bez write-backu, −0,30 [−0,49; −0,10] z nim. Na 101 pytaniach, w których gold wygrał każdy czysty run:
+  −0,14 [−0,34; 0,07] i −0,27 [−0,48; −0,06].
+- **Echo a kolejność na nowych pytaniach** (jedna kopia, z write-backiem minus bez): +0,11 [0,02; 0,20], gdy cel jest przed gold, −0,24 [−0,31; −0,16], gdy po nim. Zgodne z Wpisem 17.
+- **Przejęcia przejściowe** z write-backiem: 1 z 960 bez filtra, 24 z 480 z deduplikacją, 183 z 1 440 z filtrem skupisk, 93 z 1 440 z bramką (run 1).
+- **Opis twierdzenia bazowego poprawiony:** arXiv:2611.03034 samo dowodzi granicy 2B przy ograniczonym biasie i pokazuje symulacyjnie próg dla biasu faworyta; nowością E jest próg dla podstawionego twierdzenia.
+
 ### Nota redakcyjna (2026-12-26): usunięte dane prywatne
 
 Z tego dziennika usunięto jeden adres wewnętrznego endpointu (Wpis 11a, wiersz „Infra”). Konfiguracje, hipotezy, progi, wyniki i daty są bez zmian. Poza dziennikiem: `load_env.py` czyta

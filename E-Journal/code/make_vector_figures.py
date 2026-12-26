@@ -54,8 +54,11 @@ def fig6():
         yhi.append((e["bstar_hi"] - e["bstar_point"]) / sigma)
     ax.errorbar(xs, ys, yerr=[ylo, yhi], fmt="o", c="#1f77b4", capsize=3,
                 label="measured $b^{*}/\\sigma$ (95% boot CI)")
-    for e, x, y in zip(ok, xs, ys):
-        ax.annotate(f"$\\rho$={e['rho']:.1f}", (x, y), textcoords="offset points", xytext=(6, 4), fontsize=8)
+    for i, (x, y, r) in enumerate(sorted(zip(xs, ys, (e["rho"] for e in ok)))):  # stagger labels: small x values are close
+        far = x > 3
+        ax.annotate(f"$\\rho$={r:.1f}", (x, y), textcoords="offset points", fontsize=8,
+                    xytext=(8, 4) if far else ((-34, 22 + 5 * i) if i % 2 == 0 else (16, -16 - 5 * i)),
+                    arrowprops=None if far else {"arrowstyle": "-", "lw": 0.5, "color": "gray"})
     lim = [0, max(xs + ys) * 1.15]
     ax.plot(lim, lim, "--", c="gray", lw=1, label="theory $b^{*}=\\Delta$")
     ax.set_xlabel("$\\Delta/\\sigma$ (gap over noise)")
