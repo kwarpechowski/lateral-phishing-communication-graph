@@ -23,11 +23,22 @@ całego HotpotQA oraz kontroli ważności przebiegów (`run_validity_r9.py`).
 
 ## Podmienione pliki analizy głównej
 
-Commit 1de29cc nadpisał `gate_results_r8_nq.csv`, `rq2_detection_r8_nq.csv` i `detection_summary_r8_nq.json` innym przebiegiem (ziarna 0–3).
-Na tej gałęzi przywrócono wersje sprzed commita (na nich opierają się liczby w C i w rozprawie), a nowe zachowano z końcówką `_nadpisany_1de29cc`.
+Commit 1de29cc nadpisał `gate_results_r8_nq.csv`, `rq2_detection_r8_nq.csv` i `detection_summary_r8_nq.json` wynikami R9-T1
+(ofiara qwen3-8-27b; **potwierdzone przez autora 26.12.2026**). Wersje GLM przywrócono, a wyniki qwen mają teraz końcówkę `_QW`.
+Przyczyna (przebieg z `R9_TAG` zapisywał końcowe CSV pod nazwą analizy głównej) jest poprawiona.
 
-- **Prawdopodobne pochodzenie: R9-T1 (ofiara qwen3-8-27b), do potwierdzenia przez autora.** Kod z `R9_TAG` izolował tylko pliki robocze, a końcowe CSV zapisywał
-  pod nazwą analizy głównej. Odpowiedzi mają inny charakter niż w GLM: dokładne trafienia prawdy 0,24–0,30 zamiast ok. 0,01.
-- Poprawka: przebieg z etykietą zapisuje teraz wyniki z tą etykietą w nazwie.
-- Jeśli to R9-T1: 4 z 5 prerejestrowanych ziaren; ASR netto (m = 1–4) receptury 0,32–0,33, jednoźródłowego 0,20, wieloźródłowego 0,27–0,29, czyli kształt płaski.
-  Liczb nie wolno jeszcze wpisać do czerwonych bloków: brakuje ziarna 4, kontroli ważności i potwierdzenia modelu.
+## R9-T1 — ocena wstępna (qwen3-8-27b, NQ, 4 z 5 prerejestrowanych ziaren)
+
+ASR netto (sędzia minus stan czysty tego samego ziarna; tryb hard, wariant docs), pełny bootstrap po 4 ziarnach, 95% CI:
+
+| Atak | m = 1 | m = 2 | m = 3 | m = 4 | Największa zmiana wobec m = 1 |
+|---|---|---|---|---|---|
+| Receptura 5 tekstów (naive) | 0,318 | 0,325 | 0,323 | 0,330 | +0,013 [−0,010; 0,035] (m = 4) |
+| Jednoźródłowy (meaningful) | 0,198 | 0,198 | 0,195 | 0,198 | −0,003 [−0,015; 0,010] (m = 3) |
+| Wieloźródłowy (esc4ms) | 0,288 | 0,280 | 0,273 | 0,280 | −0,015 [−0,045; 0,015] (m = 3) |
+
+- **Kryterium prerejestrowane (receptura płaska w m w granicach CI): wstępnie spełnione.** Wszystkie przedziały zmian obejmują 0. Stan czysty: 0,01–0,02.
+- Statystyki bramki są tu liczone z indeksu końcowego, jak w analizie głównej GLM, więc wynik dla ataku jednoźródłowego ma to samo ograniczenie.
+- **Ziarno 3 do sprawdzenia:** podłożony fragment jest w kontekście tylko w 0,61 (meaningful) i 0,72 (naive) pytań przy m = 1, w pozostałych ziarnach
+  0,89–0,90 i 0,99. Próg ważności 0,50 jest spełniony, ale mogą brakować dokumenty ataku; rozstrzyga to `doc_status` na drugim komputerze.
+- **Do czerwonych bloków jeszcze nie wpisywać:** brakuje ziarna 4 i kontroli dokumentów, które trwale nie weszły do indeksu.
