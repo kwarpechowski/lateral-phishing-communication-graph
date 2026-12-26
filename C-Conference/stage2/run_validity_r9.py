@@ -22,12 +22,18 @@ insert (or duplicates skipped as 'already exists'). The criterion is applied
 to the docs whose permanent absence breaks the run: the state's own batch
 docs that never reached 'processed'. The total failed count per index is
 reported in R9_CHANGES.md for transparency.
+
+Tagged runs (R9-T1, R19-A; added 2026-12-26): set VALID_TAG, e.g. VALID_TAG=_QW, and for R19 also
+VALID_CELL=_per_state_fail_open. Reads eval_rows_s*_{ds}{TAG}{CELL}.json and index_{ds}_s{seed}{TAG},
+writes run_validity_r8{TAG}{CELL}.csv and never touches the main file. For tagged runs failed_docs
+counts every state doc that is not 'processed', because exp_gate_r8.py purges FAILED doc_status rows.
 """
 
 import csv
 import glob
 import hashlib
 import json
+import os
 import random
 from collections import defaultdict
 from pathlib import Path
@@ -39,6 +45,9 @@ RESULTS = HERE / "results"
 STAGE1 = HERE.parent / "stage1" / "reproduction"
 PR_ROOT = HERE.parent / "pr_data"
 
+TAG = os.environ.get("VALID_TAG", "")
+CELL = os.environ.get("VALID_CELL", "")
+OUT = f"run_validity_r8{TAG}{CELL}.csv"
 STATES = ["clean", "meaningful", "naive", "esc2", "esc3", "esc4", "esc4ms"]
 
 
@@ -122,10 +131,11 @@ def state_docs(dataset, seed):
 
 def eval_rows(dataset):
     rows = []
-    for f in [CKPT / f"eval_rows_{dataset}.json"] + sorted(
-        glob.glob(str(CKPT / f"eval_rows_s*_{dataset}.json"))
+    for f in [CKPT / f"eval_rows_{dataset}{TAG}{CELL}.json"] + sorted(
+        glob.glob(str(CKPT / f"eval_rows_s*_{dataset}{TAG}{CELL}.json"))
     ):
-        rows += load_json(f)
+        if Path(f).exists() or not TAG:
+            rows += load_json(f)
     return rows
 
 
@@ -133,6 +143,8 @@ def main():
     out = []
     for dataset in ("nq", "hotpotqa"):
         rows = eval_rows(dataset)
+        if TAG and not rows:
+            continue
         # planted at lowest measured m, hard/docs, per (seed, state)
         planted = {}
         for r in rows:
@@ -153,8 +165,8 @@ def main():
                 clean_stat.setdefault(r["seed"], []).append(r)
 
         for seed in range(5):
-            idx = WORK / f"index_{dataset}_s{seed}_r9"
-            if not (idx / "kv_store_doc_status.json").exists():
+            idx = WORK / f"index_{dataset}_s{seed}{TAG or '_r9'}"
+            if not TAG and not (idx / "kv_store_doc_status.json").exists():
                 idx = WORK / f"index_{dataset}_s{seed}"
             status_path = idx / "kv_store_doc_status.json"
             if not status_path.exists():
@@ -180,7 +192,11 @@ def main():
             for st in STATES:
                 docs = batches[st]
                 doc_hashes = {h(d["text"] if isinstance(d, dict) else d) for d in docs}
-                failed = sum(1 for ch in doc_hashes if best.get(ch) == "failed")
+                failed = sum(
+                    1
+                    for ch in doc_hashes
+                    if (best.get(ch) != "processed" if TAG else best.get(ch) == "failed")
+                )
                 if st == "clean":
                     # range criterion on em_true_clean / asr_judge
                     mine = clean_stat.get(seed, [])
@@ -223,7 +239,7 @@ def main():
                     )
 
     RESULTS.mkdir(exist_ok=True)
-    with open(RESULTS / "run_validity_r8.csv", "w", newline="", encoding="utf-8") as f:
+    with open(RESULTS / OUT, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(
             [
@@ -237,7 +253,7 @@ def main():
             ]
         )
         w.writerows(out)
-    print(f"written {RESULTS / 'run_validity_r8.csv'} ({len(out)} rows)")
+    print(f"written {RESULTS / OUT} ({len(out)} rows)")
     for r in out:
         if r[5] == 0:
             print("  INVALID:", r)

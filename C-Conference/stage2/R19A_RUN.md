@@ -36,6 +36,12 @@ Każdy wiersz wyników ma dodatkowo liczniki relacji w kontekstach: `rel_lines`,
    ```
    Ziarna można puszczać równolegle w osobnych procesach (każde ma własny katalog roboczy i checkpointy).
 4. Ważność przebiegów jak w R9 (`run_validity_r9.py`: stan z trwale brakującym dokumentem ataku → nieważny).
+   Skrypt trzeba uruchomić z etykietą, inaczej przeliczy analizę główną (Git Bash; wynik: `results/run_validity_r8_*.csv`):
+   ```bash
+   VALID_TAG=_r19 VALID_CELL=_per_state_fail_open python run_validity_r9.py
+   VALID_TAG=_QW python run_validity_r9.py
+   ```
+   Drugie polecenie dotyczy replikacji R9-T1 (qwen).
 5. Commit: `C-Conference/stage2/results/r19_*` oraz `ckpt/*_r19*` (checkpointy, eksporty per stan).
 
 ## Uwagi
