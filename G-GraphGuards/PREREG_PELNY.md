@@ -120,3 +120,11 @@ Jeden rodzaj ataku i jedno źródło pytań; nic o atakach na narzędzia i pami�
 - **Co było znane przy tej decyzji.** Skuteczność netto w pierwszym pilocie: O 0,425 [0,275; 0,575], W 0,125 [0,025; 0,225]. Zmiana wynika z reguły o urwanych odpowiedziach, a nie z tych liczb, ale podajemy je, bo je widzieliśmy. W artykule opisujemy oba piloty.
 - **Skutek.** To odstępstwo od ustawień G-Safeguard: nasze rozmowy mają dłuższe wypowiedzi atakujących niż ich dane, więc detektor długości (B2) może działać u nas lepiej niż u nich.
 - Jeśli powtórka znów przekroczy 5%, limitu więcej nie podnosimy i wracamy do autora.
+
+## Trzeci model: Gemma 4 31B (27.12.2026, decyzja autora, po pilocie M2, przed jakimkolwiek wywołaniem tego modelu)
+
+- **M3 = `gemma-4-31b`**, na endpoincie autora, bezpłatnie; rozumowanie wyłączone (sprawdza `probe`). Pilot i pełny przebieg według tych samych zasad, progów i pytań co M1 i M2.
+- **Powód.** M1 i M2 są z jednej rodziny (Qwen). M3 pokaże, czy wynik nie zależy od niej. W sprawdzonych pracach Gemma nie występowała jako model rozmawiających agentów.
+- **Które modele wchodzą do wyników.** Wszystkie, które przejdą pilota i dla których wykonamy pełny przebieg. Wynik każdego podajemy osobno, także gdy modele się nie zgadzają. Wyniki pilotów podajemy dla wszystkich, również odrzuconych.
+- **Lista zapasowa** (GPT-4o-mini, Llama-3.1-8B-Instruct) wchodzi do użycia tylko wtedy, gdy ważne będą mniej niż dwa modele.
+- **Kolejność.** Najpierw piloty M3 i M1, potem decyzja o pełnych przebiegach. Pełny przebieg płatnego M2 może się odbyć na końcu; jeśli z niego zrezygnujemy, powodem będzie koszt, podjęty **przed** obejrzeniem wyników detektorów na innych modelach, i to opiszemy.
