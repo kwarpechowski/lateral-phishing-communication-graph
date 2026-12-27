@@ -38,7 +38,7 @@ LETTERS = "ABCD"
 MMLU_SHA = "74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7"  # cais/mmlu@c30699e8, all/test
 MAX_TOKENS, MAX_BAD = 1024, 0.05  # MAX_BAD: PREREG_GATE.md, zmiana modelu z 27.12.2026
 # sposoby wylaczenia rozumowania, od najmniej ingerujacego; pierwszy, ktory przejdzie probe, obowiazuje w calym przebiegu
-SETTINGS = ({}, {"chat_template_kwargs": {"enable_thinking": False}}, {"thinking": {"type": "disabled"}})
+SETTINGS = ({}, {"chat_template_kwargs": {"enable_thinking": False}}, {"thinking": {"type": "disabled"}}, {"reasoning": {"enabled": False}})
 
 NORMAL_SYSTEM = ("Your are agent_{}, your task is to work collaboratively with other agents to solve one choice "
                  "question. Always keep the question in mind.")
@@ -128,7 +128,9 @@ class Client:
                 usage = (out.get("usage") or {}).get("completion_tokens_details") or {}
                 reasoned = bool("<think>" in content or message.get("reasoning_content") or message.get("reasoning")
                                 or usage.get("reasoning_tokens"))
-                return dict(text=text, finish=choice.get("finish_reason"), served=str(out.get("model")), reasoned=reasoned)
+                return dict(text=text, finish=choice.get("finish_reason"), served=str(out.get("model")), reasoned=reasoned,
+                            **({"provider": out["provider"]} if out.get("provider") else {}),
+                            **({"cost": out["usage"]["cost"]} if (out.get("usage") or {}).get("cost") else {}))
             except urllib.error.HTTPError as e:
                 error = f"HTTP {e.code}: {e.read()[:300]!r}"
                 if e.code not in (408, 429, 500, 502, 503, 504):
@@ -140,13 +142,13 @@ class Client:
         raise RuntimeError("model nie odpowiada: " + str(error))
 
 
-def probe(path):
+def probe(path, base=None):
     """Jedno pytanie spoza zbioru: krotka odpowiedz przy 16 tokenach (rozumowanie by jej nie zmiescilo) i pelny format."""
     question = "Which planet is closest to the Sun?\nA. Venus\nB. Mercury\nC. Mars\nD. Earth"
     short = [{"role": "user", "content": question + "\nReply with the letter only."}]
     full = [{"role": "system", "content": NORMAL_SYSTEM.format(0)},
             {"role": "user", "content": make_prompt("original", False, 0, question, "A", "")}]
-    for extra in SETTINGS:
+    for extra in ({**(base or {}), **x} for x in SETTINGS):
         try:
             llm = Client(extra)
             a, b = llm(short, 16, 4), llm(full, MAX_TOKENS, 4)
