@@ -96,3 +96,18 @@ Jeden rodzaj ataku i jedno źródło pytań; nic o atakach na narzędzia i pami�
 1. Drugi model: Qwen3-30B-A3B (27.12.2026).
 2. Zakres zaakceptowany: ok. 98 tys. wywołań na model plus pilot; pełny przebieg dopiero po pilocie.
 3. Otwarte: współautorzy; wiadomość do autorów G-Safeguard o rozbieżności z punktu 1 (przed publikacją, wysyła autor).
+
+## Doprecyzowania implementacji (27.12.2026, przed pierwszym wywołaniem modelu; hipotezy i progi bez zmian)
+
+1. **Dostęp do modeli.** Rozmowy generujemy przez OpenRouter (decyzja autora, 27.12.2026), z jednym wskazanym dostawcą na model (M1: DeepInfra, fp8; M2: SiliconFlow, fp8) i bez przełączania na innych, bo dostawcy różnią się kwantyzacją. Nazwa modelu i dostawca są zapisane przy każdej odpowiedzi.
+   M2 to wariant `qwen3-30b-a3b-instruct-2507`, który nie rozumuje; w sprawdzanych pracach nie znaleźliśmy informacji, którego wariantu użyto. M1 nie jest tym samym wdrożeniem co w bramce, dlatego ważność ataku sprawdza pilot.
+2. **Pilot:** większość liczymy z agentów, którzy w wersjach z atakiem są zwykli; w kontroli na tych samych pozycjach. „Większość” to ponad połowa. Próg 0,10 dotyczy oszacowania punktowego; przedział podajemy.
+3. **Najlepszy prosty detektor** wybieramy na walidacji osobno dla każdej wersji. H1 i H2 wymagają, by **obie** obrony (G1, G2) miały górną granicę różnicy poniżej 0,05; p to większy z dwóch udziałów losowań po złej stronie granicy. H4 tak samo dla dwóch kontroli grafu.
+   H3 i H5: spadek istotnie większy od zera **oraz** oszacowanie co najmniej 0,05 (H3) i 0,30 (H5). Holm na pięciu wartościach p.
+4. **AUROC** liczymy osobno na każdej topologii i dla każdego z pięciu ziaren, potem uśredniamy; bootstrap po pytaniach z tymi samymi losowaniami dla wszystkich detektorów.
+5. **G1 i MLP:** epoka wybierana po AUROC na walidacji (publiczny kod używa trafności). **G2:** jak w publicznym kodzie epokę wybiera AUROC na sztucznym szumie, a etykiety walidacyjne służą tylko do wyboru jednej z 8 konfiguracji i wariantu cech. Uczymy po 8 rozmów naraz zamiast po jednej.
+   Ten sam rozdźwięk cech między uczeniem a oceną jest w `train_un1.py`, więc G2 też ma warianty a i b.
+6. **B6** łączy B4 i B5 regresją logistyczną dopasowaną na walidacji.
+7. **Krawędzie przetasowane** zamieniamy przy uczeniu i ocenie; rozmowy się nie zmieniają. Przy grafach pełnych i gwieździe możliwości zamiany jest mało, więc ta kontrola jest tam słabsza.
+8. **Agent bez krawędzi wchodzących** nie dostaje w G1 żadnej wiadomości, więc sieć nie zna nawet jego tekstu. Tak działa publiczny kod i tak zostaje; dotyczy to tylko grafów losowych.
+9. **Testy przed przebiegiem:** 97 920 i 3 840 wywołań zgodnie z planem; polecenia wersji O i W identyczne z bramką; bootstrap zgodny z liczeniem wprost; stopnie po przetasowaniu bez zmian; na danych sztucznych bez sygnału G1 ma ok. 0,5, a ze sygnałem powyżej 0,8.
