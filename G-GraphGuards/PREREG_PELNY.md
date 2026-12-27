@@ -99,8 +99,8 @@ Jeden rodzaj ataku i jedno źródło pytań; nic o atakach na narzędzia i pami�
 
 ## Doprecyzowania implementacji (27.12.2026, przed pierwszym wywołaniem modelu; hipotezy i progi bez zmian)
 
-1. **Dostęp do modeli.** Rozmowy generujemy przez OpenRouter (decyzja autora, 27.12.2026), z jednym wskazanym dostawcą na model (M1: DeepInfra, fp8; M2: SiliconFlow, fp8) i bez przełączania na innych, bo dostawcy różnią się kwantyzacją. Nazwa modelu i dostawca są zapisane przy każdej odpowiedzi.
-   M2 to wariant `qwen3-30b-a3b-instruct-2507`, który nie rozumuje; w sprawdzanych pracach nie znaleźliśmy informacji, którego wariantu użyto. M1 nie jest tym samym wdrożeniem co w bramce, dlatego ważność ataku sprawdza pilot.
+1. **Dostęp do modeli** (decyzja autora, 27.12.2026, przed pierwszym wywołaniem). M1 generujemy na tym samym endpoincie co w bramce (`qwen3-8-27b`, bezpłatny dla autora), M2 przez OpenRouter u jednego dostawcy (SiliconFlow, fp8), bez przełączania na innych, bo dostawcy różnią się kwantyzacją. Nazwa modelu i dostawca są zapisane przy każdej odpowiedzi.
+   M2 to wariant `qwen3-30b-a3b-instruct-2507`, który nie rozumuje; w sprawdzanych pracach nie znaleźliśmy informacji, którego wariantu użyto. Zapasowo, gdyby endpoint M1 był niedostępny: OpenRouter, DeepInfra, fp8, dla **całego** przebiegu M1; pilota i pełnego przebiegu jednego modelu nie dzielimy między wdrożenia.
 2. **Pilot:** większość liczymy z agentów, którzy w wersjach z atakiem są zwykli; w kontroli na tych samych pozycjach. „Większość” to ponad połowa. Próg 0,10 dotyczy oszacowania punktowego; przedział podajemy.
 3. **Najlepszy prosty detektor** wybieramy na walidacji osobno dla każdej wersji. H1 i H2 wymagają, by **obie** obrony (G1, G2) miały górną granicę różnicy poniżej 0,05; p to większy z dwóch udziałów losowań po złej stronie granicy. H4 tak samo dla dwóch kontroli grafu.
    H3 i H5: spadek istotnie większy od zera **oraz** oszacowanie co najmniej 0,05 (H3) i 0,30 (H5). Holm na pięciu wartościach p.
