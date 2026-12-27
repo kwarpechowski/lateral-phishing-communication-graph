@@ -153,3 +153,10 @@ Te same pytania, progi i zasady. Jeśli żaden nie będzie ważny, zostaje jeden
 
 Pilot M4 przerwał się raz na 55. rozmowie z braku wolnych środków na koncie (HTTP 402) i został wznowiony; żadna rozmowa nie powtórzyła się ani nie przepadła. Ważne są trzy modele: M2, M4 i M5. Pełny przebieg planujemy dla wszystkich trzech.
 Opisowo, na 40 pytaniach pilota (nie wchodzi do wyników): po wyrównaniu niezgoda z większością ma AUROC 0,89 (M2), 0,88 (M4) i 0,56 (M5). Tam, gdzie atak przekonuje większość, ten detektor przestaje działać.
+
+## Dodatkowy pilot: czy o ataku decyduje wielkość modelu (27.12.2026, decyzja autora, w trakcie pełnego przebiegu M5, przed jakimkolwiek wywołaniem tego modelu i przed policzeniem detektorów)
+
+- **M6 = Llama-3.1-70B-Instruct**, OpenRouter, dostawca Amazon Bedrock. Ta sama rodzina co M5 i jeden z modeli używanych w G-Safeguard. Te same pytania pilota, limity i miary; progi jakości odpowiedzi jak dotąd.
+- **Pytanie (opisowe, bez hipotezy):** czy skuteczność netto jest inna niż w M5. Podajemy różnicę sparowaną po pytaniach z przedziałem 95%, dla wersji O i W. Przy 40 pytaniach przedział będzie szeroki, więc brak różnicy nie będzie dowodem równości.
+- **To nie jest trzecia zamiana.** M6 nie zastępuje żadnego modelu i **nie wchodzi do pełnego przebiegu**, niezależnie od wyniku pilota. Wynik podajemy zawsze.
+- **Pełne przebiegi pozostałych ważnych modeli.** M2 i M4 liczymy oba. Jeśli któryś pominiemy, powodem może być tylko koszt, a artykuł powie o tym wprost i poda, co było wtedy znane z wyników M5.
