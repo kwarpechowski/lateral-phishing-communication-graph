@@ -427,3 +427,35 @@ przed fullem wg Wpisu 1.
 
 **Instrukcja uruchomienia:** `INSTRUKCJA_PILOT.md`.
 
+
+### Wpis 2 — przegląd konkurencji i propozycja zmiany zakresu (2026-12-27; żaden run LLM pracy F nie wystartował)
+
+**Powód.** Plan z 2026-12-11 nie zawierał przeglądu prac z lat 2025–2026. Przeczytane u źródła (arXiv HTML; EraRAG i ContextRAG tylko streszczenia):
+
+| Praca | Co już zrobiła | Czego dotyczy w naszym planie |
+|---|---|---|
+| LinearRAG (arXiv:2510.10114; wg wyszukiwarki ICLR 2026, w PDF materiałów konferencji nie potwierdzone) | graf bez LLM (spaCy NER; pasaż–zdanie–encja) + PageRank; zero tokenów na indeks; na HotpotQA, 2Wiki i MuSiQue wyniki wyższe od HippoRAG 2 w ich tabeli | **metoda FrugalGraph (wkład 2) nie jest już nowa** |
+| SPRIG (arXiv:2602.23372) | graf encja–dokument bez LLM, PageRank, tylko CPU; HotpotQA i 2Wiki; bez porównania z GraphRAG opartym na LLM | wkład 2, częściowo RQ2 |
+| Which RAG Paradigm Wins at Scale? (arXiv:2607.26497) | koszt budowy w tokenach i jakość dla BM25, dense, HippoRAG 2, MS GraphRAG, LightRAG i LinearRAG, 28 rozmiarów korpusu do 512 tys. dokumentów; przy 1 144 dokumentach BM25 74,7, HippoRAG 2 66,2, MS GraphRAG 45,9, LinearRAG 46,2 | **RQ1 i większość RQ2** |
+| Lightfoot (arXiv:2611.11010) | koszt usuwania dokumentów i zgodność z indeksem budowanym od nowa (własny system, HippoRAG 2, LightRAG); graf z ekstrakcją przez LLM | duża część RQ5 |
+| EraRAG (arXiv:2506.20963), ContextRAG (arXiv:2605.19735) | przyrostowe dodawanie dokumentów; graf bez ekstrakcji encji i relacji | RQ5, wkład 2 |
+
+**Czego nie znaleziono w przeczytanych pracach (to nie jest pełny przegląd):**
+- RQ3 z kontrolą: ten sam algorytm chodzenia po grafie, ten sam retriever startowy i budżet, a różni się **tylko** graf (z ekstrakcją LLM albo bez). LinearRAG wobec HippoRAG 2 zmienia graf i algorytm naraz. Ablacje LinearRAG (sekcja 4.4, sprawdzona 27.12.2026) wyłączają aktywację encji albo PageRank w ich własnym grafie; wariantu z grafem z LLM ani z krokiem do sąsiadów nie ma. Do doczytania przed prerejestracją: ablacje HippoRAG 2;
+- A2: PageRank wobec zwykłego kroku do sąsiadów na tym samym grafie;
+- kontrola losowa: czy graf o tych samych stopniach, ale przetasowanych krawędziach, działa gorzej;
+- A3: opisy LLM liczone dopiero dla odwiedzonych węzłów.
+
+**Wniosek.** W obecnym kształcie (benchmark kosztów + nowa metoda) praca powtarzałaby opublikowane wyniki. Uruchamianie pilota z Wpisu 1 (ok. 100–150 tys. wywołań w całym planie) nie ma teraz uzasadnienia.
+
+**Propozycja nowego zakresu.** Tytuł roboczy: *What does the LLM buy in GraphRAG? A same-walk ablation of graph construction*. Jedno pytanie: ile zysku wyszukiwania grafowego pochodzi z ekstrakcji przez LLM, ile z samej struktury, a ile z algorytmu.
+- **Grafy (pasaże te same):** encje i relacje z LLM; encje ze spaCy (jak LinearRAG); kNN embeddingów; ko-występowanie leksykalne; graf z przetasowanymi krawędziami; brak grafu.
+- **Chodzenie:** PageRank i jeden krok do sąsiadów, z tymi samymi pasażami startowymi. Punkty odniesienia: BM25, dense, dense z rerankerem, HippoRAG 2 i LinearRAG w oryginalnej postaci.
+- **Metryka główna: recall@5 i recall@10 pasaży z odpowiedzią i uzasadnieniem** na HotpotQA, 2WikiMultiHopQA i MuSiQue. Nie wymaga modelu do odpowiedzi ani sędziego. EM i F1 tylko dla kilku głównych układów.
+- **Koszt:** LLM jest potrzebny tylko do jednego z grafów: ok. 2 wywołania na pasaż (jak HippoRAG 2), czyli przy ok. 6–12 tys. pasaży na korpus razem ok. 40–60 tys. Wszystkie układy bez LLM można policzyć lokalnie, bez endpointu.
+- **Z obecnego kodu zostaje:** proxy, BM25, kNN, warstwa leksykalna, PageRank, k-hop i bootstrap. Do napisania: graf encji, graf przetasowany, recall po pasażach wspierających, MuSiQue.
+
+**Bramka przed jakimkolwiek wywołaniem LLM (do prerejestracji po akceptacji).** Policzyć lokalnie na 2Wiki i HotpotQA: BM25, dense, dense + reranker oraz grafy bez LLM i graf przetasowany. Jeśli grafy bez LLM nie wygrywają z dense + rerankerem **ani** z grafem przetasowanym, pytanie o wartość ekstrakcji zostaje,
+ale praca staje się krótką pracą o wyniku negatywnym i trzeba zdecydować, czy ją pisać.
+
+**Decyzja autora (2026-12-27): praca F odłożona.** Pilota z Wpisu 1 nie uruchamiamy. Propozycja nowego zakresu zostaje jako punkt wyjścia; przed powrotem do niej trzeba ponowić przegląd konkurencji i doczytać ablacje HippoRAG 2.

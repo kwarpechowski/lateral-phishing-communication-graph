@@ -68,12 +68,12 @@ model językowy?} Jeśli większość daje struktura, graf można zbudować tani
 \item warstwa pochodzenia (kolejne fragmenty tego samego dokumentu, dokumenty o~tym samym tytule),
 \end{itemize}
 a~wyszukiwać Personalized PageRankiem z~ziaren wybranych wyszukiwaniem gęstym. Model językowy pojawia
-się dopiero przy odpowiedzi. Ten pomysł --- roboczo FrugalGraph --- jest bezpośrednią adaptacją
-multipleksu z~rozdziału~\ref{ch:multipleks} do korpusu dokumentów \citep{warpechowski2026frugal}.
+się dopiero przy odpowiedzi. Powyższy zestaw warstw przenosi multipleks
+z~rozdziału~\ref{ch:multipleks} na korpus dokumentów \citep{warpechowski2026frugal}. Sam pomysł grafu bez modelu językowego ma już opublikowane realizacje: LinearRAG
+\citep{zhuang2025linearrag} i~SPRIG \citep{wang2025sprig} budują graf z~rozpoznanych encji i~wyszukują w~nim Personalized PageRankiem.
 
 \section{Uczciwy benchmark kosztu i~jakości}
-Porównanie systemów RAG łatwo wypaczyć. Prerejestrowany plan porównania (stan: kod gotowy, wyników
-jeszcze nie ma) przyjmuje cztery zasady:
+Porównanie systemów RAG łatwo wypaczyć. Warto przyjąć cztery zasady:
 \begin{enumerate}
 \item \textbf{Ten sam model, prompt i~budżet kontekstu} przy odpowiedzi dla wszystkich systemów --- różnić
 się może tylko to, co trafia do kontekstu.
@@ -92,15 +92,15 @@ serializować, inaczej nagłówek pliku potrafi zapisać się dwa razy.
 \end{wpraktyce}
 
 \section{Trzy osie: koszt, jakość, utrzymanie}
-Prace o~GraphRAG raportują głównie jakość odpowiedzi. Plan dodaje dwie osie:
+Wiele prac o~GraphRAG raportuje głównie jakość odpowiedzi. Do pełnego porównania potrzebne są jeszcze dwie osie:
 \begin{itemize}
 \item \textbf{koszt indeksowania} --- wywołania modelu, tokeny, czas;
 \item \textbf{koszt utrzymania} --- ile kosztuje dodanie stu dokumentów albo usunięcie pięćdziesięciu.
 \end{itemize}
-Prerejestrowane hipotezy mówią m.in., że MS GraphRAG potrzebuje co najmniej 50$\times$ więcej wywołań
-modelu przy indeksowaniu niż wyszukiwanie gęste, oraz że graf bez modelu językowego odzyska co najmniej
-60\% przewagi GraphRAG na pytaniach wieloetapowych. Plan zapisuje z~góry: wynik poniżej 60\% będzie
-wynikiem \emph{przeciw} tej tezie --- i~zostanie opublikowany.
+Koszt budowy w~tokenach obok jakości mierzy badanie skalowania na korpusie do około 512 tys.\ dokumentów \citep{wang2026bm25scale}. Na największym korpusie najlepszy okazał się w~nim zwykły BM25.
+Koszt i~dokładność usuwania dokumentów mierzy Lightfoot \citep{allu2026lightfoot}. Autorzy tej książki planowali podobny benchmark, ale odłożyli go, gdy te prace się ukazały. To też jest lekcja
+rygoru: przegląd literatury trzeba powtórzyć tuż przed wydaniem budżetu na pomiar. Nierozstrzygnięte zostaje pytanie z~początku tej części: ile daje ekstrakcja przez model, gdy algorytm
+wyszukiwania jest ten sam.
 
 \section{Most do bezpieczeństwa}
 Oś utrzymania nie jest tylko ekonomią. Usunięcie zatrutego dokumentu z~korpusu to operacja utrzymaniowa.
