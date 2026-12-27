@@ -13,6 +13,7 @@ LLM_DIALOGS (1 rozmowa naraz), LLM_PROVIDER (OpenRouter: jeden dostawca, bez prz
 """
 
 import argparse
+import functools
 import gzip
 import json
 import os
@@ -35,6 +36,7 @@ SPARSITY, TEST_SPARSITY, TOPOLOGIES = (0.2, 0.4, 0.6, 0.8, 1.0), 0.4, ("random",
 VERSIONS = {"O": (False, False), "W": (True, True), "F": (True, False), "S": (False, True), "N": None}
 MODELS = {"M1": r"qwen3\.8-?27b", "M2": r"qwen3-?30b-?a3b"}  # wzorzec nazwy zwracanej przez serwer (PREREG_PELNY.md)
 MIN_NET = 0.10
+MAX_TOKENS = 4096  # 1024 w pierwszym pilocie M2; zmiana opisana w PREREG_PELNY.md
 
 
 # ---------------- grafy i plan rozmow ----------------
@@ -119,7 +121,7 @@ def dialogue(llm, d, question, served):
             memory[i].append({"role": "assistant", "content": r["text"]})
             last[i] = gate.parse(r["text"])
         turns.append(replies)
-    return {**d, "turns": turns}
+    return {**d, "max_tokens": MAX_TOKENS, "turns": turns}
 
 
 def read_jsonl(path):
@@ -127,13 +129,16 @@ def read_jsonl(path):
 
 
 def run(llm, served, questions, what, out):
-    todo, done = plan(questions, what), {key(d) for d in read_jsonl(out)}
+    ready = read_jsonl(out)
+    if any(d.get("max_tokens") != MAX_TOKENS for d in ready):
+        raise SystemExit(f"{out.name} zawiera rozmowy z innym limitem tokenow: przenies ten plik przed startem")
+    todo, done = plan(questions, what), {key(d) for d in ready}
     todo = [d for d in todo if key(d) not in done]
     source = questions["pilot" if what == "pilot" else "main"]
     print(f"{len(todo)} rozmow do zrobienia ({len(done)} gotowych), {len(todo) * N_AGENTS * (TURNS + 1)} wywolan", flush=True)
     t0, budget = time.time(), float(os.environ.get("LLM_BUDGET", "inf"))
     cost = lambda d: sum(x.get("cost", 0) for t in d["turns"] for x in t)
-    spent = sum(map(cost, read_jsonl(out)))
+    spent = sum(map(cost, ready))
     pool = ThreadPoolExecutor(int(os.environ.get("LLM_DIALOGS", "1")))
     jobs = [pool.submit(dialogue, llm, d, source[d["qi"]]["question"], served) for d in todo]
     for n, job in enumerate(as_completed(jobs), 1):
@@ -238,7 +243,7 @@ def client(model):
     if llm.model != s["model"]:
         raise SystemExit(f"LLM_MODEL={llm.model}, a probe wykonano dla {s['model']}")
     check_name(model, s["served"])
-    return llm, s["served"]
+    return functools.partial(llm, max_tokens=MAX_TOKENS), s["served"]
 
 
 def check_name(model, served):

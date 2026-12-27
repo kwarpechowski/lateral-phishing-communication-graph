@@ -4,7 +4,7 @@ Zasady: `PREREG_PELNY.md`. Najpierw **tylko pilot**; pełny przebieg ma sens dop
 
 | Model | Gdzie | Pilot | Pełny przebieg |
 |---|---|---|---|
-| M2, `qwen/qwen3-30b-a3b-instruct-2507` | OpenRouter, SiliconFlow | ok. 2 USD, można od razu | ok. 50 USD |
+| M2, `qwen/qwen3-30b-a3b-instruct-2507` | OpenRouter, SiliconFlow | ok. 2 USD | ok. 30–45 USD |
 | M1, `qwen3-8-27b` | endpoint z bramki, bezpłatnie | ok. 40 min–2 h, **po LIVE 6** | ok. 15 h lub dłużej |
 
 M1 dzieli limit zapytań z LIVE 6, dlatego zaczynamy od M2. Koszt M2 to rząd wielkości (cennik z 27.12.2026, długości odpowiedzi z bramki).
