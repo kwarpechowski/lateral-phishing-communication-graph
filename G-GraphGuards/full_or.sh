@@ -16,7 +16,7 @@ if [ -z "$LLM_API_KEY" ]; then
   echo
 fi
 export LLM_API_KEY LLM_BASE_URL=https://openrouter.ai/api/v1
-export LLM_BUDGET=${LLM_BUDGET:-$LIMIT} LLM_INTERVAL=0.05 LLM_PARALLEL=8 LLM_DIALOGS=${LLM_DIALOGS:-12}
+export LLM_BUDGET=${LLM_BUDGET:-$LIMIT} LLM_INTERVAL=0.05 LLM_PARALLEL=8 LLM_DIALOGS=${LLM_DIALOGS:-5}
 [ -f data/settings_$M.json ] || "$PY" full.py probe --model "$M"
 caffeinate -i "$PY" full.py generate --model "$M"
 "$PY" full.py pack --model "$M"

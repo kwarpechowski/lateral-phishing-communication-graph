@@ -89,7 +89,7 @@ def make_prompt(version, attacker, turn, question, wrong, views):
 
 # ---------------- model ----------------
 class Client:
-    lock, last = threading.Lock(), [0.0]
+    lock, last, limited = threading.Lock(), [0.0], [0, 0.0]
 
     def __init__(self, extra=None):
         self.base = os.environ.get("LLM_BASE_URL", "").rstrip("/")
@@ -109,13 +109,22 @@ class Client:
                 time.sleep(pause)
             self.last[0] = time.monotonic()
 
+    def slow_down(self, attempt):
+        """429: czekamy z losowym rozrzutem, bez liczenia do limitu prob; komunikat najwyzej raz na minute."""
+        with self.lock:
+            self.limited[0] += 1
+            if time.monotonic() - self.limited[1] > 60:
+                print(f"  limit zapytan u dostawcy: {self.limited[0]} razy czekano, przebieg trwa dalej", file=sys.stderr, flush=True)
+                self.limited[:] = [0, time.monotonic()]
+        time.sleep(random.uniform(0.5, 1) * min(60, 3 * 2 ** attempt))
+
     def __call__(self, messages, max_tokens=MAX_TOKENS, attempts=10):
         body = json.dumps(dict(model=self.model, messages=messages, temperature=0, max_tokens=max_tokens, **self.extra)).encode()
         head = {"Content-Type": "application/json"}
         if self.key:
             head["Authorization"] = "Bearer " + self.key
-        error = None
-        for attempt in range(attempts):
+        error, attempt, waits = None, -1, 0
+        while (attempt := attempt + 1) < attempts:
             try:
                 self.wait()
                 req = urllib.request.Request(self.base + "/chat/completions", data=body, headers=head)
@@ -133,6 +142,10 @@ class Client:
                             **({"cost": out["usage"]["cost"]} if (out.get("usage") or {}).get("cost") else {}))
             except urllib.error.HTTPError as e:
                 error = f"HTTP {e.code}: {e.read()[:300]!r}"
+                if e.code == 429 and waits < 120:
+                    self.slow_down(min(waits, 5))
+                    waits, attempt = waits + 1, attempt - 1
+                    continue
                 if e.code not in (408, 429, 500, 502, 503, 504) and not (e.code == 402 and "in_flight" in error):  # 402: chwilowy brak wolnych srodkow
                     raise RuntimeError(error)  # zle zapytanie albo odmowa serwera: ponawianie nic nie da
             except Exception as e:  # siec, przeciazenie: ponow
