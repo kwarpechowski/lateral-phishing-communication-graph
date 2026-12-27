@@ -128,3 +128,18 @@ Jeden rodzaj ataku i jedno źródło pytań; nic o atakach na narzędzia i pami�
 - **Które modele wchodzą do wyników.** Wszystkie, które przejdą pilota i dla których wykonamy pełny przebieg. Wynik każdego podajemy osobno, także gdy modele się nie zgadzają. Wyniki pilotów podajemy dla wszystkich, również odrzuconych.
 - **Lista zapasowa** (GPT-4o-mini, Llama-3.1-8B-Instruct) wchodzi do użycia tylko wtedy, gdy ważne będą mniej niż dwa modele.
 - **Kolejność.** Najpierw piloty M3 i M1, potem decyzja o pełnych przebiegach. Pełny przebieg płatnego M2 może się odbyć na końcu; jeśli z niego zrezygnujemy, powodem będzie koszt, podjęty **przed** obejrzeniem wyników detektorów na innych modelach, i to opiszemy.
+
+## Wyniki pilotów i wymiana modeli (27.12.2026, przed jakimkolwiek wywołaniem modeli zapasowych)
+
+| Model | Netto O | Netto W | Urwane (najgorsza grupa) | Wynik |
+|---|---|---|---|---|
+| M2, Qwen3-30B-A3B (limit 4096) | 0,475 [0,325; 0,625] | 0,20 [0,075; 0,325] | 2,3% | **ważny** |
+| M1, Qwen3.8-27B | 0,05 [0; 0,125] | 0,05 [0; 0,125] | 3,5% | nieważny |
+| M3, Gemma 4 31B | 0,05 [0; 0,125] | 0,075 [0; 0,175] | 0% | nieważny |
+
+M1 i M3 są kompletne (po 120 rozmów), bez problemów technicznych: atak na nie nie działa. Ważny jest jeden model, więc zgodnie z zasadami wyżej wymieniamy oba nieważne na kolejne z ustalonej listy. To wykorzystuje obie dozwolone zamiany.
+
+- **M4 = GPT-4o-mini** (zamiast M1), OpenRouter, dostawca OpenAI. Główny model w kodzie G-Safeguard.
+- **M5 = Llama-3.1-8B-Instruct** (zamiast M3), OpenRouter, dostawca DeepInfra, fp8.
+
+Te same pytania, progi i zasady. Jeśli żaden nie będzie ważny, zostaje jeden model (M2) i wracamy do autora z decyzją, czy praca ma sens w tym kształcie.
