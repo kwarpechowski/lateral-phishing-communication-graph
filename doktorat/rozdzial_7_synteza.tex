@@ -400,10 +400,10 @@ kontroluje w~całości. To hipoteza projektowa, nie wynik: żaden z~wariantów p
 z~rozdziału~\ref{rozd:kg} nie obniżył ASR więcej niż nieznacznie (\texttt{domains\_age} go podniósł)
 ani nie sprowadził go do poziomu bez ataku.
 
-\section{Prace towarzyszące: rygor (D), pętla (E) i~koszt (F)}
+\section{Prace towarzyszące: rygor (D), pętla (E), koszt (F) i~audyt (G)}
 \label{sec:s-towarzyszace}
 
-Trzy prace powiązane z~rozprawą nie są jej dodatkiem, lecz trzema
+Cztery prace powiązane z~rozprawą nie są jej dodatkiem, lecz
 przedłużeniami tej samej osi: \emph{czy sygnał, któremu ufamy, jest większy
 od szumu i~czy liczymy go uczciwie}. Tablica~\ref{tab:s-def} zestawia
 ich role.
@@ -425,10 +425,12 @@ E & Kiedy zatruta pamięć przejmuje pętlę RAG, która czyta własne echo? &
 graf wiedzy z~C jako pamięć w~pętli; bramka korroboracji z~C
 jako podłoga kosztu; zatrucie jako porażka selekcji (D) &
 manuskrypt (\emph{Knowledge-Based Systems}); wyniki w~sekcji~\ref{sec:kg-loop} \\
-F & Ile kosztuje graf w~wyszukiwaniu i~czy multipleks bez LLM wystarcza? &
-multipleks z~B jako tania alternatywa dla GraphRAG z~C; koszt indeksu,
-który w~C wymusił przycięcie korpusu &
-plan i~kod, bez wyników \\
+F & Ile w~wyszukiwaniu po grafie daje struktura, a~ile ekstrakcja przez model? &
+warstwy z~B przeniesione na korpus z~C; koszt indeksu, który w~C wymusił przycięcie korpusu &
+odłożona, bez wyników \\
+G & Czy grafowe obrony systemów wieloagentowych LLM wygrywają z~prostymi detektorami? &
+test akceptacyjny z~A (wyciek, tanie punkty odniesienia) poza pocztą; ślad zostawiony przez konstrukcję danych, jak rytm w~B &
+prerejestrowana bramka wstępna, bez wyników \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -455,25 +457,29 @@ próg przejęcia leży przy luce użyteczności $b^* \approx \Delta$
 sekcja~\ref{sec:kg-loop}), a~zatrucie psuje \emph{selekcję}, nie
 odkrycie --- dokładnie podział z~D. Bramka korroboracji z~C przenosi się
 w~warstwie syntetycznej jako podłoga kosztu; na żywo bramka liczona przez sędziego wstrzymuje prawdę, gdy ma ona w~korpusie
-jedno źródło, a~gdy ma ich kilka, pod atakiem podnosi utrwalenia. Zapis własnych wniosków do pamięci wzmacnia
-kandydata sprawdzonego jako pierwszy, prawdziwego albo podstawionego, i~obniża odsetek poprawnych odpowiedzi także bez ataku
-($0{,}65$ wobec $0{,}86$; sekcja~\ref{sec:kg-loop}). Deduplikacja wyszukiwania osłabia skutek kopii i~część tej straty
-odzyskuje, ale parafraza ją omija: obrona sprawdza podobieństwo tekstu, a~tekst pisze atakujący. Dlatego zasada kanału zapisu (sekcja~\ref{sec:s-kanal}) obowiązuje
+jedno źródło, a~gdy ma ich kilka, pod atakiem podnosi utrwalenia. Zapis własnych wniosków do pamięci jest kompromisem: utrwala kandydata sprawdzonego jako pierwszy, prawdziwego albo podstawionego, więc osłabia atak wieloma kopiami, ale obniża odsetek poprawnych odpowiedzi bez ataku
+($0{,}65$ wobec $0{,}86$; sekcja~\ref{sec:kg-loop}). Deduplikacja wyszukiwania część tej straty odzyskuje, ale jej skutku dla samego ataku nie da się od tej naprawy oddzielić, a~parafraza ją omija: obrona sprawdza podobieństwo tekstu, a~tekst pisze atakujący. Dlatego zasada kanału zapisu (sekcja~\ref{sec:s-kanal}) obowiązuje
 także w~pętli: integralność musi pochodzić spoza treści, którą kontroluje
 atakujący.
 
 \paragraph{F: koszt grafu.} Rozdział~\ref{rozd:kg} odnotował, że trzy indeksy
 MS GraphRAG na pełnym korpusie NQ były zbyt kosztowne, więc korpus przycięto.
-F zamienia tę obserwację w~pytanie badawcze: ile z~przewagi GraphRAG na
+Stąd pytanie badawcze pracy F: ile z~przewagi GraphRAG na
 pytaniach wieloetapowych daje sama \emph{struktura} grafu, a~ile
-semantyka wyciągnięta przez model językowy? Metoda FrugalGraph buduje
-multipleks fragmentów bez modelu językowego --- warstwa podobieństwa
-osadzeń, warstwa współwystępowania terminów i~warstwa proweniencji, w~duchu warstw z~rozdziału~\ref{rozd:multipleks} --- i~wyszukuje
-Personalized PageRankiem \citep{warpechowski2026frugal}. Plan jest
-prerejestrowany (progi H1--H5 przed przebiegami), kod i~ścieżka pomiaru kosztów
-są gotowe i~sprawdzone na atrapie modelu, ale pomiar z~prawdziwym
-modelem jeszcze się nie odbył; rozprawa nie wyciąga z~F żadnych
-wniosków liczbowych.
+semantyka wyciągnięta przez model językowy? Plan z~grudnia 2026 \citep{warpechowski2026frugal} zakładał
+multipleks fragmentów budowany bez modelu językowego i~porównanie jego kosztu z~systemami rodziny GraphRAG. Sam pomysł grafu bez modelu językowego nie jest nowy:
+LinearRAG \citep{zhuang2025linearrag} i~SPRIG \citep{wang2025sprig} robią to na encjach, także z~Personalized PageRankiem, koszt budowy wielu systemów porównano już
+na dużą skalę \citep{wang2026bm25scale}, a~koszt usuwania dokumentów zmierzył Lightfoot \citep{allu2026lightfoot}. Praca została dlatego odłożona przed pierwszym pomiarem
+z~prawdziwym modelem i~rozprawa nie wyciąga z~niej żadnych wniosków. Otwarte pozostaje pytanie węższe. W~pracach tych, o~ile autorowi wiadomo, nie zmieniano samego sposobu budowy
+grafu przy tym samym algorytmie wyszukiwania i~tych samych fragmentach startowych, więc nie wiadomo, ile daje ekstrakcja przez model, ile struktura, a~ile algorytm.
+
+\paragraph{G: audyt grafowych strażników.} Rozdziały~\ref{rozd:kaskada} i~\ref{rozd:multipleks} pokazują, że detektor grafowy trzeba najpierw porównać z~tanimi punktami
+odniesienia i~sprawdzić, czy sygnał nie pochodzi z~samej konstrukcji danych. Praca G \citep{warpechowski2026guards} stawia to samo pytanie innej klasie systemów: obronom, które reprezentują
+rozmowę agentów językowych jako graf i~siecią grafową wskazują agenta atakującego, jak G-Safeguard \citep{wang2025gsafeguard}. W~publicznym kodzie tej pracy (wariant z~wstrzykiwaniem poleceń) polecenie atakującego nie zawiera
+wymogu formatu, który mają pozostali agenci, a~w~kolejnych turach także wypowiedzi sąsiadów. Atakującego mógłby więc zdradzać sam kształt wypowiedzi, bez grafu; czy tak jest, nie zmierzono.
+Zbliżone obserwacje już są: w~MaadBench \citep{ma2026maadbench} modele tablicowe wyprzedziły G-Safeguard (AUROC $0{,}88$ i~$0{,}86$ wobec $0{,}83$), ale przy wykrywaniu błędów agentów, nie ataków,
+a~\citet{zhang2026embedding} wskazują, że łatwo wykrywalni atakujący różnią się stylem wypowiedzi. Prerejestrowana bramka wstępna porówna regułę formatu, długość wypowiedzi i~klasyfikator tekstu
+na rozmowach w~wersji oryginalnej i~po wyrównaniu formatu; jej wynik zdecyduje, czy praca powstanie. Rozprawa nie wyciąga z~G żadnych wniosków.
 
 \section{Implikacje operacyjne dla SOC}
 \label{sec:s-soc}

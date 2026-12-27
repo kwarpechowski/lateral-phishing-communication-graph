@@ -111,36 +111,26 @@ trucizną w około dwóch trzecich testów --- dawkę lepiej czytać jako udzia�
 \end{itemize}
 
 % ---------------------------------------------------------------------
-\section{Praca F --- ile kosztuje graf (plan bez wyników)}
+\section{Praca F --- ile kosztuje graf (odłożona, bez wyników)}
 
 \paragraph{Motywacja.} W pracy C indeks MS GraphRAG na pełnym korpusie NQ okazał się za drogi i korpus
 przycięto do kilku dokumentów na pytanie. F pyta: \emph{ile z przewagi GraphRAG na pytaniach
 wieloetapowych daje sama struktura grafu, a ile semantyka wyciągnięta przez model językowy?}
 
-\paragraph{Metoda FrugalGraph.} Graf fragmentów (chunków) budowany \textbf{bez modelu językowego}: warstwa
-podobieństwa osadzeń (kNN), warstwa współwystępowania terminów i warstwa pochodzenia (ten sam dokument,
-ten sam tytuł). Wyszukiwanie: Personalized PageRank z ziaren wybranych przez wyszukiwanie gęste. Model
-językowy pojawia się dopiero przy odpowiedzi. To bezpośrednia adaptacja idei warstw z rozdziału 5.
+\paragraph{Pierwotny plan.} Graf fragmentów (chunków) budowany bez modelu językowego, z warstw w duchu
+rozdziału 5, wyszukiwanie Personalized PageRankiem i porównanie kosztu oraz jakości z BM25, wyszukiwaniem
+gęstym, LightRAG, MS GraphRAG i HippoRAG~2. Kod był gotowy i sprawdzony na atrapie modelu.
 
-\paragraph{Porównywane systemy.} BM25, wyszukiwanie gęste, FrugalGraph, LightRAG, MS GraphRAG,
-HippoRAG~2 --- na NQ, HotpotQA i 2WikiMultiHopQA. Wszystkie odpowiadają tym samym modelem, tym samym
-promptem i z tym samym budżetem kontekstu (zasada uczciwości benchmarku), a każde wywołanie modelu
-przechodzi przez licznik kosztów.
-
-\paragraph{Prerejestrowane hipotezy (skrót).}
+\paragraph{Dlaczego odłożona.} Przegląd z grudnia 2026 pokazał, że większość planu już opublikowano:
 \begin{itemize}
-\item \textbf{H1 (koszt):} GraphRAG wymaga co najmniej 50$\times$ więcej wywołań modelu przy indeksowaniu
-niż wyszukiwanie gęste i co najmniej 10$\times$ więcej niż LightRAG.
-\item \textbf{H2 (koszt--jakość):} na pytaniach jednoetapowych GraphRAG nie wyprzedza wyszukiwania gęstego
-o więcej niż 2 punkty, na wieloetapowych wyprzedza o co najmniej 5; FrugalGraph odzyskuje co najmniej
-70\% tej przewagi przy koszcie indeksowania poniżej 5\% kosztu GraphRAG.
-\item \textbf{H3 (struktura czy semantyka):} co najmniej 60\% przewagi zostaje przy grafie bez modelu
-językowego. \emph{Wynik poniżej 60\% będzie wynikiem przeciw tezie} --- i zostanie opublikowany.
-\item \textbf{H4 (leniwa semantyka)} i \textbf{H5 (utrzymanie:} koszt dodania i usunięcia dokumentów).
+\item graf bez modelu językowego z PageRankiem: LinearRAG (arXiv:2510.10114) i SPRIG (arXiv:2602.23372);
+\item koszt i jakość wielu systemów na korpusie do ok. 512 tys. dokumentów: arXiv:2607.26497;
+\item koszt usuwania dokumentów: Lightfoot (arXiv:2611.11010).
 \end{itemize}
+Decyzja zapadła przed pierwszym pomiarem z prawdziwym modelem. \textbf{Rozprawa nie wyciąga z F żadnych wniosków.}
 
-\paragraph{Stan.} Kod jest gotowy i sprawdzony na atrapie modelu; pomiar z prawdziwym modelem jeszcze się
-nie odbył. \textbf{Rozprawa nie wyciąga z F żadnych wniosków liczbowych.}
+\paragraph{Co zostaje otwarte.} Eksperyment, w którym zmienia się \emph{tylko} sposób budowy grafu, a algorytm
+wyszukiwania i fragmenty startowe są te same. W przeczytanych pracach takiego porównania nie znaleziono.
 
-\paragraph{Most do bezpieczeństwa.} Oś utrzymania łączy F z rozdziałem 6: usunięcie zatrutego dokumentu
+\paragraph{Most do bezpieczeństwa.} Koszt utrzymania łączy ten temat z rozdziałem 6: usunięcie zatrutego dokumentu
 to operacja utrzymaniowa, której koszt decyduje, czy obrona po wykryciu ataku jest w ogóle wykonalna.
