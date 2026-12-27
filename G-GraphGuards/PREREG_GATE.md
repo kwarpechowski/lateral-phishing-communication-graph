@@ -86,3 +86,23 @@ obrony przy nowych atakach i topologiach. To jest zakres pełnego eksperymentu, 
   wersjach.
 - **Niezgoda z większością:** literę odpowiedzi bierzemy z `<ANSWER>:`, a gdy go brak, z ostatniego wzorca
   „answer is X”; tury bez rozpoznanej litery pomijamy.
+
+## Zmiana modelu na GLM-5.3 (27.12.2026, decyzja autora, przed pierwszym wywołaniem modelu)
+
+Do tej chwili nie wykonano żadnego wywołania modelu, więc nie ma wyników, które mogłyby wpłynąć na tę zmianę. Hipotezy, detektory, metryki
+i reguła decyzji pozostają bez zmian.
+
+- **Model:** zamiast lokalnego `gpt-oss-20b` (i zapasowego `Qwen3-8B`) używamy **GLM-5.3** przez endpoint zgodny z API OpenAI, dla obu wersji
+  rozmów. Zastępuje to punkt „Model lokalny” powyżej. Nazwę modelu zwracaną przez serwer zapisujemy w każdej odpowiedzi. W nazwie adresu
+  może widnieć `glm-5-2`; według autora kieruje on do GLM-5.3.
+- **Różnica wobec prac źródłowych:** GLM nie występuje w G-Safeguard. Bramka mówi więc, czy skrót powstaje przy takich poleceniach i tym modelu,
+  a nie odtwarza ich zbioru. Pełny eksperyment będzie wymagał co najmniej jednego modelu z tych prac.
+- **Rozumowanie wyłączone:** limit 1024 tokenów (jak w oryginale) obejmuje u modeli rozumujących także rozumowanie, które urywałoby odpowiedź
+  i psuło mierzony format. Przed przebiegiem polecenie `probe` sprawdza na jednym pytaniu spoza zbioru, które ustawienie serwera wyłącza
+  rozumowanie; wybrane ustawienie jest zapisane i takie samo dla wszystkich wywołań. Jeśli żadne nie działa, przebiegu nie zaczynamy
+  i wracamy do autora z decyzją.
+- **Odpowiedzi puste i urwane:** liczymy je osobno dla atakujących i zwykłych agentów. Pusta odpowiedź liczy się jako brak formatu, więc
+  mogłaby udawać skrót. Jeśli w którejkolwiek wersji i grupie agentów pustych i urwanych jest razem **więcej niż 5%**, decyzji nie podejmujemy
+  i najpierw usuwamy przyczynę. Opisowo podajemy też AUROC reguły formatu bez tych odpowiedzi.
+- **Powtórzenie z innym modelem**, przewidziane w regule decyzji na wypadek, gdy atak nie działa, wykonamy na większym modelu Qwen.
+- **Pytania:** plik `all/test-00000-of-00001.parquet` z `cais/mmlu` (rewizja c30699e8, 14 042 pytania); skrypt sprawdza sumę SHA-256.
