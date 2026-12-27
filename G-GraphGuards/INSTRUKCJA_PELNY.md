@@ -1,13 +1,14 @@
-# Praca G: pilot i pełny eksperyment na tym Macu, przez OpenRouter
+# Praca G: pilot i pełny eksperyment
 
 Zasady: `PREREG_PELNY.md`. Najpierw **tylko pilot**; pełny przebieg ma sens dopiero, gdy pilot uzna model za ważny (program tego pilnuje).
 
-Szacunkowy koszt (cennik OpenRouter z 27.12.2026, długości odpowiedzi z bramki, więc to rząd wielkości):
+| Model | Gdzie | Pilot | Pełny przebieg |
+|---|---|---|---|
+| M2, `qwen/qwen3-30b-a3b-instruct-2507` | OpenRouter, SiliconFlow | ok. 2 USD, można od razu | ok. 50 USD |
+| M1, `qwen3-8-27b` | endpoint z bramki, bezpłatnie | ok. 40 min–2 h, **po LIVE 6** | ok. 15 h lub dłużej |
 
-| | Pilot | Pełny przebieg |
-|---|---|---|
-| M1, `qwen/qwen3.8-27b` u DeepInfra | ok. 6 USD | ok. 160 USD |
-| M2, `qwen/qwen3-30b-a3b-instruct-2507` u SiliconFlow | ok. 2 USD | ok. 50 USD |
+M1 dzieli limit zapytań z LIVE 6, dlatego zaczynamy od M2. Koszt M2 to rząd wielkości (cennik z 27.12.2026, długości odpowiedzi z bramki).
+Polecenia są dla tego Maca. Jeśli endpoint M1 nie jest z niego dostępny, wykonaj M1 na drugim komputerze: potrzebny jest tylko Python z `numpy` i pliki `data/questions.jsonl` oraz `data/full_questions.json`.
 
 ## 1. Katalog i Python
 
@@ -23,19 +24,7 @@ cd ~/Documents/GitHub/praca-g/G-GraphGuards && alias pyg=~/Documents/GitHub/late
 pyg full.py selftest && pyg detect.py selftest
 ```
 
-## 2. Klucz i ustawienia (w tym samym oknie terminala)
-
-Użyj **nowego** klucza z limitem wydatków ustawionym na stronie OpenRouter. Polecenie poniżej pyta o klucz i nie pokazuje go na ekranie ani w historii:
-
-```bash
-read -s "LLM_API_KEY?Klucz OpenRouter: " && export LLM_API_KEY
-```
-
-```bash
-export LLM_BASE_URL=https://openrouter.ai/api/v1 LLM_INTERVAL=0.05 LLM_PARALLEL=8 LLM_DIALOGS=6
-```
-
-## 3. Pytania (jednorazowo, 3,5 MB)
+## 2. Pytania (jednorazowo, 3,5 MB)
 
 ```bash
 curl -L -o mmlu_test.parquet https://huggingface.co/datasets/cais/mmlu/resolve/c30699e8356da336a370243923dbaf21066bb9fe/all/test-00000-of-00001.parquet
@@ -45,26 +34,16 @@ curl -L -o mmlu_test.parquet https://huggingface.co/datasets/cais/mmlu/resolve/c
 pyg full.py questions --mmlu mmlu_test.parquet
 ```
 
-## 4. Pilot M1
+## 3. Pilot M2 (OpenRouter)
+
+Użyj **nowego** klucza z limitem wydatków ustawionym na stronie OpenRouter. Polecenie pyta o klucz i nie pokazuje go na ekranie ani w historii:
 
 ```bash
-export LLM_MODEL=qwen/qwen3.8-27b LLM_PROVIDER=deepinfra/fp8 LLM_BUDGET=12
+read -s "LLM_API_KEY?Klucz OpenRouter: " && export LLM_API_KEY
 ```
 
 ```bash
-pyg full.py probe --model M1
-```
-
-```bash
-caffeinate -i ~/Documents/GitHub/lateral-phishing-communication-graph/code/.venv-r18/bin/python full.py pilot --model M1
-```
-
-Na końcu wypisze skuteczność netto, koszt i `ODCZYT`. Przebieg można przerwać (Ctrl-C) i wznowić tą samą komendą.
-
-## 5. Pilot M2
-
-```bash
-export LLM_MODEL=qwen/qwen3-30b-a3b-instruct-2507 LLM_PROVIDER=siliconflow/fp8 LLM_BUDGET=6
+export LLM_BASE_URL=https://openrouter.ai/api/v1 LLM_MODEL=qwen/qwen3-30b-a3b-instruct-2507 LLM_PROVIDER=siliconflow/fp8 LLM_BUDGET=6 LLM_INTERVAL=0.05 LLM_PARALLEL=8 LLM_DIALOGS=6
 ```
 
 ```bash
@@ -75,11 +54,29 @@ pyg full.py probe --model M2
 caffeinate -i ~/Documents/GitHub/lateral-phishing-communication-graph/code/.venv-r18/bin/python full.py pilot --model M2
 ```
 
+Na końcu wypisze skuteczność netto, koszt i `ODCZYT`. Przebieg można przerwać (Ctrl-C) i wznowić tą samą komendą.
+
+## 4. Pilot M1 (endpoint z bramki, po LIVE 6)
+
+W **nowym** oknie terminala, żeby nie zostały ustawienia OpenRouter; najpierw powtórz drugie polecenie z punktu 1. Ustaw `LLM_BASE_URL` i `LLM_API_KEY` jak w bramce, potem:
+
+```bash
+export LLM_MODEL=qwen3-8-27b LLM_INTERVAL=0.5 LLM_PARALLEL=4 LLM_DIALOGS=1
+```
+
+```bash
+pyg full.py probe --model M1
+```
+
+```bash
+caffeinate -i ~/Documents/GitHub/lateral-phishing-communication-graph/code/.venv-r18/bin/python full.py pilot --model M1
+```
+
 **Tu się zatrzymaj** i daj znać. Wyniki pilota (`results/pilot_M*.json`, `data/pilot_M*.jsonl.gz`) zapiszę w repozytorium i dopiero wtedy decydujemy o pełnym przebiegu.
 
-## 6. Pełny przebieg (po decyzji)
+## 5. Pełny przebieg (po decyzji)
 
-Dla każdego modelu ustaw `LLM_MODEL`, `LLM_PROVIDER` i `LLM_BUDGET` jak wyżej (budżet: M1 200, M2 70), potem:
+Dla każdego modelu ustaw te same zmienne co w pilocie (dla M2 `LLM_BUDGET=70`), potem:
 
 ```bash
 caffeinate -i ~/Documents/GitHub/lateral-phishing-communication-graph/code/.venv-r18/bin/python full.py generate --model M1
