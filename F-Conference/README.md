@@ -8,7 +8,7 @@ jako zbyt drogi dla endpointu. Budżet tokenów nieograniczony — tokeny/$ pozo
 **Stan: PLAN + scaffold kodu (dzień zero)** — `PLAN.md` (prerejestracja house style, progi H1–H5 frozen-w-draft,
 wpisy wyników puste). Żaden run nie został uruchomiony.
 
-**27.12.2026:** przegląd konkurencji (PLAN.md, Wpis 2) pokazał, że metoda bez LLM i benchmark kosztów zostały już w dużej mierze opublikowane. Zakres czeka na decyzję autora; pilota z `INSTRUKCJA_PILOT.md` na razie nie uruchamiać.
+**27.12.2026:** przegląd konkurencji (PLAN.md, Wpis 2) pokazał, że metoda bez LLM i benchmark kosztów zostały już w dużej mierze opublikowane. Decyzją autora praca jest **odłożona**; pilota z `INSTRUKCJA_PILOT.md` nie uruchamiać.
 
 ## Stack implementacji: Rust
 

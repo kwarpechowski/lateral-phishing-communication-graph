@@ -428,7 +428,7 @@ przed fullem wg Wpisu 1.
 **Instrukcja uruchomienia:** `INSTRUKCJA_PILOT.md`.
 
 
-### Wpis 2 — przegląd konkurencji i propozycja zmiany zakresu (2026-12-27, PROPOZYCJA, czeka na decyzję autora; żaden run LLM pracy F nie wystartował)
+### Wpis 2 — przegląd konkurencji i propozycja zmiany zakresu (2026-12-27; żaden run LLM pracy F nie wystartował)
 
 **Powód.** Plan z 2026-12-11 nie zawierał przeglądu prac z lat 2025–2026. Przeczytane u źródła (arXiv HTML; EraRAG i ContextRAG tylko streszczenia):
 
@@ -458,4 +458,4 @@ przed fullem wg Wpisu 1.
 **Bramka przed jakimkolwiek wywołaniem LLM (do prerejestracji po akceptacji).** Policzyć lokalnie na 2Wiki i HotpotQA: BM25, dense, dense + reranker oraz grafy bez LLM i graf przetasowany. Jeśli grafy bez LLM nie wygrywają z dense + rerankerem **ani** z grafem przetasowanym, pytanie o wartość ekstrakcji zostaje,
 ale praca staje się krótką pracą o wyniku negatywnym i trzeba zdecydować, czy ją pisać.
 
-**Do decyzji autora:** (1) zmiana zakresu na powyższy, (2) pozostanie przy planie z 2026-12-11 mimo pokrycia, (3) odłożenie F.
+**Decyzja autora (2026-12-27): praca F odłożona.** Pilota z Wpisu 1 nie uruchamiamy. Propozycja nowego zakresu zostaje jako punkt wyjścia; przed powrotem do niej trzeba ponowić przegląd konkurencji i doczytać ablacje HippoRAG 2.
