@@ -441,7 +441,7 @@ przed fullem wg Wpisu 1.
 | EraRAG (arXiv:2506.20963), ContextRAG (arXiv:2605.19735) | przyrostowe dodawanie dokumentów; graf bez ekstrakcji encji i relacji | RQ5, wkład 2 |
 
 **Czego nie znaleziono w przeczytanych pracach (to nie jest pełny przegląd):**
-- RQ3 z kontrolą: ten sam algorytm chodzenia po grafie, ten sam retriever startowy i budżet, a różni się **tylko** graf (z ekstrakcją LLM albo bez). LinearRAG wobec HippoRAG 2 zmienia graf i algorytm naraz. Sekcji ablacji LinearRAG nie przeczytano w całości — **do sprawdzenia przed decyzją**;
+- RQ3 z kontrolą: ten sam algorytm chodzenia po grafie, ten sam retriever startowy i budżet, a różni się **tylko** graf (z ekstrakcją LLM albo bez). LinearRAG wobec HippoRAG 2 zmienia graf i algorytm naraz. Ablacje LinearRAG (sekcja 4.4, sprawdzona 27.12.2026) wyłączają aktywację encji albo PageRank w ich własnym grafie; wariantu z grafem z LLM ani z krokiem do sąsiadów nie ma. Do doczytania przed prerejestracją: ablacje HippoRAG 2;
 - A2: PageRank wobec zwykłego kroku do sąsiadów na tym samym grafie;
 - kontrola losowa: czy graf o tych samych stopniach, ale przetasowanych krawędziach, działa gorzej;
 - A3: opisy LLM liczone dopiero dla odwiedzonych węzłów.
