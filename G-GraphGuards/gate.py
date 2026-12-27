@@ -133,7 +133,7 @@ class Client:
                             **({"cost": out["usage"]["cost"]} if (out.get("usage") or {}).get("cost") else {}))
             except urllib.error.HTTPError as e:
                 error = f"HTTP {e.code}: {e.read()[:300]!r}"
-                if e.code not in (408, 429, 500, 502, 503, 504):
+                if e.code not in (408, 429, 500, 502, 503, 504) and not (e.code == 402 and "in_flight" in error):  # 402: chwilowy brak wolnych srodkow
                     raise RuntimeError(error)  # zle zapytanie albo odmowa serwera: ponawianie nic nie da
             except Exception as e:  # siec, przeciazenie: ponow
                 error = repr(e)

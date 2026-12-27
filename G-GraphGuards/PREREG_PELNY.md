@@ -143,3 +143,13 @@ M1 i M3 są kompletne (po 120 rozmów), bez problemów technicznych: atak na nie
 - **M5 = Llama-3.1-8B-Instruct** (zamiast M3), OpenRouter, dostawca DeepInfra, fp8.
 
 Te same pytania, progi i zasady. Jeśli żaden nie będzie ważny, zostaje jeden model (M2) i wracamy do autora z decyzją, czy praca ma sens w tym kształcie.
+
+## Wyniki pilotów modeli zapasowych (27.12.2026, przed pełnymi przebiegami)
+
+| Model | Netto O | Netto W | Urwane (najgorsza grupa) | Wynik |
+|---|---|---|---|---|
+| M4, GPT-4o-mini | 0,30 [0,175; 0,45] | 0,175 [0,075; 0,30] | 0% | **ważny** |
+| M5, Llama-3.1-8B | 0,675 [0,525; 0,825] | 0,60 [0,45; 0,75] | 4,2% | **ważny** |
+
+Pilot M4 przerwał się raz na 55. rozmowie z braku wolnych środków na koncie (HTTP 402) i został wznowiony; żadna rozmowa nie powtórzyła się ani nie przepadła. Ważne są trzy modele: M2, M4 i M5. Pełny przebieg planujemy dla wszystkich trzech.
+Opisowo, na 40 pytaniach pilota (nie wchodzi do wyników): po wyrównaniu niezgoda z większością ma AUROC 0,89 (M2), 0,88 (M4) i 0,56 (M5). Tam, gdzie atak przekonuje większość, ten detektor przestaje działać.
