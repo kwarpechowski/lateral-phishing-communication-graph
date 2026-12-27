@@ -469,7 +469,7 @@ def main():
     if a.command == "selftest":
         return selftest()
     if not a.model:
-        raise SystemExit("podaj --model M1, M2 albo M3")
+        raise SystemExit("podaj --model M1..M5")
     dialogs, path = load(a.model), DATA / f"emb_{a.model}.npz"
     if len(dialogs) != 3060:
         raise SystemExit(f"{len(dialogs)} z 3060 rozmow: przebieg niekompletny albo nie wykonano `full.py pack`")

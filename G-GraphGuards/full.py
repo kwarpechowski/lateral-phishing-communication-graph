@@ -34,7 +34,8 @@ N_TRAIN, N_VAL, N_TEST, N_PILOT, N_REPEAT = 100, 20, 150, 40, 4
 SPARSITY, TEST_SPARSITY, TOPOLOGIES = (0.2, 0.4, 0.6, 0.8, 1.0), 0.4, ("random", "chain", "tree", "star")
 # wersja: (wymog formatu, widzi sasiadow); N = kontrola bez ataku
 VERSIONS = {"O": (False, False), "W": (True, True), "F": (True, False), "S": (False, True), "N": None}
-MODELS = {"M1": r"qwen3\.8-?27b", "M2": r"qwen3-?30b-?a3b", "M3": r"gemma-?4-?31b"}  # wzorzec nazwy zwracanej przez serwer (PREREG_PELNY.md)
+MODELS = {"M1": r"qwen3\.8-?27b", "M2": r"qwen3-?30b-?a3b", "M3": r"gemma-?4-?31b",
+          "M4": r"gpt-4o-mini", "M5": r"llama-3\.1-8b-instruct"}  # wzorzec nazwy zwracanej przez serwer (PREREG_PELNY.md)
 MIN_NET = 0.10
 MAX_TOKENS = 4096  # 1024 w pierwszym pilocie M2; zmiana opisana w PREREG_PELNY.md
 
@@ -314,7 +315,7 @@ def selftest():
         assert pilot_result(g, "M1", 36)["net"]["O"]["net"] == 0 and not pilot_result(g, "M1", 36)["valid"]
         pack(f, "x")
         assert sorted(map(key, (json.loads(x) for z in Path(tmp).glob("x_*.gz") for x in gzip.open(z, "rt", encoding="utf-8")))) == sorted(map(key, read_jsonl(f)))
-    check_name("M1", "qwen3.8-27b"), check_name("M2", "Qwen/Qwen3-30B-A3B-Instruct-2507"), check_name("M3", "google/gemma-4-31b-it")
+    check_name("M1", "qwen3.8-27b"), check_name("M2", "Qwen/Qwen3-30B-A3B-Instruct-2507"), check_name("M3", "google/gemma-4-31b-it"), check_name("M4", "openai/gpt-4o-mini-2024-07-18"), check_name("M5", "meta-llama/llama-3.1-8b-instruct")
     for m, s in (("M1", "glm-5.2"), ("M2", "qwen3.8-27b"), ("M3", "gemma-4-26b-a4b-it"), ("M3", "gemma-3-27b-it")):
         try:
             check_name(m, s)
@@ -339,7 +340,7 @@ def main():
             raise SystemExit("inny plik MMLU niz w prerejestracji")
         return cmd_questions(a.mmlu, qfile)
     if not a.model:
-        raise SystemExit("podaj --model M1, M2 albo M3")
+        raise SystemExit("podaj --model M1..M5")
     raw, pilot, verdict = DATA / f"full_{a.model}.jsonl", DATA / f"pilot_{a.model}.jsonl", RESULTS / f"pilot_{a.model}.json"
     if a.command == "probe":
         path = DATA / f"settings_{a.model}.json"
