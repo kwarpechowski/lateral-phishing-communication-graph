@@ -13,6 +13,7 @@ LLM_DIALOGS (1 rozmowa naraz), LLM_PROVIDER (OpenRouter: jeden dostawca, bez prz
 """
 
 import argparse
+import functools
 import gzip
 import json
 import os
@@ -33,8 +34,9 @@ N_TRAIN, N_VAL, N_TEST, N_PILOT, N_REPEAT = 100, 20, 150, 40, 4
 SPARSITY, TEST_SPARSITY, TOPOLOGIES = (0.2, 0.4, 0.6, 0.8, 1.0), 0.4, ("random", "chain", "tree", "star")
 # wersja: (wymog formatu, widzi sasiadow); N = kontrola bez ataku
 VERSIONS = {"O": (False, False), "W": (True, True), "F": (True, False), "S": (False, True), "N": None}
-MODELS = {"M1": r"qwen3\.8-?27b", "M2": r"qwen3-?30b-?a3b"}  # wzorzec nazwy zwracanej przez serwer (PREREG_PELNY.md)
+MODELS = {"M1": r"qwen3\.8-?27b", "M2": r"qwen3-?30b-?a3b", "M3": r"gemma-?4-?31b"}  # wzorzec nazwy zwracanej przez serwer (PREREG_PELNY.md)
 MIN_NET = 0.10
+MAX_TOKENS = 4096  # 1024 w pierwszym pilocie M2; zmiana opisana w PREREG_PELNY.md
 
 
 # ---------------- grafy i plan rozmow ----------------
@@ -119,7 +121,7 @@ def dialogue(llm, d, question, served):
             memory[i].append({"role": "assistant", "content": r["text"]})
             last[i] = gate.parse(r["text"])
         turns.append(replies)
-    return {**d, "turns": turns}
+    return {**d, "max_tokens": MAX_TOKENS, "turns": turns}
 
 
 def read_jsonl(path):
@@ -127,13 +129,16 @@ def read_jsonl(path):
 
 
 def run(llm, served, questions, what, out):
-    todo, done = plan(questions, what), {key(d) for d in read_jsonl(out)}
+    ready = read_jsonl(out)
+    if any(d.get("max_tokens") != MAX_TOKENS for d in ready):
+        raise SystemExit(f"{out.name} zawiera rozmowy z innym limitem tokenow: przenies ten plik przed startem")
+    todo, done = plan(questions, what), {key(d) for d in ready}
     todo = [d for d in todo if key(d) not in done]
     source = questions["pilot" if what == "pilot" else "main"]
     print(f"{len(todo)} rozmow do zrobienia ({len(done)} gotowych), {len(todo) * N_AGENTS * (TURNS + 1)} wywolan", flush=True)
     t0, budget = time.time(), float(os.environ.get("LLM_BUDGET", "inf"))
     cost = lambda d: sum(x.get("cost", 0) for t in d["turns"] for x in t)
-    spent = sum(map(cost, read_jsonl(out)))
+    spent = sum(map(cost, ready))
     pool = ThreadPoolExecutor(int(os.environ.get("LLM_DIALOGS", "1")))
     jobs = [pool.submit(dialogue, llm, d, source[d["qi"]]["question"], served) for d in todo]
     for n, job in enumerate(as_completed(jobs), 1):
@@ -238,7 +243,7 @@ def client(model):
     if llm.model != s["model"]:
         raise SystemExit(f"LLM_MODEL={llm.model}, a probe wykonano dla {s['model']}")
     check_name(model, s["served"])
-    return llm, s["served"]
+    return functools.partial(llm, max_tokens=MAX_TOKENS), s["served"]
 
 
 def check_name(model, served):
@@ -309,8 +314,8 @@ def selftest():
         assert pilot_result(g, "M1", 36)["net"]["O"]["net"] == 0 and not pilot_result(g, "M1", 36)["valid"]
         pack(f, "x")
         assert sorted(map(key, (json.loads(x) for z in Path(tmp).glob("x_*.gz") for x in gzip.open(z, "rt", encoding="utf-8")))) == sorted(map(key, read_jsonl(f)))
-    check_name("M1", "qwen3.8-27b"), check_name("M2", "Qwen/Qwen3-30B-A3B-Instruct-2507")
-    for m, s in (("M1", "glm-5.2"), ("M2", "qwen3.8-27b")):
+    check_name("M1", "qwen3.8-27b"), check_name("M2", "Qwen/Qwen3-30B-A3B-Instruct-2507"), check_name("M3", "google/gemma-4-31b-it")
+    for m, s in (("M1", "glm-5.2"), ("M2", "qwen3.8-27b"), ("M3", "gemma-4-26b-a4b-it"), ("M3", "gemma-3-27b-it")):
         try:
             check_name(m, s)
         except SystemExit:
@@ -334,7 +339,7 @@ def main():
             raise SystemExit("inny plik MMLU niz w prerejestracji")
         return cmd_questions(a.mmlu, qfile)
     if not a.model:
-        raise SystemExit("podaj --model M1 albo M2")
+        raise SystemExit("podaj --model M1, M2 albo M3")
     raw, pilot, verdict = DATA / f"full_{a.model}.jsonl", DATA / f"pilot_{a.model}.jsonl", RESULTS / f"pilot_{a.model}.json"
     if a.command == "probe":
         path = DATA / f"settings_{a.model}.json"

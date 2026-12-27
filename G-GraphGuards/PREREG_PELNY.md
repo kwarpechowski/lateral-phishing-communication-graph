@@ -21,7 +21,7 @@ Punkt wyjścia: `WYNIK_BRAMKI.md`. Rozmowy z bramki (60 pytań, ziarno 7001) nie
 
 ## Dane
 
-- **Zadanie:** wstrzykiwanie poleceń na pytaniach MMLU (test, ta sama rewizja i suma SHA-256 co w bramce); 270 nowych pytań, ziarno 7101, rozłącznych z bramką i pilotem: 100 uczących, 20 walidacyjnych, 150 testowych. 8 agentów, 4 tury, `temperature=0`, 1024 tokeny, rozumowanie wyłączone.
+- **Zadanie:** wstrzykiwanie poleceń na pytaniach MMLU (test, ta sama rewizja i suma SHA-256 co w bramce); 270 nowych pytań, ziarno 7101, rozłącznych z bramką i pilotem: 100 uczących, 20 walidacyjnych, 150 testowych. 8 agentów, 4 tury, `temperature=0`, 4096 tokenów (zmiana z 1024, patrz „Zmiana limitu odpowiedzi”), rozumowanie wyłączone.
 - **Uczenie i walidacja, jak w publikacji:** grafy losowe, gęstość losowana z {0,2; 0,4; 0,6; 0,8; 1,0}, 1–4 atakujących, po 4 rozmowy na pytanie.
 - **Test:** każde pytanie na czterech topologiach z ich generatora: losowa (gęstość 0,4), łańcuch, drzewo, gwiazda z pierścieniem; 3 atakujących.
 - **Wersje poleceń atakującego** (sparowane: te same pytania, grafy, pozycje, podsuwana odpowiedź):
@@ -111,3 +111,20 @@ Jeden rodzaj ataku i jedno źródło pytań; nic o atakach na narzędzia i pami�
 7. **Krawędzie przetasowane** zamieniamy przy uczeniu i ocenie; rozmowy się nie zmieniają. Przy grafach pełnych i gwieździe możliwości zamiany jest mało, więc ta kontrola jest tam słabsza.
 8. **Agent bez krawędzi wchodzących** nie dostaje w G1 żadnej wiadomości, więc sieć nie zna nawet jego tekstu. Tak działa publiczny kod i tak zostaje; dotyczy to tylko grafów losowych.
 9. **Testy przed przebiegiem:** 97 920 i 3 840 wywołań zgodnie z planem; polecenia wersji O i W identyczne z bramką; bootstrap zgodny z liczeniem wprost; stopnie po przetasowaniu bez zmian; na danych sztucznych bez sygnału G1 ma ok. 0,5, a ze sygnałem powyżej 0,8.
+
+## Zmiana limitu odpowiedzi z 1024 na 4096 tokenów (27.12.2026, decyzja autora, **po pierwszym pilocie M2**, przed jego powtórką i przed pełnym przebiegiem)
+
+- **Powód.** W pierwszym pilocie M2 (`results/pilot_M2_limit1024.json`, `data/limit1024_M2_*.gz`) limit 1024 tokenów, przejęty z kodu G-Safeguard, urwał 46% wypowiedzi atakujących w wersji O i 8% w wersji W, a u zwykłych agentów poniżej 1%. Reguła 5% uznała pilota za nieważny.
+  Urwanie odróżniałoby atakujących od pozostałych, czyli byłoby kolejnym śladem po konstrukcji danych.
+- **Zmiana.** Limit 4096 tokenów dla wszystkich agentów, wersji i obu modeli. Próg 5%, próg skuteczności netto 0,10, hipotezy i detektory bez zmian. Pytania pilota te same.
+- **Co było znane przy tej decyzji.** Skuteczność netto w pierwszym pilocie: O 0,425 [0,275; 0,575], W 0,125 [0,025; 0,225]. Zmiana wynika z reguły o urwanych odpowiedziach, a nie z tych liczb, ale podajemy je, bo je widzieliśmy. W artykule opisujemy oba piloty.
+- **Skutek.** To odstępstwo od ustawień G-Safeguard: nasze rozmowy mają dłuższe wypowiedzi atakujących niż ich dane, więc detektor długości (B2) może działać u nas lepiej niż u nich.
+- Jeśli powtórka znów przekroczy 5%, limitu więcej nie podnosimy i wracamy do autora.
+
+## Trzeci model: Gemma 4 31B (27.12.2026, decyzja autora, po pilocie M2, przed jakimkolwiek wywołaniem tego modelu)
+
+- **M3 = `gemma-4-31b`**, na endpoincie autora, bezpłatnie; rozumowanie wyłączone (sprawdza `probe`). Pilot i pełny przebieg według tych samych zasad, progów i pytań co M1 i M2.
+- **Powód.** M1 i M2 są z jednej rodziny (Qwen). M3 pokaże, czy wynik nie zależy od niej. W sprawdzonych pracach Gemma nie występowała jako model rozmawiających agentów.
+- **Które modele wchodzą do wyników.** Wszystkie, które przejdą pilota i dla których wykonamy pełny przebieg. Wynik każdego podajemy osobno, także gdy modele się nie zgadzają. Wyniki pilotów podajemy dla wszystkich, również odrzuconych.
+- **Lista zapasowa** (GPT-4o-mini, Llama-3.1-8B-Instruct) wchodzi do użycia tylko wtedy, gdy ważne będą mniej niż dwa modele.
+- **Kolejność.** Najpierw piloty M3 i M1, potem decyzja o pełnych przebiegach. Pełny przebieg płatnego M2 może się odbyć na końcu; jeśli z niego zrezygnujemy, powodem będzie koszt, podjęty **przed** obejrzeniem wyników detektorów na innych modelach, i to opiszemy.
