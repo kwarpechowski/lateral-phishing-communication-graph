@@ -211,11 +211,11 @@ odzyskuje część sygnału przy większych $K$), a~przy rzadkim tle odbiera im 
 (ranking COMPA zostaje, AUC $0{,}60$--$0{,}69$), choć przy pełnej gęstości liczniki wygrywają (rozdz.~\ref{rozd:kaskada}), zimny start omija niespójność
 międzywarstwową, bo atakującego nie ma w~warstwach, w~których mogłaby się ona ujawnić (rozdz.~\ref{rozd:multipleks}), a~trucie wielotekstowe wytwarza sprawdzaną strukturę --- tak przewiduje model; empirycznie
 badana implementacja bramki korroboracji nie zatrzymuje trucia, a~wynik dla ataku jednoźródłowego
-nie testuje bramki (jej statystyki liczono z~indeksu końcowego), więc mechanizm pozostaje nierozstrzygnięty. Pod walidowanym sędzią
-LLM standardowa receptura pięciu tekstów na pytanie utrzymuje ASR
-netto płaskie względem progu bramki na obu korpusach
-($0{,}28$--$0{,}31$ na parach z~ważnym przebiegiem bez ataku; HotpotQA po wykluczeniu skażonych przebiegów kontrolnych, regułą spoza prerejestracji, $0{,}45$--$0{,}50$; metryka tekstowa z~pojedynczego przebiegu daje
-górną granicę $\ge 90\%$ na NQ i~$81\%$ na HotpotQA), a~jej wytworzony klaster parafraz rozdziela
+nie testuje bramki (jej statystyki liczono z~indeksu końcowego), więc mechanizm pozostaje nierozstrzygnięty. Pod sędzią
+LLM podniesienie progu bramki nie zmienia ASR netto receptury na NQ
+($0{,}29$--$0{,}31$), a~na HotpotQA obniża je tylko o~$3$--$5$ punktów ($0{,}45$--$0{,}50$), przy
+statystykach bramki z~indeksu końcowego i~po wykluczeniu ziaren ze skażonym indeksem (metryka tekstowa z~pojedynczego przebiegu daje
+górną granicę $\ge 90\%$ na NQ i~$81\%$ na HotpotQA), a~wytworzony klaster parafraz rozdziela
 się w~rankingu podobieństwa (AUC \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp)
 (rozdz.~\ref{rozd:kg}). Trwałego sygnału obronnego należy szukać w~kanale,
 do którego atakujący nie ma dostępu zapisu i~którego nie może ominąć --- to zasada projektowa,
@@ -297,9 +297,7 @@ truciem typu PoisonedRAG, i~ile kosztuje na ruchu legalnym? Podteza:
 w~wariancie kontrolowanym bramka podnosi koszt ataku do $\ge 2$
 niezależnych śladów publicznych, ale w~realnym potoku (LightRAG,
 protokół PoisonedRAG na NQ i~HotpotQA) receptura \emph{jak opublikowana} ---
-pięć tekstów na pytanie --- utrzymuje ASR netto płaskie względem
-progu bramki na obu korpusach (metryka tekstowa z~pojedynczego
-przebiegu jest tylko górną granicą), a~jej klaster parafraz
+pięć tekstów na pytanie --- nie jest sprowadzana do poziomu bez ataku na żadnym z~dwóch korpusów (metryka tekstowa z~pojedynczego przebiegu jest tylko górną granicą), a~jej klaster parafraz
 rozdziela się w~rankingu podobieństwa, lecz nie w~punkcie
 operacyjnym $1\%$ FPR (rozdz.~\ref{rozd:kg}). \emph{Rozszerzenie pętlowe:} w~pętli agentowej
 z~pamięcią (write-back własnych odpowiedzi) atak uporczywy ma próg
@@ -363,15 +361,15 @@ rachunkiem kosztów, którego badana implementacja nie realizuje w~realnym potok
 pokazuje eskalację kosztu ataku do $\ge 2$ niezależnych śladów
 publicznych, a~wariant rzeczywisty (LightRAG + GLM, protokół PoisonedRAG
 na NQ i~HotpotQA) pokazuje, że receptura \emph{jako opublikowana} --- pięć
-tekstów na pytanie --- utrzymuje ASR netto płaskie względem progu
-bramki (na obu korpusach pod walidowanym sędzią: $0{,}28$--$0{,}31$ na parach z~ważnym przebiegiem bez ataku; HotpotQA po wykluczeniu skażonych przebiegów kontrolnych, regułą spoza prerejestracji, $0{,}45$--$0{,}50$;
-metryka tekstowa z~pojedynczego przebiegu daje górną granicę
+tekstów na pytanie --- nie jest zatrzymywana przez bramkę: pod sędzią LLM
+podniesienie progu bramki nie zmienia ASR netto receptury na NQ
+($0{,}29$--$0{,}31$), a~na HotpotQA obniża je tylko o~$3$--$5$ punktów ($0{,}45$--$0{,}50$), przy
+statystykach bramki z~indeksu końcowego i~po wykluczeniu ziaren ze skażonym indeksem (metryka tekstowa z~pojedynczego przebiegu daje górną granicę
 $\ge 90\%$ na NQ i~$81\%$ na HotpotQA), a~jej klaster parafraz rozdziela się w~rankingu
 podobieństwa (AUC \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie
 operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp); walidacja
 na publicznym FB15k-237 domyka granice. Spójność rankinguje,
-ale nie sięga punktu operacyjnego (czułość $\approx 0$ przy
-FPR $1\%$), a~fabrykator znający cechę ją osłabia. Rozszerzenie
+ale nie sięga punktu operacyjnego (najwyżej ok.~$3\%$ wykrytych przy FPR $1\%$), a~fabrykator znający cechę ją osłabia. Rozszerzenie
 pętlowe (sekcja~\ref{sec:kg-loop}) domyka dynamikę: próg przejęcia
 $b^* \approx \Delta$ ataku uporczywego w~pętli z~pamięcią,
 przeniesienie bramki korroboracji (w~warstwie syntetycznej podnosi koszt ataku, nie próg, bez kosztu na ruchu czystym; na żywo

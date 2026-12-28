@@ -124,12 +124,12 @@ koszt ataku do $\ge2$ niezależnych śladów, ale w~realnym potoku
 receptura wielotekstowa --- w~modelu wytwarzająca korroborację, której bramka żąda (scalenia
 w~jedną relację nie mierzono; mechanizm nierozstrzygnięty, sekcja~\ref{sec:kg-ograniczenia}): pod metryką text-match (górna granica) utrzymuje
 ASR $\ge90\%$ na NQ i~$81\%$ na HotpotQA przy każdym progu (pod tą metryką częściowo tłumiony
-jest tylko atak jednoźródłowy, na NQ), a~pod walidowanym sędzią
-(netto, do pięciu ziaren) --- ASR $0{,}28$--$0{,}31$ na parach z~ważnym przebiegiem bez ataku (HotpotQA po wykluczeniu skażonych przebiegów kontrolnych, regułą spoza prerejestracji, $0{,}45$--$0{,}50$) płaskie w~$m$
-na obu korpusach i~żaden stan ataku nie zależy od progu. Koszt na ruchu legalnym:
+jest tylko atak jednoźródłowy, na NQ), a~pod sędzią LLM
+podniesienie progu bramki nie zmienia ASR netto receptury na NQ
+($0{,}29$--$0{,}31$), a~na HotpotQA obniża je tylko o~$3$--$5$ punktów ($0{,}45$--$0{,}50$), przy
+statystykach bramki z~indeksu końcowego i~po wykluczeniu ziaren ze skażonym indeksem. Koszt na ruchu legalnym:
 w~wariancie kontrolowanym $92{,}5\%$ ofiar z~więzią międzyorganizacyjną traci jednoźródłową
-więź, a~w~czystym indeksie LightRAG $96\%$ relacji nie ma drugiego źródła; w~drugim potoku (MS GraphRAG, jedno
-ziarno) kształt odtwarza się częściowo.
+więź, a~w~czystym indeksie LightRAG $96\%$ relacji nie ma drugiego źródła; przebieg w~MS GraphRAG nie jest testem bramki (sekcja~\ref{sec:kg-gate}).
 \end{enumerate}
 
 Układ mapy jest czytelny: RQ1--RQ2 (co działa), RQ3--RQ4 (co
@@ -229,13 +229,12 @@ rytmu dokłada $0{,}02$ ponad $0{,}04$ multipleksu bez rytmu (artefakt generator
 przejść do syntezy), (c)~trucie wielotekstowe \emph{wytwarza}
 strukturę (synteza, w~odróżnieniu od unikania w~(a) i~(b); podobną syntezę w~rankingu ilustruje
 fabrykator zachowujący ścieżki, który wytwarza wspólnych sąsiadów i~sprowadza AUC tej cechy
-z~$0{,}71$ do $0{,}56$ --- ale przy regule deterministycznej ta cecha nie miała punktu pracy@1\% już przed atakiem, a~obrońca może
-przejść na sumę stopni, $0{,}71$; sekcja~\ref{sec:kg-kg}), którą obrona liczy (w~badanej implementacji; mechanizm nierozstrzygnięty,
+z~$0{,}69$ do $0{,}62$ --- ale przy regule deterministycznej ta cecha nie miała punktu pracy@1\% już przed atakiem, a~obrońca może
+przejść na sumę stopni, $0{,}70$; sekcja~\ref{sec:kg-kg}), którą obrona liczy (w~badanej implementacji; mechanizm nierozstrzygnięty,
 sekcja~\ref{sec:kg-ograniczenia}) (pięć tekstów na pytanie to już
 korroboracja; text-match $96\%$, $93\%$, $91\%$ ($m{=}1,2,3$) na NQ
---- dokładnie płaskie $81\%$ na HotpotQA; netto wg sędziego
-$0{,}29$--$0{,}31$ na NQ i~$0{,}28$--$0{,}30$ na HotpotQA na parach z~ważnym przebiegiem bez ataku; HotpotQA po wykluczeniu skażonych przebiegów kontrolnych, regułą spoza prerejestracji, $0{,}45$--$0{,}50$, płaskie
-w~$m$, klaster parafraz wyżej w~rankingu --- AUC \CdetAUCnq/\CdetAUChp
+--- dokładnie płaskie $81\%$ na HotpotQA; pod sędzią receptura
+płaska na NQ ($0{,}29$--$0{,}31$), na HotpotQA niższa o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) i~wciąż daleko od poziomu bez ataku; klaster parafraz wyżej w~rankingu --- AUC \CdetAUCnq/\CdetAUChp
 --- ale nieodróżnialny w~punkcie 1\% FPR, czułość
 \Cdetsensnq/\Cdetsenshp).
 
@@ -326,10 +325,11 @@ bramka korroboracji, jest w~całości wytwarzalna. Wniosek
 (hipoteza projektowa): integralność wyszukiwania musi pochodzić z~\emph{proweniencji}
 --- czasu iniekcji, tożsamości wstawiającego, historii rewizji
 --- czyli z~metadanych kanału wstawiania, nie z~treści
-dokumentu. Rozprawa nie wykazuje pozytywnie skuteczności proweniencji: wariant
-\texttt{domains} z~rozdziału~\ref{rozd:kg} obniżył ASR jedynie nieznacznie ($-0{,}009$ i~$-0{,}015$
-na krok $m$, przedziały bez zera), wariant \texttt{domains\_age} go podniósł ($+0{,}020$ i~$+0{,}021$);
-żaden nie sprowadził ASR do poziomu bez ataku.
+dokumentu. Rozprawa nie wykazuje pozytywnie skuteczności proweniencji: w~wariancie \texttt{domains} ASR netto receptury spada od $m{=}1$ do $m{=}4$
+z~$0{,}32$ do $0{,}29$ na NQ i~z~$0{,}51$ do $0{,}44$ na HotpotQA, a~w~wariancie \texttt{domains\_age}
+rośnie ($0{,}26\to0{,}32$ i~$0{,}38\to0{,}46$; ten wariant filtruje już przy $m{=}1$); żaden nie
+sprowadza ASR do poziomu bez ataku. Na korpusach jednego wydawcy jest to test obciążeniowy, nie
+ocena proweniencji.
 \end{itemize}
 
 Trzy wnioski łączą się w~jedną procedurę projektową. Dla każdego
@@ -397,7 +397,7 @@ z~\emph{proweniencji} --- z~kanału poza zapisem atakującego
 (czas iniekcji, tożsamość wstawiającego, historia rewizji)
 --- a~nie z~treści wstawianych dokumentów, którą atakujący
 kontroluje w~całości. To hipoteza projektowa, nie wynik: żaden z~wariantów proweniencyjnych
-z~rozdziału~\ref{rozd:kg} nie obniżył ASR więcej niż nieznacznie (\texttt{domains\_age} go podniósł)
+z~rozdziału~\ref{rozd:kg} nie sprowadził ASR do poziomu bez ataku
 ani nie sprowadził go do poziomu bez ataku.
 
 \section{Prace towarzyszące: rygor (D), pętla (E), koszt (F) i~audyt (G)}

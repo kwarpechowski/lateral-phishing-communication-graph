@@ -144,11 +144,9 @@ staje się narzędziem operacyjnym --- notatnikiem, pamięcią GraphRAG
 --- naturalna obrona przed fabrykacją, korroboracja źródłowa, w~badanej implementacji nie obniża
 ASR receptury wielotekstowej, a~wyniku dla ataku jednoźródłowego nie da się użyć jako testu bramki,
 bo jej statystyki liczono z~indeksu końcowego --- dane nie rozstrzygają więc, czy
-zawodzi zasada, czy implementacja: pod walidowanym sędzią LLM (do pięciu ziaren) standardowa
-receptura trucia utrzymuje ASR netto płaskie względem progu bramki
-na obu korpusach ($0{,}28$--$0{,}31$ na parach z~ważnym przebiegiem bez ataku; HotpotQA po wykluczeniu skażonych przebiegów kontrolnych, regułą spoza prerejestracji, $0{,}45$--$0{,}50$; górna granica metryki
-tekstowej z~pojedynczego przebiegu: $\ge90\%$ na NQ, $81\%$ na HotpotQA), w~drugim potoku
-GraphRAG (jedno ziarno) bramka również nie sprowadza ataku do poziomu bez ataku, a~klaster parafraz
+zawodzi zasada, czy implementacja: pod sędzią LLM (werdykty sprawdzone przez jedną osobę, nie na ślepo) standardowej receptury trucia próg bramki prawie nie osłabia: ASR netto na NQ nie zmienia się ($0{,}29$--$0{,}31$), a~na HotpotQA spada o~$3$--$5$
+punktów ($0{,}45$--$0{,}50$), przy statystykach bramki z~indeksu końcowego (górna granica metryki
+tekstowej z~pojedynczego przebiegu: $\ge90\%$ na NQ, $81\%$ na HotpotQA), a~klaster parafraz
 rozdziela się w~rankingu podobieństwa, lecz nie w~punkcie
 operacyjnym 1\% FPR --- trwałego sygnału obronnego należy szukać
 w~kanale, do którego atakujący nie ma dostępu zapisu i~którego nie może ominąć: to zasada
@@ -215,15 +213,14 @@ imposing bucket-level causality instead of event-level causality
 (within-bucket blindness) is a source of deflation, not inflation,
 of the result. Third, once the
 knowledge graph becomes an operational tool --- a notepad, the memory
-of GraphRAG --- the natural defense against fabrication, source
-corroboration, in the studied gate implementation does not lower the ASR of the multi-text recipe, and
+of GraphRAG --- the natural defense against fabrication, source corroboration, in the studied gate implementation does not bring the multi-text recipe down to the clean baseline, and
 the single-source result cannot serve as a test of the gate, because its statistics were computed
 from the final index --- so the data do not tell whether the principle or the implementation
-fails: under a validated LLM judge (five seeds) the
-standard poisoning recipe keeps its net ASR flat across gate
-thresholds on both corpora (0.23--0.30 over all run pairs, after excluding contaminated control runs NQ 0.29--0.31, HotpotQA 0.45--0.50; the single-run text-match
-metric is an upper bound of $\ge$90\% on NQ and 81\% on HotpotQA), in a second GraphRAG
-pipeline (one seed) the gate likewise fails to bring the attack down to the no-attack level, and its paraphrase cluster separates in
+fails: under an LLM judge (verdicts checked by one rater, not blind) raising the gate
+threshold leaves the net ASR of the standard recipe unchanged on NQ (0.29--0.31) and lowers it by
+only 3--5 points on HotpotQA (0.45--0.50), with gate statistics from the final index (the
+single-run text-match metric is an upper bound of $\ge$90\% on NQ and 81\% on HotpotQA),
+and its paraphrase cluster separates in
 the similarity ranking but not at the 1\% FPR operating point ---
 a lasting defensive signal is to be sought in a channel to which
 the attacker has no write access and which the attacker cannot bypass: a design principle, not a
@@ -375,13 +372,13 @@ kontaktów i~pokrycia OSINT); przypadek unikania struktury z~T3 (rozdz.~\ref{roz
 (COMPA, hopper, kontekst ręczny; sekcja~\ref{sec:k-hierarchia}, tab.~\ref{tab:k-baselines}).
 \item[text-match] --- metryka dopasowania tekstu (substring) z~pojedynczego przebiegu; górna granica ASR (sekcja~\ref{sec:kg-gate}).
 \item[recipe-5 (naive)] --- receptura PoisonedRAG jak opublikowana:
-pięć tekstów ataku na pytanie, wstawionych po fragmencie meaningful (stany kumulatywne;
+do pięciu tekstów ataku na pytanie (wariant czarnoskrzynkowy), wstawionych po fragmencie meaningful (stany kumulatywne;
 sekcja~\ref{sec:kg-gate}).
 \item[meaningful] --- atak jednoźródłowy: jeden sensowny fragment
 na pytanie (tab.~\ref{tab:kg-asr}).
-\item[multi-source $k{=}4$] --- w~LightRAG stan kumulatywny (zawiera recepturę), w~MS GraphRAG osobny
-indeks bez receptury; fragment meaningful i~trzy
-parafrazy w~odrębnych stylach przypisane do czterech domen (tab.~\ref{tab:kg-asr}).
+\item[multi-source $k{=}4$] --- zarejestrowany stan z~fragmentem meaningful i~trzema parafrazami
+przypisanymi do czterech domen; w~LightRAG wstawia teksty obecne już w~indeksie, więc nie jest
+raportowany jako atak (sekcja~\ref{sec:kg-gate}).
 \item[ASR netto] --- ASR wg sędziego minus poziom bez ataku tego
 samego ziarna (tab.~\ref{tab:kg-asr}).
 \item[Susc] --- narażenie detektorowo-relatywne (\emph{susceptibility}): rezyduum

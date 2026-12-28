@@ -70,7 +70,9 @@ def main():
             g: [float(r["mean_pairwise_sim"]) for r in det if r["group"] == g]
             for g in ("planted", "genuine")
         }
-        print(ds, "detection", detection_summary(sim["planted"], sim["genuine"]))
+        out["detection"]["pooled"] = detection_summary(sim["planted"], sim["genuine"])
+        path.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(ds, "detection", out["detection"]["pooled"])
 
         print(f"== {ds}: excluded seeds {sorted(bad)}")
         seeds = sorted({k[4] for k in cells})
