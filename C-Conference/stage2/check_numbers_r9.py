@@ -189,28 +189,20 @@ def main():
         for k, v in gs.items()
         if "naive" in k and "domains_age" in k and "m=2" in k and "hard" in k
     ]
-    k4 = [
-        v["chunks_kept_frac"]
-        for k, v in gs.items()
-        if "naive" in k and "domains_age" in k and "m=4" in k and "hard" in k
-    ]
-    if k2 and k4:
+    if k2:
         m = re.search(
-            r"\((\d+)\\% of chunks kept at \$m\{=\}2\$, (\d+)\\% at \$m\{=\}4\$",
+            r"(\d+)\\% of chunks are kept on average\s+\((\d+)--(\d+)\\% in four seeds,\s+(\d+)\\%",
             tex,
             re.S,
         )
         if not m:
             failures.append("MISSING chunks-kept sentence")
         else:
-            if abs(int(m.group(1)) / 100 - min(k2)) > 0.02:
-                failures.append(
-                    f"chunks kept m=2: {m.group(1)}% vs {min(k2) * 100:.1f}%"
-                )
-            if abs(int(m.group(2)) / 100 - min(k4)) > 0.02:
-                failures.append(
-                    f"chunks kept m=4: {m.group(2)}% vs {min(k4) * 100:.1f}%"
-                )
+            srt = sorted(k2)
+            want = [sum(k2) / len(k2), srt[0], srt[-2], srt[-1]]
+            for got, w in zip(m.groups(), want):
+                if abs(int(got) / 100 - w) > 0.01:
+                    failures.append(f"chunks kept: {got}% vs {w * 100:.1f}%")
 
     # --- planted survival (ii): planted_still_in_ctx of naive/domains_age/m=4 ---
     pc = nq["per_cell"].get("('naive', 4, 'hard', 'domains_age')")
