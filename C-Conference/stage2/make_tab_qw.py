@@ -21,7 +21,6 @@ ROWS = [
     ("recipe-5, domains", "naive", "domains"),
     ("recipe-5, domains\\_age", "naive", "domains_age"),
     ("single-passage, documents", "meaningful", "docs"),
-    ("multi-source, documents", "esc4ms", "docs"),
 ]
 
 
