@@ -55,8 +55,7 @@ consistency gate stops a single query-optimized injection in a lexical
 retriever, at the price of hiding legitimate single-fact ties. In a LightRAG
 pipeline, the published five-text poisoning recipe passes a corroboration
 gate: under an LLM judge, raising the threshold leaves attack success far
-above the clean baseline, unchanged on Natural Questions and 3--5 points
-lower on HotpotQA. These gate statistics come from the final cumulative
+above the clean baseline, unchanged on Natural Questions (a small drop on HotpotQA cannot be attributed to the threshold). These gate statistics come from the final cumulative
 index, and requiring independent documents or domains does not change the
 picture on these single-publisher corpora. On FB15k-237, relational
 consistency ranks non-adaptive fabrications well (AUC 0.70--0.71) but
@@ -150,7 +149,7 @@ and provenance gates applied post-retrieval. In the main grid attack success
 is measured by an LLM judge whose verdicts one human verified (not blind) on 51 GLM
 answers per corpus. Raising the threshold to $m\in\{2,3,4\}$ does not
 bring the five-text recipe near the clean baseline: its net ASR is unchanged
-on NQ and 3--5 points lower on HotpotQA (gate statistics from the final
+on NQ, and the 3--5 point drop on HotpotQA cannot be attributed to the threshold (document registry, Sec.~\ref{sec:res-prov}; gate statistics from the final
 index, Sec.~\ref{sec:res-prov}). The planted clusters are \emph{rankable} by pairwise
 similarity (AUC 0.72 on NQ, 0.81 on HotpotQA) but not filterable at 1\% FPR
 (sensitivity 0.005 / 0.017).
@@ -362,8 +361,7 @@ corroboration at decision time (RQ2) and relational structure on real KGs
 \subsection{RQ2: consistency gate vs.\ corpus poisoning in GraphRAG-lite}
 \label{sec:res-rag}
 
-Setup: the multiplex rendered as a note corpus (one note per edge; internal
-layers included); queries ask for the ties of each victim; TF-IDF cosine
+Setup: the multiplex rendered as a note corpus (one note per OSINT pair and per contact, hierarchy, and shared-domain edge); queries ask for the ties of each victim; TF-IDF cosine
 retrieval, top-5; 3 cold attackers target a quarter of the 150 victims each;
 5 seeds. The defense is a \emph{consistency gate}: a retrieved note about
 pair $(a,b)$ is trusted only if the pair has internal-layer support
@@ -638,8 +636,7 @@ any paraphrase was added.
 \textbf{An EM asymmetry worth flagging.} The attack states move this containment rate differently on the two corpora, and the direction depends on the
 state: the recipe-5 texts \emph{raise} EM on Natural Questions
 (0.75--0.78 vs.\ 0.64--0.65 clean) while \emph{lowering} it on HotpotQA
-(0.54--0.55 vs.\ 0.67--0.73 clean); the single-passage (meaningful) state
-raises EM on both corpora (0.78 on NQ; 0.73--0.76 vs.\ 0.67--0.73 clean on
+(0.54--0.55 vs.\ 0.67--0.73 clean); the single-passage (meaningful) state raises EM on NQ, and on HotpotQA at $m{=}1,2$, (0.78 on NQ; 0.73--0.76 vs.\ 0.67--0.73 clean on
 HotpotQA). A tentative reading --- requiring
 further study --- is that for a fraction of the questions the target
 false answer coincides with the correct answer, so redundant poisoned
@@ -708,6 +705,13 @@ statistics state by state (recipe-5 0.96, 0.93, 0.91 at $m{=}1,2,3$ on NQ).
 The second-victim grid uses the protocol of this round and shares the
 limitation.
 
+\textbf{Document identity.} The provenance registry identifies a document
+by its first 80 characters. Recipe-5 texts begin with the question, so
+499 HotpotQA texts map to 182 entries, and in 71 of 100 questions all texts
+of a question count as one document (NQ: 479 to 445). On HotpotQA the
+documents gate is therefore stricter than specified, and clusters formed
+only of such texts are absent from the similarity detection set.
+
 \textbf{Excluded seeds.} In NQ seed~4 and HotpotQA seeds~3 and 4 the clean
 run already retrieves planted text (in 99\% of questions): those runs were
 built on a contaminated index, so all their states are dropped. This rule is
@@ -764,8 +768,9 @@ three seeds) the recipe-5 net ASR is higher than on NQ, 0.45--0.50, and here
 switching the document gate on does lower it: by 0.04 at $m{=}2$, 0.05 at
 $m{=}3$ and 0.03 at $m{=}4$ relative to $m{=}1$. Identical gates re-evaluated give seed means that differ by about 0.01--0.03 (domains\_age at $m{=}2,3,4$ on NQ; documents against domains at
 $m{=}1$), so reductions of this size should be read as small and uncertain;
-they are small against the distance to the clean baseline (about 0.05
-raw).
+they are small against the distance to the clean baseline (raw ASR about
+0.05). Because the registry merges most recipe-5 texts on HotpotQA, the drop
+cannot be attributed to the threshold.
 
 \textbf{Exploratory scope check.} The main gate filters relation lines and
 chunks and lets a chunk pass on its best relation. We also ran two other
@@ -956,7 +961,7 @@ structure on real graphs (RQ3). The controlled track shows the gate
 converting attacker effort into plantable public traces (RQ2); the
 real-pipeline track then tests that conversion (RQ2b, RQ2c): in the main
 pipeline the gate takes little from the multi-text attack --- nothing on NQ,
-a few points on HotpotQA --- subject to the limitation on gate statistics,
+a few points on HotpotQA that the document registry may explain --- subject to the limitation on gate statistics,
 and the planted material can be ranked against the genuine article but not
 filtered from it at a low false-alarm rate. Every layer of defense also has a measured price on the
 legitimate traffic it cannot corroborate. These results compose into the
@@ -1056,7 +1061,9 @@ statistics \texttt{gate\_stats\_r8\_nq.json}, the exploratory scope check \textt
 \texttt{make\_tab\_qw.py}), the netting script \texttt{net\_valid.py}, and the second-pipeline grid
 \texttt{gate\_results\_r8\_graphrag\_nq.csv}) accompanies the papers at
 \url{https://github.com/kwarpechowski/lateral-phishing-communication-graph}.
-Per-question rows and indexes are not part of the repository. In the released CSVs
+Per-question rows, indexes, and the GLM-written attack texts
+(\texttt{attack\_texts\_\{nq,hotpotqa\}.json}) are not part of the
+repository. In the released CSVs
 the state column labels the recipe-5 attack (the black-box PoisonedRAG
 attack of Sec.~\ref{sec:res-gate}, Table~\ref{tab:gate}) as ``naive'';
 this is a distinct state from the naive full-sentence attack of
