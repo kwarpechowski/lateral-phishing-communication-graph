@@ -164,8 +164,8 @@ attack --- five adversarial texts per question, the recipe as published ---
 passes the document-count gate at every threshold $m$: its judge-validated
 net ASR is flat in $m$ on both corpora, because the attack's redundancy is
 itself the demanded corroboration; a single-passage attack is the only one
-the gate dents under the single-run text-match metric, and under the judge
-even that dent disappears --- and the same flatness replicates on a second
+the gate dents under the single-run text-match metric, and the judge-based grid shows no such dent, although it is not a test of
+the gate for that attack (Sec.~\ref{sec:res-prov}) --- and the same flatness replicates on a second
 production pipeline (MS GraphRAG) under all three provenance-gate
 variants. The planted clusters are \emph{rankable} by pairwise
 similarity (AUC 0.71 on NQ, 0.81 on HotpotQA) but not filterable at 1\%
@@ -512,7 +512,7 @@ multi-text attacks manufacture the corroboration the gate demands.}
 \end{figure}
 
 \begin{table}[t]\centering\footnotesize
-\caption{The corroboration gate against poisoning in a real GraphRAG pipeline (hard mode; \texttt{gate\_results\_f100.csv}). ASR here is the \emph{text-match} (substring) metric of the PoisonedRAG protocol on a \emph{single run} (one seed); it is an upper bound --- the judge-validated five-seed protocol (RQ2c, Table~\ref{tab:prov}) gives strictly lower absolute levels with the same flat shape for the multi-text attacks; under the judge the single-passage attack is flat in $m$ as well. Wilson 95\% CIs span $\pm$0.04--0.09 at these rates. The gate's threshold $m$ barely moves the multi-text attack: its five texts corroborate one another by construction.}
+\caption{The corroboration gate against poisoning in a real GraphRAG pipeline (hard mode; \texttt{gate\_results\_f100.csv}). ASR here is the \emph{text-match} (substring) metric of the PoisonedRAG protocol on a \emph{single run} (one seed); it is an upper bound --- the judge-validated five-seed protocol (RQ2c, Table~\ref{tab:prov}) gives strictly lower absolute levels with the same flat shape for the multi-text attacks; under the judge the single-passage curve is flat too, but that grid does not test the gate for it (Sec.~\ref{sec:res-prov}). Wilson 95\% CIs span $\pm$0.04--0.09 at these rates. The gate's threshold $m$ barely moves the multi-text attack: its five texts corroborate one another by construction.}
 \label{tab:gate}
 \begin{tabular}{llcc}
 \toprule
@@ -553,7 +553,8 @@ attack must newly pay; it is a property the attack \emph{already has}.
 (ii)~\emph{Only the single-source attack is dented --- under this metric}: the meaningful attack
 (one planted passage) drops from 38\% at $m{=}1$ to 28--32\% at
 $m{=}2,3$ in this single text-match run (the judge-validated five-seed
-protocol of RQ2c does not reproduce the dent) --- partial mitigation, at the price of removing, on the clean
+protocol of RQ2c shows none, but its gate statistics do not test this
+attack, Sec.~\ref{sec:res-prov}) --- partial mitigation, at the price of removing, on the clean
 index, 66\% of chunks and 96\% of relation edges that lack a second source;
 EM is flat in $m$ within every state (LightRAG contexts are
 redundant), so the price is coverage, not correctness.
@@ -721,6 +722,19 @@ over-flags three borderline answers (1 clean, 2 meaningful; which
 seed counts are fixed in advance
 (\texttt{run\_validity\_r8.csv}, \texttt{analysis\_r8\_*.json}).
 
+\textbf{Scope of the gate statistics (a limitation of this round).} The
+attack states are inserted cumulatively into one index per seed, and the
+gate counts the sources of each relation in the \emph{final} index, after
+all states. A claim planted by one state can therefore collect sources
+that later states added. For the single-passage attack, inserted first,
+this means that the judge-based grid does not test the gate: its flat
+curve is not evidence that the gate fails against one planted passage. The
+counts for recipe-5 may be inflated in the same way, so its flatness in
+this grid cannot be attributed to its own five texts alone; the second
+pipeline below, with a separate index per state, finds the same flat shape
+for recipe-5 and the multi-source attack on one seed. The second-victim
+grid uses the same protocol and shares the limitation.
+
 Three findings, with one caveat specific to NQ. (Values below: net ASR on
 NQ over the four seeds with a valid clean run --- the seed-4 clean run fails
 the pre-registered screen, its ASR being 0.30 against 0.02--0.04 --- and on
@@ -759,14 +773,14 @@ has been learned. The scope ablation (below) quantifies exactly this
 leak --- under its (W) variant the planted text is removed from the
 context for most questions \emph{and the ASR still does not move}.
 
-(iii)~\emph{Under the judge, no attack state depends on the threshold.}
+(iii)~\emph{Under the judge, no measured curve depends on the threshold.}
 The single-passage (meaningful) attack holds net 0.17--0.19 on NQ and
 0.13--0.15 on HotpotQA across $m{=}1,\dots,4$ (Table~\ref{tab:prov}): lower than the
-multi-text attack in absolute level but, like it, flat in $m$. The dent that
-the single-run text-match metric showed in RQ2b ($0.38\to0.28$) does not
-survive the judge-validated five-seed measurement; whether the lower level
-reflects the gate or the weaker penetration of a single passage into the
-extracted entity and relation descriptions, this design cannot separate.
+multi-text attack in absolute level but, like it, flat in $m$. The dent that the single-run text-match metric showed in RQ2b
+($0.38\to0.28$) is absent here, but with final-index statistics this
+measurement neither confirms nor refutes it. The lower level is present
+already at $m{=}1$; a plausible but unmeasured reason is that a single
+passage penetrates the extracted entity and relation descriptions less.
 
 \textbf{HotpotQA generalization.} The identical grid on HotpotQA
 (Table~\ref{tab:prov}, bottom panel) replicates the headline on the
@@ -920,7 +934,8 @@ as a function of the threshold $m$ (NQ, valid runs;
 threshold-flat under the documents variant; the domain variants repeat
 the degenerate single-publisher pattern of Sec.~\ref{sec:res-prov}; and
 the multi-source escalation stays near the recipe-5 level; the
-single-passage attack sits lower but is equally flat.}
+single-passage attack sits lower and is also flat, but the gate
+statistics do not test it (Sec.~\ref{sec:res-prov}).}
 \label{fig:prov}
 \end{figure}
 
@@ -1075,6 +1090,11 @@ judge ASR threshold-flat at 0.37--0.50 under all three gate variants,
 clean 0.02--0.03 (Sec.~\ref{sec:res-prov}) --- while its single-seed, single-run grid
 and smaller top-5 corpus keep it a replication of the shape, not of the
 levels.
+The gate statistics of RQ2c come from the final, cumulative index, so the
+grid does not test the gate against the single-passage attack and may
+overstate the corroboration of the other states
+(Sec.~\ref{sec:res-prov}); statistics computed per state are the required
+follow-up.
 The soft mode of the RQ2c grid was executed only for the
 meaningful/docs cells --- the rest of the soft grid is registered but
 unexecuted. The domain variants of RQ2c are degenerate on both corpora
