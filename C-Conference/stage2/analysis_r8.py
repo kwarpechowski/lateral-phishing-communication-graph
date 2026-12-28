@@ -379,10 +379,9 @@ def write_tex(dataset, agg, net, gs):
     for state, m, fixed_variant in rows_spec:
         cells = []
         for variant in variants:
-            v = fixed_variant or variant
-            k = str((state, m, "hard", v))
-            nk = f"{state}|m={m}|hard|{v}"
-            if nk not in net:
+            nk = f"{state}|m={m}|hard|{variant}"
+            # fixed_variant: the attack was run under that gate only
+            if (fixed_variant and variant != fixed_variant) or nk not in net:
                 cells.append("---")
                 continue
             n = net[nk]
