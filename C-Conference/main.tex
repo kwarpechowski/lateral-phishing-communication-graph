@@ -27,6 +27,7 @@
 \pgfplotsset{compat=1.17}
 
 \newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
 
 \begin{document}
 
@@ -308,9 +309,102 @@ and on FB15k-237 common-neighbor support and co-relation support (RQ3).
 Every experiment reports a permutation control (RQ1) and the cost side of
 the defense (RQ2, RQ3).
 
+\subsection{Two elementary observations}
+\label{sec:formal}
+
+Two statements fix what the experiments can and cannot be expected to show.
+Both are elementary; we state them because each rests on an assumption that
+one of our tracks violates or leaves unmeasured.
+
+\begin{proposition}[Features of a trace alone]
+\label{prop:fab}
+Let genuine traces be drawn from a distribution $F$, and let every fabricated
+trace be drawn from the same $F$, independently of whether it is genuine or
+fabricated. Then any feature $f$ computed from the trace alone has the same
+distribution in both classes, so every threshold detector on $f$ has equal
+true- and false-positive rates and $\mathrm{AUC}=1/2$.
+\end{proposition}
+
+\noindent\emph{Proof.} The class-conditional distributions of $f$ are both the
+image of $F$ under $f$. \hfill$\square$
+
+\smallskip
+The assumption is stronger than it looks. It fails as soon as the
+\emph{labels} depend on the structure that a feature reads. In our generator
+an edge is genuine if at least one shared community is genuine on both
+sides, so the label depends on how many communities a pair shares. Degree
+stays at chance, as the proposition predicts; per-edge multiplicity and
+structural support, which vary with that number, do not (Table~\ref{tab:fab}).
+
+\begin{definition}[Corroboration gate]
+\label{def:gate}
+Let $S(r)$ be the set of sources from which relation $r$ of the extracted
+graph was obtained. The gate with threshold $m$ accepts a retrieved chunk
+if at least one of its relations has $|S(r)|\ge m$, and removes relation
+lines with $|S(r)|<m$.
+\end{definition}
+
+\begin{proposition}[Redundancy bound]
+\label{prop:redundancy}
+Suppose the attacker inserts $k$ documents and extraction maps the same claim
+in all of them to a single relation $r$, and suppose $c\ge0$ clean sources
+also yield $r$. Then $r$ and every chunk that yields it pass the gate for
+all $m\le k+c$. Conversely, a chunk that yields at least one relation, all of them with fewer
+than $m$ sources, is rejected.
+\end{proposition}
+
+\noindent\emph{Proof.} $|S(r)|\ge k+c$ by construction; the converse is
+Definition~\ref{def:gate}. \hfill$\square$
+
+\smallskip
+For a five-text recipe the bound says that no threshold up to five need
+touch the attack, \emph{if} extraction merges the five texts into one
+relation; we did not measure whether it does. A single planted passage
+($k=1$) can pass a threshold $m\ge2$ only through clean sources ($c\ge1$).
+With per-state statistics its presence in the context indeed falls, from
+90\% of questions to 37\% at $m=4$, while the attack success does not
+(Sec.~\ref{sec:res-prov}). The answer therefore also reaches the model by
+routes that a gate on chunks and relation lines does not control, of which
+entity descriptions are one candidate.
+
 % ============================================================
 \section{Experiments and Results}
 \label{sec:results}
+
+Table~\ref{tab:tracks} summarizes the experimental tracks. They differ in
+realism and in statistical weight, and conclusions are not carried from one
+to another: the synthetic tracks explain mechanisms under a generator that
+we control, the LightRAG runs test one production pipeline on two corpora,
+and FB15k-237 tests ranking on a public graph. In every track the attacker is
+simulated; no public corpus with labeled, really injected poisoning of a
+retrieval system was available to us.
+
+\begin{table*}[!t]\centering\footnotesize
+\caption{Experimental tracks. ``Seeds'' are those entering the reported
+numbers.}
+\label{tab:tracks}
+\setlength{\tabcolsep}{3.5pt}\scriptsize
+\begin{tabular}{@{}llllc@{}}
+\toprule
+Track & Corpus and system & Attack & Defense measured & Seeds \\
+\midrule
+RQ1 & synthetic multiplex, 150 personas & fabricated OSINT memberships,
+$\rho_f\in[0.05,0.5]$ & edge-level features & 10 \\
+RQ2 & multiplex notes, TF-IDF top-5 & naive and query-optimized note,
+$k=0,1,2$ & consistency gate & 5 \\
+RQ2b & NQ and HotpotQA, LightRAG & PoisonedRAG texts, paraphrase states &
+corroboration gate (text match) & 1 \\
+RQ2c & NQ / HotpotQA, LightRAG, top-55 & the same states &
+provenance gates (LLM judge) & 4 / 3 \\
+RQ2c, per state & NQ, rebuilt indexes & the same states & documents gate,
+per-state counts & 5 \\
+RQ2c, second victim & NQ, qwen3-8-27b & the same texts & provenance gates &
+3--4 \\
+RQ3 & FB15k-237, 20k true / 20k fabricated & marginal, hr- and
+path-preserving triples & consistency ranking & 10 \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \subsection{RQ1: fabricated OSINT edges are near-undetectable}
 \label{sec:res-fab}
@@ -1022,6 +1116,50 @@ harvesting), and as an attack target (fabrication and poisoning) ---
 evaluated under a single leak-aware discipline, and with a conclusion
 familiar from structural detection: structural
 consistency signals are weak or forgeable.
+
+\textbf{Which signals can the attacker write?} Read across tracks, the
+results suggest a design rule that we offer as a hypothesis, not as a
+finding (Table~\ref{tab:signals}). A signal that is itself content the
+attacker may insert --- a degree, a public category, a count of sources ---
+can be produced to order. A signal from a channel the attacker cannot write
+to, here the internal layers derived from private mail, stopped the single
+injection, but it is silent for every legitimate newcomer, which is the
+92.5\% cost of RQ2. Two conditions therefore seem necessary for a signal to
+last: the attacker cannot write to it, \emph{and} the attacker cannot reach
+the goal without touching it. We measured no channel that satisfies both.
+Provenance metadata is the obvious candidate, but our corpora have one
+publisher each, and an attacker with write access to the index can forge
+arrival times.
+
+\begin{table}[t]\centering\footnotesize
+\caption{Defense signals of this study by who can write them.}
+\label{tab:signals}
+\begin{tabular}{@{}p{0.30\columnwidth}p{0.20\columnwidth}p{0.40\columnwidth}@{}}
+\toprule
+Signal & Attacker writes it? & Outcome here \\
+\midrule
+degree of an OSINT edge & yes & chance level (RQ1) \\
+independent OSINT categories & yes & one extra trace passes the gate (RQ2) \\
+number of sources per claim & yes & attack stays far above baseline (RQ2b,
+RQ2c) \\
+source domain, arrival batch & partly & degenerate on one-publisher corpora
+(RQ2c) \\
+relational consistency & partly & ranks, does not filter; a path-preserving
+fabricator weakens it (RQ3) \\
+internal layers & no & stops the single injection, but costs legitimate
+newcomers (RQ2) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Relation to isolate-and-aggregate defenses.} Certified defenses such
+as RobustRAG \cite{xiang2024robustrag} split the retrieved passages into
+groups, answer from each group, and aggregate; their guarantee holds while
+the number of poisoned passages is small. The recipe studied here inserts
+several texts per question. We did not run isolation and aggregation, so we
+only note the question it raises: whether groups that are poisoned
+consistently defeat aggregation in the same way that consistently poisoned
+sources satisfy a source count.
 
 \textbf{Limitations.} The GraphRAG-lite retriever is a TF-IDF lower bound
 on production retrieval stacks; embedding-based retrievers may be harder
