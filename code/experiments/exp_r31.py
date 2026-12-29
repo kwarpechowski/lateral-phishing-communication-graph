@@ -151,7 +151,9 @@ def _auc_rows(mats, label, tr, te, dets, **keys):
     rows = []
     for d in dets:
         M = mats[d]
-        auc = R._metrics(label[te], X._model(M[tr], label[tr]).predict_proba(M[te])[:, 1])[0]
+        # po dopasowaniu strona moze zostac bez przykladow: ziarno zostaje z pustym AUC, komorka niepelna
+        ok = label[tr].sum() > 0 and label[te].sum() > 0
+        auc = R._metrics(label[te], X._model(M[tr], label[tr]).predict_proba(M[te])[:, 1])[0] if ok else float("nan")
         rows.append(dict(**keys, detector=d, auc=auc, att_train=int(label[tr].sum()), att_test=int(label[te].sum())))
     return rows
 
