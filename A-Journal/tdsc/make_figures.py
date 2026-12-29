@@ -41,7 +41,7 @@ def fig_stealth():
     assert (g["count"] == 20).all()
     fig, axes = plt.subplots(1, 2, figsize=(WIDE, 2.3), sharey=True)
     ks, labels = [1, 2, 3, 5, 999], ["1", "2", "3", "5", "∞"]
-    series = [("compa", "volume", GREEN, "^"), ("compa_w", "windowed volume", ORANGE, "v"),
+    series = [("compa", "volume", GREEN, "^"), ("compa_w", "short-window volume", ORANGE, "v"),
               ("hop1", "local features", BLUE, "o"), ("tab_ctx", "cascade context", GREY, "s"),
               ("gnn_temporal", "temporal GNN", RED, "D")]
     for ax, timing, title in zip(axes, ["det", "emp2"], ["(a) det schedule", "(b) emp schedule"]):

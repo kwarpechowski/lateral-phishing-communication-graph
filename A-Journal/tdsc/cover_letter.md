@@ -11,8 +11,7 @@ not say whether they can be operated. We propose a three-gate acceptance test ba
   on public communication graphs;
 - cheap baselines: volume counters rank first on public graphs, also when legitimate examples are matched to attacks in
   time; local features lead on a synthetic organization, by little once the attacker keeps the sender's weekly rhythm;
-- alert rate: with daily recalibration from unlabeled traffic, a volume detector with burst counts kept one false alarm
-  per 1000 messages within a factor of two on both public graphs tested and noticed part of the regularly paced stealthy
+- alert rate: with daily recalibration from unlabeled traffic, volume with short-window counts kept the mean rate within a factor of two of one false alarm per 1000 messages on both public graphs tested and noticed part of the regularly paced stealthy
   campaigns; irregular ones went almost unnoticed, and ordinary decoy mail changed little in what was noticed.
 
 The paper does not propose a new learning architecture. Its contribution is the test with its pass criteria and a
