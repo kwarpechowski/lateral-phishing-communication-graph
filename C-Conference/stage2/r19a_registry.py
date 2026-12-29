@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Ponowna ocena R19-A z rejestrem proweniencji po calym tekscie (R19_REGISTRY=full).
+"""Ponowna ocena R19-A z rejestrem proweniencji po calym tekscie i dopasowaniem fragmentow
+po odkodowanej tresci JSON (R19_REGISTRY=full).
 
 Uzycie (z C-Conference/stage2, to samo srodowisko co r19a_run.py):
   python -u r19a_registry.py <dataset> <seed>

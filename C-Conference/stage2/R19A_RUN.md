@@ -63,4 +63,9 @@ się od pytania, sklejają się (HotpotQA: 499 tekstów → 182 dokumenty; NQ: 4
 python -u r19a_registry.py hotpotqa 0
 ```
 
+Ten sam tryb naprawia drugi błąd: bramka szukała fragmentu po surowym prefiksie w liniach JSON,
+więc teksty z cudzysłowem, nową linią lub ukośnikiem w pierwszych 80 znakach przechodziły przy każdym
+progu (NQ: 38 z 479 tekstów recipe-5). W trybie `full` porównywana jest odkodowana treść. Różnica
+między wynikami z sufiksem i bez obejmuje więc obie poprawki naraz. Obie są spoza prerejestracji.
+
 Wyniki mają sufiks `_full`; dotychczasowe pliki zostają. Do commitu: `results/r19_*_full.*`.

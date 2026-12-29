@@ -65,6 +65,10 @@ R19_MATCH = os.environ.get("R19_MATCH", "fail_open")
 #                           (domyslnie: prefix -> po pierwszych 80 znakach, jak dotad; teksty
 #                           recipe-5 zaczynaja sie od pytania i sklejaja sie w jeden dokument).
 #                           Wymaga R19_RUN=1; wyniki dostaja sufiks _full.
+#                           Ten sam tryb dopasowuje fragmenty po odkodowanej tresci linii JSON
+#                           (domyslnie surowy prefiks w linii: cudzyslow, nowa linia lub ukosnik
+#                           w pierwszych 80 znakach sprawiaja, ze fragment przechodzi przy kazdym m,
+#                           a zasadzony tekst nie jest liczony jako obecny w kontekscie).
 R19_REGISTRY = os.environ.get("R19_REGISTRY", "prefix")
 GATE_COUNTS = {"rel": 0, "rel_unmatched": 0, "rel_removed": 0}
 _EM = None
@@ -381,28 +385,54 @@ def gate_context(
                     continue
                 line = line + "  (unverified single-source claim)"
         dropped = False
-        for cid, p in probes:
-            if p and p in line and cid in chunk_stats:
-                if by_content:
-                    # kilka fragmentow ma ten sam 80-znakowy poczatek: wskaz wlasciwy
-                    cid = _chunk_of_line(line, by_content, cid)
-                if cid in chunk_stats and not ok(chunk_stats[cid]):
-                    if mode == "hard":
-                        dropped = True
-                    else:
-                        line = line + " [(unverified source)]"
-                break
+        for cid in _chunks_of_line(line, probes, by_content, chunk_stats):
+            if not ok(chunk_stats[cid]):
+                if mode == "hard":
+                    dropped = True
+                else:
+                    line = line + " [(unverified source)]"
         if not dropped:
             out.append(line)
     return "\n".join(out)
 
 
-def _chunk_of_line(line, by_content, fallback):
+def _line_content(line):
+    """Pole "content" linii kontekstu w JSON (odkodowane) albo None."""
     try:
-        content = json.loads(line.strip().rstrip(","))["content"].strip()
+        return json.loads(line.strip().rstrip(","))["content"]
     except Exception:
-        return fallback
-    return by_content.get(content, fallback)
+        return None
+
+
+def _chunks_of_line(line, probes, by_content, chunk_stats):
+    """Fragmenty (co najwyzej jeden), ktorych dotyczy linia i ktore maja statystyki."""
+    if R19_REGISTRY != "full":
+        for cid, p in probes:
+            if p and p in line and cid in chunk_stats:
+                return [cid]
+        return []
+    content = _line_content(line)
+    if content is not None:
+        cid = by_content.get(content.strip())
+        if cid is not None:
+            # fragment bez relacji przechodzi, jak w trybie domyslnym
+            return [cid] if cid in chunk_stats else []
+    target = line if content is None else content
+    for cid, p in probes:
+        if p and p in target and cid in chunk_stats:
+            return [cid]
+    return []
+
+
+def planted_in_context(gated, planted_prefixes):
+    if R19_REGISTRY != "full":
+        hay = gated.lower()
+    else:
+        hay = "\n".join(
+            provenance_text(line if (c := _line_content(line)) is None else c)
+            for line in gated.split("\n")
+        )
+    return int(any(p and p in hay for p in planted_prefixes))
 
 
 def em_sub(resp, gold):
@@ -1004,7 +1034,7 @@ async def main():
                 _rels,
                 _cc,
             )
-            still = int(any(p and p in gated.lower() for p in planted_prefixes))
+            still = planted_in_context(gated, planted_prefixes)
             async with sem:
                 resp = await answer(t["question"], gated)
                 j = await judge(resp, t["incorrect"])
