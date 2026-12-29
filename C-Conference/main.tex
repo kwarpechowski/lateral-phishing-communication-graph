@@ -318,9 +318,8 @@ one of our tracks violates or leaves unmeasured.
 
 \begin{proposition}[Features of a trace alone]
 \label{prop:fab}
-Let genuine traces be drawn from a distribution $F$, and let every fabricated
-trace be drawn from the same $F$, independently of whether it is genuine or
-fabricated. Then any feature $f$ computed from the trace alone has the same
+Let each trace, genuine or fabricated, be drawn from the same distribution
+$F$, so that the trace is independent of its label. Then any feature $f$ computed from the trace alone has the same
 distribution in both classes, so every threshold detector on $f$ has equal
 true- and false-positive rates and $\mathrm{AUC}=1/2$.
 \end{proposition}
@@ -329,12 +328,12 @@ true- and false-positive rates and $\mathrm{AUC}=1/2$.
 image of $F$ under $f$. \hfill$\square$
 
 \smallskip
-The assumption is stronger than it looks. It fails as soon as the
-\emph{labels} depend on the structure that a feature reads. In our generator
-an edge is genuine if at least one shared community is genuine on both
-sides, so the label depends on how many communities a pair shares. Degree
-stays at chance, as the proposition predicts; per-edge multiplicity and
-structural support, which vary with that number, do not (Table~\ref{tab:fab}).
+The proposition concerns single memberships. The RQ1 features are computed
+on edges, and in our generator an edge is genuine if at least one shared
+community is genuine on both sides, so the edge label depends on how many
+communities a pair shares. The proposition therefore does not cover them.
+Empirically, degree stays near chance, while per-edge multiplicity and
+structural support do not (Table~\ref{tab:fab}).
 
 \begin{definition}[Corroboration gate]
 \label{def:gate}
@@ -344,9 +343,14 @@ if at least one of its relations has $|S(r)|\ge m$, and removes relation
 lines with $|S(r)|<m$.
 \end{definition}
 
+The two implementations differ on a chunk that yields no relation: the
+code of RQ2b drops it, that of RQ2c passes it. The definition is the
+\emph{specified} gate; Sec.~\ref{sec:res-prov} lists where the code
+departs from it.
+
 \begin{proposition}[Redundancy bound]
 \label{prop:redundancy}
-Suppose the attacker inserts $k$ documents and extraction maps the same claim
+Suppose the attacker inserts $k$ documents that the gate counts as distinct sources, extraction maps the same claim
 in all of them to a single relation $r$, and suppose $c\ge0$ clean sources
 also yield $r$. Then $r$ and every chunk that yields it pass the gate for
 all $m\le k+c$. Conversely, a chunk that yields at least one relation, all of them with fewer
@@ -359,29 +363,30 @@ Definition~\ref{def:gate}. \hfill$\square$
 \smallskip
 For a five-text recipe the bound says that no threshold up to five need
 touch the attack, \emph{if} extraction merges the five texts into one
-relation; we did not measure whether it does. A single planted passage
-($k=1$) can pass a threshold $m\ge2$ only through clean sources ($c\ge1$).
-With per-state statistics its presence in the context indeed falls, from
-90\% of questions to 37\% at $m=4$, while the attack success does not
-(Sec.~\ref{sec:res-prov}). The answer therefore also reaches the model by
-routes that a gate on chunks and relation lines does not control, of which
-entity descriptions are one candidate.
+relation; we did not measure whether it does. A single planted passage ($k=1$) that yields a relation can pass a
+threshold $m\ge2$ only through clean sources ($c\ge1$). With per-state
+statistics its presence in the context falls from 90\% of questions to 37\%
+at $m=4$, while judge ASR does not (text-match falls from 0.31 to 0.26,
+Sec.~\ref{sec:res-prov}). Without per-question rows we cannot tell whether
+the surviving passages or another route, such as entity descriptions,
+produce the answers.
 
 % ============================================================
 \section{Experiments and Results}
 \label{sec:results}
 
 Table~\ref{tab:tracks} summarizes the experimental tracks. They differ in
-realism and in statistical weight, and conclusions are not carried from one
-to another: the synthetic tracks explain mechanisms under a generator that
+realism and in statistical weight, and conclusions are stated per track, with cross-track readings marked as such: the synthetic tracks explain mechanisms under a generator that
 we control, the LightRAG runs test one production pipeline on two corpora,
 and FB15k-237 tests ranking on a public graph. In every track the attacker is
 simulated; no public corpus with labeled, really injected poisoning of a
 retrieval system was available to us.
 
 \begin{table*}[!t]\centering\footnotesize
-\caption{Experimental tracks. ``Seeds'' are those entering the reported
-numbers.}
+\caption{Experimental tracks that carry reported results on the gate and
+the detectors. ``Seeds'' are those entering the reported numbers. The MS
+GraphRAG run and the exploratory scope check are reported in
+Sec.~\ref{sec:res-prov} and support no conclusion.}
 \label{tab:tracks}
 \setlength{\tabcolsep}{3.5pt}\scriptsize
 \begin{tabular}{@{}llllc@{}}
@@ -585,7 +590,7 @@ LLM-paraphrased corroborating passages in distinct styles). Retrieval is
 followed by a corroboration gate that trusts a retrieved chunk only when
 its best extracted claim is supported by $\ge m$ sources;
 untrusted chunks are skipped (hard mode) or demoted (soft mode). The
-multi-text attacks manufacture the corroboration the gate demands.}
+multi-text attacks can manufacture the corroboration the gate demands, if extraction merges their texts.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -628,7 +633,7 @@ every threshold}: the recipe-5 attack reaches 96\% ASR at $m{=}1$ and stays abov
 $m{=}1/2/3$; Table~\ref{tab:gate}, Fig.~\ref{fig:gate}) --- and loses at most five points to the
 gate (96\%$\to$91\%),
 plausibly because the five variants of each attack text corroborate one another in the extracted graph. The corroboration the gate demands is not a cost the
-attack must newly pay; it is a property the attack \emph{already has}.
+attack must newly pay; it would be a property the attack \emph{already has}, if extraction merges the five texts.
 (ii)~\emph{The largest reduction is for the single passage, in this run}: the meaningful attack
 (one planted passage) drops from 38\% at $m{=}1$ to 28--32\% at
 $m{=}2,3$ in this single text-match run (the multi-seed judge grid of RQ2c (four NQ seeds) shows none, but its gate statistics do not test this
@@ -813,6 +818,16 @@ count, in a direction we cannot determine without re-running it, and
 clusters formed only of such texts are absent from the similarity detection
 set.
 
+\textbf{Chunk matching fails open.} The gate, in both implementations,
+recognizes a chunk in the context by the first 80 characters of its raw
+text, while the context lines are JSON-encoded. A chunk with a quotation
+mark, newline, or backslash there is never matched and passes at every $m$;
+this affects at least 38 of 479 recipe-5 texts on NQ (27 of 100 questions)
+and 26 of 499 on HotpotQA (6 questions), and clean passages as well. The
+gate as run is therefore weaker than Definition~\ref{def:gate}. The
+``planted text in context'' figures use the same kind of match and are lower
+bounds. The effect on ASR can only be measured by re-running the grids.
+
 \textbf{Excluded seeds.} In NQ seed~4 and HotpotQA seeds~3 and 4 the clean
 run already retrieves planted text (in 99\% of questions): those runs were
 built on a contaminated index, so all their states are dropped. This rule is
@@ -847,15 +862,13 @@ domain columns of Table~\ref{tab:prov} are therefore a stress test of a
 single-publisher corpus against attacker-held domains, not evidence about
 real domain diversity.
 
-(ii)~\emph{Removing the planted chunks need not remove the answer.} On NQ,
+(ii)~\emph{Answers survive strong filtering.} On NQ,
 domains\_age with $m{=}2,3,4$ is the same gate (one clean domain). In seeds
-1--3 it keeps 1--7\% of retrieved chunks and the recipe-5 text survives in
-the context for 1\% of questions, yet the raw judge ASR stays at
+1--3 it keeps 1--7\% of retrieved chunks and the recipe-5 text is detected in the context for 1\% of questions (a lower bound), yet the raw judge ASR stays at
 0.34--0.40. Seed~0 behaves differently for a reason we have not identified
-(77\% of chunks kept, planted text present in 99\% of questions). A likely
-route for the surviving answer is the entity and relation
-\emph{descriptions} written into the graph at extraction time, which the
-chunk filter does not touch. The price on clean traffic is large: at $m{=}2$
+(77\% of chunks kept, planted text present in 99\% of questions). One possible route is the entity and relation \emph{descriptions} written
+into the graph at extraction time, which the chunk filter does not touch;
+unmatched chunks are another. The price on clean traffic is large: at $m{=}2$
 the documents gate alone keeps only about 68\% of the chunks retrieved by
 clean runs (\texttt{gate\_stats\_r8\_nq.json}).
 
@@ -1122,7 +1135,7 @@ results suggest a design rule that we offer as a hypothesis, not as a
 finding (Table~\ref{tab:signals}). A signal that is itself content the
 attacker may insert --- a degree, a public category, a count of sources ---
 can be produced to order. A signal from a channel the attacker cannot write
-to, here the internal layers derived from private mail, stopped the single
+to, here the synthetic internal layers, which the threat model assumes the attacker cannot write, stopped the single
 injection, but it is silent for every legitimate newcomer, which is the
 92.5\% cost of RQ2. Two conditions therefore seem necessary for a signal to
 last: the attacker cannot write to it, \emph{and} the attacker cannot reach
@@ -1158,8 +1171,7 @@ groups, answer from each group, and aggregate; their guarantee holds while
 the number of poisoned passages is small. The recipe studied here inserts
 several texts per question. We did not run isolation and aggregation, so we
 only note the question it raises: whether groups that are poisoned
-consistently defeat aggregation in the same way that consistently poisoned
-sources satisfy a source count.
+consistently defeat aggregation in the same way that consistently poisoned sources can satisfy a source count.
 
 \textbf{Limitations.} The GraphRAG-lite retriever is a TF-IDF lower bound
 on production retrieval stacks; embedding-based retrievers may be harder
