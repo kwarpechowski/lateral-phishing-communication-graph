@@ -122,3 +122,15 @@ Przy czytaniu harnessów wyszły miejsca, których projekt nie rozstrzygał:
    ze zwykłą wolumetrią, jak w tabeli artykułu.
 7. **C2:** dwa losowe późniejsze kubełki aktywności nosiciela; w każdym liczba wysyłek losowana z jego wcześniejszych
    liczb na kubełek (najwyżej 10), odbiorcy bez zwracania, proporcjonalnie do wcześniejszych liczb wiadomości.
+
+## Zmiany po przeglądzie kodu (przed przebiegami; widziane tylko próby na ziarnie 99)
+
+8. **Blok B, trening bez ataku.** W części okien tydzień treningowy nie ma żadnego ataku (np. Enron, wariant
+   adaptacyjny: 6 z 40). Taki przebieg nie ma wyniku i nie wchodzi do średnich; raportujemy liczbę przebiegów.
+   Komórka z mniej niż 30 z 40 przebiegów jest nierozstrzygnięta.
+9. **C3, ziarna 1300–1319** zamiast 300–319, bo te były użyte jako symulacje treningowe w R26 i R27.
+10. **H30-B3** dotyczy progu kroczącego, jak pozostałe hipotezy bloku B.
+11. **C1–C3:** hipoteza jest rozstrzygnięta tylko przy wyniku ze wszystkich 20 ziaren.
+12. **C3, interpretacja.** Atakujący jest w rytmie zawsze, a ruch legalny w ok. 85%, więc bit rytmu nie znika, tylko
+    zmienia kierunek. Zapisujemy udział w rytmie dla obu klas i liczbę porzuconych wysyłek; wniosek o C3 ma to mówić.
+13. **Blok B:** okno zaczyna się najwcześniej w drugim tygodniu korpusu.
