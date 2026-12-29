@@ -27,7 +27,7 @@ Journal of Information Security and Applications. It studies external impersonat
 attacks from compromised internal accounts, and its research questions and reported results are different. The two
 studies do share material: the synthetic organization (the same contact graph of 150 accounts and 556 edges), the
 Enron corpus and the estimator of a sender's weekly rhythm. Both are part of the first author's doctoral research. The
-use of generative AI tools is disclosed in the Acknowledgment.
+use of generative AI tools is disclosed in the Acknowledgments.
 
 This research received no external funding. ORCID iDs: Kamil Warpechowski 0009-0007-2538-3123, Bogdan Ksiezopolski
 0000-0003-1904-3222, Pawel Kuras 0000-0002-8658-0821.
