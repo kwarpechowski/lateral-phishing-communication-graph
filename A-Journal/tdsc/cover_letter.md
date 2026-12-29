@@ -9,10 +9,11 @@ not say whether they can be operated. We propose a three-gate acceptance test ba
 
 - leakage: when campaigns are shared between training and test, a classifier that sees only time reaches AUC up to 0.99
   on public communication graphs;
-- cheap baselines: on public graphs a volume counter stays ahead against mass mailing and, by less, against sender
-  imitation; an attacker who keeps the sender's weekly rhythm removes the lead of local graph features;
-- alert rate: daily recalibration from unlabeled traffic keeps the average false-alarm rate near one per 1000 on two public graphs
-  for all three detectors tried there, but most stealthy campaigns then go unnoticed.
+- cheap baselines: volume counters rank first on public graphs, also when legitimate examples are matched to attacks in
+  time; local features lead on a synthetic organization, by little once the attacker keeps the sender's weekly rhythm;
+- alert rate: with daily recalibration from unlabeled traffic, a volume detector with burst counts kept one false alarm
+  per 1000 messages within a factor of two on both public graphs tested and noticed part of the regularly paced stealthy
+  campaigns; irregular ones went almost unnoticed, and ordinary decoy mail changed little in what was noticed.
 
 The paper does not propose a new learning architecture. Its contribution is the test with its pass criteria and a
 script that runs it on a header log, the evidence of what each gate catches, and the limits of replay-based evaluation.
