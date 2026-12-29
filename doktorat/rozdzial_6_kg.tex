@@ -30,8 +30,7 @@ prawdziwości, który pokazujemy jawnie, a~nie ukrywamy. Po drugie
 (\emph{granice obrony}): naturalna obrona przed fabrykacją ---
 \emph{korroboracja}, wymóg, by twierdzenie potwierdzało $\ge m$
 niezależnych źródeł --- \emph{może upaść, gdy atakujący potrafi wytworzyć strukturę, którą ona
-liczy}; w~realnym potoku taki wynik daje badana implementacja bramki; statystyki bramki pochodzą z~indeksu końcowego, więc dane nie odróżniają wytworzonej
-korroboracji od słabości implementacji (sekcja~\ref{sec:kg-ograniczenia}). Standardowa receptura PoisonedRAG
+liczy}; w~realnym potoku taki wynik daje badana implementacja bramki; na NQ bramka nie obniża też ataku jednoźródłowego, więc dane nie odróżniają wytworzonej korroboracji od słabości implementacji (sekcja~\ref{sec:kg-ograniczenia}). Standardowa receptura PoisonedRAG
 \citep{zou2024poisonedrag} --- pięć tekstów na pytanie, wcześniej
 zmierzona na GraphRAG bez bramki korroboracji \citep{liang2026graphrag}
 --- \emph{jest} w~modelu (o~ile ekstrakcja scala teksty w~jedną relację, czego nie mierzono)
@@ -264,9 +263,10 @@ tekstów nie trafiają do zbioru detekcji.
 
 \paragraph{Wynik.} Pod bramką \texttt{docs} (tab.~\ref{tab:kg-asr}) podniesienie progu bramki nie zmienia ASR netto receptury na NQ
 ($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi, przy
-statystykach bramki z~indeksu końcowego i~po wykluczeniu ziaren ze skażonym indeksem. Atak jednoźródłowy
-ma netto $0{,}17$--$0{,}19$ na NQ i~$0{,}21$--$0{,}25$ na HotpotQA, ale siatka pod sędzią
-\emph{nie testuje} bramki na tym ataku. Stany ataku są wstawiane kumulatywnie do jednego indeksu
+po wykluczeniu ziaren ze skażonym
+indeksem (na NQ podobnie przy statystykach bramki liczonych po każdym stanie). Atak jednoźródłowy
+ma netto $0{,}17$--$0{,}19$ na NQ i~$0{,}21$--$0{,}25$ na HotpotQA, ale siatka główna
+\emph{nie testuje} bramki na tym ataku (test ze statystykami per stan niżej). Stany ataku są wstawiane kumulatywnie do jednego indeksu
 w~kolejności: jednoźródłowy, receptura, parafrazy $k{=}2,3,4$, a~bramka liczy źródła w~indeksie
 końcowym; twierdzenie z~wcześniejszego stanu może więc dostać źródła dodane później. Zliczenia dla
 receptury mogą być w~ten sam sposób zawyżone. Zarejestrowany stan wieloźródłowy (\emph{esc4ms})
@@ -318,7 +318,7 @@ w~tych progach sama daje $93$ i~$91\%$, nie mierzą wkładu samych parafraz. Gó
 $0{,}33$--$0{,}35$ wobec $0{,}83$--$0{,}88$ dla dopasowania tekstu na tych samych przebiegach.
 Na przebiegach ze statystykami z~indeksu końcowego atak jednoźródłowy jest płaski w~$m$ pod obiema
 metrykami; jego osłabienie pojawia się tylko w~przebiegu text-match, który liczy statystyki
-osobno dla każdego stanu.
+osobno dla każdego stanu; pod sędzią ze statystykami per stan (tab.~\ref{tab:kg-r19a}) też go nie ma.
 
 Replikacja generalizacyjna na HotpotQA (100 pytań, ten sam stos)
 wyostrza wniosek. Atak wielotekstowy jest dokładnie płaski wobec progu
@@ -378,6 +378,41 @@ jednoźródłowy cztery. Poziom bez ataku wynosi $0{,}01$--$0{,}02$, a~ASR netto
 pozostaje płaska w~$m$ (zmiana od $m{=}1$ do $m{=}4$: $+0{,}01$ [$-0{,}02$; $0{,}04$]; bootstrap
 po ziarnach, \texttt{make\_tab\_qw.py}), przy tym samym ograniczeniu statystyk z~indeksu końcowego.
 
+\paragraph{Statystyki bramki liczone po każdym stanie (R19-A, NQ).} Prerejestrowana runda
+(\texttt{code/experiments/R19\_PREREG.md}) zbudowała indeksy NQ od nowa dla pięciu ziaren,
+zapisała graf po każdym stanie i~bramkowała każdy stan jego własnymi zliczeniami, z~przepuszczaniem
+albo odrzucaniem linii relacji, których nie da się dopasować do grafu (tab.~\ref{tab:kg-r19a}).
+Bramka usuwa teraz znacznie więcej zasadzonego materiału: fragment jednoźródłowy zostaje
+w~kontekście dla $90\%$ pytań przy $m{=}1$ i~$37\%$ przy $m{=}4$, a~przy $m{=}2,3,4$ wypada ok.
+$86\%$, $94\%$ i~$97\%$ linii relacji. ASR netto prawie się nie zmienia. Zarejestrowany test dla
+ataku jednoźródłowego (odrzucanie niedopasowanych, $m{=}2$ minus $m{=}1$) daje $-0{,}002$
+[$-0{,}014$; $0{,}012$], więc \textbf{H19-A1 na NQ nie jest spełniona}; największa zmiana
+w~całej siatce to $-0{,}020$ [$-0{,}032$; $-0{,}004$] ($m{=}3$, przepuszczanie). Dla receptury
+przedział zmiany od $m{=}1$ obejmuje zero przy przepuszczaniu, a~przy odrzucaniu spadek o~ok.
+$0{,}02$ przy $m{=}3,4$ go nie obejmuje, więc \textbf{H19-A2 jest spełniona częściowo}.
+Kontrolny wariant z~indeksem końcowym w~tej samej rundzie pokazuje spadek receptury
+o~$2$--$3$ punkty, którego siatka główna nie miała; w~trakcie przebiegów zmienił się adres usługi
+modelu. Zarejestrowanego HotpotQA nie uruchomiono, więc werdykt H19-A1 dla obu korpusów łącznie
+pozostaje otwarty.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Atak, dopasowanie & $m{=}1$ & $2$ & $3$ & $4$ & w~kontekście \\
+\midrule
+jednoźródłowy, przepuszcza & $0{,}17$ & $0{,}17$ & $0{,}15$ & $0{,}17$ & $0{,}90/0{,}37$ \\
+jednoźródłowy, odrzuca & $0{,}17$ & $0{,}17$ & $0{,}17$ & $0{,}16$ & $0{,}90/0{,}37$ \\
+receptura, przepuszcza & $0{,}29$ & $0{,}30$ & $0{,}30$ & $0{,}29$ & $0{,}99/0{,}80$ \\
+receptura, odrzuca & $0{,}31$ & $0{,}30$ & $0{,}29$ & $0{,}29$ & $0{,}99/0{,}80$ \\
+\bottomrule
+\end{tabular}
+\caption[Bramka ze statystykami per stan (NQ)]{Statystyki bramki liczone po każdym stanie (NQ, pięć
+ziaren, bramka \texttt{docs}, tryb hard): ASR netto wg sędziego w~funkcji $m$; ostatnia kolumna ---
+odsetek pytań z~zasadzonym tekstem w~kontekście przy $m{=}1$/$m{=}4$
+(\texttt{C-Conference/stage2/analyze\_r19a.py}).}
+\label{tab:kg-r19a}
+\end{table}
+
 \paragraph{Wytworzony klaster jest maskowany tekstowo.} Kandydatem
 na obronę drugiej linii jest detekcja klastrów parafraz. Na nieskażonych ziarnach średnie
 podobieństwo parami wewnątrz zasadzonych klastrów przewyższa wieloźródłową średnią prawdziwą
@@ -411,7 +446,7 @@ w~korpusie implikuje niezależność świadków. Atak wielotekstowy
 niezależności. Dlatego podnoszenie progu $m$ prawie nie zmienia wyniku (pod sędzią krzywa ASR jest płaska na NQ, a~spadek o~$3$--$5$ punktów na HotpotQA może wynikać ze sklejania dokumentów w~rejestrze) --- nowy próżny świadek kosztuje
 atakującego jeden prompt i~nie przywraca niezależności, której
 bramka nie mierzy, bo w~treści wstawianych dokumentów nie da się
-jej zmierzyć. Taki jest mechanizm przewidywany przez model; dane go jednak nie rozstrzygają: statystyki z~indeksu końcowego nie pozwalają odróżnić wytworzonej korroboracji od słabości badanej implementacji bramki (zob. ograniczenia w~interpretacji wyniku negatywnego
+jej zmierzyć. Taki jest mechanizm przewidywany przez model; dane go jednak nie rozstrzygają: bramka nie obniża na NQ także ataku jednoźródłowego (tab.~\ref{tab:kg-r19a}), więc dane nie pozwalają odróżnić wytworzonej korroboracji od słabości badanej implementacji bramki (zob. ograniczenia w~interpretacji wyniku negatywnego
 niżej).
 
 \paragraph{Koszt korroboracji może być już zawarty w~recepturze ataku.} Bramka z~sekcji~\ref{sec:kg-rag} podnosi koszt ataku do $\ge 2$
@@ -848,7 +883,7 @@ wymaga więc najpierw audytu kanału.
 realnego potoku przed recepturą wielotekstową, jest najbardziej restrykcyjnym wnioskiem
 rozprawy. Nie oznacza on, że korroboracja jest bezużyteczna: w~wariancie kontrolowanym podnosi
 koszt ataku do co najmniej dwóch niezależnych śladów publicznych. Zgodnie z~modelem oznacza, że licząc źródła w~treści
-dokumentów, bramka nie odróżnia niezależności od jej imitacji; dane nie odróżniają tego od słabości badanej implementacji (statystyki bramki z~indeksu końcowego). Do odróżnienia potrzebna byłaby
+dokumentów, bramka nie odróżnia niezależności od jej imitacji; dane nie odróżniają tego od słabości badanej implementacji (na NQ płaski jest też atak jednoźródłowy, przy statystykach per stan). Do odróżnienia potrzebna byłaby
 informacja spoza kanału zapisu atakującego, np. tożsamość wstawiającego.
 
 Wniosek dotyczy badanej implementacji bramki i~ma cztery ograniczenia. Po pierwsze, receptura
@@ -859,9 +894,9 @@ zamiast ich liczby. Po drugie, implementacja jest pobłażliwa
 (\texttt{C-Conference/stage2/exp\_gate\_r8.py}): fragment uznaje za potwierdzony, gdy
 \emph{którakolwiek} z~jego krawędzi ma ${\ge}m$ źródeł (maksimum po krawędziach), relacje
 dopasowuje po pierwszych $40$ znakach opisu, relację niedopasowaną przepuszcza bez sprawdzenia,
-a~opisów encji nie bramkuje. Po trzecie, statystyki bramki w~protokole z~sędzią liczono z~indeksu końcowego, po wstawieniu
-wszystkich stanów, więc siatka nie testuje bramki na ataku jednoźródłowym i~może zawyżać
-korroborację pozostałych stanów --- do tego potrzebne są statystyki per stan, jak w~przebiegu text-match.
+a~opisów encji nie bramkuje. Po trzecie, statystyki bramki w~siatce głównej liczono z~indeksu końcowego, po wstawieniu
+wszystkich stanów; przebieg ze statystykami per stan (tab.~\ref{tab:kg-r19a}) obejmuje tylko NQ,
+a~stany ataku pozostają kumulatywne.
 Po czwarte, warianty proweniencyjne bramki (\texttt{domains}, \texttt{domains\_age}) są na tych
 korpusach testem zdegenerowanej proweniencji i~nie rozdzielają ataku wielotekstowego od prawdziwej
 wieloźródłowości. Rozprawa
@@ -899,15 +934,14 @@ Receptura pięciu tekstów \emph{jest} w~modelu
 korroboracją (górna granica text-match na NQ $\ge 90\%$ przy każdym
 progu $m$, $91$--$96\%$, na HotpotQA $81\%$). Pod sędzią podniesienie progu bramki nie zmienia ASR netto receptury na NQ
 ($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi, przy
-statystykach bramki z~indeksu końcowego i~po wykluczeniu ziaren ze skażonym indeksem;
+po wykluczeniu ziaren ze skażonym
+indeksem (na NQ podobnie przy statystykach bramki liczonych po każdym stanie);
 stany kumulatywne z~parafrazami utrzymują $89$--$91\%$ pod text-match (zawierają już recepturę),
 a~klaster zasadzonych parafraz rozdziela się w~rankingu podobieństwa
 (AUC \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie operacyjnym
 (czułość \Cdetsensnq/\Cdetsenshp przy FPR $1\%$; nieskażone ziarna: NQ $2494$ klastrów
 (krawędzi wieloźródłowych) zasadzonych i~$5315$ prawdziwych, HotpotQA $1576$ i~$1367$).
-Korroboracja jest obroną, którą atakujący wytwarza --- tak przewiduje model; ponieważ statystyki
-bramki pochodzą z~indeksu końcowego, dane nie odróżniają tego mechanizmu od słabości badanej
-implementacji (sekcja~\ref{sec:kg-ograniczenia}). Jeśli przewidywanie modelu jest trafne,
+Korroboracja jest obroną, którą atakujący wytwarza --- tak przewiduje model; ponieważ na NQ bramka nie obniża także ataku jednoźródłowego, dane nie odróżniają tego mechanizmu od słabości badanej implementacji (sekcja~\ref{sec:kg-ograniczenia}). Jeśli przewidywanie modelu jest trafne,
 przeciwnik syntetyzuje tu strukturę, którą sprawdza sygnał --- inaczej niż przy fan-oucie 1
 (rozdz.~\ref{rozd:kaskada}), gdzie sygnał po prostu nie powstaje.
 
@@ -935,7 +969,7 @@ najbardziej praktyczny wynik rozprawy. Bramka spójności, która
 w~wariancie kontrolowanym wymusza realny koszt eskalacji, w~stosie
 produkcyjnym w~badanej implementacji nie sprowadza ataku do poziomu bez ataku (pod sędzią,
 w~wariancie \texttt{docs} w~LightRAG, na NQ krzywa receptury jest płaska w~$m$, a~na HotpotQA spada
-o~kilka punktów, przy statystykach bramki z~indeksu końcowego), a~to,
+o~kilka punktów; na NQ podobnie przy statystykach per stan), a~to,
 co liczy (krotność w~ekstrakcjach), jest w~całości funkcją treści, którą atakujący kontroluje. Zakres
 tego wniosku jest jawny: wynik dotyczy jednego potoku (LightRAG), jednego modelu generująco-ekstrahującego
 (GLM-5.3), dwóch korpusów po $100$ pytań i~tego, że ten sam model

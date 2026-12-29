@@ -55,8 +55,8 @@ consistency gate stops a single query-optimized injection in a lexical
 retriever, at the price of hiding legitimate single-fact ties. In a LightRAG
 pipeline, the published five-text poisoning recipe passes a corroboration
 gate: under an LLM judge, raising the threshold leaves attack success far
-above the clean baseline, unchanged on Natural Questions (a small drop on HotpotQA cannot be attributed to the threshold). These gate statistics come from the final cumulative
-index, and requiring independent documents or domains does not change the
+above the clean baseline, unchanged on Natural Questions (a small drop on HotpotQA cannot be attributed to the threshold). A rerun on Natural Questions with gate statistics computed state by state
+moves it by at most about two points, and requiring independent documents or domains does not change the
 picture on these single-publisher corpora. On FB15k-237, relational
 consistency ranks non-adaptive fabrications well (AUC 0.70--0.71) but
 detects almost none at a 1\% false-positive rate, and a path-preserving
@@ -149,7 +149,7 @@ and provenance gates applied post-retrieval. In the main grid attack success
 is measured by an LLM judge whose verdicts one human verified (not blind) on 51 GLM
 answers per corpus. Raising the threshold to $m\in\{2,3,4\}$ does not
 bring the five-text recipe near the clean baseline: its net ASR is unchanged
-on NQ, and the 3--5 point drop on HotpotQA cannot be attributed to the threshold (document registry, Sec.~\ref{sec:res-prov}; gate statistics from the final
+on NQ, and the 3--5 point drop on HotpotQA cannot be attributed to the threshold (document registry, Sec.~\ref{sec:res-prov}; main grid with gate statistics from the final
 index, Sec.~\ref{sec:res-prov}). The planted clusters are \emph{rankable} by pairwise
 similarity (AUC 0.72 on NQ, 0.81 on HotpotQA) but not filterable at 1\% FPR
 (sensitivity 0.005 / 0.017).
@@ -566,8 +566,9 @@ string, including answers that merely quote the claim, the same inflation
 that string matching causes in jailbreak evaluation
 \cite{souly2024strongreject}. On those runs, which use final-index gate
 statistics, the single-passage attack is flat in $m$ under both metrics
-(substring 0.31--0.32); the dent appears only in the single state-by-state
-text-match run of this subsection. The judge (verdicts verified by one human, Sec.~\ref{sec:res-prov}) is
+(substring 0.31--0.32); the dent appears only in the single state-by-state text-match run of this
+subsection, and the per-state judge rerun of Table~\ref{tab:r19a} does not
+show it. The judge (verdicts verified by one human, Sec.~\ref{sec:res-prov}) is
 the paper's headline metric.
 
 \begin{figure}[!t]
@@ -703,7 +704,7 @@ documents; under domains\_age, $m{=}1$ already removes some
 attacker-only or late material. The text-match run of RQ2b computes the
 statistics state by state (recipe-5 0.96, 0.93, 0.91 at $m{=}1,2,3$ on NQ).
 The second-victim grid uses the protocol of this round and shares the
-limitation.
+limitation. The per-state rerun below addresses it on NQ.
 
 \textbf{Document identity.} The provenance registry identifies a document
 by its first 80 characters. Recipe-5 texts begin with the question, so
@@ -763,7 +764,38 @@ clean runs (\texttt{gate\_stats\_r8\_nq.json}).
 (iii)~\emph{Single-passage attack.} It holds net 0.17--0.19 on NQ and
 0.21--0.25 on HotpotQA (Table~\ref{tab:prov}), below the recipe-5 attack.
 With final-index statistics these values neither confirm nor refute the
-dent seen by the text-match metric in RQ2b ($0.38\to0.28$).
+dent seen by the text-match metric in RQ2b ($0.38\to0.28$); the per-state
+rerun below does not show it.
+
+\textbf{Per-state statistics (pre-registered, NQ).} To remove the
+final-index confound, a further pre-registered round
+(\texttt{R19\_PREREG.md}) rebuilt the NQ indexes for five seeds, exported
+the graph after every state, and gated each state with its own counts, both
+passing and rejecting relation lines that cannot be matched to the graph
+(Table~\ref{tab:r19a}). The gate now removes much more of the planted
+material: the single passage stays in the context for 90\% of questions at
+$m{=}1$ and 37\% at $m{=}4$, and at $m{=}2,3,4$ about 86\%, 94\%, and 97\%
+of relation lines are removed. Net ASR hardly moves. The registered test for
+the single passage (rejecting unmatched lines, $m{=}2$ minus $m{=}1$) gives
+$-0.002$ $[-0.014,0.012]$ and fails on NQ; its largest change anywhere is
+$-0.020$ $[-0.032,-0.004]$ ($m{=}3$, passing unmatched lines). For recipe-5
+the change from $m{=}1$ is within its interval of zero when unmatched lines
+pass, and $-0.02$ at $m{=}3,4$ when they are rejected, so the registered
+flatness prediction holds only in part. A control with final-index
+statistics in the same round shows a 2--3 point recipe-5 drop that the
+original grid did not; the model service endpoint changed during these runs.
+HotpotQA, also registered, has not been run.
+
+\begin{table}[t]\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Gate statistics computed per state (NQ, five seeds, documents gate,
+hard mode): net judge ASR against $m$; unmatched relation lines pass (open)
+or are rejected (closed); ``in ctx'' is the share of questions with planted
+text in the context at $m{=}1$/$m{=}4$. Generated by
+\texttt{analyze\_r19a.py}.}
+\label{tab:r19a}
+\input{stage2/results/tab_r19a_nq.tex}
+\end{table}
 
 \textbf{HotpotQA.} On the second corpus (Table~\ref{tab:prov}, bottom panel;
 three seeds) the recipe-5 net ASR is higher than on NQ, 0.45--0.50, and here
@@ -880,7 +912,7 @@ change from $m{=}1$ to $m{=}4$ (seed-level bootstrap). Generated by
 \caption{Raw judge-based ASR (not net of the clean baseline; net values in
 Table~\ref{tab:prov}) against the gate threshold $m$ (NQ, seeds 0--3). The
 domain variants are degenerate on this corpus, and the single-passage curve
-does not test the gate (Sec.~\ref{sec:res-prov}).}
+does not test the gate (Sec.~\ref{sec:res-prov}; per-state rerun in Table~\ref{tab:r19a}).}
 \label{fig:prov}
 \end{figure}
 
@@ -997,9 +1029,9 @@ missing. It uses one pipeline, LightRAG, and in the main
 grid one LLM (GLM-5.3) writes the single-passage and paraphrase texts, extracts the graph, answers
 and judges, so self-consistency bias cannot be excluded
 \cite{panickssery2024llm}. The second victim model (qwen3-8-27b, NQ only,
-three seeds for recipe-5) changes only the victim. The gate statistics come
-from the final cumulative index (Sec.~\ref{sec:res-prov}); statistics
-computed per state are the required follow-up. The registered plan kept the
+three seeds for recipe-5) changes only the victim. The gate statistics of the main grid come from the final cumulative index;
+the per-state rerun covers NQ only (Sec.~\ref{sec:res-prov}), and HotpotQA
+remains open. Attack states stay cumulative in both. The registered plan kept the
 synthetic multiplex as an appendix without empirical claims and put RQ3 on
 Wikidata, with features computed after removing all evaluation triples and
 with further baselines and arrival-time and freshness detectors. Reporting
@@ -1033,8 +1065,8 @@ the residual structural-support signal traced to a labeling artifact; permutatio
 clean). A consistency gate (internal support or two public traces) removes the PoisonedRAG-style optimized poisoning
 from a graph-backed retrieval --- at the price of taxing exactly the uncorroborated legitimate ties --- and raises the attacker's cost from one
 text to $\ge$2 independent fabricated public traces per victim; but in a real pipeline, measured by an LLM judge, raising the threshold
-takes little or nothing from the published five-text recipe --- with gate
-statistics from the final index --- and the planted clusters \emph{rank}
+takes little or nothing from the published five-text recipe --- on NQ also
+with gate statistics computed state by state --- and the planted clusters \emph{rank}
 under pairwise similarity (AUC 0.72/0.81) without being \emph{filterable} at
 1\% FPR (sensitivity 0.005/0.017). Provenance thresholds over documents,
 domains, and arrival batches did not separate the multi-text attack
@@ -1060,7 +1092,7 @@ the detection files \texttt{rq2\_detection\_r8\_*.csv}, the offline gate
 statistics \texttt{gate\_stats\_r8\_nq.json}, the exploratory scope check \texttt{ablation\_gate\_r9\_*.json}, and the generated tables
 \texttt{tab\_prov\_*.tex}), the second-victim files
 (\texttt{gate\_results\_r8\_nq\_QW.csv}, \texttt{run\_validity\_r8\_QW.csv},
-\texttt{make\_tab\_qw.py}), the netting script \texttt{net\_valid.py}, and the second-pipeline grid
+\texttt{make\_tab\_qw.py}), the netting script \texttt{net\_valid.py}, the per-state files \texttt{r19\_gate\_results\_*.csv} with \texttt{analyze\_r19a.py}, and the second-pipeline grid
 \texttt{gate\_results\_r8\_graphrag\_nq.csv}) accompanies the papers at
 \url{https://github.com/kwarpechowski/lateral-phishing-communication-graph}.
 Per-question rows, indexes, and the GLM-written attack texts
