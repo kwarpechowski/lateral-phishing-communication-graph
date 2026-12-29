@@ -60,50 +60,5 @@ def fig_stealth():
     save(fig, "fig_stealth")
 
 
-def fig_rhythm():
-    d = pd.read_csv(RES / "r29_local_decomp.csv")
-    fig, axes = plt.subplots(1, 2, figsize=(COL, 1.9), sharey=True)
-    ks, labels = [1, 2, 3, 5, 999], ["1", "2", "3", "5", "∞"]
-    vol = a_parts()
-    vol = vol[vol.detector == "compa"].groupby(["timing", "K"]).auc.mean()
-    for ax, timing, title in zip(axes, ["det", "emp2"], ["det", "emp"]):
-        for feat, name, color, marker in [("hop1", "all local", BLUE, "o"), ("rhythm", "rhythm bit alone", RED, "D"),
-                                          ("degrees", "degrees alone", GREY, "s")]:
-            s = d[(d.timing == timing) & (d.features == feat)].set_index("K").auc.loc[ks]
-            ax.plot(labels, s, color=color, marker=marker, ms=3, lw=1, label=name)
-        ax.plot(labels, vol.loc[timing].loc[ks], color=GREEN, marker="^", ms=3, lw=1, ls="--", label="volume")
-        ax.axhline(0.5, color="black", lw=0.6, ls=":")
-        ax.set_title(title, fontsize=8)
-        ax.set_xlabel("$K$")
-    axes[0].set_ylabel("AUC")
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=2, bbox_to_anchor=(0.55, 1.22))
-    fig.tight_layout(pad=0.3)
-    save(fig, "fig_rhythm")
-
-
-def fig_artifacts():
-    d = pd.read_csv(RES / "r29_volume_artifacts.csv").set_index(["dataset", "rezym"])
-    graphs = [("enron", "Enron"), ("college", "CollegeMsg"), ("eu_temporal", "Eu-core")]
-    regimes = [("blast_det", "blast"), ("stealthy_det", "stealthy det"), ("stealthy_emp", "stealthy emp"),
-               ("adaptive_unbounded", "own-activity"), ("adaptive_bounded", "own, ≤7 d")]
-    rows = [(f"{gn}: {rn}", d.loc[(g, r)]) for g, gn in graphs for r, rn in regimes if (g, r) in d.index]
-    assert len(rows) == 14
-    fig, ax = plt.subplots(figsize=(COL, 3.0))
-    y = np.arange(len(rows))[::-1]
-    for col, name, color, marker in [("auc_vol", "volume (three inputs)", GREEN, "^"),
-                                     ("auc_n_sv_only", "count to this recipient", BLUE, "o"),
-                                     ("auc_n_sb_only", "count in this bucket", ORANGE, "s")]:
-        ax.scatter([r[col] for _, r in rows], y, s=16, color=color, marker=marker, label=name)
-    ax.set_yticks(y, [n for n, _ in rows], fontsize=6.3)
-    ax.grid(axis="y", lw=0.3, alpha=0.5)
-    ax.axvline(0.5, color="black", lw=0.6, ls=":")
-    ax.set_xlim(0.45, 1.0)
-    ax.set_xlabel("AUC (joint split, post hoc)")
-    ax.legend(loc="lower center", bbox_to_anchor=(0.3, 1.0), ncol=2)
-    save(fig, "fig_artifacts")
-
-
 if __name__ == "__main__":
     fig_stealth()
-    fig_rhythm()
-    fig_artifacts()

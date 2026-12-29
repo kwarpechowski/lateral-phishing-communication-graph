@@ -52,16 +52,16 @@ baselines, alert rate).
 |---|---|---|---|
 | Table 3, default cascade under three splits: time only, 1-hop, context, volume | `exp_cascade.py` (no argument, `cascade`, `joint`) | cascade split `R19_PREREG.md` (C), joint split `R20_PREREG.md`; victim split: none | `exp_cascade_weeks3_perseed.csv` (victim), `exp_cascade_r19cascade_weeks3_perseed.csv`, `exp_cascade_r20joint_weeks3_perseed.csv` (means over seeds; 1-hop = `tab_1hop`) |
 | Table 3: static and temporal GNN rows | `exp_r27.py hier` | `R27_PREREG.md` | `r27_hier_summary.csv` |
-| Table 6, blast and adaptive rows: SNAP, tabular detectors (1-hop and windowed volume included) | `exp_r24_real.py tab` | `R24_PREREG.md` | `r24_perseed.csv`, `r24_summary.csv` |
-| Table 6, blast and adaptive rows: all Enron cells, SNAP GNN | `exp_r27_parse.py`, `exp_r27.py tab` and `gnn` | `R27_PREREG.md` | `r27_real_perseed.csv`, `r27_real_summary.csv` |
-| Table 6, stealthy det and emp rows (all graphs, all detectors) | `exp_r28.py tab` and `gnn` | `R28_PREREG.md` (B) | `r28_real_summary.csv` |
+| Table 4, blast and adaptive rows: SNAP, tabular detectors (1-hop and windowed volume included) | `exp_r24_real.py tab` | `R24_PREREG.md` | `r24_perseed.csv`, `r24_summary.csv` |
+| Table 4, blast and adaptive rows: all Enron cells, SNAP GNN | `exp_r27_parse.py`, `exp_r27.py tab` and `gnn` | `R27_PREREG.md` | `r27_real_perseed.csv`, `r27_real_summary.csv` |
+| Table 4, stealthy det and emp rows (all graphs, all detectors) | `exp_r28.py tab` and `gnn` | `R28_PREREG.md` (B) | `r28_real_summary.csv` |
 | Background level (text) | `exp_r28.py a` | `R28_PREREG.md` (A; level 20 is descriptive) | `r28_a_summary.csv` (`level` 20 and 60, `det`, `joint`) |
 | First Gate 3 study (text) | `exp_r29.py c` | `R29_PREREG.md` (C) | `r29_inc_summary.csv` (FPR: range over the five regimes of `fpr` times 1000; Def.: `share` at `regime=default`; St.: largest `share` over regimes 1, 2, 3) |
 | Paired differences, stealthy attacker (text) | `r29_analyze.py` | `R29_PREREG.md` (A) | `r29_contrasts.csv` (block A) |
 | Delay (text) | `exp_r29.py dly` | `R29_PREREG.md` (A) | `r29_dly_summary.csv` (`split=joint`) |
-| Table 7, adapting attackers on real graphs; rhythm-keeping attacker (text) | `exp_r30.py c` and `c3` | `R30_PREREG.md` (C) | `r30_c_summary.csv`, `r30_c3_summary.csv` |
-| Table 8, Gate 3 by traffic volume and testbed; daggered rows from R31 | `exp_r30.py a` and `b`; `exp_r31.py a_syn` and `a_real` | `R30_PREREG.md` (A, B) | `r30_a_summary.csv`, `r30_b_summary.csv`, `r31_a_syn_summary.csv`, `r31_a_real_summary.csv` |
-| Table 4, gates by setting | none (summary) | | |
+| Table 6, adapting attackers on real graphs; rhythm-keeping attacker (text) | `exp_r30.py c` and `c3` | `R30_PREREG.md` (C) | `r30_c_summary.csv`, `r30_c3_summary.csv` |
+| Table 7, Gate 3 by traffic volume and testbed; daggered rows from R31 | `exp_r30.py a` and `b`; `exp_r31.py a_syn` and `a_real` | `R30_PREREG.md` (A, B) | `r30_a_summary.csv`, `r30_b_summary.csv`, `r31_a_syn_summary.csv`, `r31_a_real_summary.csv` |
+| Table 8, gates by setting | none (summary) | | |
 | Table 5, time-matched evaluation | `exp_r31.py b_real` and `b_syn` | `R31_PREREG.md` (B) | `r31_b_summary.csv` |
 | Decoys against the rolling threshold (text) | `exp_r31.py c` | `R31_PREREG.md` (C) | `r31_c_summary.csv`, `r31_c_drops.csv` |
 | Why the script differs (text) | `exp_r31.py d` | `R31_PREREG.md` (D) | `r31_d_summary.csv` |
@@ -73,7 +73,7 @@ Tables 1 (attacker assumptions) and 2 (pass criteria) have no run of their own. 
 `A-Journal/tdsc/make_figures.py` from the same result files. R30 and R31 are reproduced with `experiments/exp_r30.py all`, `experiments/exp_r31.py all` and their
 `r30_analyze.py` and `r31_analyze.py`; the preregistrations record the changes made before the runs.
 
-In Table 6, "1-hop (j, past)" is `tab_1hop`, `variant=strict`, `split=joint`, "Context (j, past)" is `tab_ctx` with the
+In Table 4, "1-hop (j, past)" is `tab_1hop`, `variant=strict`, `split=joint`, "Context (j, past)" is `tab_ctx` with the
 same selection, and "Vol. sens." is `sens` of `compa`; the other columns use `variant=base`.
 
 `A-Journal/tnsm/make_figures.py` and `figures/fig_split.pdf` belong to an earlier draft of the TNSM version.
@@ -176,11 +176,11 @@ export PYTHONHASHSEED=0 OMP_NUM_THREADS=1
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py cascade
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py joint
-# Table 9, the stealth tables and the delay study; synthetic organization only
+# Stealth results, first Gate 3 study and the delay study; synthetic organization only
 .venv-r18/bin/python experiments/exp_r29.py all
 .venv-r18/bin/python experiments/r29_analyze.py
-# Table 4 stealthy rows and Table 7; needs data/realgraphs and data/enron_dedup
-# (R30, Tables 6 and 10: experiments/exp_r30.py all; experiments/r30_analyze.py)
+# Table 4 stealthy rows and background level; needs data/realgraphs and data/enron_dedup
+# (R30 and R31, Tables 5-7: experiments/exp_r30.py all, exp_r31.py all and their analyze scripts)
 .venv-r18/bin/python experiments/run_r28.py
 .venv-r18/bin/python experiments/r28_analyze.py
 # Table 3 GNN rows, Table 4 blast and adaptive rows, new organizations, legitimate waves, density sweep
