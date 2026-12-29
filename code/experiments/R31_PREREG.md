@@ -115,3 +115,20 @@ niezależnego przeglądu przed startem.
 3. **Blok D, czynniki** są cztery, nie trzy, bo skrypt czyta też inne dane: dane (surowy log / rdzeń), wybór tygodni,
    cechy z historią, iniektor. Liczymy protokół skryptu, każdą pojedynczą zmianę i wszystkie cztery naraz. Próg i
    sposób liczenia alarmów są we wszystkich konfiguracjach takie jak w skrypcie.
+
+## Zmiany po przeglądzie kodu (przed przebiegami; widziane tylko próby na ziarnie 99)
+
+4. **Blok C, porównanie parami:** wiadomości legalne i ataki tygodnia pracy zachowują wzajemną kolejność przy każdym
+   poziomie wabików (klucze losowe); wcześniej przetasowanie zmieniało się z poziomem. Konta wabików w losowej
+   kolejności.
+5. **H31-B1 jest spełniona z konstrukcji** (stała proporcja w kubełku), więc to sprawdzenie próbkowania, nie dowód.
+   Artykuł ma to mówić. Komplet to 41 komórek.
+6. **Blok B pomija część ataków** (w próbie od 0% do 90%), więc rankingi dopasowane dotyczą ataków z chwil o większym
+   ruchu. Zapisujemy udział pominiętych i liczbę kampanii po każdej stronie i podajemy je obok rankingów.
+7. **H31-C2:** „spadek mniejszy niż o jedną czwartę” oznacza średnią po > 75% wartości bez wabików **i** górną granicę
+   spadku < 25% tej wartości.
+8. **Test zgodności** obejmuje protokół bloku A na grafach realnych (identyczne z R30). Dla bloku B testu „bez
+   dopasowania odtwarza R30” nie robimy: zmienia się zbiór przykładów, więc nie ma czego odtwarzać; zamiast tego
+   proporcja i rozłączność są sprawdzane asercjami w kodzie.
+9. **Blok D** liczy 10 ziaren; domyślne uruchomienie skryptu używa 5, więc wiersz „tool” nie musi być identyczny z
+   raportami w `results/tool/` (tam także 10 ziaren).
