@@ -66,7 +66,6 @@ baselines, alert rate).
 | Decoys against the rolling threshold (text) | `exp_r31.py c` | `R31_PREREG.md` (C) | `r31_c_summary.csv`, `r31_c_drops.csv` |
 | Why the script differs (text) | `exp_r31.py d` | `R31_PREREG.md` (D) | `r31_d_summary.csv` |
 | Released script on two public logs (text) | `tool/acceptance_test.py LOG --seeds 10` | none (post hoc) | `tool/college.json`, `tool/eu_temporal.json` |
-| Firms unseen in training (text) | `exp_r27.py` (`org`) | `R27_PREREG.md` | `r27_org_summary.csv` |
 | Table 9, what the evidence supports | none (summary) | | |
 
 Tables 1 (attacker assumptions) and 2 (pass criteria) have no run of their own. The figures are drawn by
