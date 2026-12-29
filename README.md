@@ -42,7 +42,7 @@ in Polish. They were committed to this repository before the corresponding runs,
 ## Paper A: what produces what
 
 All paths in this section are relative to `code/`. "Summary" means the committed file that the paper's number is
-read from. The current text rests on runs R19-R20 (Table 2), R24, R27, R28 and R29; other runs belong to
+read from. The current text rests on runs R19-R20 (Table 3), R24, R27, R28 and R29; other runs belong to
 earlier versions of paper A and to papers B and C. The paper presents a three-gate acceptance test (leakage, cheap
 baselines, alert rate).
 
@@ -50,24 +50,27 @@ baselines, alert rate).
 
 | Paper item | Producing scripts (`experiments/`) | Preregistration | Summary (`results/`) |
 |---|---|---|---|
-| Table 2, default cascade under three splits: time only, 1-hop, context, volume | `exp_cascade.py` (no argument, `cascade`, `joint`) | cascade split `R19_PREREG.md` (C), joint split `R20_PREREG.md`; victim split: none | `exp_cascade_weeks3_perseed.csv` (victim), `exp_cascade_r19cascade_weeks3_perseed.csv`, `exp_cascade_r20joint_weeks3_perseed.csv` (means over seeds; 1-hop = `tab_1hop`) |
-| Table 2: static and temporal GNN rows | `exp_r27.py hier` | `R27_PREREG.md` | `r27_hier_summary.csv` |
-| Table 3, blast and adaptive rows: SNAP, tabular detectors (1-hop and windowed volume included) | `exp_r24_real.py tab` | `R24_PREREG.md` | `r24_perseed.csv`, `r24_summary.csv` |
-| Table 3, blast and adaptive rows: all Enron cells, SNAP GNN | `exp_r27_parse.py`, `exp_r27.py tab` and `gnn` | `R27_PREREG.md` | `r27_real_perseed.csv`, `r27_real_summary.csv` |
-| Table 3, stealthy det and emp rows (all graphs, all detectors) | `exp_r28.py tab` and `gnn` | `R28_PREREG.md` (B) | `r28_real_summary.csv` |
-| Table 4, stealthy attacker on the study organization | `exp_r29.py a` | `R29_PREREG.md` (A) | `r29_a_summary.csv` (`split=joint`; the paper's `emp` is `timing=emp2` in the file) |
-| Table 5, background level | `exp_r28.py a` | `R28_PREREG.md` (A; level 20 is descriptive) | `r28_a_summary.csv` (`level` 20 and 60, `det`, `joint`) |
-| Table 6, alert thresholds | `exp_r29.py c` | `R29_PREREG.md` (C) | `r29_inc_summary.csv` (FPR: range over the five regimes of `fpr` times 1000; Def.: `share` at `regime=default`; St.: largest `share` over regimes 1, 2, 3) |
-| Table 7, what the evidence supports | none (summary of Tables 3, 4 and 6) | | |
+| Table 3, default cascade under three splits: time only, 1-hop, context, volume | `exp_cascade.py` (no argument, `cascade`, `joint`) | cascade split `R19_PREREG.md` (C), joint split `R20_PREREG.md`; victim split: none | `exp_cascade_weeks3_perseed.csv` (victim), `exp_cascade_r19cascade_weeks3_perseed.csv`, `exp_cascade_r20joint_weeks3_perseed.csv` (means over seeds; 1-hop = `tab_1hop`) |
+| Table 3: static and temporal GNN rows | `exp_r27.py hier` | `R27_PREREG.md` | `r27_hier_summary.csv` |
+| Table 4, blast and adaptive rows: SNAP, tabular detectors (1-hop and windowed volume included) | `exp_r24_real.py tab` | `R24_PREREG.md` | `r24_perseed.csv`, `r24_summary.csv` |
+| Table 4, blast and adaptive rows: all Enron cells, SNAP GNN | `exp_r27_parse.py`, `exp_r27.py tab` and `gnn` | `R27_PREREG.md` | `r27_real_perseed.csv`, `r27_real_summary.csv` |
+| Table 4, stealthy det and emp rows (all graphs, all detectors) | `exp_r28.py tab` and `gnn` | `R28_PREREG.md` (B) | `r28_real_summary.csv` |
+| Table 5, stealthy attacker on the study organization | `exp_r29.py a` | `R29_PREREG.md` (A) | `r29_a_summary.csv` (`split=joint`; the paper's `emp` is `timing=emp2` in the file) |
+| Table 7, background level | `exp_r28.py a` | `R28_PREREG.md` (A; level 20 is descriptive) | `r28_a_summary.csv` (`level` 20 and 60, `det`, `joint`) |
+| Table 9, alert thresholds | `exp_r29.py c` | `R29_PREREG.md` (C) | `r29_inc_summary.csv` (FPR: range over the five regimes of `fpr` times 1000; Def.: `share` at `regime=default`; St.: largest `share` over regimes 1, 2, 3) |
+| Table 6, paired differences, stealthy attacker | `r29_analyze.py` | `R29_PREREG.md` (A) | `r29_contrasts.csv` (block A) |
+| Table 8, delay | `exp_r29.py dly` | `R29_PREREG.md` (A) | `r29_dly_summary.csv` (`split=joint`) |
+| Table 10, released script on two public logs (post hoc) | `tool/acceptance_test.py LOG --seeds 10` | none | `tool/college.json`, `tool/eu_temporal.json` |
+| Table 11, what the evidence supports | none (summary) | | |
+| Table 12, firms unseen in training | `exp_r27.py` (`org`) | `R27_PREREG.md` | `r27_org_summary.csv` |
 
-Tables 1 (pass criteria) and 8 (arithmetic on the rates of Table 6) have no run of their own.
+Tables 1 (pass criteria) and 2 (attacker assumptions) have no run of their own. The figures are drawn by
+`A-Journal/tdsc/make_figures.py` from the same result files.
 
-In Table 3, "1-hop (j, past)" is `tab_1hop`, `variant=strict`, `split=joint`, "Context (j, past)" is `tab_ctx` with the
+In Table 4, "1-hop (j, past)" is `tab_1hop`, `variant=strict`, `split=joint`, "Context (j, past)" is `tab_ctx` with the
 same selection, and "Vol. sens." is `sens` of `compa`; the other columns use `variant=base`.
 
-The current text has no figure. `fig_split`, shown in an earlier draft of the TNSM version, was removed;
-`A-Journal/tnsm/make_figures.py` and `figures/fig_split.pdf` are kept, and draw on the earlier R20 and R27 runs, in
-which the background grew with K.
+`A-Journal/tnsm/make_figures.py` and `figures/fig_split.pdf` belong to an earlier draft of the TNSM version.
 
 Detector names in the files: `compa` = volume, `compa_w` = windowed volume, `tab_1hop` / `hop1` = 1-hop (local
 features), `hop1_fresh` = 1-hop + freshness, `tab_ctx` / `ctx` = cascade context, `gnn` / `gnn_temporal` = temporal
@@ -96,7 +99,7 @@ Some values in the text are computed from the per-seed or part files but are not
 the margins of the local features over windowed volume and of the GNN over the local features (with their intervals);
 the average and maximum AUC lost between splits; the ranges of what the cascade statistics add to local features on
 the real graphs; and the share of sends from inactive accounts. The false alarms per detected event in the text is
-arithmetic on Table 2. The Enron core-account and delivery-event counts (1974 and about 561 000) are printed to the
+arithmetic on Table 3. The Enron core-account and delivery-event counts (1974 and about 561 000) are printed to the
 run logs, which are not committed.
 
 ## Reproducing paper A
@@ -163,17 +166,17 @@ The R29 runs also skip existing part files (`results/r29_parts`); they use only 
 ```bash
 cd code
 export PYTHONHASHSEED=0 OMP_NUM_THREADS=1
-# Table 2, tabular detectors
+# Table 3, tabular detectors
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py cascade
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py joint
-# Tables 4 and 6 and the delay study; synthetic organization only
+# Tables 5 and 9 and the delay study; synthetic organization only
 .venv-r18/bin/python experiments/exp_r29.py all
 .venv-r18/bin/python experiments/r29_analyze.py
-# Table 3 stealthy rows and Table 5; needs data/realgraphs and data/enron_dedup
+# Table 4 stealthy rows and Table 7; needs data/realgraphs and data/enron_dedup
 .venv-r18/bin/python experiments/run_r28.py
 .venv-r18/bin/python experiments/r28_analyze.py
-# Table 2 GNN rows, Table 3 blast and adaptive rows, new organizations, legitimate waves, density sweep
+# Table 3 GNN rows, Table 4 blast and adaptive rows, new organizations, legitimate waves, density sweep
 .venv-r18/bin/python experiments/run_r24.py                 # SNAP tabular; needs Enron maildir for its Enron jobs
 .venv-r18/bin/python experiments/run_r27.py                 # needs data/enron_dedup
 .venv-r18/bin/python experiments/r24_analyze.py

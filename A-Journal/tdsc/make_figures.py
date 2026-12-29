@@ -179,23 +179,6 @@ def fig_alerts():
     save(fig, "fig_alerts")
 
 
-def fig_fanout():
-    d = pd.read_csv(RES / "r27_fanout_summary.csv")
-    d = d[d.split == "joint"]
-    fig, ax = plt.subplots(figsize=(COL, 2.0))
-    for det, name, color, marker in [("COMPA", "volume", GREEN, "^"), ("temporalny-GNN", "temporal GNN", RED, "D"),
-                                     ("reczny-kontekst", "cascade context", GREY, "s"),
-                                     ("hopper", "path-based", ORANGE, "v"), ("time_only", "time only", "black", "x")]:
-        s = d[d.detector == det].set_index("fanout").auc.loc[[1, 2, 3, 5]]
-        ax.plot(["1", "2", "3", "5"], s, color=color, marker=marker, ms=3.2, lw=1, label=name)
-    ax.axhline(0.5, color="black", lw=0.6, ls=":")
-    ax.set_ylim(0.38, 0.86)
-    ax.set_xlabel("recipients per compromised account")
-    ax.set_ylabel("AUC (joint split)")
-    ax.legend(ncol=3, loc="lower center", bbox_to_anchor=(0.45, 1.0))
-    save(fig, "fig_fanout")
-
-
 def fig_org():
     """Study organization and one injected default cascade (seed 0 of the generator)."""
     os.environ["R9_WEEKS"] = "3"
@@ -259,5 +242,4 @@ if __name__ == "__main__":
     fig_rhythm()
     fig_artifacts()
     fig_alerts()
-    fig_fanout()
     fig_org()

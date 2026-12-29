@@ -4,20 +4,20 @@ We submit the manuscript "Testing Header-Only Lateral Phishing Detectors Before 
 regular paper in IEEE Transactions on Dependable and Secure Computing.
 
 The paper addresses how to evaluate a security mechanism before it is relied on. Lateral phishing is sent from a
-compromised internal account and passes identity and reputation checks, and benchmark figures for header-only
-detectors of it are easy to overrate. We propose a three-gate acceptance test that an operator can run on its own
-header logs with injected attacks, and apply it to four detector families:
+compromised internal account and passes identity and reputation checks, and ranking scores of header-only detectors do
+not say whether they can be operated. We propose a three-gate acceptance test based on attacks injected into mail logs:
 
-- leakage: a split by recipient alone lets a classifier that sees only time reach AUC up to 0.99 on real graphs;
-- cheap baselines: volume counters lead on the real graphs, and local features lead on a synthetic organization; both
-  leads depend largely on how the attack mail was injected, and the rankings did not transfer between testbeds;
-- alert rate: thresholds set once on past traffic missed a budget of one false alarm per 1000 messages by up to 100
-  times; only one detector held it in every regime, and it notices few campaigns.
+- leakage: when campaigns are shared between training and test, a classifier that sees only time reaches AUC up to 0.99
+  on public communication graphs;
+- cheap baselines: volume counters and local features lead, largely because of how attack mail was injected, so the
+  rankings do not transfer between testbeds;
+- alert rate: on a synthetic organization, thresholds set once on growing counters miss the false-alarm budget by up to
+  100 times; the released script, run on two public logs, passes a different detector than on that organization.
 
 The paper does not propose a new learning architecture. Its contribution is the test with its pass criteria and a
-script that runs it on a header log, the evidence of what each gate catches, and the resulting advice on deploying such
-detectors. All attacks are injected into a synthetic organization and three public communication graphs, and the
-manuscript states this limit and the other threats to validity.
+script that runs it on a header log, the evidence of what each gate catches, and the limits of replay-based evaluation.
+All attacks are injected, they are not a model of measured attacker behavior, and the manuscript states this and the
+other threats to validity.
 
 An earlier version of this work was submitted to IEEE Transactions on Network and Service Management
 (TNSM-2026-13252), which declined it without review as outside its scope.

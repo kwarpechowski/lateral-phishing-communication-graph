@@ -240,10 +240,12 @@ def run(a):
     print("\nGate 1 (leakage): AUC of a control that sees only the time, recipient split -> joint split")
     for sc in a.scenarios:
         r, j = mean_ci(auc[(sc, "recipient", "time")]), mean_ci(auc[(sc, "joint", "time")])
-        ok = bool(j[1] <= 0.5 + a.control_margin) if np.isfinite(j[1]) else None
+        # the whole interval must lie near chance, so that few or noisy seeds cannot pass the gate
+        ok = (bool(0.5 - a.control_margin <= j[1] and j[2] <= 0.5 + a.control_margin)
+              if np.isfinite(j[1]) else None)
         out["gate1"][sc] = dict(recipient=r, joint=j, passed=ok)
         print(f"  {sc:12s} {r[0]:.2f} -> {j[0]:.2f} [{j[1]:.2f}, {j[2]:.2f}]  "
-              + {True: "ok", False: "WARNING: time alone separates attacks; distrust the AUC figures",
+              + {True: "ok", False: "WARNING: control not shown to be near chance; distrust the AUC figures",
                  None: "NOT EVALUABLE"}[ok])
     print("\nGate 2 (cheap baselines): AUC, joint split")
     others = [d for d in ("volume", "local") if d != a.candidate]  # the cheap baselines
@@ -284,7 +286,7 @@ def main():
     ap.add_argument("--budget", type=float, default=0.001, help="false alarms per legitimate message")
     ap.add_argument("--tolerance", type=float, default=2.0, help="gate 3: allowed multiple of the budget")
     ap.add_argument("--margin", type=float, default=0.0, help="gate 2: AUC the candidate must gain (lower CI)")
-    ap.add_argument("--control-margin", type=float, default=0.1, help="gate 1: allowed control AUC above 0.5")
+    ap.add_argument("--control-margin", type=float, default=0.1, help="gate 1: allowed distance of the control AUC from 0.5 (whole interval)")
     ap.add_argument("--json", help="write the aggregate report to this file")
     a = ap.parse_args()
     if a.weeks < 4:

@@ -3,8 +3,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[numbers,sort&compress]{natbib}
-\usepackage{amsmath,booktabs,multirow,graphicx,url,xcolor,tikz}
-\usetikzlibrary{arrows.meta,positioning}
+\usepackage{amsmath,booktabs,multirow,graphicx,url,xcolor}
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{figures/}}
 
@@ -25,15 +24,17 @@ bogdan.ksiezopolski@kozminski.edu.pl; pkuras@kozminski.edu.pl).}%
 
 \IEEEtitleabstractindextext{%
 \begin{abstract}
-Detectors of lateral phishing are easy to overrate. For header-only detection we apply a three-gate acceptance test to volume counters, local graph features, cascade
-statistics and a reduced temporal graph network on a synthetic organization and three real communication graphs with
-injected attacks. Gate~1, leakage: splitting by recipient alone lets a classifier that sees only time reach AUC up to
-0.99 on real graphs, against 0.41--0.76 when campaigns are held out too. Gate~2, cheap baselines: a volume counter leads in 13 of 14 attack regimes on real graphs, and local features
-beat volume on the synthetic organization; both leads rest largely on how attack mail is injected (recipients and pacing on real
-graphs, an ignored weekly rhythm on the synthetic one). Cascade statistics add nothing to the
-local features, and the network leads them by at most 0.08 AUC. Gate~3, alert rate: thresholds set once on past traffic missed a budget of one false alarm
-per 1000 messages by up to 100 times. Only the cascade context stayed within a factor of two in every
-regime, noticing at most 22\% of fan-out campaigns and 4\% of those limited to three messages.
+Header-only detectors of lateral phishing are usually compared by ranking scores, which do not say whether they can be
+operated. We propose an acceptance test, based on attacks injected into mail logs, with three gates: campaign leakage,
+cheap baselines and false-alarm rate. We apply it to a synthetic organization and three public communication graphs.
+When campaigns are shared between training and test, a classifier that sees only message time reaches AUC up to 0.99
+on the public graphs; holding campaigns out gives 0.41--0.76. Volume counters rank first in 13 of 14 public-graph
+regimes and local features beat volume on the synthetic organization, both largely because of how attack mail was
+injected. On the synthetic organization, thresholds set once on growing counters miss a budget of one false alarm per
+1000 messages by up to 100 times, and only a detector using cascade statistics stays within a factor of two in every
+attack regime, noticing at most 22\% of fast-spreading campaigns. The released test script, run on two public logs,
+passes a different detector, volume with a rolling threshold. Verdicts therefore should not be transferred between
+organizations.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -66,14 +67,22 @@ training and test?
 \item \textbf{Gate 3 (alert rate).} Can a threshold be set in advance that holds the false-alarm budget, and how many
 campaigns are noticed at it?
 \end{itemize}
-We apply the test to four detector families on a synthetic organization and three public communication graphs (Gate~3 on the synthetic organization only), and show
-what each gate catches. The detectors are deliberately standard, so that
+We apply the test to four detector families on a synthetic organization and three public communication graphs, with all
+attacks injected (the detailed Gate~3 study on the synthetic organization), and show what each gate catches. We also run the released script
+on two public logs. The detectors are deliberately standard, so that
 differences can be attributed to the data, the protocol and the attacker.
 
-In summary, the contributions are: a three-gate acceptance test with stated pass criteria and a script that runs it on
-a header log; a measurement of how much a time-only control gains from campaigns shared between training and test; an
-account of which properties of the injected attack produce the lead of the winning baseline on each testbed; a
-measurement of which threshold rules hold a false-alarm budget; and a measurement, on a sparse testbed, of what header features rank when the attack does not propagate.
+The contributions are:
+\begin{itemize}
+\item an acceptance test for header-only detectors, with stated pass criteria and a script that runs volume, local and
+context detectors on a header log;
+\item a measurement of campaign leakage: how much a time-only control gains when campaigns are shared between training
+and test;
+\item a comparison with cheap baselines that traces each winner's lead to named properties of the injected attack, and so
+shows what a replay-based comparison can and cannot establish;
+\item a study of how input windowing and threshold recalibration change the realized false-alarm rate and the share of
+campaigns noticed.
+\end{itemize}
 
 \section{Related Work}
 \textbf{Targeted and lateral phishing.} \citet{ho2019detecting} characterized lateral phishing from enterprise
@@ -81,7 +90,8 @@ accounts across 113~million messages and worked at an operating point below four
 earlier detector ranked credential spear phishing at low alert volume without labels~\citep{ho2017detecting}.
 \citet{cidon2019high} detected business email compromise in production. Behavioral defenses profile the sender:
 COMPA flags deviations of an account from its own history~\citep{egele2013compa}, related models profile email
-senders~\citep{stringhini2015thataint,duman2016emailprofiler,gascon2018reading}, and Hopper detects lateral movement by
+senders~\citep{stringhini2015thataint,duman2016emailprofiler,gascon2018reading}, a study of 159 compromised enterprise accounts found that attackers often dwell in them for days to
+weeks~\citep{shah2020attacker}, and Hopper detects lateral movement by
 reconstructing login paths and flagging those that switch credentials to reach otherwise inaccessible
 machines~\citep{ho2021hopper}. Content-based and hybrid detectors are
 surveyed in~\citep{birthriya2025detection} and exemplified by~\citep{bountakas2022helphed}; we use headers only.
@@ -92,9 +102,12 @@ time encoding can match TGN on link prediction~\citep{cong2023graphmixer}. Work 
 
 \textbf{Security operations.} Temporal graph models are used to predict the next victim from security
 alerts~\citep{nayeri2026alert} and to detect attacks in provenance graphs~\citep{weng2024rtapt}; lateral movement in
-enterprise networks has been addressed with graph learning on authentication events~\citep{rabbani2024lateral}. These
-systems feed an operator's queue, so their value depends on the alert budget and on evaluation that does not
-overstate them.
+enterprise networks has been addressed with graph learning on authentication events~\citep{rabbani2024lateral}. These systems feed an operator's queue, so their value depends on the alert budget and on evaluation that does not
+overstate them. Analysts report high false-positive rates of their tools, mostly alarms explained by benign
+behavior~\citep{alahmadi2022false}. For flow-level network intrusion detection, \citet{li2026budget} compare thresholds
+set on historical benign scores with thresholds set on past unlabeled scores against a false-positive budget on later
+traffic; we ask the same question for cascading mail attacks, where the unlabeled scores contain the campaign itself and
+counters grow with the log.
 
 \textbf{Evaluation pitfalls.} \citet{arp2022dos} catalog spurious correlations, sampling bias and base-rate neglect
 in security machine learning; TESSERACT addresses temporal and spatial bias~\citep{pendlebury2019tesseract}; and
@@ -119,7 +132,7 @@ are injected into the operator's own traffic.
 \item \emph{Replay and inject.} Take several weeks of header logs, remove duplicate records, and inject campaigns from
 chosen accounts into the last week, over a range of pacing and delay.
 \item \emph{Gate 1.} Train and test on disjoint recipients \emph{and} campaigns, and train a control that sees only the
-time of a message. A control far above chance means the figures of every detector are suspect.
+time of a message. A control that cannot be shown to be near chance means the figures of every detector are suspect.
 \item \emph{Gate 2.} Compare the candidate with volume counters and with local features in a simple learner. Keep the
 candidate only if it beats both.
 \item \emph{Gate 3.} Set the threshold exactly as it will be set in operation, using no labels, and measure the false
@@ -142,39 +155,19 @@ Repeated Injections}
 \toprule
 Gate & Passes if & If it fails\\
 \midrule
-1 Leakage & lower bound of the time-only control's AUC under the joint split $\le 0.5+\delta_c$ & treat every AUC on this log as inflated by timing\\
+1 Leakage & whole interval of the time-only control's AUC under the joint split within $0.5\pm\delta_c$ & treat every AUC on this log as inflated by timing\\
 2 Baselines & lower bound of candidate minus best cheap baseline $>\delta\ (\ge 0)$ & run the baseline instead\\
 3 Alert rate & realized false alarms between $1/\tau$ and $\tau$ times the budget in every attack scenario & do not operate this configuration\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Fig.~\ref{fig:pipeline} shows the order of the steps. The gates are sequential in the sense that a failure changes how
-the later results are read: a leaking split makes the comparison of Gate~2 uninterpretable, and a ranking from Gate~2
+ The gates are sequential in the sense that a failure changes how the later results are read: a control away from chance
+means that the comparison of Gate~2 may rest partly on timing, and a ranking from Gate~2
 says nothing about whether the winner can be operated, which Gate~3 asks. The test does not produce a detection rate
 for real intrusions. It can reject a configuration, and it can show which cheap alternative a candidate has to beat on
 the operator's own traffic.
-\begin{figure*}[t]
-\centering
-\begin{tikzpicture}[font=\footnotesize, >={Latex[length=2mm]},
-  box/.style={draw, rounded corners=2pt, align=center, minimum height=11mm, text width=25mm},
-  gate/.style={box, fill=black!7},
-  fail/.style={align=center, font=\scriptsize, text width=27mm}]
-\node[box] (log) {Header log\\ (sender, recipient, time)};
-\node[box, right=4mm of log] (inj) {Deduplicate and inject campaigns};
-\node[gate, right=4mm of inj] (g1) {\textbf{Gate 1}\\ leakage};
-\node[gate, right=4mm of g1] (g2) {\textbf{Gate 2}\\ cheap baselines};
-\node[gate, right=4mm of g2] (g3) {\textbf{Gate 3}\\ alert rate};
-\node[box, right=4mm of g3, text width=17mm] (op) {Triage\\ queue};
-\foreach \a/\b in {log/inj, inj/g1, g1/g2, g2/g3, g3/op} \draw[->] (\a) -- (\b);
-\node[fail, below=5mm of g1] (f1) {time-only control above chance: distrust every AUC on this log};
-\node[fail, below=5mm of g2] (f2) {no gain over baseline: run the baseline};
-\node[fail, below=5mm of g3] (f3) {budget missed: do not operate the configuration};
-\foreach \a/\b in {g1/f1, g2/f2, g3/f3} \draw[->, dashed] (\a) -- (\b);
-\end{tikzpicture}
-\caption{The acceptance test. Solid arrows: order of the steps. Dashed arrows: what a failed gate means.}
-\label{fig:pipeline}
-\end{figure*}
+
 
 \subsection{Running the Test}
 The repository contains a script (\texttt{code/tool}) that takes a file with one delivery per line (sender, recipient,
@@ -182,8 +175,9 @@ time), pseudonyms allowed, injects fan-out and stealthy campaigns, and reports t
 context detectors. It reads the log locally and writes aggregate figures only, so it can run inside the organization.
 It trains on one week, takes the first threshold from the following week and operates on the one after; it uses six
 weeks of log by default and at least four, and finishes within a few minutes for
-a graph of the size of \texttt{CollegeMsg} on a laptop. It has no graph network and is separate from the code that
-produced the figures below.
+a graph of the size of \texttt{CollegeMsg} on a laptop. It has no graph network and is separate from the code that produced the figures below. It implements a reduced
+version of the test: deterministic pacing only, no delayed or adaptive attacker, volume counted over the last 28
+buckets and no separate windowed-volume baseline.
 
 \section{System Model and Detectors}
 \subsection{Graph, Threat and Task}
@@ -198,6 +192,28 @@ uninfected contacts within one bucket. A \emph{stealthy} attacker limits every c
 per bucket; $K=\infty$ removes the limit on the number but keeps one per bucket. The initially compromised accounts
 are drawn uniformly at random, a carrier picks recipients in random order among its contacts not yet infected, and in
 the default cascade a new carrier sends in the following bucket. 
+
+Table~\ref{tab:attacker} lists what the injected attacker does and does not imitate. It is not a model of measured
+behavior. \citet{ho2019detecting} report that more than 94\% of lateral phishers mailed over 100 recipients and that at
+least 11\% compromised another employee. Our attacks stay among contacts and, with $p_\mathrm{inf}=0.6$, spread far more
+readily: they are a worm-like stress case, not typical lateral phishing.
+\begin{table}[t]
+\centering
+\caption{Assumptions of the Injected Attacker}
+\label{tab:attacker}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.22\columnwidth}p{0.37\columnwidth}p{0.35\columnwidth}@{}}
+\toprule
+Property & Study organization & Real graphs\\
+\midrule
+Forwarding & $p_\mathrm{inf}=0.6$, depth $\le4$ (default) & $p_\mathrm{inf}=0.6$, depth $\le3$\\
+Recipients & contacts, uniform & past correspondents, uniform (proportional to message counts in one variant)\\
+Pacing & one bucket (default); det or emp (stealthy) & one bucket (blast); det, emp or the carrier's own active buckets\\
+Weekly rhythm & ignored & followed only by the adaptive attacker\\
+Content & not modeled & not modeled\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Detectors}
 The tabular detectors use gradient boosting~\citep{ke2017lightgbm} (200 trees, default settings otherwise).
@@ -399,6 +415,10 @@ Table~\ref{tab:real}). The dotted line marks chance.}
 \label{fig:leak}
 \end{figure}
 
+With the intervals of Table~\ref{tab:criteria}, several logs would not pass for any small $\delta_c$: under the joint split
+the control has a mean of 0.59--0.70 under emp on the study organization from $K=2$ and of 0.69--0.76 in some adaptive
+regimes on real graphs. We still report the rankings there, and they should be read as partly resting on timing.
+
 \textbf{What the gate catches.} A shortcut that a detector could exploit, and a testbed on which a high score means
 little. It does not by itself show that a given detector used the shortcut.
 
@@ -497,7 +517,7 @@ Context; GNN: Temporal GNN; Time: Time-Only Control}
 
 Here the order is different (Table~\ref{tab:stealth}). Local features in gradient boosting beat plain volume by
 0.14--0.18 under det and by 0.10--0.12 under emp from $K=2$ and windowed volume by
-0.06--0.14 (at emp $K=1$ neither interval excludes zero). The \emph{cascade statistics do not add to them}: in none of the six preregistered cells
+0.06--0.14 (at emp $K=1$ neither interval excludes zero). Against this attacker the \emph{cascade statistics do not add to them}: in none of the six preregistered cells
 ($K=1,2,3$, both schedules) does the full context beat the local features, and in several it is significantly worse.
 The freshness bit alone adds $+0.04$ at $K=2$ and $+0.02$ at $K=3$ under det. The GNN equals the local features under
 det up to $K=3$, leads them by 0.02--0.03 for $K\ge5$, and by 0.03--0.08 under emp from $K=2$; it beats plain volume in
@@ -605,8 +625,11 @@ Cascade context & 0.14 & 0.14 & 0.09 & 0.10\\
 \end{tabular}
 \end{table}
 
-\textbf{What the gate catches.} On neither testbed did the elaborate detector justify itself against the cheap one
-that fits the traffic: volume on the real graphs, local features on the synthetic organization; both leads depend on how the attack was injected. The two testbeds differ
+In the default cascade the picture differs: there the cascade statistics add 0.03 AUC to the local features (95\%
+interval 0.02--0.04, 20 seeds).
+
+\textbf{What the gate catches.} Against stealthy attackers on neither testbed did the elaborate detector justify itself
+against the cheap one that fits the traffic: volume on the real graphs, local features on the synthetic organization; both leads depend on how the attack was injected. The two testbeds differ
 in graph, background and injection, which we did not separate, so neither ranking transfers. This is why the gate has
 to be run on the operator's traffic.
 
@@ -616,41 +639,42 @@ to be run on the operator's traffic.
 \centering
 \caption{Alert Thresholds for One False Alarm per 1000 Legitimate Messages: Range of Realized False Alarms per 1000
 Over Five Attack Regimes (FPR), Share of Default Cascades Noticed (Def.) and Largest Share of Stealthy Campaigns With
-$K\le3$ (St.); 40 Pairs of Simulations}
+$K\le3$ (St.); 40 Pairs of Simulations; In: Percentage of the 200 Single Runs Inside 0.5--2}
 \label{tab:incident}
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}llccc@{}}
+\begin{tabular}{@{}llcccc@{}}
 \toprule
-Inputs, threshold & Detector & FPR & Def. & St.\\
+Inputs, threshold & Detector & FPR & Def. & St. & In\\
 \midrule
 \multirow{4}{*}{cumulative, fixed}
- & Volume & 3.6--34 & .98 & .18\\
- & Cascade context & 0.5--0.9 & .22 & .03\\
- & GNN & 16--103 & .60 & .89\\
- & Combined score & 3.1--15 & .85 & .38\\
+ & Volume & 3.6--34 & .98 & .18 & 16\\
+ & Cascade context & 0.5--0.9 & .22 & .03 & 45\\
+ & GNN & 16--103 & .60 & .89 & 4\\
+ & Combined score & 3.1--15 & .85 & .38 & 10\\
 \midrule
 \multirow{4}{*}{cumulative, rolling}
- & Volume & 0.9--6.0 & .43 & .05\\
- & Cascade context & 0.5--1.0 & .17 & .04\\
- & GNN & 2.5--13 & .36 & .33\\
- & Combined score & 0.3--4.2 & .41 & .16\\
+ & Volume & 0.9--6.0 & .43 & .05 & 33\\
+ & Cascade context & 0.5--1.0 & .17 & .04 & 65\\
+ & GNN & 2.5--13 & .36 & .33 & 12\\
+ & Combined score & 0.3--4.2 & .41 & .16 & 25\\
 \midrule
 \multirow{4}{*}{windowed, fixed}
- & Volume & 1.5--6.9 & .96 & .04\\
- & Cascade context & 0.5--0.9 & .22 & .03\\
- & GNN & 0.8--5.6 & .47 & .15\\
- & Combined score & 0.8--4.2 & .86 & .08\\
+ & Volume & 1.5--6.9 & .96 & .04 & 40\\
+ & Cascade context & 0.5--0.9 & .22 & .03 & 45\\
+ & GNN & 0.8--5.6 & .47 & .15 & 34\\
+ & Combined score & 0.8--4.2 & .86 & .08 & 43\\
 \midrule
 \multirow{4}{*}{windowed, rolling}
- & Volume & 0.9--2.1 & .44 & .03\\
- & Cascade context & 0.5--1.0 & .17 & .04\\
- & GNN & 0.9--2.1 & .31 & .12\\
- & Combined score & 0.3--1.4 & .40 & .08\\
+ & Volume & 0.9--2.1 & .44 & .03 & 67\\
+ & Cascade context & 0.5--1.0 & .17 & .04 & 65\\
+ & GNN & 0.9--2.1 & .31 & .12 & 49\\
+ & Combined score & 0.3--1.4 & .40 & .08 & 65\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Gate~3 is run on the study organization only, and the local features alone were not taken through it. Each detector
+The figures of this section come from the study organization, where the local features alone were not taken through
+Gate~3; Section~\ref{sec:script} covers two public logs. Each detector
 is trained on one simulated attack week and applied to an independently drawn simulation. A \emph{fixed}
 threshold is taken from the legitimate mail of its second history week. A \emph{rolling} threshold is recomputed every
 day (four buckets) from the scores of all mail in the preceding week, attack mail included, since the operator has no
@@ -662,7 +686,15 @@ With cumulative inputs and a fixed threshold the budget is missed by up to a fac
 counts that grow from the start of a three-week stream are systematically higher in the attack week than in the history
 weeks. The time-only control, which then alarms on 810--940 of 1000 legitimate messages, is the extreme case. Windowed
 inputs remove much of the drift and a rolling threshold most of the rest: all four detectors then stay within 0.3--2.1.
-We had required 0.5--2 in every regime, which only the cascade context met, in every configuration. Holding the budget has a price. The cascade context, the only detector within 0.5--2 in every
+We had
+required 0.5--2 in every regime, which only the cascade context met, in every configuration. These verdicts compare
+means of 40 runs with a limit and do not separate them statistically: a week of this organization holds about 1700
+legitimate messages, so the budget is under two expected alarms. With windowed inputs and a rolling threshold the
+highest means of volume (2.08, 95\% interval 1.69--2.50) and GNN (2.13, 1.70--2.62) exceed 2 by less than their sampling
+error, and the lowest mean of the context sits at 0.50 (0.35--0.66). A single run, which is what an operator observes,
+falls inside the band in only 45--67\% of cases even for the better rows (Table~\ref{tab:incident}). The combined score
+fails there by alarming too little in the default cascade (0.33). A one-sided requirement of at most twice the budget,
+which we did not set in advance, would admit it, with 40\% of default and at most 8\% of stealthy campaigns noticed. Holding the budget has a price. The cascade context, the only detector within 0.5--2 in every
 regime, noticed 17--22\% of default cascades and at most 4\% of stealthy campaigns with $K\le3$. With windowed inputs
 and a rolling threshold the other detectors left that band only slightly above 2 or below 0.5, and noticed at most 44\%
 and 12\%. The high
@@ -685,32 +717,41 @@ stealthy campaigns with $K\le3$.}
 \textbf{What the gate catches.} Configurations that look strong on campaigns but cannot be operated. A detector should
 be specified together with its inputs and its recalibration rule.
 
-\section{Attacks Without Propagation}
-\label{sec:fanout}
-The gates above concern campaigns that spread. A header-only detector also has to be read against the opposite case, a
-compromised account that mails a few contacts and stops. We measure it on a third testbed, a generated organization of
-600 accounts observed for one week, with 30 compromised accounts, no forwarding, sends from one account scheduled 8 buckets apart, wrapping around the week, without imitating the account's rhythm, and
-three legitimate messages per attack message, in uniformly drawn buckets with 15\% forced outside the sender's rhythm.
-This background is very sparse (90 legitimate messages in the week when each account sends one attack message), so most
-accounts have no history. None of the detectors here receives the rhythm bit, and the GNN keeps the count inputs. One further detector is used only
-here, \emph{path-based} features in the spirit of Hopper~\citep{ho2021hopper}: whether the sender recently received mail,
-its recent number of recipients and the rarity of the recipient.
-The number of recipients per compromised account is 1, 2, 3 or 5 (20 seeds).
-\begin{figure}[t]
+\section{The Released Script on Two Public Logs}
+\label{sec:script}
+The script of Section~\ref{sec:test} returns a verdict per gate. We ran it post hoc on the raw \texttt{CollegeMsg} and
+\texttt{Eu-core} logs with its default parameters ($\delta_c=0.1$, $\delta=0$, $\tau=2$, 20 campaigns) and 10 seeds;
+Table~\ref{tab:script} gives the output. Gate~1 fails on both logs in all three scenarios: even with campaigns held out,
+the time-only control stays at 0.64--0.83, so this injector does not place attacks like legitimate mail in time. Gate~2
+passes the context detector against fan-out, by 0.02 AUC over the local features, and fails it against the stealthy
+attacker, where volume leads by 0.08--0.18. At Gate~3 only volume with a rolling threshold passes on either log. The
+context detector, the only one to pass on the study organization, fails on both. On \texttt{CollegeMsg} it alarms above twice the budget with a fixed threshold and below half of it, in
+one scenario, with a rolling one. On \texttt{Eu-core} it only alarms too little, with a fixed threshold by 0.01 under
+the limit. The script is a reduced implementation with its own injector, so the two sets of results are not a replication of
+each other. They show that the verdicts depend on the traffic and the implementation, which is the reason to run the
+test on the log where the detector will operate.
+\begin{table}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig_fanout}
-\caption{Attack without propagation: AUC under the joint split against the number of recipients per compromised account
-(20 seeds, 600 accounts).}
-\label{fig:fanout}
-\end{figure}
-
-With one recipient no detector is distinguishable from chance (Fig.~\ref{fig:fanout}), on about three test attacks per
-seed and with almost no sender history. Volume then rises to 0.66, 0.74 and 0.82 for two, three and five recipients, from the sender's own repeated sends; the
-temporal GNN, which also receives sender counts, rises to 0.55, 0.67 and 0.75. The cascade context and the path-based
-features stay between 0.47 and 0.51. The joint split, which here also separates attacking accounts, leaves
-few test attacks at one recipient. The testbed does not show whether a longer history would change the result at one recipient. Until that is shown, an
-operator should not rely on these features against a single targeted message, and should keep another control, such as
-out-of-band verification of requests.
+\caption{Output of the Released Script (10 Seeds). Gates 1 and 2: Fan-Out / Stealthy $K=3$ / $K=1$. Gate 3: Range of
+False Alarms per 1000 Over the Three Scenarios; Passing Rows in Bold}
+\label{tab:script}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Gate and quantity & \texttt{CollegeMsg} & \texttt{Eu-core}\\
+\midrule
+1: time-only AUC & .67 / .71 / .64 & .78 / .83 / .73\\
+2: context $-$ best & $+$.02 / $-$.12 / $-$.17 & $+$.02 / $-$.08 / $-$.18\\
+\midrule
+3: volume, fixed & 1.41--7.57 & 0.96--14.57\\
+3: volume, rolling & \textbf{1.25--1.77} & \textbf{0.96--1.66}\\
+3: local, fixed & 1.63--7.71 & 0.47--1.07\\
+3: local, rolling & 0.33--2.07 & 0.00--1.13\\
+3: context, fixed & 1.41--6.98 & 0.49--0.82\\
+3: context, rolling & 0.24--1.79 & 0.00--0.83\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Decision for Operators}
 \begin{table}[t]
@@ -724,37 +765,21 @@ Component & Recommendation and limit\\
 \midrule
 Volume counters & First baseline. Best on the real graphs, partly because injected mail ignores the sender's recipient frequencies and burst sizes; weak on the synthetic organization.\\
 Local features & Cheap second baseline. Its lead on the synthetic organization rests on a rhythm bit that the injected attack ignores; weak on the real graphs.\\
-Cascade statistics & Add only if they beat both on the replayed log. No gain over local features on the synthetic organization; below volume on the real graphs.\\
-Graph network & Not justified by this evidence: at most 0.08 over local features, below volume on real graphs. A tuned network may differ.\\
-Threshold & Only the cascade context held the budget in every regime (17--22\% of fan-out campaigns noticed). Windowed inputs with rolling recalibration brought the others close, not within tolerance; verify the realized rate.\\
+Cascade statistics & Add only if they beat both on the replayed log. No gain over local features against stealthy attackers, 0.03 in the default cascade; below volume on the real graphs.\\
+Graph network & This reduced, untuned network is not justified: at most 0.08 over local features on the synthetic organization; on real graphs up to 0.23 over them but below volume against stealthy attackers.\\
+Threshold & On the study organization only the cascade context stayed in the band in every regime (17--22\% of default-cascade campaigns noticed). This did not carry over: on two public logs only volume with a rolling
+threshold passed. Windowed inputs with rolling recalibration brought the others close, not within tolerance; verify the realized rate.\\
 Action & Triage only.\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:decision} summarizes what the evidence supports for each component. The alert rate decides the analyst's load. Table~\ref{tab:load} converts the measured false-alarm rates into alarms
-per day. It is arithmetic, not a measurement: it assumes that a rate measured on the study organization carries over to
-the stated volume, which was not tested.
-\begin{table}[t]
-\centering
-\caption{Illustrative False Alarms per Day by Daily Volume of Legitimate Deliveries}
-\label{tab:load}
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lccc@{}}
-\toprule
-Rate per 1000 (Table~\ref{tab:incident}) & 500 & 5\,000 & 50\,000\\
-\midrule
-1 (the budget) & 0.5 & 5 & 50\\
-0.3--2.1 (windowed, rolling) & 0.15--1.1 & 1.5--11 & 15--105\\
-up to 103 (worst fixed threshold) & 52 & 515 & 5\,150\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-At the sensitivity of volume in the default cascade (joint split), $r=0.23$, and FPR $\alpha=1\%$, a prevalence
-$\pi=10^{-4}$ gives $\alpha(1-\pi)/(r\pi)\approx4.3\times10^{2}$ false alarms per detected event. Production systems
-work at FPRs thousands of times lower~\citep{ho2019detecting}, so these detectors can order an analyst's queue but
-cannot block mail or disable accounts. The counters and gradient boosting train in seconds on one CPU core; training
+Table~\ref{tab:decision} summarizes what the evidence supports for each component. The alert rate decides the analyst's
+load. As arithmetic, not a measurement: at 5000 legitimate deliveries per day the budget means 5 false alarms a day, the
+windowed rolling configurations 1.5--11, and the worst fixed threshold about 515, if the rates measured on the study
+organization carried over. Production systems work at false-positive rates thousands of times
+lower~\citep{ho2019detecting}, so these detectors can order an analyst's queue but cannot block mail or disable accounts.
+The counters and gradient boosting train in seconds on one CPU core; training
 the GNN on the deduplicated Enron stream takes a few minutes.
 
 \section{Robustness and Threats to Validity}
@@ -787,19 +812,22 @@ forwarding waves added as hard negatives lower AUC by at most 0.03 for the conte
 mechanisms, not detection rates for real intrusions. The study organization is small, its contact graph is denser than
 that of typical corporate mail, and its background level is a choice. On the study organization the attack sends regardless of the compromised account's weekly rhythm, whereas
 legitimate mail mostly follows it; the rankings there, apart from volume, depend heavily on this property. On the real graphs injected mail likewise
-ignores the sender's recipient frequencies and burst sizes, which favors volume. The test was
-run on synthetic and public graphs, not at an operator. Cascade parameters are ours, hyperparameters were not tuned and the temporal network is a reduced
+ignores the sender's recipient frequencies and burst sizes, which favors volume. The test was run on synthetic and public graphs, not at an operator. Cascade parameters are ours, hyperparameters were not tuned and the temporal network is a reduced
 one. The joint split leaves few test attacks at $K=1$. Population drift, forwarding rules, mailing lists and attackers who
-learn the graph are not modeled. The testbed of Section~\ref{sec:fanout} is separate from the other two, so its values
-are not comparable with theirs.
+learn the graph are not modeled. Training and test are
+not separated in time; only Gate~3 evaluates on a later, independently drawn period. Attacks that do not propagate were
+tried only on a separate, very sparse testbed (results in the repository): with one recipient per compromised account no
+detector was distinguishable from chance, on about three test attacks per seed, so header features should not be relied
+on against a single targeted message.
 
 \section{Conclusion}
 A header-only detector of lateral phishing should pass three gates before it is deployed, and on our testbeds each gate
-changed the picture. Holding out campaigns removes a time signal that otherwise nearly solves several regimes. Cheap
+changed the picture. Holding out campaigns removes a time signal that otherwise nearly solves several regimes. Against stealthy attackers cheap
 baselines beat the elaborate detectors on the real graphs and matched them for the most part on the synthetic one, with
-different winners; both results depend on properties of the injected attack. A threshold set once on past traffic missed its budget by up to two orders of magnitude; only the cascade context held it in every
-regime, noticing at most 22\% of fan-out campaigns. Windowed inputs and rolling recalibration brought the other
-detectors close but not within tolerance. For an operator the practical result is the test itself: a rule for admitting a detector into
+different winners; both results depend on properties of the injected attack. A threshold set once on past traffic missed its budget by up to two orders of magnitude; on the study organization only the cascade context stayed within a factor of two in every regime, noticing at most 22\%
+of default-cascade campaigns. Windowed inputs and rolling recalibration brought the other detectors close but not within
+tolerance. On two public logs the released script passed a different configuration, so a Gate~3 verdict belongs to the log
+it was obtained on. For an operator the practical result is the test itself: a rule for admitting a detector into
 operation, a requirement to specify its inputs and recalibration together with it, and the expectation that it orders a
 triage queue rather than blocks mail. Applying the test to an operator's logs,
 and validating on labelled real compromises, remain the next steps.
@@ -807,7 +835,8 @@ and validating on labelled real compromises, remain the next steps.
 \section*{Data Availability}
 Generator, experiment code, preregistrations and per-seed results are in the project repository
 (\url{https://github.com/kwarpechowski/lateral-phishing-communication-graph}) and are archived as
-version~4 of the reproducibility package~\citep{warpechowski2026zenodo}. Enron and SNAP data are public. Enron figures depend on how the corpus is parsed.
+version~4 of the reproducibility package~\citep{warpechowski2026zenodo}; the figure script and the
+post hoc summaries and script reports added after that version are in the repository. Enron and SNAP data are public. Enron figures depend on how the corpus is parsed.
 
 \section*{Acknowledgments}
 The authors used an AI coding and writing agent (Claude Code, Anthropic; operated by the first author) to implement
