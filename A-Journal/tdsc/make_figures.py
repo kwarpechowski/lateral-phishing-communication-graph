@@ -2,7 +2,6 @@
 
 Run from the repository root:  code/.venv-r18/bin/python A-Journal/tdsc/make_figures.py
 """
-import re
 from pathlib import Path
 
 import matplotlib
@@ -28,38 +27,6 @@ def save(fig, name):
     fig.savefig(OUT / f"{name}.pdf", bbox_inches="tight", pad_inches=0.02, metadata={"CreationDate": None})
     plt.close(fig)
     print(name)
-
-
-def real_table():
-    """Rows of the real-graph table as printed in main.tex (graph, regime, 12 numbers)."""
-    tex = (HERE / "main.tex").read_text()
-    body = tex.split("\\label{tab:real}")[1].split("\\end{tabular}")[0]
-    rows, graph = [], None
-    for line in body.splitlines():
-        if "multirow" in line:
-            graph = re.search(r"\{\*\}\{(.*)\}\s*$", line).group(1).replace("\\texttt{", "").rstrip("}")
-        m = re.match(r"\s*& (.+?) & ((?:[01]\.\d\d & ){11}[01]\.\d\d)", line)
-        if m:
-            regime = m.group(1).replace("$\\le$7~d", "≤7 d")
-            rows.append((graph, regime, [float(x) for x in m.group(2).split("&")]))
-    assert len(rows) == 14, len(rows)
-    return rows
-
-
-def fig_leak():
-    rows = real_table()
-    fig, ax = plt.subplots(figsize=(COL, 3.0))
-    y = np.arange(len(rows))[::-1]
-    for yi, (_g, _r, v) in zip(y, rows):
-        ax.plot([v[1], v[0]], [yi, yi], color=GREY, lw=0.8, zorder=1)
-    ax.scatter([v[0] for *_, v in rows], y, s=18, facecolor="white", edgecolor=RED, zorder=2, label="victim split")
-    ax.scatter([v[1] for *_, v in rows], y, s=18, color=BLUE, zorder=2, label="joint split")
-    ax.set_yticks(y, [f"{g}: {r}" for g, r, _ in rows], fontsize=6.3)
-    ax.axvline(0.5, color="black", lw=0.6, ls=":")
-    ax.set_xlim(0.35, 1.02)
-    ax.set_xlabel("AUC of the time-only control")
-    ax.legend(loc="lower center", bbox_to_anchor=(0.3, 1.0), ncol=2)
-    save(fig, "fig_leak")
 
 
 def a_parts():
@@ -118,7 +85,7 @@ def fig_artifacts():
     d = pd.read_csv(RES / "r29_volume_artifacts.csv").set_index(["dataset", "rezym"])
     graphs = [("enron", "Enron"), ("college", "CollegeMsg"), ("eu_temporal", "Eu-core")]
     regimes = [("blast_det", "blast"), ("stealthy_det", "stealthy det"), ("stealthy_emp", "stealthy emp"),
-               ("adaptive_unbounded", "adaptive"), ("adaptive_bounded", "adaptive, ≤7 d")]
+               ("adaptive_unbounded", "own-activity"), ("adaptive_bounded", "own, ≤7 d")]
     rows = [(f"{gn}: {rn}", d.loc[(g, r)]) for g, gn in graphs for r, rn in regimes if (g, r) in d.index]
     assert len(rows) == 14
     fig, ax = plt.subplots(figsize=(COL, 3.0))
@@ -137,7 +104,6 @@ def fig_artifacts():
 
 
 if __name__ == "__main__":
-    fig_leak()
     fig_stealth()
     fig_rhythm()
     fig_artifacts()
