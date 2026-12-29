@@ -42,7 +42,7 @@ in Polish. They were committed to this repository before the corresponding runs,
 ## Paper A: what produces what
 
 All paths in this section are relative to `code/`. "Summary" means the committed file that the paper's number is
-read from. The current text rests on runs R19-R20 (Table 3), R24, R27, R28 and R29; other runs belong to
+read from. The current text rests on runs R19-R20 (Table 3), R24, R27, R28, R29 and R30; other runs belong to
 earlier versions of paper A and to papers B and C. The paper presents a three-gate acceptance test (leakage, cheap
 baselines, alert rate).
 
@@ -55,17 +55,19 @@ baselines, alert rate).
 | Table 4, blast and adaptive rows: SNAP, tabular detectors (1-hop and windowed volume included) | `exp_r24_real.py tab` | `R24_PREREG.md` | `r24_perseed.csv`, `r24_summary.csv` |
 | Table 4, blast and adaptive rows: all Enron cells, SNAP GNN | `exp_r27_parse.py`, `exp_r27.py tab` and `gnn` | `R27_PREREG.md` | `r27_real_perseed.csv`, `r27_real_summary.csv` |
 | Table 4, stealthy det and emp rows (all graphs, all detectors) | `exp_r28.py tab` and `gnn` | `R28_PREREG.md` (B) | `r28_real_summary.csv` |
-| Table 5, stealthy attacker on the study organization | `exp_r29.py a` | `R29_PREREG.md` (A) | `r29_a_summary.csv` (`split=joint`; the paper's `emp` is `timing=emp2` in the file) |
 | Table 7, background level | `exp_r28.py a` | `R28_PREREG.md` (A; level 20 is descriptive) | `r28_a_summary.csv` (`level` 20 and 60, `det`, `joint`) |
 | Table 9, alert thresholds | `exp_r29.py c` | `R29_PREREG.md` (C) | `r29_inc_summary.csv` (FPR: range over the five regimes of `fpr` times 1000; Def.: `share` at `regime=default`; St.: largest `share` over regimes 1, 2, 3) |
-| Table 6, paired differences, stealthy attacker | `r29_analyze.py` | `R29_PREREG.md` (A) | `r29_contrasts.csv` (block A) |
+| Table 5, paired differences, stealthy attacker | `r29_analyze.py` | `R29_PREREG.md` (A) | `r29_contrasts.csv` (block A) |
 | Table 8, delay | `exp_r29.py dly` | `R29_PREREG.md` (A) | `r29_dly_summary.csv` (`split=joint`) |
-| Table 10, released script on two public logs (post hoc) | `tool/acceptance_test.py LOG --seeds 10` | none | `tool/college.json`, `tool/eu_temporal.json` |
+| Table 6, adapting attackers on real graphs; rhythm-keeping attacker (text) | `exp_r30.py c` and `c3` | `R30_PREREG.md` (C) | `r30_c_summary.csv`, `r30_c3_summary.csv` |
+| Table 10, second round of Gate 3 | `exp_r30.py a` and `b` | `R30_PREREG.md` (A, B) | `r30_a_summary.csv`, `r30_b_summary.csv` |
+| Released script on two public logs (text) | `tool/acceptance_test.py LOG --seeds 10` | none (post hoc) | `tool/college.json`, `tool/eu_temporal.json` |
+| Firms unseen in training (text) | `exp_r27.py` (`org`) | `R27_PREREG.md` | `r27_org_summary.csv` |
 | Table 11, what the evidence supports | none (summary) | | |
-| Table 12, firms unseen in training | `exp_r27.py` (`org`) | `R27_PREREG.md` | `r27_org_summary.csv` |
 
 Tables 1 (pass criteria) and 2 (attacker assumptions) have no run of their own. The figures are drawn by
-`A-Journal/tdsc/make_figures.py` from the same result files.
+`A-Journal/tdsc/make_figures.py` from the same result files. R30 is reproduced with `experiments/exp_r30.py all` and
+`experiments/r30_analyze.py`; its preregistration records the changes made before the runs.
 
 In Table 4, "1-hop (j, past)" is `tab_1hop`, `variant=strict`, `split=joint`, "Context (j, past)" is `tab_ctx` with the
 same selection, and "Vol. sens." is `sens` of `compa`; the other columns use `variant=base`.
@@ -170,10 +172,11 @@ export PYTHONHASHSEED=0 OMP_NUM_THREADS=1
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py cascade
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py joint
-# Tables 5 and 9 and the delay study; synthetic organization only
+# Table 9, the stealth tables and the delay study; synthetic organization only
 .venv-r18/bin/python experiments/exp_r29.py all
 .venv-r18/bin/python experiments/r29_analyze.py
 # Table 4 stealthy rows and Table 7; needs data/realgraphs and data/enron_dedup
+# (R30, Tables 6 and 10: experiments/exp_r30.py all; experiments/r30_analyze.py)
 .venv-r18/bin/python experiments/run_r28.py
 .venv-r18/bin/python experiments/r28_analyze.py
 # Table 3 GNN rows, Table 4 blast and adaptive rows, new organizations, legitimate waves, density sweep

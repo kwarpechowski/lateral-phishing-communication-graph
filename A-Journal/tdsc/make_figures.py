@@ -1,13 +1,8 @@
 """Figures of the TDSC version, drawn from committed result files (no new experiments).
 
 Run from the repository root:  code/.venv-r18/bin/python A-Journal/tdsc/make_figures.py
-The organization figure replays the study generator for one seed; it trains nothing.
 """
-import csv
-import math
-import os
 import re
-import sys
 from pathlib import Path
 
 import matplotlib
@@ -16,7 +11,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.lines import Line2D
 
 HERE = Path(__file__).resolve().parent
 CODE = HERE.parents[1] / "code"
@@ -142,104 +136,8 @@ def fig_artifacts():
     save(fig, "fig_artifacts")
 
 
-def fig_alerts():
-    d = pd.read_csv(RES / "r29_inc_summary.csv", dtype={"regime": str})
-    dets = [("compa", "volume", GREEN, "^"), ("ctx", "cascade context", GREY, "s"), ("gnn", "GNN", RED, "D"),
-            ("rank_mean", "combined score", BLUE, "o")]
-    confs = [("cum", "fixed", "cumulative,\nfixed"), ("cum", "rolling", "cumulative,\nrolling"),
-             ("win", "fixed", "windowed,\nfixed"), ("win", "rolling", "windowed,\nrolling")]
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(WIDE, 2.4), gridspec_kw={"width_ratios": [1.25, 1]})
-    ax.axhspan(0.5, 2, color="#dcead9", zorder=0)
-    ax.axhline(1, color="black", lw=0.6, ls=":")
-    for i, (inp, cal, _lab) in enumerate(confs):
-        for j, (det, name, color, marker) in enumerate(dets):
-            s = d[(d.inputs == inp) & (d.calibration == cal) & (d.detector == det)]
-            assert len(s) == 5
-            lo, hi = s.fpr.min() * 1000, s.fpr.max() * 1000
-            x = i + 0.18 * (j - 1.5)
-            ax.plot([x, x], [lo, hi], color=color, lw=2)
-            ax.plot([x, x], [lo, hi], color=color, marker=marker, ms=3.5, ls="none", label=name if i == 0 else None)
-            share = s[s.regime == "default"].share.iloc[0]
-            stealth = s[s.regime.isin(["1", "2", "3"])].share.max()
-            bx.bar(x, share, width=0.16, color=color)
-            bx.plot(x, stealth, marker="_", ms=7, mew=1.6, color="black")
-    ax.set_yscale("log")
-    ax.set_yticks([0.3, 1, 3, 10, 30, 100], ["0.3", "1", "3", "10", "30", "100"])
-    ax.set_ylabel("false alarms per 1000")
-    ax.set_title("(a) realized rate over five attack regimes", fontsize=8)
-    bx.set_title("(b) campaigns noticed", fontsize=8)
-    bx.set_ylabel("share of campaigns")
-    for a in (ax, bx):
-        a.set_xticks(range(len(confs)), [c[2] for c in confs], fontsize=6.5)
-    handles, labels = ax.get_legend_handles_labels()
-    handles.append(Line2D([], [], color="black", marker="_", ls="none", ms=7, mew=1.6))
-    labels.append("stealthy, $K\\leq 3$ (b)")
-    fig.legend(handles, labels, loc="upper center", ncol=5, bbox_to_anchor=(0.5, 1.07))
-    fig.tight_layout(pad=0.3, w_pad=1.5)
-    save(fig, "fig_alerts")
-
-
-def fig_org():
-    """Study organization and one injected default cascade (seed 0 of the generator)."""
-    os.environ["R9_WEEKS"] = "3"
-    os.environ.setdefault("PYTHONHASHSEED", "0")
-    sys.path[:0] = [str(CODE), str(CODE / "experiments")]
-    import exp_r28 as R28
-
-    E, _ = R28.study_gen()
-    twins, nbr, events, cids = E._simulate("cascade", "default", 0)
-    with (RES / "twin_self.csv").open(encoding="utf-8") as f:
-        org = {r["twin_id"]: r["org"] for r in csv.DictReader(f)}
-    firms = sorted({org[t] for t in twins})
-    pos = {}
-    for i, firm in enumerate(firms):
-        a = 2 * math.pi * i / len(firms) - math.pi / 2
-        members = sorted(t for t in twins if org[t] == firm)
-        for j, t in enumerate(members):
-            b = 2 * math.pi * j / len(members)
-            pos[t] = (math.cos(a) + 0.12 * math.cos(b), math.sin(a) + 0.12 * math.sin(b))
-    edges = {tuple(sorted((u, v))) for u in nbr for v in nbr[u]}
-    assert (len(twins), len(firms), len(edges)) == (150, 19, 556), (len(twins), len(firms), len(edges))
-    camp = {}
-    for e, c in zip(events, cids):
-        if e[3] == 1:
-            camp.setdefault(c, []).append(e)
-    # the campaign shown: it crosses a firm boundary and is small enough to read
-    def key(c):
-        ev = camp[c]
-        crosses = len({org[v] for _, v, *_ in ev}) > 1
-        return (not crosses, abs(len(ev) - 18), str(c))
-
-    ev = sorted(camp[min(camp, key=key)], key=lambda e: e[2])
-    first = ev[0][0]
-    fig, ax = plt.subplots(figsize=(COL, COL))
-    for u, v in edges:
-        ax.plot(*zip(pos[u], pos[v]), color=GREY if org[u] == org[v] else BLUE,
-                lw=0.25 if org[u] == org[v] else 0.5, alpha=0.35 if org[u] == org[v] else 0.45, zorder=1)
-    depth = {first: 0}
-    for u, v, *_ in ev:
-        d = depth.get(u, 0) + 1
-        depth.setdefault(v, d)
-        ax.annotate("", xy=pos[v], xytext=pos[u], zorder=3,
-                    arrowprops=dict(arrowstyle="->", color=RED if d == 1 else ORANGE, lw=0.8, shrinkA=1, shrinkB=2))
-    ax.scatter(*zip(*pos.values()), s=5, color="#444444", zorder=2, linewidths=0)
-    ax.scatter(*pos[first], s=80, marker="*", color=RED, zorder=4)
-    ax.set_xlim(-1.18, 1.18)
-    ax.set_ylim(-1.18, 1.18)
-    ax.set_aspect("equal")
-    ax.axis("off")
-    ax.legend(handles=[Line2D([], [], color=RED, marker="*", ls="none", ms=7, label="first compromised account"),
-                       Line2D([], [], color=RED, label="first hop"), Line2D([], [], color=ORANGE, label="later hops"),
-                       Line2D([], [], color=BLUE, lw=0.8, label="partnership contact")],
-              loc="upper center", bbox_to_anchor=(0.5, 0.02), ncol=2)
-    save(fig, "fig_org")
-    print("campaign: sends", len(ev), "firms", len({org[v] for _, v, *_ in ev}))
-
-
 if __name__ == "__main__":
     fig_leak()
     fig_stealth()
     fig_rhythm()
     fig_artifacts()
-    fig_alerts()
-    fig_org()
