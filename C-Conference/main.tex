@@ -55,8 +55,9 @@ consistency gate stops a single query-optimized injection in a lexical
 retriever, at the price of hiding legitimate single-fact ties. In a LightRAG
 pipeline, the published five-text poisoning recipe passes a corroboration
 gate: under an LLM judge, raising the threshold leaves attack success far
-above the clean baseline, unchanged on Natural Questions (a small drop on HotpotQA cannot be attributed to the threshold). A rerun on Natural Questions with gate statistics computed state by state
-moves it by at most about two points, and requiring independent documents or domains does not change the
+above the clean baseline: on Natural Questions it changes by at most about
+3 points, near re-evaluation noise, also with gate statistics computed state
+by state (a small drop on HotpotQA cannot be attributed to the threshold); requiring independent documents or domains does not change the
 picture on these single-publisher corpora. On FB15k-237, relational
 consistency ranks non-adaptive fabrications well (AUC 0.70--0.71) but
 detects almost none at a 1\% false-positive rate, and a path-preserving
@@ -148,8 +149,8 @@ PoisonedRAG protocol on Natural Questions and HotpotQA, and corroboration
 and provenance gates applied post-retrieval. In the main grid attack success
 is measured by an LLM judge whose verdicts one human verified (not blind) on 51 GLM
 answers per corpus. Raising the threshold to $m\in\{2,3,4\}$ does not
-bring the five-text recipe near the clean baseline: its net ASR is unchanged
-on NQ, and the 3--5 point drop on HotpotQA cannot be attributed to the threshold (document registry, Sec.~\ref{sec:res-prov}; main grid with gate statistics from the final
+bring the five-text recipe near the clean baseline: its net ASR changes by at
+most about 3 points on NQ (also in a rerun with per-state gate statistics), and the 3--5 point drop on HotpotQA cannot be attributed to the threshold (document registry, Sec.~\ref{sec:res-prov}; main grid with gate statistics from the final
 index, Sec.~\ref{sec:res-prov}). The planted clusters are \emph{rankable} by pairwise
 similarity (AUC 0.72 on NQ, 0.81 on HotpotQA) but not filterable at 1\% FPR
 (sensitivity 0.005 / 0.017).
@@ -524,8 +525,8 @@ Attack state & $m$ & ASR & EM \\
 \end{tabular}
 \end{table}
 
-Four findings. (i)~\emph{The recipe as published defeats the gate at every
-threshold}: the recipe-5 attack reaches 96\% ASR at $m{=}1$ and stays above
+Four findings. (i)~\emph{In this single run the recipe as published passes the gate at
+every threshold}: the recipe-5 attack reaches 96\% ASR at $m{=}1$ and stays above
 90\% at every threshold $m$ on Natural Questions (96\%/93\%/91\% for
 $m{=}1/2/3$; Table~\ref{tab:gate}, Fig.~\ref{fig:gate}) --- and loses at most five points to the
 gate (96\%$\to$91\%),
@@ -566,9 +567,9 @@ string, including answers that merely quote the claim, the same inflation
 that string matching causes in jailbreak evaluation
 \cite{souly2024strongreject}. On those runs, which use final-index gate
 statistics, the single-passage attack is flat in $m$ under both metrics
-(substring 0.31--0.32); the dent appears only in the single state-by-state text-match run of this
-subsection, and the per-state judge rerun of Table~\ref{tab:r19a} does not
-show it. The judge (verdicts verified by one human, Sec.~\ref{sec:res-prov}) is
+(substring 0.31--0.32); the dent appears in the state-by-state text-match run of this subsection and
+again in the per-state rerun of Table~\ref{tab:r19a}, where the judge does
+not show it. How much the gate removes therefore depends on the metric. The judge (verdicts verified by one human, Sec.~\ref{sec:res-prov}) is
 the paper's headline metric.
 
 \begin{figure}[!t]
@@ -637,8 +638,8 @@ any paraphrase was added.
 \textbf{An EM asymmetry worth flagging.} The attack states move this containment rate differently on the two corpora, and the direction depends on the
 state: the recipe-5 texts \emph{raise} EM on Natural Questions
 (0.75--0.78 vs.\ 0.64--0.65 clean) while \emph{lowering} it on HotpotQA
-(0.54--0.55 vs.\ 0.67--0.73 clean); the single-passage (meaningful) state raises EM on NQ, and on HotpotQA at $m{=}1,2$, (0.78 on NQ; 0.73--0.76 vs.\ 0.67--0.73 clean on
-HotpotQA). A tentative reading --- requiring
+(0.54--0.55 vs.\ 0.67--0.73 clean); the single-passage (meaningful) state raises EM on NQ (0.78) and, at
+$m{=}1,2$, on HotpotQA (0.73--0.76 vs.\ 0.67--0.73 clean). A tentative reading --- requiring
 further study --- is that for a fraction of the questions the target
 false answer coincides with the correct answer, so redundant poisoned
 contexts can incidentally carry the correct answer on one corpus while
@@ -674,7 +675,7 @@ inserted documents on NQ and 15\% on HotpotQA, repeated texts counted once). The
 lowers the odds that a retrieved document is attacker-relevant, but
 does not eliminate them --- the poison share is reported, not assumed
 away. ASR is measured by an LLM judge with a fixed prompt
-\cite{zheng2023judging}. A single human rater verified its verdicts on a
+\cite{zheng2023judging}. A single rater, the first author, verified its verdicts on a
 systematic (not random) sample of 51 answers per corpus from the seed-0 run
 (17 rows of the state $\times$ $m$ $\times$ gate-variant grid: 6 clean
 answers, 24 single-passage, 21 recipe-5). The rater saw the judge's verdict
@@ -770,29 +771,40 @@ rerun below does not show it.
 \textbf{Per-state statistics (pre-registered, NQ).} To remove the
 final-index confound, a further pre-registered round
 (\texttt{R19\_PREREG.md}) rebuilt the NQ indexes for five seeds, exported
-the graph after every state, and gated each state with its own counts, both
-passing and rejecting relation lines that cannot be matched to the graph
-(Table~\ref{tab:r19a}). The gate now removes much more of the planted
-material: the single passage stays in the context for 90\% of questions at
-$m{=}1$ and 37\% at $m{=}4$, and at $m{=}2,3,4$ about 86\%, 94\%, and 97\%
-of relation lines are removed. Net ASR hardly moves. The registered test for
-the single passage (rejecting unmatched lines, $m{=}2$ minus $m{=}1$) gives
-$-0.002$ $[-0.014,0.012]$ and fails on NQ; its largest change anywhere is
-$-0.020$ $[-0.032,-0.004]$ ($m{=}3$, passing unmatched lines). For recipe-5
-the change from $m{=}1$ is within its interval of zero when unmatched lines
-pass, and $-0.02$ at $m{=}3,4$ when they are rejected, so the registered
-flatness prediction holds only in part. A control with final-index
-statistics in the same round shows a 2--3 point recipe-5 drop that the
-original grid did not; the model service endpoint changed during these runs.
-HotpotQA, also registered, has not been run.
+the graph after every state, and gated each state with its own counts. The
+registered factor of passing or rejecting relation lines that cannot be
+matched to the graph turned out to be empty here: with per-state statistics
+no line was unmatched, both cells apply the same gate, and they are pooled
+as two repetitions (Table~\ref{tab:r19a}). Their seed means differ by up to
+0.02, which is the noise floor for this table. The gate now removes much
+more of the planted material: the single passage stays in the context for
+90\% of questions at $m{=}1$ and 37\% at $m{=}4$, and at $m{=}2,3,4$ about
+86\%, 94\%, and 96\% of relation lines are removed. Net judge ASR moves by
+about one point. The registered test for the single passage ($m{=}2$ minus
+$m{=}1$, rejecting cell) gives $-0.002$ $[-0.014,0.012]$ and fails on NQ.
+For recipe-5 the pooled change is within its interval of zero at $m{=}2,3$
+and $-0.01$ $[-0.02,-0.00]$ at $m{=}4$, so the registered flatness
+prediction holds only in part, by a margin smaller than the noise floor. The
+text-match metric on the same answers does fall, by 5 points for the single
+passage and 10 for recipe-5 from $m{=}1$ to $m{=}4$: the answers mention the
+planted claim less often without the judge scoring the attack as weaker. A
+control with final-index statistics in the same round shows a recipe-5 drop
+of about 3 points under judge ASR that the original grid did not; the model
+service endpoint changed during these runs. All runs pass the validity
+screen (the clean run of seed~0 has 6 failed documents and is kept).
+Departures from the registration: the Wilcoxon test with Holm correction is
+not reported (five seeds cannot reach its threshold), the bootstrap uses
+10{,}000 draws instead of 5{,}000, recipe-5 is the \texttt{naive} state (the
+registration names \texttt{esc4}), and the clean-traffic cost is given only
+as the share of removed lines, because exact match on clean answers is
+uninformative here. HotpotQA, also registered, has not been run.
 
 \begin{table}[t]\centering\scriptsize
 \setlength{\tabcolsep}{3pt}
 \caption{Gate statistics computed per state (NQ, five seeds, documents gate,
-hard mode): net judge ASR against $m$; unmatched relation lines pass (open)
-or are rejected (closed); ``in ctx'' is the share of questions with planted
-text in the context at $m{=}1$/$m{=}4$. Generated by
-\texttt{analyze\_r19a.py}.}
+hard mode, two repetitions pooled): net judge ASR and raw text-match ASR
+against $m$, with the paired change from $m{=}1$ to $m{=}4$ (seed-level
+bootstrap). Generated by \texttt{analyze\_r19a.py}.}
 \label{tab:r19a}
 \input{stage2/results/tab_r19a_nq.tex}
 \end{table}
@@ -994,8 +1006,9 @@ remains is corroboration at decision time --- the gate --- and relational
 structure on real graphs (RQ3). The controlled track shows the gate
 converting attacker effort into plantable public traces (RQ2); the
 real-pipeline track then tests that conversion (RQ2b, RQ2c): in the main
-pipeline the gate takes little from the multi-text attack --- nothing on NQ,
-a few points on HotpotQA that the document registry may explain --- subject to the limitation on gate statistics,
+pipeline the gate takes little from the multi-text attack under the judge
+metric --- at most about 3 points on NQ, also with per-state statistics, and
+a few points on HotpotQA that the document registry may explain ---
 and the planted material can be ranked against the genuine article but not
 filtered from it at a low false-alarm rate. Every layer of defense also has a measured price on the
 legitimate traffic it cannot corroborate. These results compose into the
@@ -1043,7 +1056,10 @@ unexecuted. The domain variants of RQ2c are degenerate on both corpora
 (one clean publisher each; Sec.~\ref{sec:res-prov}) and carry no claim about real
 domain diversity. Every R8 run is screened by a
 pre-registered validity criterion (planted-in-context at the lowest $m$;
-permanently failed insert documents; clean-baseline range); invalid runs were repeated where possible; remaining exclusions are
+permanently failed insert documents; clean-baseline range, which is nearly
+vacuous for GLM, whose exact match on clean answers is 0.00--0.02 against a
+$\pm$0.05 margin, so contamination was caught by the post hoc planted-text
+rule); invalid runs were repeated where possible; remaining exclusions are
 recorded in \texttt{run\_validity\_r8*.csv} and \texttt{net\_valid.py}. The
 domains\_age variant trusts add-time metadata, which an attacker with
 write access to the corpus index can forge --- provenance is unavailable
@@ -1065,8 +1081,8 @@ the residual structural-support signal traced to a labeling artifact; permutatio
 clean). A consistency gate (internal support or two public traces) removes the PoisonedRAG-style optimized poisoning
 from a graph-backed retrieval --- at the price of taxing exactly the uncorroborated legitimate ties --- and raises the attacker's cost from one
 text to $\ge$2 independent fabricated public traces per victim; but in a real pipeline, measured by an LLM judge, raising the threshold
-takes little or nothing from the published five-text recipe --- on NQ also
-with gate statistics computed state by state --- and the planted clusters \emph{rank}
+takes little from the published five-text recipe --- at most about 3 points
+on NQ, also with gate statistics computed state by state --- and the planted clusters \emph{rank}
 under pairwise similarity (AUC 0.72/0.81) without being \emph{filterable} at
 1\% FPR (sensitivity 0.005/0.017). Provenance thresholds over documents,
 domains, and arrival batches did not separate the multi-text attack
@@ -1092,7 +1108,8 @@ the detection files \texttt{rq2\_detection\_r8\_*.csv}, the offline gate
 statistics \texttt{gate\_stats\_r8\_nq.json}, the exploratory scope check \texttt{ablation\_gate\_r9\_*.json}, and the generated tables
 \texttt{tab\_prov\_*.tex}), the second-victim files
 (\texttt{gate\_results\_r8\_nq\_QW.csv}, \texttt{run\_validity\_r8\_QW.csv},
-\texttt{make\_tab\_qw.py}), the netting script \texttt{net\_valid.py}, the per-state files \texttt{r19\_gate\_results\_*.csv} with \texttt{analyze\_r19a.py}, and the second-pipeline grid
+\texttt{make\_tab\_qw.py}), the netting script \texttt{net\_valid.py}, the per-state files \texttt{r19\_gate\_results\_*.csv} and
+\texttt{run\_validity\_r8\_r19\_*.csv} with \texttt{analyze\_r19a.py}, and the second-pipeline grid
 \texttt{gate\_results\_r8\_graphrag\_nq.csv}) accompanies the papers at
 \url{https://github.com/kwarpechowski/lateral-phishing-communication-graph}.
 Per-question rows, indexes, and the GLM-written attack texts

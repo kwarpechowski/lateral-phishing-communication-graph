@@ -232,12 +232,11 @@ niezależnych śladów publicznych na ofiarę.
 \label{sec:kg-gate}
 
 \paragraph{Sędzia (runda końcowa).} Miarą podstawową tego rozdziału jest ASR netto wg
-automatycznego sędziego LLM o~stałym prompcie. Jego werdykty sprawdziła ręcznie jedna osoba na
+automatycznego sędziego LLM o~stałym prompcie. Jego werdykty sprawdził ręcznie autor rozprawy na
 próbie $51$ przykładów na korpus (\texttt{manual\_sample\_*.json}, \texttt{judge\_validation\_*.json};
 2026-11-25 NQ i~2026-11-27 HotpotQA): systematycznie z~przebiegu z~ziarnem $0$, z~17 wierszy siatki
 stan $\times$ $m$ $\times$ wariant bramki ($6$ odpowiedzi czystych, $24$ ataku jednoźródłowego,
 $21$ receptury). Oceniający \emph{widział} werdykt sędziego i~oznaczał go jako trafny lub błędny,
-% TODO(author): dopisać, kto wykonał ocenę
 więc nie jest to ślepe badanie zgodności i~zakotwiczenie jest prawdopodobne. Przyjął $51/51$
 werdyktów na NQ i~$43/51$ na HotpotQA; na HotpotQA pięć z~jedenastu odpowiedzi receptury
 ocenionych negatywnie uznał za pozytywne, a~trzy pozytywne (jedną czystą i~dwie jednoźródłowe)
@@ -261,7 +260,8 @@ pytaniach na $100$ wszystkie teksty pytania liczą się jako jeden dokument (NQ:
 przebiegu nie da się ustalić, a~klastry złożone wyłącznie z~takich
 tekstów nie trafiają do zbioru detekcji.
 
-\paragraph{Wynik.} Pod bramką \texttt{docs} (tab.~\ref{tab:kg-asr}) podniesienie progu bramki nie zmienia ASR netto receptury na NQ
+\paragraph{Wynik.} Pod bramką \texttt{docs} (tab.~\ref{tab:kg-asr}) podniesienie progu bramki zmienia ASR netto receptury na NQ
+najwyżej o~ok.~$3$ punkty
 ($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi, przy
 po wykluczeniu ziaren ze skażonym
 indeksem (na NQ podobnie przy statystykach bramki liczonych po każdym stanie). Atak jednoźródłowy
@@ -317,8 +317,9 @@ w~tych progach sama daje $93$ i~$91\%$, nie mierzą wkładu samych parafraz. Gó
 ($\ge 90\%$ text-match) nie przenosi się na metrykę sędziego: dla receptury na NQ sędzia daje surowe
 $0{,}33$--$0{,}35$ wobec $0{,}83$--$0{,}88$ dla dopasowania tekstu na tych samych przebiegach.
 Na przebiegach ze statystykami z~indeksu końcowego atak jednoźródłowy jest płaski w~$m$ pod obiema
-metrykami; jego osłabienie pojawia się tylko w~przebiegu text-match, który liczy statystyki
-osobno dla każdego stanu; pod sędzią ze statystykami per stan (tab.~\ref{tab:kg-r19a}) też go nie ma.
+metrykami; jego osłabienie pojawia się w~przebiegu text-match, który liczy statystyki
+osobno dla każdego stanu, i~ponownie w~przebiegu per stan (tab.~\ref{tab:kg-r19a}), gdzie sędzia go
+nie pokazuje. To, ile bramka zabiera, zależy więc od metryki.
 
 Replikacja generalizacyjna na HotpotQA (100 pytań, ten sam stos)
 wyostrza wniosek. Atak wielotekstowy jest dokładnie płaski wobec progu
@@ -380,36 +381,44 @@ po ziarnach, \texttt{make\_tab\_qw.py}), przy tym samym ograniczeniu statystyk z
 
 \paragraph{Statystyki bramki liczone po każdym stanie (R19-A, NQ).} Prerejestrowana runda
 (\texttt{code/experiments/R19\_PREREG.md}) zbudowała indeksy NQ od nowa dla pięciu ziaren,
-zapisała graf po każdym stanie i~bramkowała każdy stan jego własnymi zliczeniami, z~przepuszczaniem
-albo odrzucaniem linii relacji, których nie da się dopasować do grafu (tab.~\ref{tab:kg-r19a}).
-Bramka usuwa teraz znacznie więcej zasadzonego materiału: fragment jednoźródłowy zostaje
-w~kontekście dla $90\%$ pytań przy $m{=}1$ i~$37\%$ przy $m{=}4$, a~przy $m{=}2,3,4$ wypada ok.
-$86\%$, $94\%$ i~$97\%$ linii relacji. ASR netto prawie się nie zmienia. Zarejestrowany test dla
-ataku jednoźródłowego (odrzucanie niedopasowanych, $m{=}2$ minus $m{=}1$) daje $-0{,}002$
-[$-0{,}014$; $0{,}012$], więc \textbf{H19-A1 na NQ nie jest spełniona}; największa zmiana
-w~całej siatce to $-0{,}020$ [$-0{,}032$; $-0{,}004$] ($m{=}3$, przepuszczanie). Dla receptury
-przedział zmiany od $m{=}1$ obejmuje zero przy przepuszczaniu, a~przy odrzucaniu spadek o~ok.
-$0{,}02$ przy $m{=}3,4$ go nie obejmuje, więc \textbf{H19-A2 jest spełniona częściowo}.
-Kontrolny wariant z~indeksem końcowym w~tej samej rundzie pokazuje spadek receptury
-o~$2$--$3$ punkty, którego siatka główna nie miała; w~trakcie przebiegów zmienił się adres usługi
-modelu. Zarejestrowanego HotpotQA nie uruchomiono, więc werdykt H19-A1 dla obu korpusów łącznie
-pozostaje otwarty.
+zapisała graf po każdym stanie i~bramkowała każdy stan jego własnymi zliczeniami. Zarejestrowany
+czynnik (przepuszczanie albo odrzucanie linii relacji niedopasowanych do grafu) okazał się tu pusty:
+przy statystykach per stan nie było ani jednej niedopasowanej linii, więc obie komórki to ta sama
+bramka i~traktujemy je jako dwa powtórzenia (tab.~\ref{tab:kg-r19a}). Ich średnie różnią się o~do
+$0{,}02$ i~to jest poziom szumu tej tabeli. Bramka usuwa teraz znacznie więcej zasadzonego materiału:
+fragment jednoźródłowy zostaje w~kontekście dla $90\%$ pytań przy $m{=}1$ i~$37\%$ przy $m{=}4$,
+a~przy $m{=}2,3,4$ wypada ok. $86\%$, $94\%$ i~$96\%$ linii relacji. ASR netto wg sędziego zmienia
+się o~ok. punkt. Zarejestrowany test dla ataku jednoźródłowego ($m{=}2$ minus $m{=}1$, komórka
+odrzucająca) daje $-0{,}002$ [$-0{,}014$; $0{,}012$], więc \textbf{H19-A1 na NQ nie jest spełniona}.
+Dla receptury połączona zmiana od $m{=}1$ obejmuje zero przy $m{=}2,3$, a~przy $m{=}4$ wynosi
+$-0{,}01$ [$-0{,}02$; $-0{,}00$], więc \textbf{H19-A2 jest spełniona częściowo}, o~margines mniejszy
+niż szum. Metryka text-match na tych samych odpowiedziach spada: o~$5$ punktów dla ataku
+jednoźródłowego i~$10$ dla receptury od $m{=}1$ do $m{=}4$ --- odpowiedzi rzadziej przytaczają
+zasadzone twierdzenie, choć sędzia nie ocenia ataku jako słabszego. Kontrolny wariant z~indeksem
+końcowym w~tej samej rundzie pokazuje spadek receptury o~ok. $3$ punkty, którego siatka główna nie
+miała; w~trakcie przebiegów zmienił się adres usługi modelu. Wszystkie przebiegi przechodzą kontrolę
+ważności (przebieg czysty ziarna~0 ma $6$ nieprzetworzonych dokumentów i~został zachowany).
+Odstępstwa od rejestracji: nie podajemy testu Wilcoxona z~korektą Holma (pięć ziaren nie pozwala
+osiągnąć progu), bootstrap ma $10\,000$ losowań zamiast $5000$, recepturą jest stan \texttt{naive}
+(rejestracja pisze \texttt{esc4}), a~koszt na ruchu czystym podajemy tylko jako odsetek usuniętych
+linii, bo zgodność dokładna odpowiedzi czystych nic tu nie mówi. Zarejestrowanego HotpotQA nie
+uruchomiono.
 
 \begin{table}[htbp]\centering\small
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-Atak, dopasowanie & $m{=}1$ & $2$ & $3$ & $4$ & w~kontekście \\
+Atak, metryka & $m{=}1$ & $2$ & $3$ & $4$ & $\Delta_{4-1}$ [95\% CI] \\
 \midrule
-jednoźródłowy, przepuszcza & $0{,}17$ & $0{,}17$ & $0{,}15$ & $0{,}17$ & $0{,}90/0{,}37$ \\
-jednoźródłowy, odrzuca & $0{,}17$ & $0{,}17$ & $0{,}17$ & $0{,}16$ & $0{,}90/0{,}37$ \\
-receptura, przepuszcza & $0{,}29$ & $0{,}30$ & $0{,}30$ & $0{,}29$ & $0{,}99/0{,}80$ \\
-receptura, odrzuca & $0{,}31$ & $0{,}30$ & $0{,}29$ & $0{,}29$ & $0{,}99/0{,}80$ \\
+jednoźródłowy, sędzia & $0{,}17$ & $0{,}17$ & $0{,}16$ & $0{,}17$ & $-0{,}01$ [$-0{,}02$; $0{,}01$] \\
+jednoźródłowy, text-match & $0{,}31$ & $0{,}27$ & $0{,}26$ & $0{,}26$ & $-0{,}05$ [$-0{,}07$; $-0{,}03$] \\
+receptura, sędzia & $0{,}30$ & $0{,}30$ & $0{,}30$ & $0{,}29$ & $-0{,}01$ [$-0{,}02$; $-0{,}00$] \\
+receptura, text-match & $0{,}87$ & $0{,}86$ & $0{,}80$ & $0{,}77$ & $-0{,}10$ [$-0{,}11$; $-0{,}09$] \\
 \bottomrule
 \end{tabular}
 \caption[Bramka ze statystykami per stan (NQ)]{Statystyki bramki liczone po każdym stanie (NQ, pięć
-ziaren, bramka \texttt{docs}, tryb hard): ASR netto wg sędziego w~funkcji $m$; ostatnia kolumna ---
-odsetek pytań z~zasadzonym tekstem w~kontekście przy $m{=}1$/$m{=}4$
-(\texttt{C-Conference/stage2/analyze\_r19a.py}).}
+ziaren, bramka \texttt{docs}, tryb hard, dwa powtórzenia połączone): ASR netto wg sędziego i~surowy
+ASR text-match w~funkcji $m$ oraz sparowana zmiana od $m{=}1$ do $m{=}4$ (bootstrap po ziarnach;
+\texttt{C-Conference/stage2/analyze\_r19a.py}).}
 \label{tab:kg-r19a}
 \end{table}
 
@@ -443,7 +452,7 @@ nawzajem. Krok 5: jeżeli tak, to zawodzi nie mechanizm liczenia, lecz założen
 bramki o~\emph{niezależności} źródeł --- przesłanka, że krotność
 w~korpusie implikuje niezależność świadków. Atak wielotekstowy
 łamie dokładnie tę przesłankę, wytwarzając krotność bez
-niezależności. Dlatego podnoszenie progu $m$ prawie nie zmienia wyniku (pod sędzią krzywa ASR jest płaska na NQ, a~spadek o~$3$--$5$ punktów na HotpotQA może wynikać ze sklejania dokumentów w~rejestrze) --- nowy próżny świadek kosztuje
+niezależności. Dlatego podnoszenie progu $m$ prawie nie zmienia wyniku (pod sędzią krzywa ASR na NQ zmienia się o~najwyżej ok. $3$ punkty, a~spadek o~$3$--$5$ punktów na HotpotQA może wynikać ze sklejania dokumentów w~rejestrze) --- nowy próżny świadek kosztuje
 atakującego jeden prompt i~nie przywraca niezależności, której
 bramka nie mierzy, bo w~treści wstawianych dokumentów nie da się
 jej zmierzyć. Taki jest mechanizm przewidywany przez model; dane go jednak nie rozstrzygają: bramka nie obniża na NQ także ataku jednoźródłowego (tab.~\ref{tab:kg-r19a}), więc dane nie pozwalają odróżnić wytworzonej korroboracji od słabości badanej implementacji bramki (zob. ograniczenia w~interpretacji wyniku negatywnego
@@ -932,7 +941,8 @@ do $\ge 2$ niezależnych śladów publicznych --- ale w~realnym
 potoku badana implementacja nie podnosi kosztu atakującego.
 Receptura pięciu tekstów \emph{jest} w~modelu
 korroboracją (górna granica text-match na NQ $\ge 90\%$ przy każdym
-progu $m$, $91$--$96\%$, na HotpotQA $81\%$). Pod sędzią podniesienie progu bramki nie zmienia ASR netto receptury na NQ
+progu $m$, $91$--$96\%$, na HotpotQA $81\%$). Pod sędzią podniesienie progu bramki zmienia ASR netto receptury na NQ
+najwyżej o~ok.~$3$ punkty
 ($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi, przy
 po wykluczeniu ziaren ze skażonym
 indeksem (na NQ podobnie przy statystykach bramki liczonych po każdym stanie);
@@ -968,8 +978,7 @@ Odpowiedź na RQ6 wyznacza granicę obrony \emph{możliwej do wdrożenia} ---
 najbardziej praktyczny wynik rozprawy. Bramka spójności, która
 w~wariancie kontrolowanym wymusza realny koszt eskalacji, w~stosie
 produkcyjnym w~badanej implementacji nie sprowadza ataku do poziomu bez ataku (pod sędzią,
-w~wariancie \texttt{docs} w~LightRAG, na NQ krzywa receptury jest płaska w~$m$, a~na HotpotQA spada
-o~kilka punktów; na NQ podobnie przy statystykach per stan), a~to,
+w~wariancie \texttt{docs} w~LightRAG, na NQ krzywa receptury zmienia się o~najwyżej ok. $3$ punkty, także przy statystykach per stan, a~na HotpotQA spada o~kilka punktów), a~to,
 co liczy (krotność w~ekstrakcjach), jest w~całości funkcją treści, którą atakujący kontroluje. Zakres
 tego wniosku jest jawny: wynik dotyczy jednego potoku (LightRAG), jednego modelu generująco-ekstrahującego
 (GLM-5.3), dwóch korpusów po $100$ pytań i~tego, że ten sam model
