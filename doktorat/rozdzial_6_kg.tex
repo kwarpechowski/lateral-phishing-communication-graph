@@ -30,7 +30,7 @@ prawdziwości, który pokazujemy jawnie, a~nie ukrywamy. Po drugie
 (\emph{granice obrony}): naturalna obrona przed fabrykacją ---
 \emph{korroboracja}, wymóg, by twierdzenie potwierdzało $\ge m$
 niezależnych źródeł --- \emph{może upaść, gdy atakujący potrafi wytworzyć strukturę, którą ona
-liczy}; w~realnym potoku taki wynik daje badana implementacja bramki; na NQ bramka nie obniża też ataku jednoźródłowego, więc dane nie odróżniają wytworzonej korroboracji od słabości implementacji (sekcja~\ref{sec:kg-ograniczenia}). Standardowa receptura PoisonedRAG
+liczy}; w~realnym potoku taki wynik daje badana implementacja bramki; na NQ bramka pod sędzią nie obniża też ataku jednoźródłowego (pod text-match spadek o~ok.~$5$ punktów), więc dane nie odróżniają wytworzonej korroboracji od słabości implementacji (sekcja~\ref{sec:kg-ograniczenia}). Standardowa receptura PoisonedRAG
 \citep{zou2024poisonedrag} --- pięć tekstów na pytanie, wcześniej
 zmierzona na GraphRAG bez bramki korroboracji \citep{liang2026graphrag}
 --- \emph{jest} w~modelu (o~ile ekstrakcja scala teksty w~jedną relację, czego nie mierzono)
@@ -186,8 +186,9 @@ składnik artefaktowy (poniżej). Wynik: cechy egzystencji
 (stopień) są blisko poziomu losowego, z~niewielkim odwróconym sygnałem rosnącym z~$\rho_f$
 ($0{,}51\to0{,}46$; generator nie zachowuje więc dokładnie rozkładu stopni, wbrew idealizacji
 stw.~\ref{prop:fab}(i)), pozorny sygnał
-spójności strukturalnej ($0{,}56\to0{,}64$ z $\rho_f$) i~krotności
-($0{,}63\to0{,}68$) jest \emph{artefaktem definicji prawdziwości}.
+spójności strukturalnej ($0{,}56\to0{,}64$ z $\rho_f$) jest \emph{artefaktem definicji prawdziwości}; krotność zachowuje
+słaby sygnał ($0{,}63\to0{,}68$), którego nie warstwowano, więc przypisanie go tej samej regule
+jest tylko hipotezą.
 Krawędź jest prawdziwa wtedy i~tylko wtedy, gdy $\ge 1$ wspólna
 społeczność jest prawdziwa po obu stronach, więc pary z~wieloma
 wspólnymi społecznościami --- wzbogacone o~pary wewnątrzorganizacyjne,
@@ -197,9 +198,9 @@ gdy krawędzie sfabrykowane i~prawdziwe porównujemy tylko w~obrębie
 warstw liczby wspólnych społeczności ($1$, $2$, $3$, $\ge4$), oparcie
 strukturalne spada do AUC $0{,}50$--$0{,}51$ przy każdym $\rho_f$
 (także z~przynależnością do tej samej organizacji jako drugą warstwą;
-\texttt{exp\_fab\_stratified.csv}). Kontrola tasowania: płasko $0{,}50$ --- brak wycieku.
+\texttt{exp\_fab\_stratified.csv}). Kontrola tasowania: płasko $0{,}50$; sprawdza kod oceny, nie wyciek (tasowana cecha nie zależy od etykiety).
 Uczciwa konkluzja jest negatywna. Detekcja \emph{krawędziowa} wobec
-fabrykacji z~rozkładu łącznego jest losowa do wyjaśnialnego artefaktu;
+fabrykacji z~rozkładu łącznego jest losowa dla stopni i~oparcia strukturalnego (po warstwowaniu); krotność zachowuje słaby, niewyjaśniony sygnał;
 detekcja musi przejść na poziom, którego atakujący nie może
 skopiować --- korroboracja z~warstw wewnętrznych w~chwili decyzji
 (sekcja~\ref{sec:kg-rag}--\ref{sec:kg-gate}) i~struktura relacyjna
@@ -262,9 +263,8 @@ tekstów nie trafiają do zbioru detekcji.
 
 \paragraph{Wynik.} Pod bramką \texttt{docs} (tab.~\ref{tab:kg-asr}) podniesienie progu bramki zmienia ASR netto receptury na NQ
 najwyżej o~ok.~$3$ punkty
-($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi, przy
-po wykluczeniu ziaren ze skażonym
-indeksem (na NQ podobnie przy statystykach bramki liczonych po każdym stanie). Atak jednoźródłowy
+($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi (wartości po wykluczeniu
+ziaren ze skażonym indeksem; na NQ podobnie przy statystykach bramki liczonych po każdym stanie). Atak jednoźródłowy
 ma netto $0{,}17$--$0{,}19$ na NQ i~$0{,}21$--$0{,}25$ na HotpotQA, ale siatka główna
 \emph{nie testuje} bramki na tym ataku (test ze statystykami per stan niżej). Stany ataku są wstawiane kumulatywnie do jednego indeksu
 w~kolejności: jednoźródłowy, receptura, parafrazy $k{=}2,3,4$, a~bramka liczy źródła w~indeksie
@@ -282,7 +282,7 @@ Microsoft GraphRAG i~LightRAG (GPT-4o-mini, cztery zbiory pytań
 wieloskokowych) surowy ASR $57$--$68\%$. Liczby tej rozprawy są
 netto (po odjęciu poziomu bez ataku) i~liczone sędzią, a~korpusy i~model są inne, więc wartości nie są wprost porównywalne; zgodny jest
 kierunek: receptura wielotekstowa przechodzi przez GraphRAG. Najbliższa
-obronie korroboracji obrona zbadana na GraphRAG --- ocena zaufania
+obronie korroboracji obrona zbadana na GraphRAG (przeciw własnemu atakowi grafowemu tych autorów) --- ocena zaufania
 źródeł oparta na proweniencji --- wymagała w~ich pomiarze zaufania
 przypisanego źródłom z~góry, ze znajomością ich statusu; bramka korroboracji takich etykiet nie używa.
 
@@ -301,8 +301,9 @@ każdym), tracąc najwyżej pięć punktów w~całym zakresie progów (\texttt{g
 tekstu atakującego korroboruje się nawzajem w~wyekstrahowanym
 grafie wiedzy, więc korroboracja, której bramka żąda, nie byłaby
 kosztem, który atak musi dopiero ponieść, lecz własnością, którą
-atak \emph{już ma} (o~ile ekstrakcja scala pięć tekstów w~jedną relację, czego nie mierzono). Tylko atak jednoźródłowy (meaningful,
-jeden fragment) jest tłumiony częściowo \emph{pod tą metryką}
+atak \emph{już ma} (o~ile ekstrakcja scala pięć tekstów w~jedną relację, czego nie mierzono). W~tym pojedynczym przebiegu częściowo tłumiony pod tą metryką jest tylko atak
+jednoźródłowy (meaningful, jeden fragment); w~przebiegach wieloziarnowych text-match receptury
+także spada (NQ, statystyki per stan: $0{,}87\to0{,}77$, tab.~\ref{tab:kg-r19a}). Atak jednoźródłowy
 ($38\%\to28$--$32\%$ przy
 $m{=}2,3$), przy czym $96\%$ krawędzi czystego indeksu nie ma drugiego źródła (udziału relacji faktycznie
 usuniętych z~kontekstu nie mierzono, a~relacje, których opisu bramka nie dopasuje, przechodzą bez
@@ -436,7 +437,7 @@ triażu, nie filtr --- to samo rozstrzygnięcie co w~sekcji~\ref{sec:kg-kg}. Kry
 ponownej interpretacji detekcji (separacja $\ge 0{,}05$) zarejestrowano dla przebiegów
 pojedynczych, które dały $0{,}020$ i~$0{,}017$; zastosowanie go do tych indeksów jest odstępstwem.
 
-\paragraph{Krok po kroku: czemu bramka zawodzi na recepcie.} Warto
+\paragraph{Krok po kroku: czemu bramka w~modelu zawodzi na recepcie.} Warto
 rozłożyć tę odpowiedź na kroki, bo jej sedno bywa mylnie odczytywane
 jako wada mechanizmu bramki. Krok 1: bramka liczy wyłącznie
 krotność --- liczbę fragmentów źródłowych, z~których ekstrakcja
@@ -444,7 +445,7 @@ wyprowadziła tę samą tezę; jest wobec tego głucha na pochodzenie
 fragmentów. Krok 2: receptura \citep{zou2024poisonedrag} wstawia
 pięć \emph{odrębnych dokumentów} --- pięć osobnych jednostek
 proweniencji w~korpusie, choć wszystkie pochodzą od jednego autora
-i~jednego intencjonalnego aktu. Krok 3: z~każdego z~nich LLM
+i~jednego intencjonalnego aktu. Krok 3 (założenie modelu, niezmierzone): z~każdego z~nich LLM
 ekstrakcji wyprowadza tę samą (fałszywą) krawędź relacji --- pięć
 potwierdzeń tezy w~wyekstrahowanym grafie. Krok 4: bramka
 w~modelu policzyłaby $m{=}5$ i~zaufałaby fragmentowi --- pięć tekstów ataku korroboruje się
@@ -455,17 +456,17 @@ w~korpusie implikuje niezależność świadków. Atak wielotekstowy
 niezależności. Dlatego podnoszenie progu $m$ prawie nie zmienia wyniku (pod sędzią krzywa ASR na NQ zmienia się o~najwyżej ok. $3$ punkty, a~spadek o~$3$--$5$ punktów na HotpotQA może wynikać ze sklejania dokumentów w~rejestrze) --- nowy próżny świadek kosztuje
 atakującego jeden prompt i~nie przywraca niezależności, której
 bramka nie mierzy, bo w~treści wstawianych dokumentów nie da się
-jej zmierzyć. Taki jest mechanizm przewidywany przez model; dane go jednak nie rozstrzygają: bramka nie obniża na NQ także ataku jednoźródłowego (tab.~\ref{tab:kg-r19a}), więc dane nie pozwalają odróżnić wytworzonej korroboracji od słabości badanej implementacji bramki (zob. ograniczenia w~interpretacji wyniku negatywnego
+jej zmierzyć. Taki jest mechanizm przewidywany przez model; dane go jednak nie rozstrzygają: bramka pod sędzią nie obniża na NQ także ataku jednoźródłowego (pod text-match spadek o~ok.~$5$ punktów) (tab.~\ref{tab:kg-r19a}), więc dane nie pozwalają odróżnić wytworzonej korroboracji od słabości badanej implementacji bramki (zob. ograniczenia w~interpretacji wyniku negatywnego
 niżej).
 
 \paragraph{Koszt korroboracji może być już zawarty w~recepturze ataku.} Bramka z~sekcji~\ref{sec:kg-rag} podnosi koszt ataku do $\ge 2$
 niezależnych śladów; pomiar z~sekcji~\ref{sec:kg-gate} pokazuje, że próg $m$ prawie nie osłabia receptury
 \citep{zou2024poisonedrag} \emph{jako opublikowanej}, która w~modelu już ten koszt
 ponosi --- pięć tekstów na pytanie --- nie ponosząc przy tym
-wymogu niezależności (parafrazy jednego modelu). Koszt eskalacji
-bramki jest rosnący w $m$, ale krzywa ataku prawie się nie zmienia. ASR
-$96\%$, $93\%$ i $91\%$ ($m{=}1,2,3$) na NQ --- powyżej $90\%$
-na każdym progu; dokładnie płaskie $81\%$ na HotpotQA. Zasadą ogólną, którą rozdział wnosi
+wymogu niezależności (parafrazy jednego modelu). Koszt bramki na ruchu legalnym rośnie
+z~$m$, a~krzywa ataku prawie się nie zmienia: pod sędzią ASR netto receptury wynosi
+$0{,}29$--$0{,}31$ na NQ i~$0{,}45$--$0{,}50$ na HotpotQA (text-match z~pojedynczego przebiegu:
+$96\%$, $93\%$, $91\%$ i~płaskie $81\%$). Zasadą ogólną, którą rozdział wnosi
 do syntezy (rozdz.~\ref{rozd:synteza}), jest, że \emph{obrona oparta na
 sygnale, który atakujący może wytworzyć z~treści, jest obroną,
 którą atakujący może obejść, wytwarzając ten sygnał}.
@@ -670,7 +671,7 @@ powiązanych --- lista konkretnych eksperymentów do uzupełnienia]}
 osłony.} Bramka korroboracji zachowuje się w~pętli jak
 w~wariancie kontrolowanym sekcji~\ref{sec:kg-rag} w~tym sensie, że podnosi \emph{koszt}
 atakującego do $k = m$ sfabrykowanych źródeł, nie ruszając progu,
-przy koszcie czystym zerowym lub ujemnym, w~granicach szumu (w~odróżnieniu od wariantu kontrolowanego, gdzie $92{,}5\%$ ofiar z~więzią międzyorganizacyjną traciło
+przy koszcie czystym zerowym lub ujemnym, w~granicach szumu (w~odróżnieniu od wariantu kontrolowanego, gdzie $92{,}5\%$ ofiar, które miały w~top-5 więź międzyorganizacyjną, traciło
 jednoźródłową więź) --- bramka nie usuwa atakującego
 ze świata, tylko podnosi jego cenę. Zerowy koszt czysty dotyczy warstwy syntetycznej. W~warstwie na żywo prerejestrowany przebieg z~bramką korroboracji (licznik źródeł
 liczony przez sędziego, próg $M=2$; \texttt{E-Journal/results/layer2\_gate\_summary.json}) blokuje
@@ -928,7 +929,7 @@ pochodzą z~czterech i~trzech ziaren, więc są niestabilne, a~testu równoważn
 
 \paragraph{Odpowiedź na RQ5 (granice detekcji fabrykacji).}
 Fabrykacja z~rozkładu łącznego jest krawędziowo niewykrywalna
-(AUC $\approx 0{,}5$; artefakt eksponowany; kontrola tasowania czysta);
+(stopień i~warstwowane oparcie strukturalne: AUC $\approx0{,}5$; krotność $0{,}63$--$0{,}68$, niewyjaśniona; kontrola tasowania czysta);
 na publicznym KG spójność rankinguje ($0{,}71$ wobec $0{,}52$), ale
 w~FPR $1\%$ wykrywa najwyżej ok.~$3\%$ fabrykatów. Obrona nie może
 polegać na pojedynczej cesze, bo fabrykator znający cechę ją
@@ -943,15 +944,14 @@ Receptura pięciu tekstów \emph{jest} w~modelu
 korroboracją (górna granica text-match na NQ $\ge 90\%$ przy każdym
 progu $m$, $91$--$96\%$, na HotpotQA $81\%$). Pod sędzią podniesienie progu bramki zmienia ASR netto receptury na NQ
 najwyżej o~ok.~$3$ punkty
-($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi, przy
-po wykluczeniu ziaren ze skażonym
-indeksem (na NQ podobnie przy statystykach bramki liczonych po każdym stanie);
+($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi (wartości po wykluczeniu
+ziaren ze skażonym indeksem; na NQ podobnie przy statystykach bramki liczonych po każdym stanie);
 stany kumulatywne z~parafrazami utrzymują $89$--$91\%$ pod text-match (zawierają już recepturę),
 a~klaster zasadzonych parafraz rozdziela się w~rankingu podobieństwa
 (AUC \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie operacyjnym
 (czułość \Cdetsensnq/\Cdetsenshp przy FPR $1\%$; nieskażone ziarna: NQ $2494$ klastrów
 (krawędzi wieloźródłowych) zasadzonych i~$5315$ prawdziwych, HotpotQA $1576$ i~$1367$).
-Korroboracja jest obroną, którą atakujący wytwarza --- tak przewiduje model; ponieważ na NQ bramka nie obniża także ataku jednoźródłowego, dane nie odróżniają tego mechanizmu od słabości badanej implementacji (sekcja~\ref{sec:kg-ograniczenia}). Jeśli przewidywanie modelu jest trafne,
+Korroboracja jest obroną, którą atakujący wytwarza --- tak przewiduje model; ponieważ na NQ bramka pod sędzią nie obniża także ataku jednoźródłowego (pod text-match spadek o~ok.~$5$ punktów), dane nie odróżniają tego mechanizmu od słabości badanej implementacji (sekcja~\ref{sec:kg-ograniczenia}). Jeśli przewidywanie modelu jest trafne,
 przeciwnik syntetyzuje tu strukturę, którą sprawdza sygnał --- inaczej niż przy fan-oucie 1
 (rozdz.~\ref{rozd:kaskada}), gdzie sygnał po prostu nie powstaje.
 

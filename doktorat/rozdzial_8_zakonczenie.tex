@@ -128,7 +128,7 @@ przeliczone).
 z~rozkładu łącznego prawdziwych śladów jest krawędziowo
 niewykrywalna. Cechy egzystencji na poziomie losowym, pozorny
 sygnał spójności ($0{,}56$--$0{,}64$) jest artefaktem definicji
-prawdziwości, kontrola tasowania płasko $0{,}50$. Na FB15k-237
+prawdziwości; krotność zachowuje słaby, niewyjaśniony sygnał (AUC $0{,}63$--$0{,}68$); kontrola tasowania płasko $0{,}50$. Na FB15k-237
 spójność relacyjna wypada wysoko w~rankingu ($0{,}71$ wobec $0{,}52$ dla
 cech egzystencji), ale przy FPR $1\%$ wykrywa najwyżej ok.~$3\%$ fabrykatów
 --- masa prawdziwych izolowanych faktów wyznacza podłogę
@@ -140,26 +140,24 @@ właściwość mierzoną przez cechę, osłabia ją
 --- i~w~drugiej warstwie negatywna. W~wariancie kontrolowanym
 (GraphRAG-lite) bramka spójności usuwa atak zoptymalizowany
 do zera i~podnosi koszt ataku do $\ge 2$ niezależnych śladów
-publicznych na ofiarę, kosztem tego, że $92{,}5\%$ ofiar z~więzią międzyorganizacyjną traci
+publicznych na ofiarę, kosztem tego, że $92{,}5\%$ ofiar, które miały w~top-5 więź międzyorganizacyjną, traci
 co najmniej jedną prawdziwą jednoźródłową więź. W~realnym potoku
 (LightRAG + GLM-5.3, protokół PoisonedRAG na NQ i~HotpotQA) badana implementacja tej obrony nie
 podnosi kosztu atakującego. Receptura \emph{jako
 opublikowana} --- do pięciu tekstów na pytanie --- nie jest przez nią zatrzymywana: pod sędzią LLM
 podniesienie progu bramki zmienia ASR netto receptury na NQ
 najwyżej o~ok.~$3$ punkty
-($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi, przy
-po wykluczeniu ziaren ze skażonym
-indeksem (na NQ podobnie przy statystykach bramki liczonych po każdym stanie), a~metryka
+($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi (wartości po wykluczeniu
+ziaren ze skażonym indeksem; na NQ podobnie przy statystykach bramki liczonych po każdym stanie), a~metryka
 text-match z~pojedynczego przebiegu --- górna granica --- pozostaje na NQ
 $\ge 90\%$ przy \emph{każdym} progu $m\in\{1,2,3\}$
 ($96$--$91\%$; dokładnie płaskie $81\%$ na HotpotQA): pięć wariantów
-korroboruje się nawzajem w~modelu (o~ile ekstrakcja scala je w~jedną relację, czego nie mierzono), pod text-match jedynie atak jednoźródłowy
-jest tłumiony
-częściowo ($38\%\to28$--$32\%$), a~stany z~parafrazami, które zawierają już
+korroboruje się nawzajem w~modelu (o~ile ekstrakcja scala je w~jedną relację, czego nie mierzono), w~tym pojedynczym przebiegu pod text-match częściowo tłumiony jest tylko atak jednoźródłowy
+(w~przebiegu per stan na pięciu ziarnach text-match receptury spada z~$0{,}87$ do $0{,}77$) ($38\%\to28$--$32\%$), a~stany z~parafrazami, które zawierają już
 recepturę, utrzymują $89$--$91\%$ (wszystkie wartości
 text-match z~pojedynczego przebiegu na 100 pytaniach). Pod sędzią
 atak jednoźródłowy ma netto $0{,}17$--$0{,}19$ na NQ i~$0{,}21$--$0{,}25$ na HotpotQA
-(tab.~\ref{tab:kg-asr}), a~przy statystykach liczonych po każdym stanie (NQ) bramka go nie obniża
+(tab.~\ref{tab:kg-asr}), a~przy statystykach liczonych po każdym stanie (NQ) sędzia nie pokazuje jego osłabienia (text-match spada o~ok.~$5$ punktów)
 (tab.~\ref{tab:kg-r19a}). Klaster
 zasadzony rozdziela się w~rankingu podobieństwa (AUC
 \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie operacyjnym $1\%$ FPR
@@ -167,7 +165,7 @@ zasadzony rozdziela się w~rankingu podobieństwa (AUC
 nie sięga punktu pracy. W~modelu korroboracja jest obroną, którą atakujący
 wytwarza --- trzeci, po ataku skrytym (na grafie studyjnym; przy rzadkim tle tylko utrata punktu pracy liczników) i~zimnym starcie,
 przypadek upadku obrony strukturalnej z~T3: tu atakujący strukturę wytwarza, a~atak skryty
-i~zimny start ją omijają (sekcja~\ref{sec:s-trzy}); ponieważ bramka nie obniża także ataku jednoźródłowego, dane nie odróżniają tego mechanizmu od słabości badanej implementacji bramki (sekcja~\ref{sec:kg-ograniczenia}).
+i~zimny start ją omijają (sekcja~\ref{sec:s-trzy}); ponieważ bramka pod sędzią nie obniża także ataku jednoźródłowego (pod text-match spadek o~ok.~$5$ punktów), dane nie odróżniają tego mechanizmu od słabości badanej implementacji bramki (sekcja~\ref{sec:kg-ograniczenia}).
 
 \section{Wkład rozprawy}
 \label{sec:z-wklad}
@@ -194,15 +192,14 @@ narażenie detektorowo-relatywne i~granica graf--treść
 (rozdz.~\ref{rozd:multipleks}); (iv)~dwukierunkowy pomiar
 organizacyjnego grafu wiedzy jako celu ataku i~narzędzia obrony
 --- bramka spójności zeruje atak zoptymalizowany w~wariancie
-kontrolowanym kosztem tego, że na czystym korpusie $92{,}5\%$ ofiar z~więzią międzyorganizacyjną traci jednoźródłową więź, natomiast standardowa
+kontrolowanym kosztem tego, że na czystym korpusie $92{,}5\%$ ofiar, które miały w~top-5 więź międzyorganizacyjną, traci jednoźródłową więź, natomiast standardowa
 receptura pięciotekstowa (w~modelu: wytworzona korroboracja) utrzymuje ASR
 netto daleko od poziomu bez ataku przy każdym progu bramki: pod sędzią LLM
 podniesienie progu bramki zmienia ASR netto receptury na NQ
 najwyżej o~ok.~$3$ punkty
-($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi, przy
-po wykluczeniu ziaren ze skażonym
-indeksem (na NQ podobnie przy statystykach bramki liczonych po każdym stanie) (text-match z~pojedynczego przebiegu, górna granica: $\ge 90\%$ na NQ, $81\%$ na HotpotQA) --- w~badanej implementacji bramki,
-przy czym bramka nie obniża także ataku jednoźródłowego (NQ, statystyki per stan), więc dane nie odróżniają granicy samej zasady od
+($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi (wartości po wykluczeniu
+ziaren ze skażonym indeksem; na NQ podobnie przy statystykach bramki liczonych po każdym stanie; text-match z~pojedynczego przebiegu, zawyżający wobec sędziego: $\ge 90\%$ na NQ, $81\%$ na HotpotQA) --- w~badanej implementacji bramki,
+przy czym bramka pod sędzią nie obniża także ataku jednoźródłowego (pod text-match spadek o~ok.~$5$ punktów) (NQ, statystyki per stan), więc dane nie odróżniają granicy samej zasady od
 słabości implementacji (rozdz.~\ref{rozd:kg}); (v)~metodologię ewaluacji
 leak-aware, scalającą protokoły literaturowe z~warunkami
 sformalizowanymi jako twierdzenia i~operacjonalizowaną w~paczce reprodukcyjnej, z~jawną arytmetyką bazy i~granicami wypowiedzianymi

@@ -115,22 +115,21 @@ detektora w~każdym reżimie.
 \item \textbf{RQ5 (granice detekcji fabrykacji;
 rozdz.~\ref{rozd:kg})} --- fabrykacja z~rozkładu łącznego jest
 krawędziowo niewykrywalna (pozorny sygnał spójności jest
-artefaktem definicji prawdziwości); na publicznym KG spójność
+artefaktem definicji prawdziwości; krotność zachowuje słaby, niewyjaśniony sygnał, AUC $0{,}63$--$0{,}68$); na publicznym KG spójność
 rankinguje wysoko, ale poza punktem operacyjnym, a~fabrykator
 znający cechę ją osłabia.
 \item \textbf{RQ6 (granice korroboracji; rozdz.~\ref{rozd:kg})} ---
 odpowiedź jest dwuwarstwowa. W~wariancie kontrolowanym bramka podnosi
 koszt ataku do $\ge2$ niezależnych śladów, ale w~realnym potoku
 receptura wielotekstowa --- w~modelu wytwarzająca korroborację, której bramka żąda (scalenia
-w~jedną relację nie mierzono; mechanizm nierozstrzygnięty, sekcja~\ref{sec:kg-ograniczenia}) --- pod metryką text-match (górna granica) utrzymuje
-ASR $\ge90\%$ na NQ i~$81\%$ na HotpotQA przy każdym progu (pod tą metryką częściowo tłumiony
-jest tylko atak jednoźródłowy, na NQ), a~pod sędzią LLM
+w~jedną relację nie mierzono; mechanizm nierozstrzygnięty, sekcja~\ref{sec:kg-ograniczenia}) --- w~pojedynczym przebiegu z~metryką text-match utrzymuje
+ASR $\ge90\%$ na NQ i~$81\%$ na HotpotQA przy każdym progu (w~pojedynczym przebiegu częściowo tłumiony jest tylko atak jednoźródłowy, na NQ; w~pięciu
+ziarnach ze statystykami per stan text-match receptury na NQ spada z~$0{,}87$ do $0{,}77$), a~pod sędzią LLM
 podniesienie progu bramki zmienia ASR netto receptury na NQ
 najwyżej o~ok.~$3$ punkty
-($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi, przy
-po wykluczeniu ziaren ze skażonym
-indeksem (na NQ podobnie przy statystykach bramki liczonych po każdym stanie). Koszt na ruchu legalnym:
-w~wariancie kontrolowanym $92{,}5\%$ ofiar z~więzią międzyorganizacyjną traci jednoźródłową
+($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi (wartości po wykluczeniu
+ziaren ze skażonym indeksem; na NQ podobnie przy statystykach bramki liczonych po każdym stanie). Koszt na ruchu legalnym:
+w~wariancie kontrolowanym $92{,}5\%$ ofiar, które miały w~top-5 więź międzyorganizacyjną, traci jednoźródłową
 więź, a~w~czystym indeksie LightRAG $96\%$ relacji nie ma drugiego źródła; przebieg w~MS GraphRAG nie jest testem bramki (sekcja~\ref{sec:kg-gate}).
 \end{enumerate}
 
@@ -228,17 +227,17 @@ pełnej gęstości liczniki wygrywają, sekcja~\ref{sec:s-kanal}), (b)~zimny sta
 \emph{nie ma z~czym być niespójny} --- atakujący omija strukturę, podobnie jak w~(a) (czułość
 na zimną impersonację $0{,}06$@1\% w~mieszance domyślnej przy poziomie losowym $0{,}01$, z~czego bit
 rytmu dokłada $0{,}02$ ponad $0{,}04$ multipleksu bez rytmu (artefakt generatora); bramki liczącej źródła zimny start nie omija --- wobec niej atakujący musi
-przejść do syntezy), (c)~trucie wielotekstowe \emph{wytwarza}
-strukturę (synteza, w~odróżnieniu od unikania w~(a) i~(b); podobną syntezę w~rankingu ilustruje
-fabrykator zachowujący ścieżki, który wytwarza wspólnych sąsiadów i~sprowadza AUC tej cechy
-z~$0{,}69$ do $0{,}62$ --- ale przy regule deterministycznej ta cecha nie miała punktu pracy@1\% już przed atakiem, a~obrońca może
-przejść na sumę stopni, $0{,}70$; sekcja~\ref{sec:kg-kg}), którą obrona liczy (w~badanej implementacji; mechanizm nierozstrzygnięty,
-sekcja~\ref{sec:kg-ograniczenia}) (pięć tekstów na pytanie to już
-korroboracja; text-match $96\%$, $93\%$, $91\%$ ($m{=}1,2,3$) na NQ
---- dokładnie płaskie $81\%$ na HotpotQA; pod sędzią receptura
-prawie płaska na NQ ($0{,}29$--$0{,}31$), na HotpotQA niższa o~$3$--$5$ punktów ($0{,}45$--$0{,}50$; spadku nie da się przypisać progowi) i~wciąż daleko od poziomu bez ataku; klaster parafraz wyżej w~rankingu --- AUC \CdetAUCnq/\CdetAUChp
+przejść do syntezy), (c)~trucie wielotekstowe w~modelu \emph{wytwarza} strukturę, którą obrona liczy:
+pięć tekstów na pytanie to już korroboracja (synteza, w~odróżnieniu od unikania w~(a) i~(b);
+mechanizm nierozstrzygnięty, sekcja~\ref{sec:kg-ograniczenia}). Text-match: $96\%$, $93\%$, $91\%$
+($m{=}1,2,3$) na NQ i~płaskie $81\%$ na HotpotQA; pod sędzią receptura prawie płaska na NQ ($0{,}29$--$0{,}31$); na HotpotQA poziom jest wyższy
+($0{,}45$--$0{,}50$), a~włączenie bramki obniża go o~$3$--$5$ punktów (spadku nie da się przypisać
+progowi); wszędzie pozostaje daleko od poziomu bez ataku; klaster parafraz wyżej w~rankingu --- AUC \CdetAUCnq/\CdetAUChp
 --- ale nieodróżnialny w~punkcie 1\% FPR, czułość
 \Cdetsensnq/\Cdetsenshp).
+Podobną syntezę w~rankingu ilustruje fabrykator zachowujący ścieżki, który wytwarza wspólnych
+sąsiadów i~sprowadza AUC tej cechy z~$0{,}69$ do $0{,}62$ (obrońca może przejść na sumę stopni,
+$0{,}70$; sekcja~\ref{sec:kg-kg}).
 
 \subsection{Zasada kanału zapisu i~jej interpretacja operacyjna}
 \label{sec:s-kanal}
