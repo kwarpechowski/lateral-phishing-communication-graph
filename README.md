@@ -4,8 +4,8 @@ Research repository on the detection of targeted and lateral phishing with organ
 follow-up work on retrieval-augmented systems under poisoning. It holds the paper sources, the experiment
 code, the preregistrations and the result files.
 
-The main paper here is **paper A**, the IEEE TDSC version (in preparation; IEEE TNSM declined the earlier
-version without review as out of scope):
+The main paper here is **paper A**, the IEEE TDSC version (submitted on 30 December 2026; IEEE TNSM declined the
+earlier version without review as out of scope):
 
 > **Testing Header-Only Lateral Phishing Detectors Before Deployment**
 > Kamil Warpechowski, Bogdan Księżopolski, Paweł Kuraś
