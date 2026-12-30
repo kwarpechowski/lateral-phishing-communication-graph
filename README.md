@@ -42,7 +42,7 @@ in Polish. They were committed to this repository before the corresponding runs,
 ## Paper A: what produces what
 
 All paths in this section are relative to `code/`. "Summary" means the committed file that the paper's number is
-read from. The current text rests on runs R19-R20 (Table 3), R24, R27, R28, R29, R30 and R31; other runs belong to
+read from. The current text rests on runs R19-R20 (Table 3), R24, R27, R28, R29, R30, R31 and R32; other runs belong to
 earlier versions of paper A and to papers B and C. The paper presents a three-gate acceptance test (leakage, cheap
 baselines, alert rate).
 
@@ -61,12 +61,13 @@ baselines, alert rate).
 | Delay (text) | `exp_r29.py dly` | `R29_PREREG.md` (A) | `r29_dly_summary.csv` (`split=joint`) |
 | Table 6, adapting attackers on real graphs; rhythm-keeping attacker (text) | `exp_r30.py c` and `c3` | `R30_PREREG.md` (C) | `r30_c_summary.csv`, `r30_c3_summary.csv` |
 | Table 7, Gate 3 by traffic volume and testbed; daggered rows from R31 | `exp_r30.py a` and `b`; `exp_r31.py a_syn` and `a_real` | `R30_PREREG.md` (A, B) | `r30_a_summary.csv`, `r30_b_summary.csv`, `r31_a_syn_summary.csv`, `r31_a_real_summary.csv` |
-| Table 8, gates by setting | none (summary) | | |
+| Table 8, five new draws of the public-graph protocol | `exp_r32.py all` and `analyze` | `R32_PREREG.md` | `r32_holds.csv`, `r32_pooled.csv`, `r32_summary.csv` |
+| Table 9, gates by setting | none (summary) | | |
 | Table 5, time-matched evaluation | `exp_r31.py b_real` and `b_syn` | `R31_PREREG.md` (B) | `r31_b_summary.csv` |
 | Decoys against the rolling threshold (text) | `exp_r31.py c` | `R31_PREREG.md` (C) | `r31_c_summary.csv`, `r31_c_drops.csv` |
 | Why the script differs (text) | `exp_r31.py d` | `R31_PREREG.md` (D) | `r31_d_summary.csv` |
 | Released script on two public logs (text) | `tool/acceptance_test.py LOG --seeds 10` | none (post hoc) | `tool/college.json`, `tool/eu_temporal.json` |
-| Table 9, what the evidence supports | none (summary) | | |
+| Table 10, what the evidence supports | none (summary) | | |
 
 Tables 1 (attacker assumptions) and 2 (pass criteria) have no run of their own. The figures are drawn by
 `A-Journal/tdsc/make_figures.py` from the same result files. R30 and R31 are reproduced with `experiments/exp_r30.py all`, `experiments/exp_r31.py all` and their

@@ -11,11 +11,12 @@ not say whether they can be operated. We propose a three-gate acceptance test ba
   on public communication graphs;
 - cheap baselines: volume counters rank first by AUC on public graphs and stay ahead of the cascade context when legitimate examples are
   matched to attacks in time; local features lead on a synthetic organization, by little once the attacker keeps the sender's weekly rhythm;
-- alert rate: with daily recalibration from unlabeled traffic, volume with short-window counts kept the mean rate within a factor of two of one false alarm per 1000 messages over 40 runs on both public graphs tested and noticed part of the regularly paced stealthy
-  campaigns; irregular ones went almost unnoticed, and ordinary decoy mail changed little in what was noticed.
+- alert rate: with daily recalibration, over five repeated draws the false-alarm budget was kept in all five draws by every detector on one
+  public graph and by none on the other, so one replay does not settle this gate; on the public graphs, volume with short-window counts noticed
+  far more regularly paced stealthy campaigns than the other detectors, irregular ones went almost unnoticed.
 
 The paper does not propose a new learning architecture. Its contribution is the test with its pass criteria and a
-script that runs it on a header log, the evidence of what each gate catches, and the limits of replay-based evaluation.
+script that runs a reduced version of it on a header log, the evidence of what each gate catches, and the limits of replay-based evaluation.
 All attacks are injected, they are not a model of measured attacker behavior, and the manuscript states this and the
 other threats to validity.
 
