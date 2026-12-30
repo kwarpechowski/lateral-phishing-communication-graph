@@ -11,9 +11,9 @@ version without review as out of scope):
 > Kamil Warpechowski, Bogdan Księżopolski, Paweł Kuraś
 > Source: `A-Journal/tdsc/main.tex`
 
-Licence: CC BY 4.0 (see `LICENSE`; third-party data and software are not covered). Version 4 of the
-reproducibility package, made for the TNSM version (same results), is archived at
-<https://doi.org/10.5281/zenodo.25596632> (versions 1-3 predate it).
+Licence: CC BY 4.0 (see `LICENSE`; third-party data and software are not covered). Version 5 of the
+reproducibility package, made for the TDSC version, is archived at
+<https://doi.org/10.5281/zenodo.25781281> (version 4 belongs to the TNSM version, versions 1-3 predate it).
 
 ## Contents
 
