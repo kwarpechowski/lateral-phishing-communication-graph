@@ -62,16 +62,16 @@ baselines, alert rate).
 | Table 6, adapting attackers on real graphs; rhythm-keeping attacker (text) | `exp_r30.py c` and `c3` | `R30_PREREG.md` (C) | `r30_c_summary.csv`, `r30_c3_summary.csv` |
 | Table 7, Gate 3 by traffic volume and testbed; daggered rows from R31 | `exp_r30.py a` and `b`; `exp_r31.py a_syn` and `a_real` | `R30_PREREG.md` (A, B) | `r30_a_summary.csv`, `r30_b_summary.csv`, `r31_a_syn_summary.csv`, `r31_a_real_summary.csv` |
 | Table 8, five new draws of the public-graph protocol | `exp_r32.py all` and `analyze` | `R32_PREREG.md` | `r32_holds.csv`, `r32_pooled.csv`, `r32_summary.csv` |
-| Table 9, gates by setting | none (summary) | | |
 | Table 5, time-matched evaluation | `exp_r31.py b_real` and `b_syn` | `R31_PREREG.md` (B) | `r31_b_summary.csv` |
 | Decoys against the rolling threshold (text) | `exp_r31.py c` | `R31_PREREG.md` (C) | `r31_c_summary.csv`, `r31_c_drops.csv` |
 | Why the script differs (text) | `exp_r31.py d` | `R31_PREREG.md` (D) | `r31_d_summary.csv` |
 | Released script on two public logs (text) | `tool/acceptance_test.py LOG --seeds 10` | none (post hoc) | `tool/college.json`, `tool/eu_temporal.json` |
+| Table 9, gates by setting | none (summary) | | |
 | Table 10, what the evidence supports | none (summary) | | |
 
 Tables 1 (attacker assumptions) and 2 (pass criteria) have no run of their own. The figures are drawn by
-`A-Journal/tdsc/make_figures.py` from the same result files. R30 and R31 are reproduced with `experiments/exp_r30.py all`, `experiments/exp_r31.py all` and their
-`r30_analyze.py` and `r31_analyze.py`; the preregistrations record the changes made before the runs.
+`A-Journal/tdsc/make_figures.py` from the same result files. R30, R31 and R32 are reproduced with `experiments/exp_r30.py all`, `exp_r31.py all` and `exp_r32.py all`, followed by
+`r30_analyze.py`, `r31_analyze.py` and `exp_r32.py analyze`; the preregistrations record the changes made before the runs.
 
 In Table 4, "1-hop (j, past)" is `tab_1hop`, `variant=strict`, `split=joint`, "Context (j, past)" is `tab_ctx` with the
 same selection, and "Vol. sens." is `sens` of `compa`; the other columns use `variant=base`.
@@ -96,7 +96,8 @@ split. In `r29_inc_*.csv`, `inputs` is `cum` or `win` (cumulative or windowed) a
 | Time-only control on real graphs, average AUC lost from victim to joint split | `r24_perseed.csv`, `r27_real_perseed.csv` (blast, adaptive), `r28_real_summary.csv` (stealthy) |
 | Share of attack sends from inactive accounts | column `inactive_share` of `r28_parts/tab_*.csv` |
 | Carriers restricted to active accounts; timing probe | `r28_real_summary.csv` (`variant=active`, `detector=probe_joint`) |
-| Seven of nine and four of ten hypotheses held | `r28_verdicts.csv`, `r29_verdicts.csv` |
+| Seven of nine, four of ten, six of nine, five of eight and one of two hypotheses held | `r28_verdicts.csv` to `r32_verdicts.csv` |
+| Rhythm bit, degrees and contact bit taken alone; volume counts taken alone (post hoc) | `r29_local_decomp.csv`, `r29_volume_artifacts.csv` (`experiments/r29_local_decomp.py`, `r29_volume_artifacts.py`) |
 | New organizations (19, 30, 200 firms; `split=org`) | `r27_org_summary.csv` |
 | Legitimate forwarding waves | `r27_fusion_summary.csv` (`dataset=legal`) |
 | Enron de-duplication counts | `r27_enron_parse.json` |
@@ -123,8 +124,9 @@ export PYTHONHASHSEED=0      # required: some generators iterate over string set
 
 ### Regenerate the summaries from the committed per-seed and part files
 
-No data download is needed. The scripts overwrite the committed summaries in place; on 2026-12-24, run on a
-clean copy of the tracked files, every CSV they wrote was byte-identical to the committed one.
+No data download is needed. The scripts overwrite the committed summaries in place; on 2026-12-30, run on an
+unpacked copy of package version 5, every CSV they wrote was byte-identical to the committed one, and so was
+`A-Journal/tdsc/figures/fig_stealth.pdf`.
 
 ```bash
 cd code
@@ -134,10 +136,13 @@ for n in 18 19 20 21 22 23; do .venv-r18/bin/python experiments/exp_r${n}_stealt
 # summaries and verdicts
 for s in r18_analyze r19_analyze r20_analyze r20_control_split r20_descriptive r21_analyze \
          r22_analyze r22_descriptive r23_analyze r24_analyze r25_analyze r26_analyze r27_analyze \
-         r28_analyze r29_analyze r18_emp2_vs_control r18_scale_budget; do
+         r28_analyze r29_analyze r30_analyze r31_analyze r18_emp2_vs_control r18_scale_budget; do
   .venv-r18/bin/python experiments/$s.py
 done
-.venv-r18/bin/python ../A-Journal/tnsm/make_figures.py
+.venv-r18/bin/python experiments/exp_r32.py analyze
+.venv-r18/bin/python experiments/r29_local_decomp.py
+.venv-r18/bin/python experiments/r29_volume_artifacts.py
+.venv-r18/bin/python ../A-Journal/tdsc/make_figures.py
 ```
 
 ### Data for rerunning experiments
@@ -180,7 +185,6 @@ R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py joint
 .venv-r18/bin/python experiments/exp_r29.py all
 .venv-r18/bin/python experiments/r29_analyze.py
 # Table 4 stealthy rows and background level; needs data/realgraphs and data/enron_dedup
-# (R30 and R31, Tables 5-7: experiments/exp_r30.py all, exp_r31.py all and their analyze scripts)
 .venv-r18/bin/python experiments/run_r28.py
 .venv-r18/bin/python experiments/r28_analyze.py
 # Table 3 GNN rows, Table 4 blast and adaptive rows, new organizations, legitimate waves, density sweep
@@ -188,6 +192,10 @@ R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py joint
 .venv-r18/bin/python experiments/run_r27.py                 # needs data/enron_dedup
 .venv-r18/bin/python experiments/r24_analyze.py
 .venv-r18/bin/python experiments/r27_analyze.py
+# Tables 5-8 and the decoy and script comparisons (R30-R32); need data/realgraphs and data/enron_dedup
+.venv-r18/bin/python experiments/exp_r30.py all
+.venv-r18/bin/python experiments/exp_r31.py all
+.venv-r18/bin/python experiments/exp_r32.py all
 # earlier runs behind the unused figure
 PY=.venv-r18/bin/python NPROC=8 sh experiments/run_r20.sh
 R9_WEEKS=3 .venv-r18/bin/python experiments/exp_cascade_stealth.py
@@ -314,10 +322,30 @@ graphs, alert thresholds from past traffic; `R28_PREREG.md` accepted 24 December
   (the preregistration names R28 only) and is descriptive.
 - The preregistration plans no further runs before submission.
 
+**R30** (`R30_PREREG.md` accepted 29 December 2026, before code; designed after review of R29 and after seeing the
+released script on two logs, so not blind)
+- Changes written before the runs, after a code review and seed-99 trials: a run without attack mail in the training
+  week has no result and a cell needs 30 of 40 runs; C3 uses seeds 1300-1319 because 300-319 had been used; H30-B3
+  concerns the rolling threshold only; the window starts in the second week at the earliest.
+- Six of nine hypotheses held. Failed: H30-A1 (local features on the low side in the default cascade), H30-C2 and
+  H30-C3.
+
+**R31** (`R31_PREREG.md`, accepted 29 December 2026, before code; changes the stop rule of R30)
+- Changes before the runs: the decoy comparison is paired by random keys; H31-B1 is true by construction.
+- Deviation after the start: two jobs stopped on a seed whose matched test side was empty; the fix writes an empty
+  result for that seed. Two cells have 19 of 20 seeds, so H31-B1 and H31-B2 are not decided.
+- Five of eight hypotheses held, H31-C1 failed, two were not decided.
+
+**R32** (`R32_PREREG.md`, accepted 30 December 2026, before code; changes the stop rule of R31 for one purpose)
+- Repeats the public-graph alert study on five new draws. H32-1 failed (7 of 10), so the recommendation of windowed
+  volume as a detector that keeps the budget was withdrawn, as fixed beforehand. H32-2 held.
+- The requirement in the paper that Gate 3 pass in every one of several draws was formulated after these results.
+
 ## Acceptance test on your own header log
 
 `code/tool/acceptance_test.py` runs the three gates on a file with `sender recipient unix_time` per line; see
-`code/tool/README.md`. It is separate from the experiment code and no number in the paper comes from it.
+`code/tool/README.md`. It is separate from the experiment code. It uses one window of weeks, so it does not repeat
+the draws; the paper reports its output on two public logs (`code/results/tool/`).
 
 ## Papers B and C
 
