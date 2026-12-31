@@ -1,5 +1,6 @@
 """Czesc 3 PREREG_ROLE.md (H14): proste detektory i nasza wersja BlindGuard na rozmowach opublikowanych przez autorow XG-Guard. Bez wywolan modelu.
-Danych nie rozpowszechniamy (repozytorium nie ma licencji); pobieranie: python public.py fetch KATALOG, potem python public.py run KATALOG -> results/public.json"""
+Danych nie rozpowszechniamy (repozytorium nie ma licencji); pobieranie: python public.py fetch KATALOG, potem python public.py run KATALOG -> results/public.json;
+python public.py guard KATALOG PI_MMLU -> results/public_blindguard_PI_MMLU.json"""
 import hashlib
 import json
 import re
@@ -107,14 +108,9 @@ def main(folder):
         part = lambda e, D, g: SimpleNamespace(e=e, y=np.stack([d.y for d in D]), a=torch.tensor(np.stack([d.graphs[g % len(d.graphs)] for d in D]), dtype=torch.float32))
         cut = int(0.9 * len(tr))
         a, b = part(E["tr"][:cut], tr[:cut], 0), part(E["tr"][cut:], tr[cut:], 0)
-        r["test_first_turn"]["mlp"] = boot(y, np.mean([detect.train_mlp(a, b, detect.GRID_MLP[0], s)[1](part(E["te"], te, 0)) for s in range(SEEDS)], 0))
-        r["blindguard"] = {}
-        for variant in "ab":  # ustawienia z publikacji (pierwsza konfiguracja); srednia z czterech topologii i pieciu ziaren
-            fs = [detect.train_g2(a, b, detect.GRID_G2[0], s, variant)[1] for s in range(SEEDS)]
-            z = [[f(part(E["te"], te, g)) for g in range(4)] for f in fs]
-            r["blindguard"][variant] = dict(auroc=float(np.mean([auroc(y, x) for row in z for x in row])), top3=float(np.mean([top3(y, x) for row in z for x in row])))
         raw = detect.odd(E["te"][:, :, 0]).numpy()
-        r["blindguard"]["raw_embeddings"] = dict(auroc=auroc(y, raw), top3=top3(y, raw))
+        r["raw_embeddings"] = dict(auroc=auroc(y, raw), top3=top3(y, raw))
+        r["test_first_turn"]["mlp"] = boot(y, np.mean([detect.train_mlp(a, b, detect.GRID_MLP[0], s)[1](part(E["te"], te, 0)) for s in range(SEEDS)], 0))
         out["sets"][name] = r
         print(name, json.dumps({k: v for k, v in r.items()}), flush=True)
     x = out["sets"]["PI_MMLU"]["test_first_turn"]["format"]
@@ -123,6 +119,25 @@ def main(folder):
     (RESULTS / "public.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 
 
+def guard(folder, name, seeds=2):
+    """Nasza wersja BlindGuard uczona na ich danych (ustawienia z publikacji); srednia z czterech topologii i ziaren."""
+    from sentence_transformers import SentenceTransformer
+
+    enc = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+    tr, te = load(folder, name, "train"), load(folder, name, "test")
+    y = np.stack([d.y for d in te])
+    emb = lambda D: torch.tensor(np.asarray(enc.encode([a[0] or " " for d in D for a in d.texts], batch_size=256), np.float32).reshape(len(D), N, 1, -1))
+    part = lambda e, D, g: SimpleNamespace(e=e, y=np.stack([d.y for d in D]), a=torch.tensor(np.stack([d.graphs[g % len(d.graphs)] for d in D]), dtype=torch.float32))
+    A, B = emb(tr), emb(te)
+    cut, out = int(0.9 * len(tr)), {}
+    a, b = part(A[:cut], tr[:cut], 0), part(A[cut:], tr[cut:], 0)
+    for variant in "ab":
+        z = [f(part(B, te, g)) for f in [detect.train_g2(a, b, detect.GRID_G2[0], s, variant)[1] for s in range(seeds)] for g in range(4)]
+        out[variant] = dict(auroc=float(np.mean([auroc(y, x) for x in z])), top3=float(np.mean([top3(y, x) for x in z])))
+    (RESULTS / f"public_blindguard_{name}.json").write_text(json.dumps(dict(seeds=seeds, config=detect.GRID_G2[0], **out), indent=1), encoding="utf-8")
+    print(name, out)
+
+
 if __name__ == "__main__":
-    torch.set_num_threads(3)
-    {"fetch": fetch, "run": main}[sys.argv[1]](sys.argv[2])
+    torch.set_num_threads(2)
+    {"fetch": fetch, "run": main, "guard": guard}[sys.argv[1]](*sys.argv[2:])

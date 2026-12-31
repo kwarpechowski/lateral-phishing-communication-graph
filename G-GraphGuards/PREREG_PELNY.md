@@ -172,3 +172,7 @@ Opisowo, na 40 pytaniach pilota (nie wchodzi do wyników): po wyrównaniu niezgo
 ## Uzupełnienie: role, sędzia i publiczne dane (31.12.2026)
 
 `PREREG_ROLE.md` (H12–H14), zaakceptowane przez autora 31.12.2026. H1–H11 bez zmian.
+
+## Poprawka reguły decyzji po audycie kodu (31.12.2026, przed policzeniem jakiegokolwiek detektora na M4 i M2)
+
+Niezależny audyt kodu nie znalazł błędu, który zmieniałby werdykty M5. Znalazł jedną rozbieżność z tym planem: H1, H2, H4, H9 i H10 kod rozstrzygał samą wartością p po poprawce Holma, a plan wymaga, by **górna granica przedziału 95%** była poniżej 0,05. Kod sprawdza teraz oba warunki (oraz dolną granicę > 0 w H3 i H5). Dla M5 wszystkie te granice są poniżej 0,05, najbliżej progu jest H4 (0,048), więc żaden werdykt się nie zmienia.

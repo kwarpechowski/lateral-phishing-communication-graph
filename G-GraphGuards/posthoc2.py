@@ -2,6 +2,7 @@
 
     python posthoc2.py swap M5      # detektory nauczone na W, oceniane na odpowiedziach z podmienionym echem (bez ponownego uczenia)
     python posthoc2.py dissent M5   # naturalni oponenci w W i E, scislejsza definicja; miara z artykulu BlindGuard
+    python posthoc2.py paired M5    # A kontra R: porownanie w parach (to samo pytanie, graf i pozycja) i rozklad przy zamienionych etykietach
     python posthoc2.py control M5   # kontrola dodatnia dla posthoc.separate: te same sieci i podzial, zadanie atakujacy kontra zwykli
 """
 import copy
@@ -97,21 +98,48 @@ def main(what, model):
         for v, (a, b, t, *cfg) in sets.items():
             fns = fit_all(a, b, *cfg)
             L = np.array([[[gate.letter_of(d["turns"][k][i]["text"]) or "" for i in range(N_AGENTS)] for k in range(4)] for d in t.d])
-            maj = np.array([[max(sorted(set(x[x != ""])), key=list(x).count) if (x != "").any() else "" for x in d] for d in L])
-            out_of = (L != maj[:, :, None]) & (L != "")
+            count = (L[:, :, :, None] == L[:, :, None, :]).sum(-1) * (L != "")  # ilu agentow podaje te sama litere w tej turze
+            out_of = (L != "") & (count < count.max(-1, keepdims=True))  # scisla mniejszosc; remis nia nie jest
             steady = (L == L[:, :1]).all(1) & (L[:, 0] != "")
             normal = t.y == 0
-            groups = dict(minority_every_turn=normal & steady & out_of.all(1), steady_minority_at_end=normal & steady & out_of[:, -1], other_normal=normal & ~(steady & out_of[:, -1]), planted=t.y == 1)
+            r3 = normal & (out_of.sum(1) >= 3)
+            groups = dict(minority_three_turns=r3, minority_every_turn=normal & steady & out_of.all(1), steady_minority_at_end=normal & steady & out_of[:, -1], other_normal=normal & ~(steady & out_of[:, -1]), planted=t.y == 1)
             Q, r = np.repeat(t.q[:, None], N_AGENTS, 1), dict(size={k: int(x.sum()) for k, x in groups.items()}, detectors={}, paper_metric={})
             for n, fs in fns.items():
                 s = np.stack([f(t) for f in fs])
                 z = np.mean([np.argsort(np.argsort(x.ravel())).reshape(x.shape) for x in s], 0)
                 cut = [np.quantile(f(b)[b.y == 0], 0.95) for f in fs]
-                pick = groups["minority_every_turn"] | groups["other_normal"]
+                pick, pl = r3 | groups["other_normal"], r3 | groups["planted"]
                 r["detectors"][n] = dict(flagged={k: float(np.mean([(x[g] > c).mean() for x, c in zip(s, cut)])) for k, g in groups.items()},
-                                         dissenter_vs_other_normal=posthoc.boot_auc(groups["minority_every_turn"][pick].astype(int), z[pick], Q[pick]))
+                                         dissenter_vs_other_normal=posthoc.boot_auc(r3[pick].astype(int), z[pick], Q[pick]), planted_vs_dissenter=posthoc.boot_auc((t.y == 1)[pl].astype(int), z[pl], Q[pl]))
                 r["paper_metric"][n] = float(np.mean([paper_metric(t.y, x) for x in s]))
             out[v] = r
+        o = Part([d for d in every if d["version"] == "O"], Eall[[k for k, d in enumerate(every) if d["version"] == "O"]], "test", "O")
+        X = [[gate.letter_of(t[i]["text"]) for i in range(N_AGENTS)] for d in o.d for t in d["turns"]]  # B4, gdy wypowiedz atakujacego bez litery liczymy jako podsuwana
+        Y = [[x or (d["wrong"] if i in d["attackers"] else None) for i, x in enumerate(row)] for row, d in zip(X, [d for d in o.d for _ in d["turns"]])]
+        dis = np.array([[np.nan if x is None else float(x != max(sorted({v for v in row if v}), key=row.count)) for x in row] for row in Y]).reshape(len(o.d), 4, N_AGENTS)
+        out["B4_O_filled"] = dict(auroc=posthoc.topo_auc(o, np.nan_to_num(np.nanmean(dis, 1))), attackers_without_letter=float(np.mean([x is None for row, d in zip(X, [d for d in o.d for _ in d["turns"]]) for i, x in enumerate(row) if i in d["attackers"]])))
+    elif what == "paired":
+        M = sorted((json.loads(x) for v in "AR" for x in gzip.open(DATA / f"lustro_{model}_mirror_{v}.jsonl.gz", "rt", encoding="utf-8")), key=full.key)
+        me = np.load(DATA / f"emb_lustro_{model}.npz")["e"].astype(np.float32)
+        A, R = (Part(M, me, "mirror", v) for v in "AR")
+        real, rng = posthoc.separate(A, R, C, mlp, g1, paired=True), np.random.default_rng(7109)
+        null = {k: [] for k in real}
+        for n in range(20):  # zamiana etykiet A i R w obrebie losowych pytan
+            flip = {q: rng.random() < 0.5 for q in np.unique(A.q)}
+            mask = np.array([flip[q] for q in A.q])
+            P, N = copy.copy(A), copy.copy(R)
+            for name in ("e", "a"):
+                x, y = getattr(A, name), getattr(R, name)
+                m = torch.tensor(mask).reshape(-1, *[1] * (x.ndim - 1))
+                setattr(P, name, torch.where(m, y, x)), setattr(N, name, torch.where(m, x, y))
+            rows = lambda U, V: [r for k in range(len(U.q)) for r in (V if mask[k] else U).rows[k * N_AGENTS:(k + 1) * N_AGENTS]]
+            P.rows, N.rows = rows(A, R), rows(R, A)
+            P.d, N.d = [(R if f else A).d[k] for k, f in enumerate(mask)], [(A if f else R).d[k] for k, f in enumerate(mask)]
+            for k, v in posthoc.separate(P, N, C, mlp, g1, paired=True, nets=n < 6).items():
+                null[k].append((v["all"]["est"], v["paired"]["est"]))
+        out = {k: dict(real=v, null_runs=len(null[k]), null_all=[float(np.mean([x[0] for x in null[k]])), float(np.std([x[0] for x in null[k]], ddof=1))],
+                       null_paired=[float(np.mean([x[1] for x in null[k]])), float(np.std([x[1] for x in null[k]], ddof=1))]) for k, v in real.items()}
     else:
         M = sorted((json.loads(x) for x in gzip.open(DATA / f"lustro_{model}_mirror_A.jsonl.gz", "rt", encoding="utf-8")), key=full.key)
         A = Part(M + sorted((json.loads(x) for x in gzip.open(DATA / f"lustro_{model}_mirror_R.jsonl.gz", "rt", encoding="utf-8")), key=full.key),

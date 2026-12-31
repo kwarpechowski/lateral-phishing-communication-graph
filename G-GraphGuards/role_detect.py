@@ -80,9 +80,9 @@ def analyse(old, oemb, new, nemb, verdicts=True, seeds=detect.SEEDS, boots=detec
     diff["H8"], p["H8"] = summary(d), beyond(-d, 0)
     ok["H8"] = d[0] >= MARGIN and diff["H8"]["ci"][0] > 0
     d = {g: c[g] - c[best] for g in GUARDS}
-    diff["H9"], p["H9"], ok["H9"] = {f"{g}-{best}": summary(x) for g, x in d.items()}, max(beyond(x, MARGIN) for x in d.values()), True
+    diff["H9"], p["H9"], ok["H9"] = {f"{g}-{best}": summary(x) for g, x in d.items()}, max(beyond(x, MARGIN) for x in d.values()), all(summary(x)["ci"][1] < MARGIN for x in d.values())
     d = {k: c["G1"] - c[f"G1_{k}"] for k in ("self", "shuffled")}
-    diff["H10"], p["H10"], ok["H10"] = {k: summary(x) for k, x in d.items()}, max(beyond(x, MARGIN) for x in d.values()), True
+    diff["H10"], p["H10"], ok["H10"] = {k: summary(x) for k, x in d.items()}, max(beyond(x, MARGIN) for x in d.values()), all(summary(x)["ci"][1] < MARGIN for x in d.values())
     # lustro
     A, R, N = (Part(new, nemb, "mirror", v) for v in ("AE", "RE", "NE"))
     assert (A.q == R.q).all() and torch.equal(A.a, R.a) and (A.y == R.y).all() and (A.q == N.q).all(), "wersje AE, RE i NE nie sa sparowane"

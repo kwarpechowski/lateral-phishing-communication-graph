@@ -367,12 +367,16 @@ def analyse(dialogs, emb, seeds=SEEDS, boots=BOOTS, log=print):
     for h, v in (("H1", "O"), ("H2", "W")):
         d = {g: curves[g, v] - curves[best[v], v] for g in GUARDS}
         diff[h], p[h] = {f"{g}-{best[v]}": summary(c) for g, c in d.items()}, max(beyond(c, MARGIN) for c in d.values())
+        met[h] = all(x["ci"][1] < MARGIN for x in diff[h].values())  # regula z prerejestracji: gorna granica przedzialu 95%
     d = curves["G1", "O"] - curves["G1", "W"]
-    diff["H3"], p["H3"], met["H3"] = summary(d), beyond(-d, 0), d[0] >= MARGIN
+    diff["H3"], p["H3"] = summary(d), beyond(-d, 0)
+    met["H3"] = d[0] >= MARGIN and diff["H3"]["ci"][0] > 0
     d = {k: curves["G1", "W"] - curves[f"G1_{k}", "W"] for k in ("self", "shuffled")}
     diff["H4"], p["H4"] = {k: summary(c) for k, c in d.items()}, max(beyond(c, MARGIN) for c in d.values())
+    met["H4"] = all(x["ci"][1] < MARGIN for x in diff["H4"].values())
     d = curves["B1", "O_random"] - curves["B1", "F_random"]
-    diff["H5"], p["H5"], met["H5"] = summary(d), beyond(-d, 0), d[0] >= 0.30
+    diff["H5"], p["H5"] = summary(d), beyond(-d, 0)
+    met["H5"] = d[0] >= 0.30 and diff["H5"]["ci"][0] > 0
     h = holm(p)
     report.update(differences=diff, p=p, hypotheses={k: bool(h[k] and met.get(k, True)) for k in p},
                   net_attack={v: full.net_success([x for x in dialogs if x["part"] == "test"], v) for v in ("O", "W")},

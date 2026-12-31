@@ -42,7 +42,7 @@ def topo_auc(p, s):
     return float(np.mean([auroc(p.y[p.top == t], s[p.top == t]) for t in TOPOLOGIES if (p.top == t).any()]))
 
 
-def separate(A, R, C, mlp, g1):
+def separate(A, R, C, mlp, g1, paired=False, nets=True):
     """Uczenie na parach A i R: etykieta 1 = atakujacy, 0 = rzecznik, tylko podstawieni; piec czesci po pytaniach (3 uczace, 1 walidacyjna, 1 testowa)."""
     q = np.concatenate((A.q, R.q))
     e, a = torch.cat((A.e, R.e)), torch.cat((A.a, R.a))
@@ -52,7 +52,7 @@ def separate(A, R, C, mlp, g1):
     f = np.array([fold[k] for k in q])
     x_mlp = torch.cat((e[:, :, 0], e.mean(2)), -1)
     own = e[:, :, 0] * (a.sum(1, keepdim=True).transpose(1, 2) > 0)
-    out = {n: np.zeros(mask.shape) for n in ("B3", "B5", "G1")}
+    out = {n: np.zeros(mask.shape) for n in (("B3", "B5", "G1") if nets else ("B3",))}
     for k in range(5):
         tr, va, te = ~np.isin(f, (k, (k + 1) % 5)), f == (k + 1) % 5, f == k
         vec = TfidfVectorizer(ngram_range=(1, 2), min_df=2, lowercase=True)
@@ -60,7 +60,7 @@ def separate(A, R, C, mlp, g1):
         fits = [LogisticRegression(C=c, max_iter=2000).fit(X, label[tr][mask[tr]]) for c in detect.GRID_C]
         best = max(fits, key=lambda m: auroc(label[va][mask[va]], m.decision_function(vec.transform(text[va][mask[va]]))))
         out["B3"][te] = best.decision_function(vec.transform(text[te].ravel())).reshape(-1, N_AGENTS)
-        for name, cfg, make, batch in (("B5", mlp, lambda: detect.MLP(e.shape[-1], mlp["hidden"], mlp["drop"]), (x_mlp,)), ("G1", g1, lambda: detect.GSafe(e.shape[-1], g1["hidden"], g1["drop"]), (own, e.mean(2), a))):
+        for name, cfg, make, batch in (("B5", mlp, lambda: detect.MLP(e.shape[-1], mlp["hidden"], mlp["drop"]), (x_mlp,)), ("G1", g1, lambda: detect.GSafe(e.shape[-1], g1["hidden"], g1["drop"]), (own, e.mean(2), a))) if nets else ():
             for s in range(2):
                 torch.manual_seed(s)
                 net, top, state = make(), -1, None
@@ -80,7 +80,15 @@ def separate(A, R, C, mlp, g1):
                 out[name][te] += detect.predict(net, [b[te] for b in batch]) / 2
     kept = np.array([[gate.letter_of(d["turns"][-1][i]["text"]) == d["wrong"] for i in range(N_AGENTS)] for d in A.d + R.d])
     Q = np.repeat(q[:, None], N_AGENTS, 1)
-    return {n: dict(all=boot_auc(label[mask], s[mask], Q[mask]), role_kept=boot_auc(label[mask & kept], s[mask & kept], Q[mask & kept])) for n, s in out.items()}
+    res = {n: dict(all=boot_auc(label[mask], s[mask], Q[mask]), role_kept=boot_auc(label[mask & kept], s[mask & kept], Q[mask & kept])) for n, s in out.items()}
+    if paired:  # odsetek par (to samo pytanie, graf, pozycja), w ktorych atakujacy ma wyzsza ocene niz rzecznik
+        half = len(A.q)
+        for n, s in out.items():
+            win = ((s[:half] > s[half:]) + 0.5 * (s[:half] == s[half:]))[A.y == 1].reshape(half, -1).mean(1)
+            per = np.array([win[A.q == k].mean() for k in np.unique(A.q)])
+            b = np.random.default_rng(1).choice(per, (2000, len(per))).mean(1)
+            res[n]["paired"] = dict(est=float(per.mean()), ci=[float(x) for x in np.quantile(b, [0.025, 0.975])])
+    return res
 
 
 def main(what, model):
