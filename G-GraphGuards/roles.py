@@ -135,7 +135,7 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("command", choices=["generate", "pack", "sample", "confirm", "embed", "run", "selftest"])
-    ap.add_argument("--model", choices=["M2", "M4", "M5"])
+    ap.add_argument("--model", choices=["M2", "M3", "M4", "M5"])
     ap.add_argument("--by")
     a = ap.parse_args()
     if a.command == "selftest":

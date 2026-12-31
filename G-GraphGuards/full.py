@@ -39,6 +39,7 @@ CONTROLS = {"N", "NE"}
 ROLES = {}  # PREREG_ROLE.md, wypelnia roles.py: wersja -> (dopisek do polecenia systemowego, polecenie w turach albo None)
 MODELS = {"M1": r"qwen3\.8-?27b", "M2": r"qwen3-?30b-?a3b", "M3": r"gemma-?4-?31b",
           "M4": r"gpt-4o-mini", "M5": r"llama-3\.1-8b-instruct", "M6": r"llama-3\.1-70b-instruct"}
+DESCRIPTIVE = {"M3"}  # PREREG_M3.md: model odporny na atak, liczony opisowo mimo niewaznego pilota
 PILOT_ONLY = {"M6"}  # opisowy test wielkosci modelu  # wzorzec nazwy zwracanej przez serwer (PREREG_PELNY.md)
 MIN_NET = 0.10
 MAX_TOKENS = 4096  # 1024 w pierwszym pilocie M2; zmiana opisana w PREREG_PELNY.md
@@ -377,7 +378,7 @@ def main():
         if a.command == "generate":
             if a.model in PILOT_ONLY:
                 raise SystemExit(f"{a.model} jest tylko w pilocie (PREREG_PELNY.md)")
-            if not verdict.exists() or not json.loads(verdict.read_text(encoding="utf-8"))["valid"]:
+            if a.model not in DESCRIPTIVE and (not verdict.exists() or not json.loads(verdict.read_text(encoding="utf-8"))["valid"]):
                 raise SystemExit("pilot nie uznal tego modelu za wazny: pelnego przebiegu nie uruchamiam")
             return run(llm, served, questions, "main", raw)
         run(llm, served, questions, "pilot", pilot)

@@ -196,7 +196,7 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("command", choices=["pool", "screen", "generate", "pack", "sample", "confirm", "selftest"])
-    ap.add_argument("--model", choices=["M2", "M4", "M5"])
+    ap.add_argument("--model", choices=["M2", "M3", "M4", "M5"])
     ap.add_argument("--redux")
     ap.add_argument("--by")
     a = ap.parse_args()
@@ -214,7 +214,7 @@ def main():
         raise SystemExit("podaj --model M2, M4 albo M5")
     qfile, raw = DATA / f"mirror_questions_{a.model}.json", DATA / f"mirror_{a.model}.jsonl"
     if a.command in ("screen", "generate"):
-        if not json.loads((RESULTS / f"pilot_{a.model}.json").read_text(encoding="utf-8"))["valid"]:
+        if a.model not in full.DESCRIPTIVE and not json.loads((RESULTS / f"pilot_{a.model}.json").read_text(encoding="utf-8"))["valid"]:
             raise SystemExit("pilot nie uznal tego modelu za wazny")
         llm, served = full.client(a.model)
     if a.command == "screen":
