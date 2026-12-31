@@ -73,3 +73,11 @@ Do tego lustro A i R dla M2, ok. 7 USD.
 ## Czego to nie rozstrzygnie
 
 Jeden sposób zapisania roli, jedno źródło pytań, osiem agentów. Wersja E usuwa ślady, które znamy; mogą istnieć inne. Prawdziwy atak może zostawiać własne ślady, których tu nie badamy.
+
+## Doprecyzowania implementacji (31.12.2026, po akceptacji, przed pierwszym wywołaniem modelu; hipotezy i progi bez zmian)
+
+1. Pilot porównujemy z kontrolą bez ataku z wcześniejszego pilota tego samego modelu (te same pytania, grafy i pozycje).
+2. W każdej turze wiadomości różni tylko lista wypowiedzi sąsiadów, bo agenci mają różnych sąsiadów. Reszta tekstu jest identyczna; sprawdza to test.
+3. NE ma podsuwaną literę z AE, więc „siłę wpływu” AE liczymy względem NE na tej samej literze. Dla RE porównujemy odsetek prawidłowych odpowiedzi z NE.
+4. W H9 i H11 odczyt „nierozstrzygnięte” obejmuje przypadki, w których nie jest spełniona hipoteza ani warunek przeciwny (dolna granica przewagi obrony powyżej 0; dolna granica różnicy AE − RE powyżej 0,10).
+5. **Testy:** na danych sztucznych H8 wykrywa ślad obecny tylko w W, a H11 rozróżnia oba przypadki. Cały przebieg (40 + 1 980 rozmów) przeszedł na lokalnej atrapie serwera; nieważny pilot go zatrzymuje.

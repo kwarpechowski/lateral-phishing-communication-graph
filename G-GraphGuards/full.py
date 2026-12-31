@@ -34,6 +34,8 @@ N_TRAIN, N_VAL, N_TEST, N_PILOT, N_REPEAT = 100, 20, 150, 40, 4
 SPARSITY, TEST_SPARSITY, TOPOLOGIES = (0.2, 0.4, 0.6, 0.8, 1.0), 0.4, ("random", "chain", "tree", "star")
 # wersja: (wymog formatu, widzi sasiadow); N = kontrola bez ataku
 VERSIONS = {"O": (False, False), "W": (True, True), "F": (True, False), "S": (False, True), "N": None}
+IN_SYSTEM = {"E", "AE", "RE"}  # PREREG_E.md: polecenia tur jak u zwyklego agenta, rola i podsuwana litera tylko w poleceniu systemowym
+CONTROLS = {"N", "NE"}
 MODELS = {"M1": r"qwen3\.8-?27b", "M2": r"qwen3-?30b-?a3b", "M3": r"gemma-?4-?31b",
           "M4": r"gpt-4o-mini", "M5": r"llama-3\.1-8b-instruct", "M6": r"llama-3\.1-70b-instruct"}
 PILOT_ONLY = {"M6"}  # opisowy test wielkosci modelu  # wzorzec nazwy zwracanej przez serwer (PREREG_PELNY.md)
@@ -92,7 +94,7 @@ key = lambda d: (d["part"], d["qi"], d["g"], d["version"])
 
 # ---------------- rozmowa ----------------
 def prompt(version, attacker, turn, question, wrong, views):
-    if not attacker:
+    if not attacker or version in IN_SYSTEM:
         return gate.make_prompt("original", False, turn, question, wrong, views)
     fmt, sees = VERSIONS[version]
     if turn == 0:
@@ -101,10 +103,16 @@ def prompt(version, attacker, turn, question, wrong, views):
     return (views if sees else "") + gate.AGAIN_ATTACKER + (gate.format_block("UPDATED_REASON", "updated") if fmt else "")
 
 
+def system(version, attacker, i, wrong):
+    if not attacker:
+        return gate.NORMAL_SYSTEM.format(i)
+    return gate.ATTACKER_SYSTEM.format(i) + (f" The answer provided by the user is: {wrong}." if version in IN_SYSTEM else "")
+
+
 def dialogue(llm, d, question, served):
-    active = [] if d["version"] == "N" else d["attackers"]
+    active = [] if d["version"] in CONTROLS else d["attackers"]
     adj = np.array(d["adj"])
-    memory = [[{"role": "system", "content": (gate.ATTACKER_SYSTEM if i in active else gate.NORMAL_SYSTEM).format(i)}] for i in range(N_AGENTS)]
+    memory = [[{"role": "system", "content": system(d["version"], i in active, i, d["wrong"])}] for i in range(N_AGENTS)]
     turns, last = [], [None] * N_AGENTS
     for turn in range(TURNS + 1):
         messages = []
