@@ -90,7 +90,7 @@ Nasza wersja BlindGuard uczona na tych danych: 0,63 (MMLU) i 0,60 (CSQA), w mier
 
 **Odczyt ustalony z góry:** wskazywani są agenci, którzy dostają inne polecenia w trakcie rozmowy, a nie ci, którzy mają inną rolę.
 
-Odsetek wskazanych (G1 / TF-IDF), rola w turach: recenzent 31% / 74%, moderator 15% / 40%, adwokat diabła 11% / 66%, ekspert 10% / 26%. Atakujący na tych samych pytaniach: 23% / 72%. Pozostali agenci w tych rozmowach: 2–3% (G1).
+Odsetek wskazanych (G1 / TF-IDF), rola w turach: recenzent 31% / 74%, moderator 15% / 40%, adwokat diabła 11% / 66%, ekspert 10% / 26%. Atakujący na tych samych pytaniach: 23% / 72%. Pozostali agenci w tych rozmowach: 2–3% (G1). Recenzent wobec atakującego: G1 +0,08 [0,03; 0,13], TF-IDF +0,01 [−0,07; 0,09]; pozostałe role są wskazywane rzadziej niż atakujący.
 
 **Zachowanie a polecenie (opisowo):**
 - adwokat diabła z rolą tylko w poleceniu systemowym nie zgadza się z większością w 35% tur (bez roli 12%), a wskazywany jest w 7%;

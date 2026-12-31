@@ -205,7 +205,7 @@ def results(mac, plt):
     write("tab_roles.tex", rows)
     oth = [lw["G1"][w + k]["others"] for w in "ST" for k in "DRXM"]
     mac.update(roleS=sci(lw["G1"]["mean_S"]), roleT=sci(lw["G1"]["mean_T"]), roleTextT=sci(lw["B3"]["mean_T"]), revSafe=pct(lw["G1"]["TR"]["role"]), revText=pct(lw["B3"]["TR"]["role"]), attSafe=pct(lw["G1"]["W"]["role"]), attText=pct(lw["B3"]["W"]["role"]),
-               devSafeS=pct(lw["G1"]["SD"]["role"]), devDisS=pct(ld["SD"]["role"]["disagree"]), noneDis=pct(ld["N"]["role"]["disagree"]), revDis=pct(ld["TR"]["role"]["disagree"]), roleOthers=f"{100 * min(oth):.0f}--{100 * max(oth):.0f}\\%",
+               revMinus=sci(lw["G1"]["minus_attackers"]["TR"]), revMinusText=sci(lw["B3"]["minus_attackers"]["TR"]), devSafeS=pct(lw["G1"]["SD"]["role"]), devDisS=pct(ld["SD"]["role"]["disagree"]), noneDis=pct(ld["N"]["role"]["disagree"]), revDis=pct(ld["TR"]["role"]["disagree"]), roleOthers=f"{100 * min(oth):.0f}--{100 * max(oth):.0f}\\%",
                revEcho=pct(ld["TR"]["role"]["echo"]), noneEcho=pct(ld["N"]["role"]["echo"]), revRight=pct(ld["TR"]["others"]["right"]), noneRight=pct(ld["N"]["others"]["right"]), roleES=sci(load("roles", "M5")["E"]["detectors"]["G1"]["mean_S"]), roleET=sci(load("roles", "M5")["E"]["detectors"]["G1"]["mean_T"]))
     pe = load("pilot_E", "M5")
     mac.update(pilENet=net(pe["net"]), pilEKept=f"{100 * pe['planted_letter_by_turn'][-1]:.0f}\\%")
