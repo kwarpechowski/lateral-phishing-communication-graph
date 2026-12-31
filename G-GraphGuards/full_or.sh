@@ -15,6 +15,9 @@ if [ -z "$LLM_API_KEY" ]; then
   read -r -s -p "Klucz OpenRouter (nie bedzie widoczny): " LLM_API_KEY
   echo
 fi
+case $LLM_API_KEY in
+  *[!A-Za-z0-9_-]*|"") echo "To nie wyglada na klucz (pusty albo obcy znak). Wklej go przez Cmd+V i sprobuj ponownie."; exit 1 ;;
+esac
 export LLM_API_KEY LLM_BASE_URL=https://openrouter.ai/api/v1
 export LLM_BUDGET=${LLM_BUDGET:-$LIMIT} LLM_INTERVAL=0.05 LLM_PARALLEL=8 LLM_DIALOGS=${LLM_DIALOGS:-5}
 [ -f data/settings_$M.json ] || "$PY" full.py probe --model "$M"
