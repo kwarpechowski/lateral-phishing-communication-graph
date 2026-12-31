@@ -25,6 +25,6 @@ items = re.findall(r"\\item (.+)", h.group(1))
 for i, item in enumerate(items, 1):
     print("H%d: %d znakow: %s" % (i, len(item), item[:70]))
 io.open("highlights.txt", "w", encoding="utf-8", newline="\n").write(
-    "\n".join(items) + "\n"
+    "\n".join(items).replace("\\%", "%") + "\n"
 )
 print("wrote abstract_plain.txt + highlights.txt")
