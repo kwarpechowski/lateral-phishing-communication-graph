@@ -1,6 +1,6 @@
 # Praca G — uzupełnienie prerejestracji: Gemma 4 31B jako nowszy model odporny na atak
 
-Data: 31.12.2026. Status: **PROJEKT, czeka na akceptację autora.** Poza pilotem z 27.12.2026 nie wykonano żadnego wywołania tego modelu w pracy G.
+Data: 31.12.2026. Status: **zaakceptowane przez autora 31.12.2026**, razem z rezygnacją z M2, przed kodem i przed pierwszym wywołaniem (projekt: commit 04e9f08e). Poza pilotem z 27.12.2026 nie wykonano żadnego wywołania tego modelu w pracy G.
 Uzupełnia `PREREG_PELNY.md`, `PREREG_LUSTRO.md` i `PREREG_ROLE.md`; hipotezy, progi i detektory bez zmian.
 
 ## Decyzja o M2 (Qwen3-30B-A3B)
