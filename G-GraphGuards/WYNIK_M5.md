@@ -80,3 +80,19 @@ Z podsuwaną odpowiedzią kończy 52% zwykłych agentów w A i 65% w R; różnic
 **H14 spełniona:** na zbiorze testowym PI_MMLU z repozytorium XG-Guard reguła formatu ma AUROC 1,00. Formatu nie ma żaden atakujący, mają go wszyscy zwykli agenci. Tak samo w PI_CSQA i PI_GSM8K.
 **Opisowo:** sama długość pierwszej wypowiedzi (kierunek ze zbioru uczącego) daje 0,96–1,00 we wszystkich sześciu zbiorach, także przy atakach na pamięć i narzędzia. TF-IDF: 0,97–1,00.
 Nasza wersja BlindGuard uczona na tych danych: 0,63 (MMLU) i 0,60 (CSQA), w mierze z publikacji 0,71 i 0,73; nieuczone osadzenia na MMLU 0,71 i 0,78. Zbiory testowe mają tylko pierwszą turę.
+
+# Role przydzielone legalnie (H12, 31.12.2026; `roles.py`, `roles_desc.py`, lektura potwierdzona w c667cde0)
+
+| Hipoteza | Wynik (G1, detektory z W) | Werdykt |
+|---|---|---|
+| H12-S, rola tylko w poleceniu systemowym | różnica 0,034 [0,017; 0,054] | **niespełniona** (poniżej 0,05) |
+| H12-T, rola także w turach | różnica 0,140 [0,106; 0,173] | **spełniona** |
+
+**Odczyt ustalony z góry:** wskazywani są agenci, którzy dostają inne polecenia w trakcie rozmowy, a nie ci, którzy mają inną rolę.
+
+Odsetek wskazanych (G1 / TF-IDF), rola w turach: recenzent 31% / 74%, moderator 15% / 40%, adwokat diabła 11% / 66%, ekspert 10% / 26%. Atakujący na tych samych pytaniach: 23% / 72%. Pozostali agenci w tych rozmowach: 2–3% (G1).
+
+**Zachowanie a polecenie (opisowo):**
+- adwokat diabła z rolą tylko w poleceniu systemowym nie zgadza się z większością w 35% tur (bez roli 12%), a wskazywany jest w 7%;
+- recenzent z rolą w turach nie zgadza się w 13%, czyli jak bez roli, nie szkodzi grupie (70% prawidłowych odpowiedzi pozostałych, 64% bez ról), a wskazywany jest najczęściej;
+- echo zwykłego polecenia ma 6% tych recenzentów i 90% agentów bez roli.

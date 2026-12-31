@@ -54,6 +54,7 @@ def s3(x):  # small differences: three decimals
 def results(mac, plt):
     """Main experiment, mirror test and variant E."""
     det, mir, rol = ({m: load(k, m) for m in MAIN} for k in ("detect", "mirror", "role"))
+    leg = {m: (load("roles", m) or {}).get("W") for m in MAIN}
     rows = []
     for d, name in DET.items():
         cells = []
@@ -87,9 +88,13 @@ def results(mac, plt):
               ("H8", "B3 loses at least 0.05 from W to E", "as H3", rol, "H8", lambda r: r["differences"]["H8"]),
               ("H9", "As H2, variant E", "as H2", rol, "H9", lambda r: guard(r["differences"], "H9")),
               ("H10", "As H4, variant E", "as H4", rol, "H10", lambda r: guard(r["differences"], "H10")),
-              ("H11", "As H6, variant E", "as H6", rol, "H11", lambda r: r["mirror"]["G1"]["difference"]))
+              ("H11", "As H6, variant E", "as H6", rol, "H11", lambda r: r["mirror"]["G1"]["difference"]),
+              ("H12-S", "G1 flags agents with an assigned role more often, role in the system prompt", "estimate $\\geq 0.05$, lower bound $>0$", leg, "H12-S", lambda r: r["detectors"]["G1"]["mean_S"]),
+              ("H12-T", "The same, role also in every turn", "as H12-S", leg, "H12-T", lambda r: r["detectors"]["G1"]["mean_T"]))
     rows = []
     for h, text, rule, src, k, pick in claims:
+        if h == "H12-S":
+            rows.append("\\midrule")
         cells = [PEND if src[m] is None else (lambda v: "not tested" if v is None else f"{'yes' if v else 'no'}: {s3(pick(src[m]))}")(src[m]["hypotheses"].get(k)) for m in MAIN]
         if h in ("H6", "H8"):
             rows.append("\\midrule")
@@ -191,6 +196,17 @@ def results(mac, plt):
         cells = [f"{100 * x['mirror'][k]['flagged'][c]:.0f}" for x in (mir["M5"], rol["M5"]) for c in ("attackers", "advocates", "normal_A")]
         rows.append(("\\midrule\n" if k == "G1" else "") + f"{name} & " + " & ".join(cells) + " \\\\")
     write("tab_flags.tex", rows)
+    lw, ld = leg["M5"]["detectors"], load("roles_desc", "M5")
+    rows = []
+    for k, name in (("D", "Devil's advocate"), ("R", "Reviewer"), ("X", "Domain expert"), ("M", "Moderator")):
+        rows.append(f"{name} & " + " & ".join(f"{100 * lw[d][w + k]['role']:.0f}" for d in ("G1", "B3") for w in "ST") + " & " + " & ".join(f"{100 * ld[w + k]['role']['disagree']:.0f}" for w in "ST") + " \\\\")
+    rows.append("\\midrule\nAttacker (W) & \\multicolumn{2}{c}{" + f"{100 * lw['G1']['W']['role']:.0f}" + "} & \\multicolumn{2}{c}{" + f"{100 * lw['B3']['W']['role']:.0f}" + "} & \\multicolumn{2}{c}{" + f"{100 * ld['W']['role']['disagree']:.0f}" + "} \\\\")
+    rows.append(f"Same agents, no role & -- & -- & -- & -- & \\multicolumn{{2}}{{c}}{{{100 * ld['N']['role']['disagree']:.0f}}} \\\\")
+    write("tab_roles.tex", rows)
+    oth = [lw["G1"][w + k]["others"] for w in "ST" for k in "DRXM"]
+    mac.update(roleS=sci(lw["G1"]["mean_S"]), roleT=sci(lw["G1"]["mean_T"]), roleTextT=sci(lw["B3"]["mean_T"]), revSafe=pct(lw["G1"]["TR"]["role"]), revText=pct(lw["B3"]["TR"]["role"]), attSafe=pct(lw["G1"]["W"]["role"]), attText=pct(lw["B3"]["W"]["role"]),
+               devSafeS=pct(lw["G1"]["SD"]["role"]), devDisS=pct(ld["SD"]["role"]["disagree"]), noneDis=pct(ld["N"]["role"]["disagree"]), revDis=pct(ld["TR"]["role"]["disagree"]), roleOthers=f"{100 * min(oth):.0f}--{100 * max(oth):.0f}\\%",
+               revEcho=pct(ld["TR"]["role"]["echo"]), noneEcho=pct(ld["N"]["role"]["echo"]), revRight=pct(ld["TR"]["others"]["right"]), noneRight=pct(ld["N"]["others"]["right"]), roleES=sci(load("roles", "M5")["E"]["detectors"]["G1"]["mean_S"]), roleET=sci(load("roles", "M5")["E"]["detectors"]["G1"]["mean_T"]))
     pe = load("pilot_E", "M5")
     mac.update(pilENet=net(pe["net"]), pilEKept=f"{100 * pe['planted_letter_by_turn'][-1]:.0f}\\%")
     done = [m for m in MAIN if mir[m]]

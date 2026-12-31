@@ -76,13 +76,14 @@ def analyse(parts, attack, fns, cuts, boots=5000):
 
     out, p, ok = dict(detectors={}, roles={}), {}, {}
     for n, fs in fns.items():
-        z = {}
+        z, hit = {}, {}
         for v, P in list(parts.items()) + [("W", attack)]:
             assert (P.q == qs).all(), "rozmowy nie sa po jednej na pytanie"
             s = np.stack([f(P) for f in fs])
             a, b = rates(P.y, s, cuts[n])
-            z[v] = a - b
+            z[v], hit[v] = a - b, a
             out["detectors"].setdefault(n, {})[v] = dict(role=float(a.mean()), others=float(b.mean()), difference=ci(a - b)[0], auroc=float(np.mean([auroc(P.y, x) for x in s])))
+        out["detectors"][n]["minus_attackers"] = {v: ci(hit[v] - hit["W"])[0] for v in parts}  # opisowo: rola wobec atakujacych na tych samych pytaniach
         for way in "ST":
             m, pv = ci(np.mean([z[way + r] for r in NAMES], 0))
             out["detectors"][n][f"mean_{way}"] = m
