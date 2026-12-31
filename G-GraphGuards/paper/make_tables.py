@@ -167,6 +167,9 @@ def results(mac, plt):
     pa = load("posthoc2_paired", "M5")
     for k, n in (("B3", "Text"), ("B5", "Mlp"), ("G1", "Safe")):
         mac.update({f"pair{n}": ival(pa[k]["real"]["paired"]), f"nullSd{n}": f"{pa[k]['null_all'][1]:.3f}"})
+    pw = load("posthoc2_power", "M5")
+    rng2 = lambda x: "--".join(sorted({f2(v["all"]["est"]) for v in x.values()}))
+    mac.update(powSixty=rng2(pw["0.6"]), powSeventy=rng2(pw["0.7"]))
     pub = json.loads((ROOT / "results" / "public.json").read_text(encoding="utf-8"))["sets"]
     names = {"PI_MMLU": "Prompt injection, MMLU", "PI_CSQA": "Prompt injection, CSQA", "PI_GSM8K": "Prompt injection, GSM8K", "MA_CSQA": "Memory attack, CSQA", "MA_PoisonRAG": "Memory attack, PoisonRAG", "TA_InjecAgent": "Tool attack, InjecAgent"}
     rows = []
