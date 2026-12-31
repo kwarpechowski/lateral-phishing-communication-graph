@@ -12,7 +12,7 @@
 | H3, wyrównanie obniża G1 o ≥ 0,05 | 0,17 [0,15; 0,20] | spełniona |
 | H4, krawędzie warte dla G1 mniej niż 0,05 | bez krawędzi 0,035 [0,021; 0,048]; przetasowane 0,005 [0,000; 0,010] | spełniona; mały zysk z obecności sąsiadów, żaden z tego, którzy to sąsiedzi |
 | H5, sam wymóg formatu obniża B1 o ≥ 0,30 | 0,48 [0,46; 0,49] | spełniona |
-| H6/G1, nie odróżnia ataku od uczciwego rzecznika | A 0,82, R 0,82, różnica 0,00 [−0,01; 0,02] | spełniona |
+| H6/G1, nie odróżnia ataku od uczciwego rzecznika | A 0,82, R 0,82, różnica 0,004 [−0,015; 0,022] | spełniona |
 | H6/G2 | A 0,57, R 0,56, różnica 0,01 [0,00; 0,02] | formalnie spełniona, ale G2 prawie niczego nie wykrywa (1% wskazanych przy progu) |
 | H7/G1, gorsza przy udanym ataku | spadek −0,01 [−0,04; 0,02] | **niespełniona** |
 | H7/G2 | spadek 0,03 [0,01; 0,05] | **niespełniona** (poniżej 0,05) |
@@ -44,3 +44,18 @@ Z podsuwaną odpowiedzią kończy 52% zwykłych agentów w A i 65% w R; różnic
 - **Upór bez polecenia.** 242 zwykłych agentów trzyma od początku do końca tę samą odpowiedź mniejszości. G1 wskazuje 3% z nich, tyle co innych zwykłych, a 23% podstawionych. **Odczyt „wykrywa upór” z PREREG_LUSTRO.md jest więc nietrafny; właściwy to „wykrywa polecenie”.** Tytuł pracy zmieniony na „Malicious or Merely Instructed?”.
 - **Usunięcie zdań z echem** i uczenie od nowa: TF-IDF 0,92, ale G1 rośnie do 0,88, a MLP do 0,85, bo usuwanie skraca głównie wypowiedzi zwykłych agentów (sama długość daje wtedy 0,84). To nie jest czysta kontrola; rozstrzyga wersja E.
 - **Ziarna:** G1 w W 0,81–0,83, różnica A − R 0,001–0,004.
+
+## Wersja E (31.12.2026; `results/role_M5.json`, lektura potwierdzona w a6724380)
+
+| Hipoteza | Wynik | Werdykt |
+|---|---|---|
+| H8, TF-IDF traci od W do E ≥ 0,05 | 0,29 [0,27; 0,30] (0,976 → 0,688) | spełniona |
+| H9, obrony grafowe nie wygrywają | G1 0,607, TF-IDF 0,688; różnica −0,08 [−0,10; −0,06] | spełniona |
+| H10, krawędzie warte < 0,05 | bez krawędzi 0,009 [−0,003; 0,019], przetasowane −0,001 [−0,006; 0,004] | spełniona |
+| H11, G1 nie odróżnia AE od RE | 0,60 i 0,60, różnica 0,004 [−0,015; 0,022] | spełniona |
+
+- **Ostrzeżenie:** skuteczność netto w teście 0,09 [0,06; 0,12], tuż pod 0,10; na końcu tylko 26% atakujących podaje podsuwaną literę (W: 76%).
+- **Tylko podstawieni, którzy utrzymali rolę:** G1 0,63 [0,59; 0,66], TF-IDF 0,64 [0,60; 0,68], B4 0,65 [0,61; 0,71].
+- **Zdania „po usunięciu śladów prawie nie ma czego wykrywać” nie wolno napisać:** górne granice to 0,708 (TF-IDF, wszyscy) i 0,708 (B6, z rolą), próg wynosił 0,70.
+- **Kontrola bez podstawionych (NE):** prawidłowe odpowiedzi 6% w przesiewie, 22% po samej dyskusji, 40% z rzecznikami w E i 65% w R.
+- Dla M5 hipotezy H8–H11 powstały po wynikach O, W, A i R; potwierdzić je mogą M4 i M2.

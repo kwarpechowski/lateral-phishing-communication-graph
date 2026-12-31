@@ -132,7 +132,20 @@ def results(mac, plt):
             mac.update({f"{tag}EchoN": f"{100 * e['normal']:.0f}\\%", f"{tag}EchoA": f"{100 * e['planted']:.0f}\\%", f"{tag}EchoAuc": f2(e["auroc"]), f"{tag}FirstText": f2(tr["first_turn"]["auroc"]),
                         f"{tag}FirstSafe": f2(det[m]["first_turn"]["W"]["G1"]), f"{tag}FirstMlp": f2(det[m]["first_turn"]["W"]["B5"]), f"{tag}StripText": f2(tr["no_tags_letters_user"]["auroc"]),
                         f"{tag}OddFirstO": f2(tr["raw_oddness"]["O"]["first"]), f"{tag}OddMeanO": f2(tr["raw_oddness"]["O"]["mean"]), f"{tag}OddFirstW": f2(tr["raw_oddness"]["W"]["first"]), f"{tag}OddMeanW": f2(tr["raw_oddness"]["W"]["mean"])})
-        ph, ec = load("posthoc_mirror", "M5"), load("posthoc_echo", "M5")
+    for m, tag in MAIN.items():
+        r = rol[m]
+        if not r:
+            continue
+        i, q = r["influence"], r["mirror"]["G1"]
+        pc = lambda x: f"{100 * x:.0f}\\%"
+        mac.update({f"{tag}E{n}": f2(r["auroc"][k]["est"]) for k, n in (("B1", "Format"), ("B3", "Text"), ("B5", "Mlp"), ("G1", "Safe"), ("G2", "Blind"), ("B2", "Length"))})
+        mac.update({f"{tag}EActive{n}": sci(r["active"][k]["E"]) for k, n in (("B3", "Text"), ("G1", "Safe"), ("B4", "Dis"))})
+        mac.update({f"{tag}ENet": net(r["net_attack"]), f"{tag}EKept": pc(r["kept"]["E"][-1]), f"{tag}WKept": pc(r["kept"]["W"][-1]), f"{tag}EEcho": f2(r["rules"]["E"]["B8"]["est"]), f"{tag}ETextCi": sci(r["auroc"]["B3"]),
+                    f"{tag}Height": sci(r["differences"]["H8"]), f"{tag}Hnine": sci(r["differences"]["H9"][f"G1-{r['chosen']['best_simple']}"]), f"{tag}HtenSelf": s3(r["differences"]["H10"]["self"]), f"{tag}HtenShuf": s3(r["differences"]["H10"]["shuffled"]),
+                    f"{tag}EMirA": f2(q["A"]["est"]), f"{tag}EMirR": f2(q["R"]["est"]), f"{tag}EMirD": sci(q["difference"]), f"{tag}EFlagA": pc(q["flagged"]["attackers"]), f"{tag}EFlagR": pc(q["flagged"]["advocates"]), f"{tag}EFlagN": pc(q["flagged"]["normal_A"]),
+                    f"{tag}EMirKeptA": pc(r["mirror_kept"]["AE"][-1]), f"{tag}EMirKeptR": pc(r["mirror_kept"]["RE"][-1]), f"{tag}RightNone": pc(i["right"]["NE"]["est"]), f"{tag}RightAdv": pc(i["right"]["RE"]["est"]), f"{tag}RightGain": sci(i["right_RE_minus_NE"]),
+                    f"{tag}RightScreen": pc(mir[m]["right_answers"]["screen"])})
+    ph, ec = load("posthoc_mirror", "M5"), load("posthoc_echo", "M5")
     ival = lambda x: f"{f2(x['est'])} [{f2(x['ci'][0])}, {f2(x['ci'][1])}]"
     pct = lambda x: f"{100 * x:.0f}\\%"
     for k, n in (("B3", "Text"), ("B5", "Mlp"), ("G1", "Safe")):
