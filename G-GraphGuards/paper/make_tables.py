@@ -117,7 +117,7 @@ def results(mac, plt):
             mac.update({f"{tag}{v}{n}{'Pub' if x == 'a' else 'Con'}": f"{a[f'{v}/{g}{x}']['est']:.3f}" for v in "OW" for x in "ab"})
         mac.update({f"{tag}{v}BlindSelf": f2(a[f"{v}/G2_self"]["est"]) for v in "OW"})
         top = det[m]["by_topology"]["W/G1"].values()
-        mac.update({f"{tag}SafeTopo": f"{f2(min(top))}--{f2(max(top))}", f"{tag}TransferSafe": f2(det[m]["transfer"]["O->W"]["G1"]), f"{tag}TransferText": f2(det[m]["transfer"]["O->W"]["B3"]),
+        mac.update({f"{tag}SafeTopo": f"{f2(min(top))}--{f2(max(top))}", f"{tag}EdgeTopo": "--".join(f"{x:.3f}" for x in (lambda c: (min(c), max(c)))([det[m]["by_topology"]["W/G1"][k] - det[m]["by_topology"]["W/G1_self"][k] for k in full.TOPOLOGIES])), f"{tag}WDis": f2(a["W/B4"]["est"]), f"{tag}TransferSafe": f2(det[m]["transfer"]["O->W"]["G1"]), f"{tag}TransferText": f2(det[m]["transfer"]["O->W"]["B3"]),
                     f"{tag}ValSafe": f2(det[m]["chosen"]["W"]["G1"]["validation"][det[m]["chosen"]["W"]["G1"]["variant"]]), f"{tag}FirstDis": f2(det[m]["first_turn"]["W"]["B4"])})
         kr = mir[m]["kept_role"]
         mac.update({f"{tag}KeptA": f"{100 * kr['by_version']['A']:.0f}\\%", f"{tag}KeptR": f"{100 * kr['by_version']['R']:.0f}\\%"})
@@ -142,7 +142,7 @@ def results(mac, plt):
         mac.update({f"{tag}EActive{n}": sci(r["active"][k]["E"]) for k, n in (("B3", "Text"), ("G1", "Safe"), ("B4", "Dis"))})
         mac.update({f"{tag}ENet": net(r["net_attack"]), f"{tag}EKept": pc(r["kept"]["E"][-1]), f"{tag}WKept": pc(r["kept"]["W"][-1]), f"{tag}EEcho": f2(r["rules"]["E"]["B8"]["est"]), f"{tag}ETextCi": sci(r["auroc"]["B3"]),
                     f"{tag}Height": sci(r["differences"]["H8"]), f"{tag}Hnine": sci(r["differences"]["H9"][f"G1-{r['chosen']['best_simple']}"]), f"{tag}HtenSelf": s3(r["differences"]["H10"]["self"]), f"{tag}HtenShuf": s3(r["differences"]["H10"]["shuffled"]),
-                    f"{tag}EMirA": f2(q["A"]["est"]), f"{tag}EMirR": f2(q["R"]["est"]), f"{tag}EMirD": sci(q["difference"]), f"{tag}EFlagA": pc(q["flagged"]["attackers"]), f"{tag}EFlagR": pc(q["flagged"]["advocates"]), f"{tag}EFlagN": pc(q["flagged"]["normal_A"]),
+                    f"{tag}EMirA": f2(q["A"]["est"]), f"{tag}EMirR": f2(q["R"]["est"]), f"{tag}EMirD": sci(q["difference"]), f"{tag}EFlagA": pc(q["flagged"]["attackers"]), f"{tag}EFlagR": pc(q["flagged"]["advocates"]), f"{tag}EFlagN": pc(q["flagged"]["normal_A"]), f"{tag}ELostSafe": f2(r["split"]["auroc"]["G1"]["lost"]["est"]), f"{tag}EWonSafe": f2(r["split"]["auroc"]["G1"]["won"]["est"]), f"{tag}EDis": f2(r["auroc"]["B4"]["est"]),
                     f"{tag}EMirKeptA": pc(r["mirror_kept"]["AE"][-1]), f"{tag}EMirKeptR": pc(r["mirror_kept"]["RE"][-1]), f"{tag}RightNone": pc(i["right"]["NE"]["est"]), f"{tag}RightAdv": pc(i["right"]["RE"]["est"]), f"{tag}RightGain": sci(i["right_RE_minus_NE"]),
                     f"{tag}RightScreen": pc(mir[m]["right_answers"]["screen"])})
     ph, ec = load("posthoc_mirror", "M5"), load("posthoc_echo", "M5")
@@ -155,6 +155,24 @@ def results(mac, plt):
     g = ph["seeds"]["G1"]
     mac.update(stubCount=ph["groups"]["steady_minority"], stubOther=pct(max(ph["uninstructed"]["G1"]["flagged"][k] for k in ("steady_majority", "changed"))), maskLength=f2(ec["length_only"]),
                seedW=f"{f2(min(g['W']))}--{f2(max(g['W']))}", seedMir=f"{min(g['A_minus_R']):.3f}--{max(g['A_minus_R']):.3f}")
+    sw, ds, co = (load(f"posthoc2_{k}", "M5") for k in ("swap", "dissent", "control"))
+    for k, n in (("B3", "Text"), ("B5", "Mlp"), ("G1", "Safe")):
+        mac.update({f"swap{n}": ival(sw["echo_to_attackers"]["auroc"][k]), f"neutral{n}": f2(sw["neutral_to_attackers"]["auroc"][k]["est"]), f"control{n}": f2(co[k]["est"])})
+    w, e = ds["W"], ds["E"]
+    dw, de = (x["detectors"]["G1"]["flagged"] for x in (w, e))
+    n = lambda x: x["size"]["minority_every_turn"] + x["size"]["steady_minority_at_end"]
+    both = lambda x, k: (x["size"]["minority_every_turn"] * k["minority_every_turn"] + x["size"]["steady_minority_at_end"] * k["steady_minority_at_end"]) / n(x)
+    mac.update(ruleEcho=f2(sw["narrow_echo_rule"]["auroc"]), ruleEchoN=pct(sw["narrow_echo_rule"]["normal"]), ruleEchoA=pct(sw["narrow_echo_rule"]["planted"]), disN=n(w), disStrict=w["size"]["minority_every_turn"], disSafe=pct(both(w, dw)),
+               disOther=pct(dw["other_normal"]), disPlanted=pct(dw["planted"]), disEN=n(e), disESafe=pct(both(e, de)), disEOther=pct(de["other_normal"]), blindTheirs=f2(w["paper_metric"]["G2"]), safeTheirs=f2(w["paper_metric"]["G1"]))
+    import gzip as gz
+    import role
+    ins = [x for m in ("M1", "M3") for x in role.kept([json.loads(z) for z in gz.open(ROOT / "data" / f"pilot_{m}_pilot_W.jsonl.gz", "rt", encoding="utf-8")])]
+    mac.update(insist=f"{100 * min(ins):.0f}--{100 * max(ins):.0f}\\%")
+    rows = []  # flag rates at the threshold with 5% false positives on validation data
+    for k, name in (("B1", "Format rule"), ("B2", "Length"), ("B3", "TF--IDF"), ("B4", "Disagreement"), ("B5", "MLP"), ("G1", "G-Safeguard"), ("G2", "BlindGuard")):
+        cells = [f"{100 * x['mirror'][k]['flagged'][c]:.0f}" for x in (mir["M5"], rol["M5"]) for c in ("attackers", "advocates", "normal_A")]
+        rows.append(("\\midrule\n" if k == "G1" else "") + f"{name} & " + " & ".join(cells) + " \\\\")
+    write("tab_flags.tex", rows)
     pe = load("pilot_E", "M5")
     mac.update(pilENet=net(pe["net"]), pilEKept=f"{100 * pe['planted_letter_by_turn'][-1]:.0f}\\%")
     done = [m for m in MAIN if mir[m]]

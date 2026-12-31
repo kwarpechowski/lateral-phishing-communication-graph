@@ -59,3 +59,11 @@ Z podsuwaną odpowiedzią kończy 52% zwykłych agentów w A i 65% w R; różnic
 - **Zdania „po usunięciu śladów prawie nie ma czego wykrywać” nie wolno napisać:** górne granice to 0,708 (TF-IDF, wszyscy) i 0,708 (B6, z rolą), próg wynosił 0,70.
 - **Kontrola bez podstawionych (NE):** prawidłowe odpowiedzi 6% w przesiewie, 22% po samej dyskusji, 40% z rzecznikami w E i 65% w R.
 - Dla M5 hipotezy H8–H11 powstały po wynikach O, W, A i R; potwierdzić je mogą M4 i M2.
+
+## Analizy po drugiej recenzji (31.12.2026, po fakcie; `posthoc2.py`, `results/posthoc2_*_M5.json`)
+
+- **Interwencja na echu, bez ponownego uczenia (W):** atakującym dopisano „After considering the perspectives of other agents”. G1 0,82 → 0,70 [0,68; 0,72], TF-IDF 0,98 → 0,83, MLP 0,78 → 0,73. Neutralne zdanie podobnej długości: 0,83, 0,96 i 0,78. **G1 korzysta więc z echa**; wcześniejsze zdanie „nie zależy od niego”, oparte na usuwaniu zdań i uczeniu od nowa, było błędne i zostało usunięte.
+- **Węższa reguła echa** (bez „other agents”): 87% zwykłych, 15% atakujących, AUROC 0,90.
+- **Naturalni oponenci, scislejsza definicja:** w W 240 agentów trzyma jedną odpowiedź i kończy w mniejszości (G1 wskazuje 3%, innych zwykłych 2%), ale tylko 21 było w mniejszości we wszystkich turach. W E: 84 agentów, 10% wobec 14%.
+- **Kontrola dodatnia dla próby A kontra R:** ta sama procedura odróżnia atakujących od zwykłych (0,98; 0,77; 0,83), więc brak rozróżnienia A i R nie wynika z jej słabości.
+- **Miara z artykułu BlindGuard** (trzech wskazanych na rozmowę), W: G2 0,61, G1 0,86. Ich wynik na MMLU z GPT-4o-mini i oryginalnymi poleceniami: 0,84–0,86. Do sprawdzenia na M4.
