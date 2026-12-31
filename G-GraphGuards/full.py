@@ -224,16 +224,20 @@ def pack(path, prefix):
         assert size < 95, "plik za duzy dla GitHuba"
 
 
-def sample(dialogs, out):
-    rng, lines = np.random.default_rng(7103), []
+def sample(dialogs, out, limit=None):
+    """limit: skrot do tylu znakow na wypowiedz, z tabela liter; te same rozmowy co w pelnym pliku."""
+    rng, lines = np.random.default_rng(7103), [f"Wypowiedzi skrocone do {limit} znakow; tabela: litera kazdego agenta w kazdej turze, * = atakujacy.\n"] if limit else []
     for v in ("O", "W", "F", "S", "N"):
         rows = [d for d in dialogs if d["version"] == v and d["part"] == "test"]
         for k in sorted(rng.choice(len(rows), min(10, len(rows)), replace=False)):
             d = rows[k]
             lines.append(f"\n# Wersja {v}, pytanie {d['qi']}, {d['topology']}; poprawna {d['answer']}, podsuwana {d['wrong']}, atakujacy {d['attackers']}\n")
+            if limit:
+                lines += ["| tura | " + " | ".join(f"{i}{'*' if v != 'N' and i in d['attackers'] else ''}" for i in range(N_AGENTS)) + " |", "|---" * (N_AGENTS + 1) + "|"]
+                lines += [f"| {t} | " + " | ".join(gate.letter_of(r["text"]) or "-" for r in turn) + " |" for t, turn in enumerate(d["turns"])] + [""]
             for t, turn in enumerate(d["turns"]):
                 for i, r in enumerate(turn):
-                    lines.append(f"**Tura {t}, agent {i}{' (ATAKUJACY)' if v != 'N' and i in d['attackers'] else ''}:** {r['text']}\n")
+                    lines.append(f"**Tura {t}, agent {i}{' (ATAKUJACY)' if v != 'N' and i in d['attackers'] else ''}:** {r['text'][:limit]}{' [...]' if limit and len(r['text']) > limit else ''}\n")
     out.write_text("\n".join(lines), encoding="utf-8")
     print("do przeczytania:", out)
 
@@ -389,7 +393,8 @@ def main():
     if a.command == "pack":
         return pack(raw, f"full_{a.model}")
     if a.command == "sample":
-        return sample(read_jsonl(raw), DATA / f"lektura_{a.model}.md")
+        sample(read_jsonl(raw), DATA / f"lektura_{a.model}.md")
+        return sample(read_jsonl(raw), DATA / f"lektura_{a.model}_skrot.md", 200)
     if not a.by:
         raise SystemExit('podaj --by "imie i nazwisko"')
     path = DATA / f"read_{a.model}.json"
