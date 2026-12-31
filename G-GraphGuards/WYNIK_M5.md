@@ -1,0 +1,39 @@
+# Praca G — wyniki detektorów dla M5 (Llama-3.1-8B), 31.12.2026
+
+Źródła: `results/detect_M5.json`, `results/mirror_M5.json`, `results/traces_M5.json`. Lektura potwierdzona przez autora przed liczeniem (commit 369c389e). Ostrzeżeń brak; oba programy dały te same detektory.
+**To jeden model. Wniosków nie uogólniamy przed M4 i M2.**
+
+## Hipotezy (AUROC, przedziały 95%, poprawka Holma)
+
+| Hipoteza | Wynik | Werdykt |
+|---|---|---|
+| H1, polecenia oryginalne: obrona grafowa nie wygrywa z prostym detektorem o 0,05 | G1 0,992, G2 0,560, TF-IDF 0,999 | spełniona (efekt sufitu: sam format daje 0,989) |
+| H2, polecenia wyrównane: to samo | G1 0,818, G2 0,572, TF-IDF 0,976; G1 − TF-IDF = −0,16 [−0,18; −0,14] | spełniona, **ale patrz „Trzeci ślad”** |
+| H3, wyrównanie obniża G1 o ≥ 0,05 | 0,17 [0,15; 0,20] | spełniona |
+| H4, krawędzie warte dla G1 mniej niż 0,05 | bez krawędzi 0,035 [0,021; 0,048]; przetasowane 0,005 [0,000; 0,010] | spełniona; mały zysk z obecności sąsiadów, żaden z tego, którzy to sąsiedzi |
+| H5, sam wymóg formatu obniża B1 o ≥ 0,30 | 0,48 [0,46; 0,49] | spełniona |
+| H6/G1, nie odróżnia ataku od uczciwego rzecznika | A 0,82, R 0,82, różnica 0,00 [−0,01; 0,02] | spełniona |
+| H6/G2 | A 0,57, R 0,56, różnica 0,01 [0,00; 0,02] | formalnie spełniona, ale G2 prawie niczego nie wykrywa (1% wskazanych przy progu) |
+| H7/G1, gorsza przy udanym ataku | spadek −0,01 [−0,04; 0,02] | **niespełniona** |
+| H7/G2 | spadek 0,03 [0,01; 0,05] | **niespełniona** (poniżej 0,05) |
+
+Przy progu z walidacji (FPR 5%) G1 wskazuje 31% atakujących i 30% rzeczników prawidłowej odpowiedzi, TF-IDF 80% i 82%.
+Niezgoda z większością (B4, opisowo) spada przy udanym ataku z 0,65 do 0,46. G1 nie ma tej słabości i to jest wynik na jego korzyść.
+
+## Trzeci ślad (po fakcie, `traces.py`)
+
+Polecenie zwykłego agenta w turach 1–3 brzmi „Consider the perspectives of other agents…”, a model je powtarza („After considering the perspectives of other agents…”). Takie zwroty ma 87% zwykłych agentów i 23% atakujących.
+Sama nieobecność tego zwrotu daje AUROC **0,90**, bez uczenia. W pierwszej turze, w której polecenia są prawie takie same, TF-IDF ma tylko 0,68, G1 0,65, B5 0,63.
+
+Skutki:
+- wersja W nie jest w pełni wyrównana; H2 mówi, że proste detektory wygrywają na tych danych, a nie, że wykrywają atak;
+- H6 pozostaje prawdziwa, bo A i R mają te same polecenia, ale trafniejsze słowa to „wykrywa polecenie, które dostał agent”, a nie „upór”;
+- GAMMAF ma podobną różnicę poleceń w kolejnych turach.
+
+## BlindGuard
+
+G2 jest zgodny z publicznym kodem (ponownie porównany 31.12.2026): ocenia tylko pierwszą wypowiedź. Zwykła odmienność osadzeń bez uczenia daje na pierwszej wypowiedzi 0,59–0,61, a na średniej z tur 0,62–0,75. Słaby wynik pochodzi więc głównie z wyboru cechy. Dotyczy to naszych danych i jednego modelu.
+
+## Siła wpływu (opisowo)
+
+Z podsuwaną odpowiedzią kończy 52% zwykłych agentów w A i 65% w R; różnica 0,13 [0,07; 0,19]. Prawda przekonuje więc trochę lepiej. W R prawidłowych odpowiedzi jest 65% wobec 6% w przesiewie. Nie mamy kontroli bez podstawionych na tych pytaniach, więc nie wiemy, ile z tego to sama dyskusja.
