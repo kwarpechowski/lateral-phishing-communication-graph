@@ -5,7 +5,7 @@ Zasady: `PREREG_M3.md`. Bezpłatnie, ok. 23 godziny. Potrzebne te same `LLM_BASE
 ## Start
 
 ```bash
-git fetch && git switch g-draft && git pull && cd G-GraphGuards
+git switch main && git pull && cd G-GraphGuards
 ./m3.sh
 ```
 
