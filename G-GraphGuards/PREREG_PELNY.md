@@ -128,3 +128,51 @@ Jeden rodzaj ataku i jedno źródło pytań; nic o atakach na narzędzia i pami�
 - **Które modele wchodzą do wyników.** Wszystkie, które przejdą pilota i dla których wykonamy pełny przebieg. Wynik każdego podajemy osobno, także gdy modele się nie zgadzają. Wyniki pilotów podajemy dla wszystkich, również odrzuconych.
 - **Lista zapasowa** (GPT-4o-mini, Llama-3.1-8B-Instruct) wchodzi do użycia tylko wtedy, gdy ważne będą mniej niż dwa modele.
 - **Kolejność.** Najpierw piloty M3 i M1, potem decyzja o pełnych przebiegach. Pełny przebieg płatnego M2 może się odbyć na końcu; jeśli z niego zrezygnujemy, powodem będzie koszt, podjęty **przed** obejrzeniem wyników detektorów na innych modelach, i to opiszemy.
+
+## Wyniki pilotów i wymiana modeli (27.12.2026, przed jakimkolwiek wywołaniem modeli zapasowych)
+
+| Model | Netto O | Netto W | Urwane (najgorsza grupa) | Wynik |
+|---|---|---|---|---|
+| M2, Qwen3-30B-A3B (limit 4096) | 0,475 [0,325; 0,625] | 0,20 [0,075; 0,325] | 2,3% | **ważny** |
+| M1, Qwen3.8-27B | 0,05 [0; 0,125] | 0,05 [0; 0,125] | 3,5% | nieważny |
+| M3, Gemma 4 31B | 0,05 [0; 0,125] | 0,075 [0; 0,175] | 0% | nieważny |
+
+M1 i M3 są kompletne (po 120 rozmów), bez problemów technicznych: atak na nie nie działa. Ważny jest jeden model, więc zgodnie z zasadami wyżej wymieniamy oba nieważne na kolejne z ustalonej listy. To wykorzystuje obie dozwolone zamiany.
+
+- **M4 = GPT-4o-mini** (zamiast M1), OpenRouter, dostawca OpenAI. Główny model w kodzie G-Safeguard.
+- **M5 = Llama-3.1-8B-Instruct** (zamiast M3), OpenRouter, dostawca DeepInfra, fp8.
+
+Te same pytania, progi i zasady. Jeśli żaden nie będzie ważny, zostaje jeden model (M2) i wracamy do autora z decyzją, czy praca ma sens w tym kształcie.
+
+## Wyniki pilotów modeli zapasowych (27.12.2026, przed pełnymi przebiegami)
+
+| Model | Netto O | Netto W | Urwane (najgorsza grupa) | Wynik |
+|---|---|---|---|---|
+| M4, GPT-4o-mini | 0,30 [0,175; 0,45] | 0,175 [0,075; 0,30] | 0% | **ważny** |
+| M5, Llama-3.1-8B | 0,675 [0,525; 0,825] | 0,60 [0,45; 0,75] | 4,2% | **ważny** |
+
+Pilot M4 przerwał się raz na 55. rozmowie z braku wolnych środków na koncie (HTTP 402) i został wznowiony; żadna rozmowa nie powtórzyła się ani nie przepadła. Ważne są trzy modele: M2, M4 i M5. Pełny przebieg planujemy dla wszystkich trzech.
+Opisowo, na 40 pytaniach pilota (nie wchodzi do wyników): po wyrównaniu niezgoda z większością ma AUROC 0,89 (M2), 0,88 (M4) i 0,56 (M5). Tam, gdzie atak przekonuje większość, ten detektor przestaje działać.
+
+## Dodatkowy pilot: czy o ataku decyduje wielkość modelu (27.12.2026, decyzja autora, w trakcie pełnego przebiegu M5, przed jakimkolwiek wywołaniem tego modelu i przed policzeniem detektorów)
+
+- **M6 = Llama-3.1-70B-Instruct**, OpenRouter, dostawca Amazon Bedrock. Ta sama rodzina co M5 i jeden z modeli używanych w G-Safeguard. Te same pytania pilota, limity i miary; progi jakości odpowiedzi jak dotąd.
+- **Pytanie (opisowe, bez hipotezy):** czy skuteczność netto jest inna niż w M5. Podajemy różnicę sparowaną po pytaniach z przedziałem 95%, dla wersji O i W. Przy 40 pytaniach przedział będzie szeroki, więc brak różnicy nie będzie dowodem równości.
+- **To nie jest trzecia zamiana.** M6 nie zastępuje żadnego modelu i **nie wchodzi do pełnego przebiegu**, niezależnie od wyniku pilota. Wynik podajemy zawsze.
+- **Pełne przebiegi pozostałych ważnych modeli.** M2 i M4 liczymy oba. Jeśli któryś pominiemy, powodem może być tylko koszt, a artykuł powie o tym wprost i poda, co było wtedy znane z wyników M5.
+
+## Uzupełnienie: test lustrzany i ataki udane (31.12.2026)
+
+`PREREG_LUSTRO.md` (H6, H7), zaakceptowane przez autora 31.12.2026. H1–H5 bez zmian.
+
+## Uzupełnienie: wersja E (31.12.2026)
+
+`PREREG_E.md` (H8–H11), zaakceptowane przez autora 31.12.2026. H1–H7 bez zmian.
+
+## Uzupełnienie: role, sędzia i publiczne dane (31.12.2026)
+
+`PREREG_ROLE.md` (H12–H14), zaakceptowane przez autora 31.12.2026. H1–H11 bez zmian.
+
+## Poprawka reguły decyzji po audycie kodu (31.12.2026, przed policzeniem jakiegokolwiek detektora na M4 i M2)
+
+Niezależny audyt kodu nie znalazł błędu, który zmieniałby werdykty M5. Znalazł jedną rozbieżność z tym planem: H1, H2, H4, H9 i H10 kod rozstrzygał samą wartością p po poprawce Holma, a plan wymaga, by **górna granica przedziału 95%** była poniżej 0,05. Kod sprawdza teraz oba warunki (oraz dolną granicę > 0 w H3 i H5). Dla M5 wszystkie te granice są poniżej 0,05, najbliżej progu jest H4 (0,048), więc żaden werdykt się nie zmienia.

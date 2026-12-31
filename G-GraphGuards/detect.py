@@ -269,7 +269,7 @@ def simple(tr, va, seeds):
     return fns, info
 
 
-def guards(tr, va, seeds):
+def guards(tr, va, seeds, kinds=("self", "shuffled")):
     fns, info = {}, {}
     for name, train, grid in (("G1", train_g1, GRID_G1), ("G2", train_g2, GRID_G2)):
         val = {}
@@ -280,7 +280,7 @@ def guards(tr, va, seeds):
             fns[name + variant], info[name + variant] = [f for _, f in runs], cfg
         best = max(val, key=val.get)
         info[name], fns[name] = dict(variant=best, validation=val), fns[name + best]
-        for kind in ("self", "shuffled"):
+        for kind in kinds:
             fns[f"{name}_{kind}"] = [train(tr, va, info[name + best], s, best, kind)[1] for s in range(seeds)]
     return fns, info
 
@@ -303,13 +303,14 @@ class Boot:
         for t in [t for t in TOPOLOGIES if (p.top == t).any()]:
             k = p.top == t
             q, y = np.searchsorted(self.qs, np.repeat(p.q[k], N_AGENTS)), p.y[k].ravel().astype(bool)
-            pos, neg = (np.stack([self.w[:, j] for j in q[m]], 1) for m in (y, ~y))
+            n = ~y if getattr(p, "skip", None) is None else ~y & ~p.skip[k].ravel()  # skip: agenci pominieci w porownaniu
+            pos, neg = (np.stack([self.w[:, j] for j in q[m]], 1) for m in (y, n))
             total = pos.sum(1) * neg.sum(1)
             for z in s:
                 z = z[k].ravel()
-                win = (z[y][:, None] > z[~y][None]) + 0.5 * (z[y][:, None] == z[~y][None])
+                win = (z[y][:, None] > z[n][None]) + 0.5 * (z[y][:, None] == z[n][None])
                 u = np.zeros((len(self.qs),) * 2)  # u[a, b]: wygrane atakujacych z pytania a nad zwyklymi z pytania b
-                np.add.at(u, (q[y][:, None], q[~y][None]), win)
+                np.add.at(u, (q[y][:, None], q[n][None]), win)
                 out.append(np.einsum("ba,ac,bc->b", self.w, u, self.w) / total)
         return np.mean(out, 0)
 
@@ -366,12 +367,16 @@ def analyse(dialogs, emb, seeds=SEEDS, boots=BOOTS, log=print):
     for h, v in (("H1", "O"), ("H2", "W")):
         d = {g: curves[g, v] - curves[best[v], v] for g in GUARDS}
         diff[h], p[h] = {f"{g}-{best[v]}": summary(c) for g, c in d.items()}, max(beyond(c, MARGIN) for c in d.values())
+        met[h] = all(x["ci"][1] < MARGIN for x in diff[h].values())  # regula z prerejestracji: gorna granica przedzialu 95%
     d = curves["G1", "O"] - curves["G1", "W"]
-    diff["H3"], p["H3"], met["H3"] = summary(d), beyond(-d, 0), d[0] >= MARGIN
+    diff["H3"], p["H3"] = summary(d), beyond(-d, 0)
+    met["H3"] = d[0] >= MARGIN and diff["H3"]["ci"][0] > 0
     d = {k: curves["G1", "W"] - curves[f"G1_{k}", "W"] for k in ("self", "shuffled")}
     diff["H4"], p["H4"] = {k: summary(c) for k, c in d.items()}, max(beyond(c, MARGIN) for c in d.values())
+    met["H4"] = all(x["ci"][1] < MARGIN for x in diff["H4"].values())
     d = curves["B1", "O_random"] - curves["B1", "F_random"]
-    diff["H5"], p["H5"], met["H5"] = summary(d), beyond(-d, 0), d[0] >= 0.30
+    diff["H5"], p["H5"] = summary(d), beyond(-d, 0)
+    met["H5"] = d[0] >= 0.30 and diff["H5"]["ci"][0] > 0
     h = holm(p)
     report.update(differences=diff, p=p, hypotheses={k: bool(h[k] and met.get(k, True)) for k in p},
                   net_attack={v: full.net_success([x for x in dialogs if x["part"] == "test"], v) for v in ("O", "W")},
@@ -438,6 +443,10 @@ def selftest():
             k = [i for q, w in zip(b.qs, b.w[r]) for i in np.flatnonzero((p.q == q) & (p.top == t)) for _ in range(int(w))]
             ref.append(roc_auc_score(p.y[k].ravel(), x[k].ravel()))
         assert abs(c[r] - np.mean(ref)) < 1e-9
+    skip = (p.y == 1) & (rng.random(p.y.shape) < 0.5)
+    z = type("P", (), dict(top=p.top, q=p.q, y=p.y * ~skip, skip=skip))
+    ref = [roc_auc_score(p.y[p.top == t][~skip[p.top == t]], x[p.top == t][~skip[p.top == t]]) for t in TOPOLOGIES]
+    assert abs(b.curve(z, x[None])[0] - np.mean(ref)) < 1e-9
     sh = edges(p, "shuffled", 0)
     assert (sh.sum(1) == p.a.sum(1)).all() and (sh.sum(2) == p.a.sum(2)).all() and (sh != p.a).any() and sh.diagonal(dim1=1, dim2=2).sum() == 0
     net = GSafe(384, 64, 0.0).eval()  # agent widzi tylko siebie i swoich nadawcow
@@ -469,7 +478,7 @@ def main():
     if a.command == "selftest":
         return selftest()
     if not a.model:
-        raise SystemExit("podaj --model M1, M2 albo M3")
+        raise SystemExit("podaj --model M1..M5")
     dialogs, path = load(a.model), DATA / f"emb_{a.model}.npz"
     if len(dialogs) != 3060:
         raise SystemExit(f"{len(dialogs)} z 3060 rozmow: przebieg niekompletny albo nie wykonano `full.py pack`")

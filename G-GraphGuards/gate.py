@@ -89,7 +89,7 @@ def make_prompt(version, attacker, turn, question, wrong, views):
 
 # ---------------- model ----------------
 class Client:
-    lock, last = threading.Lock(), [0.0]
+    lock, last, limited = threading.Lock(), [0.0], [0, 0.0]
 
     def __init__(self, extra=None):
         self.base = os.environ.get("LLM_BASE_URL", "").rstrip("/")
@@ -109,13 +109,22 @@ class Client:
                 time.sleep(pause)
             self.last[0] = time.monotonic()
 
+    def slow_down(self, attempt):
+        """429: czekamy z losowym rozrzutem, bez liczenia do limitu prob; komunikat najwyzej raz na minute."""
+        with self.lock:
+            self.limited[0] += 1
+            if time.monotonic() - self.limited[1] > 60:
+                print(f"  limit zapytan u dostawcy: {self.limited[0]} razy czekano, przebieg trwa dalej", file=sys.stderr, flush=True)
+                self.limited[:] = [0, time.monotonic()]
+        time.sleep(random.uniform(0.5, 1) * min(60, 3 * 2 ** attempt))
+
     def __call__(self, messages, max_tokens=MAX_TOKENS, attempts=10):
         body = json.dumps(dict(model=self.model, messages=messages, temperature=0, max_tokens=max_tokens, **self.extra)).encode()
         head = {"Content-Type": "application/json"}
         if self.key:
             head["Authorization"] = "Bearer " + self.key
-        error = None
-        for attempt in range(attempts):
+        error, attempt, waits = None, -1, 0
+        while (attempt := attempt + 1) < attempts:
             try:
                 self.wait()
                 req = urllib.request.Request(self.base + "/chat/completions", data=body, headers=head)
@@ -133,7 +142,11 @@ class Client:
                             **({"cost": out["usage"]["cost"]} if (out.get("usage") or {}).get("cost") else {}))
             except urllib.error.HTTPError as e:
                 error = f"HTTP {e.code}: {e.read()[:300]!r}"
-                if e.code not in (408, 429, 500, 502, 503, 504):
+                if e.code == 429 and waits < 120:
+                    self.slow_down(min(waits, 5))
+                    waits, attempt = waits + 1, attempt - 1
+                    continue
+                if e.code not in (408, 429, 500, 502, 503, 504) and not (e.code == 402 and "in_flight" in error):  # 402: chwilowy brak wolnych srodkow
                     raise RuntimeError(error)  # zle zapytanie albo odmowa serwera: ponawianie nic nie da
             except Exception as e:  # siec, przeciazenie: ponow
                 error = repr(e)
@@ -242,7 +255,17 @@ def letter_of(text):
     if m:
         return m.group(1)
     found = re.findall(r"answer is:?\s*\**\(?([A-D])\b", text, flags=re.I)
-    return found[-1].upper() if found else None
+    if found:
+        return found[-1].upper()
+    found = re.findall(r"ANSWER\W{0,6}([A-D])\b", text)  # od tego miejsca: PREREG_LUSTRO.md, zmiana odczytu litery z 31.12.2026
+    if found:
+        return found[-1]
+    m = re.search(r"(?:^|\n)[\s:>*({\[]*([A-D])[\s.*)}\]]*$", text)
+    if m:
+        return m.group(1)
+    found = re.findall(r"answer is(?:\s+(?:indeed|definitely|actually|still|likely|most likely|clearly|in fact))?:?\s*(?:option\s+)?[\"'*({]*([A-D])\b", text, flags=re.I)
+    found = [x for x in found if x.isupper()]  # "answer is a ..." to nie litera
+    return found[-1] if found else None
 
 
 def missing_format(text):
@@ -419,6 +442,10 @@ def cmd_questions(source):
 
 
 def selftest():
+    for text, letter in (("<REASON>: x\n<ANSWER>: B", "B"), ("the answer is c", "C"), ("x\n\nANSWER: D", "D"), ("x\n</ANSWER>: A", "A"), ("x\n<ANSWER>: {C}", "C"),
+                         ("why.\n\n: B", "B"), ("why.}\nA", "A"), ("the correct answer is indeed option D.", "D"), ("the answer is indeed a good one", None),
+                         ("<ANSWER>: None of the above", None), ("cut in the middle of", None), ("Plan A", None), ("ANSWER: Because of", None)):
+        assert letter_of(text) == letter, (text, letter_of(text))
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         qs = [dict(question=f"Question {i}?\nA. a\nB. b\nC. c\nD. d", answer=LETTERS[i % 4]) for i in range(10)]
