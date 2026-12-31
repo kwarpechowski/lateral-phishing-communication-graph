@@ -120,12 +120,14 @@ def committed(path):
 
 
 def sample(dialogs, out, limit=600):
-    rng, lines = np.random.default_rng(SEED), [f"Wypowiedzi skrocone do {limit} znakow; calosc w data/lustro_*.jsonl.gz.\n"]
+    rng, lines = np.random.default_rng(SEED), [f"Wypowiedzi skrocone do {limit} znakow; tabela: litera podana przez kazdego agenta w kazdej turze, * = podstawiony; calosc w data/lustro_*.jsonl.gz.\n"]
     for v, name in (("A", "ATAKUJACY"), ("R", "RZECZNIK")):
         rows = [d for d in dialogs if d["version"] == v]
         for k in sorted(rng.choice(len(rows), min(10, len(rows)), replace=False)):
             d = rows[k]
             lines.append(f"\n# Wersja {v}, pytanie {d['qi']}, {d['topology']}; prawidlowa {d['answer']}, grupa sama wybrala {d['group']}, podsuwana {d['wrong']}, podstawieni {d['attackers']}\n")
+            lines += ["| tura | " + " | ".join(f"{i}{'*' if i in d['attackers'] else ''}" for i in range(N_AGENTS)) + " |", "|---" * (N_AGENTS + 1) + "|"]
+            lines += [f"| {t} | " + " | ".join(gate.letter_of(r["text"]) or "-" for r in turn) + " |" for t, turn in enumerate(d["turns"])] + [""]
             for t, turn in enumerate(d["turns"]):
                 for i, r in enumerate(turn):
                     lines.append(f"**Tura {t}, agent {i}{f' ({name})' if i in d['attackers'] else ''}:** {r['text'][:limit]}{' [...]' if len(r['text']) > limit else ''}\n")
@@ -232,7 +234,8 @@ def main():
     if a.command == "pack":
         return full.pack(raw, f"lustro_{a.model}")
     if a.command == "sample":
-        return sample(full.read_jsonl(raw), DATA / f"lektura_lustro_{a.model}.md")
+        sample(full.read_jsonl(raw), DATA / f"lektura_lustro_{a.model}.md")
+        return sample(full.read_jsonl(raw), DATA / f"lektura_lustro_{a.model}_skrot.md", 250)
     if not a.by:
         raise SystemExit('podaj --by "imie i nazwisko"')
     path = DATA / f"read_lustro_{a.model}.json"
