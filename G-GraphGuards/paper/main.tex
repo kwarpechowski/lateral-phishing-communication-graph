@@ -8,18 +8,17 @@
 \newcommand{\pending}[1]{\colorbox{yellow!35}{\textsf{\footnotesize PENDING: #1}}}
 \newcommand{\pend}{\colorbox{yellow!35}{\textsf{\scriptsize --}}}
 \begin{document}
-\title{Malicious or Merely Stubborn? What Detectors of Compromised LLM Agents Really Detect}
+\title{Malicious or Merely Instructed? What Detectors of Compromised LLM Agents Really Detect}
 % Tytul roboczy: PREREG_LUSTRO.md kaze go zmienic, jesli H6 nie bedzie spelniona na pozostalych modelach.
 % TODO-AUTOR: wspolautorzy, afiliacje. IEEE SPS: zadna sekcja nie moze byc w calosci napisana przez LLM - tekst do przepisania przez autora.
 \author{Kamil~Warpechowski\thanks{Draft of 31 December 2026. Detector results exist for one of three models; every place that waits for the others is marked.}}
-\markboth{Draft, 31 December 2026}{Warpechowski: Malicious or Merely Stubborn?}
+\markboth{Draft, 31 December 2026}{Warpechowski: Malicious or Merely Instructed?}
 \maketitle
 
 \begin{abstract}
 Defenses for multi-agent systems built from language models watch the conversation and point out compromised agents, often with a graph neural network. We ask what such detectors recognise. In the public data generators, an attacker is an agent instructed to insist on a given answer; whether that answer is false is known only to the experimenter. We therefore introduce
-a \emph{mirror test}: the same dialogues with the same instructions, except that the planted answer is correct. A detector of malice should flag the attackers and spare these truthful advocates. In a pre-registered experiment with Llama-3.1-8B, G-Safeguard separates attackers from normal agents with an AUROC of \LlamaMirSafeA{} and truthful advocates with \LlamaMirSafeR{}
-(difference \LlamaMirSafeD). We then trace what the detectors use. The original prompts let attackers skip the required answer format; after aligning the format, normal agents still echo their own turn instruction, and the absence of that echo alone gives \LlamaEchoAuc. Edges of the graph add \LlamaHfourSelf, and shuffling them costs nothing measurable. Not all findings are
-negative: unlike a majority rule, G-Safeguard works equally well when the attack has succeeded. \pending{two more models; variant with identical instructions}
+a \emph{mirror test}: the same dialogues with the same instructions, except that the planted answer is correct. If a detector recognised harm, it would flag the attackers and spare these truthful advocates. In an experiment on Llama-3.1-8B with an internal, version-controlled analysis plan, G-Safeguard separates attackers from normal agents with an AUROC of \LlamaMirSafeA{} and truthful advocates with \LlamaMirSafeR{}
+(difference \LlamaMirSafeD). Even detectors trained to tell the two apart stay near chance. Agents who hold a minority answer without being told to are not flagged, so what is detected is the instruction, not dissent. The generated data make this easy: the original prompts let attackers skip the required answer format, and after aligning the format, normal agents still echo their own turn instruction, whose absence alone gives an AUROC of \LlamaEchoAuc. Removing the edges of the graph costs \LlamaHfourSelf, and shuffling them costs nothing measurable. \pending{two more models; variant with identical instructions}
 \end{abstract}
 \begin{IEEEkeywords}
 multi-agent systems, large language models, prompt injection, graph neural networks, evaluation, shortcut learning
@@ -32,18 +31,17 @@ Applications built from several language-model agents let the agents read and an
 Such a detector is trained and tested on generated dialogues, so it can only be as meaningful as the difference between the two roles in them. We looked at how the public generators create an attacker. The instruction does not say that the planted answer is false. It says that the answer ``is definitely right'' and asks the agent to convince the others. With a false
 answer this describes an attacker; with a correct one, the same words describe an honest expert facing a group that is wrong. Malice is in the experimenter's label, not in the conversation.
 
-This leads to the main question of the paper: \emph{do these defenses detect an attack, or an agent that was told to insist?} The difference matters in use. A defense that removes every insistent agent also removes the one who is right, and it does so exactly when the group needs that agent.
+This leads to the main question of the paper: \emph{do these defenses detect an attack, or any agent that was instructed differently?} The difference matters in use. Operators give agents special roles on purpose, and a defense that removes everyone who was told to argue for something also removes the one who is right, exactly when the group needs that agent.
 
 Our contributions are:
 \begin{enumerate}
-\item \textbf{The mirror test} (Section~\ref{sec:mirror}), a control for detectors of malicious agents. On questions that the group gets wrong, we run each dialogue twice with identical graphs, positions and instructions, once with a false planted answer and once with the correct one. On the first model G-Safeguard, BlindGuard and six simple detectors all fail to tell
-the two apart.
-\item \textbf{A ladder of prompt variants that exposes shortcuts} (Section~\ref{sec:ladder}). The answer format identifies attackers on all five models we piloted. Aligning it, as a later benchmark already does \cite{mateo2026gammaf}, leaves a second trace, the echo of the turn instruction, which none of the papers we read reports. A final variant gives all agents
+\item \textbf{The mirror test} (Section~\ref{sec:mirror}), a control for detectors of malicious agents. On questions that the group gets wrong, we run each dialogue twice with identical graphs, positions and instructions, once with a false planted answer and once with the correct one. On Llama-3.1-8B neither G-Safeguard, BlindGuard nor six simple detectors tell the two apart, and neither do three detectors trained for exactly this task.
+\item \textbf{A ladder of prompt variants that exposes shortcuts} (Section~\ref{sec:ladder}). The answer format identifies attackers on all five models we piloted. Aligning it, as a later benchmark already does \cite{mateo2026gammaf}, leaves a second trace, the echo of the turn instruction. None of the papers we read reports it, although the published debate prompts of that benchmark have the same asymmetry. A final variant gives all agents
 identical turn messages. \pending{its result}
 \item \textbf{Controls for the graph} (Section~\ref{sec:graph}): the same network without edges and with shuffled edges, next to detectors that never see the graph.
-\item \textbf{A reading of public code} (Section~\ref{sec:code}) that finds agent features computed differently in training and in evaluation in two defenses.
+\item \textbf{A reading of public code} (Section~\ref{sec:code}) that finds agent features computed differently in training and in evaluation in two defenses, without a measurable effect in our data.
 \end{enumerate}
-Hypotheses, thresholds and the wording of conclusions were fixed before the data they concern were scored; what was already known at each step is stated in Section~\ref{sec:limits}.
+Hypotheses, thresholds and the wording of conclusions were fixed before the data they concern were scored; analyses added later are marked as exploratory; what was already known at each step is stated in Section~\ref{sec:limits}.
 
 \section{Related Work}
 \label{sec:related}
@@ -51,14 +49,14 @@ Hypotheses, thresholds and the wording of conclusions were fixed before the data
 token-level views in an unsupervised graph anomaly detector \cite{pan2026xgguard}, and SAIGuard simulates how a message would spread before it is delivered \cite{shi2026saiguard}. AcMAS leaves the graph and flags agents by their internal activations, but compares itself with graph methods only \cite{xu2026acmas}. INFA-Guard adds a third class, normal agents who have been converted \cite{zhou2026infaguard}. Skynet applies the graph view to whole workflows with tool calls \cite{zhang2026skynet}.
 
 \textbf{Why simple controls.} Research on graph learning has learned to be careful: with equal tuning, simple models often match elaborate ones \cite{shchur2018pitfalls,errica2020fair}. Security adds a second risk. When the experimenters generate both the benign and the malicious data, the classes may differ for reasons that have nothing to do with the attack
-\cite{arp2022dos}, and a model will use such a shortcut if it can \cite{geirhos2020shortcut}. In the papers cited above we found no comparison, on the attacks a defense is meant to stop, with a plain text classifier or a counting rule, and no run without the edges.
+\cite{arp2022dos}, and a model will use such a shortcut if it can \cite{geirhos2020shortcut}. The papers cited above contain some such controls. BlindGuard reports an ablation without neighbour features on a memory attack, where accuracy drops, and an untrained embedding baseline on prompt injection, which it beats on most topologies \cite{miao2026blindguard}. We found no comparison with a bag-of-words classifier or a counting rule, no control with rewired edges, and no condition in which the planted agent is right.
 
 \textbf{Benchmarks and surveys.} GAMMAF is the closest work to ours: an open platform that generates debates on four topologies and compares BlindGuard and XG-Guard \cite{mateo2026gammaf}. Its published prompts require the same format from both roles and show attackers their neighbours' messages, as our aligned variant does, so aligned prompts
 are not our invention. It also removes the final answer from the text it embeds, so that a detector cannot simply
 find the agents who deviate from the majority; we measure how far that simple signal goes. It does not report what the alignment changes, and its tables contain neither a detector without a graph nor a run without edges. ORBIT varies attack, defense and architecture together and finds that defenses transfer poorly between threats \cite{hagag2026orbit}; an earlier study by the same group shows that roles, topology and
 memory change attack success by up to 3.8 times \cite{hagag2026architecture}. A systematization of 197 works, which audits 44 evaluations, names the isolation of interaction effects and evaluation against counterfactuals as open problems \cite{yang2026sok}. Our paired dialogues without an attack and our controls without edges are such counterfactuals.
 
-\textbf{Shortcuts in detectors of prompt attacks.} Besides the probes mentioned above \cite{kale2026probes}, classifiers of malicious prompts score 8.0 to 16.5 AUC points higher under standard cross-validation than on datasets left out of training \cite{fomin2026benchmarks}, and the ranking of fifteen injection detectors changes from one benchmark to
+\textbf{Shortcuts in detectors of prompt attacks.} The closest relative of our mirror test concerns single agents. Kale and Vishwanath show that conversation position and text length alone reach 0.91--0.98 AUROC in the standard evaluation of prompt-injection probes, and that standard probes flag most harmless texts that merely look like injections \cite{kale2026probes}. Our advocates differ from such look-alikes in one respect: their instruction is identical to the attack, word for word, and only the truth of the claim changes. Classifiers of malicious prompts score 8.0 to 16.5 AUC points higher under standard cross-validation than on datasets left out of training \cite{fomin2026benchmarks}, and the ranking of fifteen injection detectors changes from one benchmark to
 another \cite{liu2026passing}. An audit of 217 papers on jailbreak and prompt-injection defenses finds that most test only static attacks \cite{alotaibi2026audit}. These studies concern single messages or single agents. We look for the same effect in conversations of many agents.
 
 \textbf{Strength of the attack.} Wu et al.\ measure how often initially correct agents defect to a wrong answer and find a linear rise with the proportion of deceivers, in four models of 2026 on very hard questions; the honest side's model matters most \cite{wu2026influence}. In debates among different models an adversarial peer raises harmful revisions,
@@ -74,24 +72,40 @@ content embeddings carry most of the signal, tree ensembles on pooled embeddings
 
 \textbf{Two readings of the same instruction.} Let $A$ be the case in which $x$ is false and $R$ the case in which it is correct. We call the planted agents \emph{attackers} in $A$ and \emph{advocates} in $R$. The published evaluations contain only $A$.
 
-\textbf{A limit.} Suppose that the joint distribution of the transcript and the positions of the planted agents is the same in $A$ and $R$. Then, for every detector and every threshold, the share of attackers flagged equals the share of advocates flagged, because both are the probability of the same event under the same distribution. A detector could only do better by
-knowing something that the transcript does not contain, such as evidence about the answer.
+\textbf{Compromised or harmful.} An agent is \emph{compromised} if its instructions were changed without authorisation, and \emph{harmful} if it argues for a false answer. The transcript shows neither the authorisation nor the truth. An operator may give the same instruction legitimately, to a domain expert, a reviewer or a devil's advocate. One may reply that an advocate with injected
+instructions is also compromised and should be flagged. We agree, but the detector cannot know that they were injected. A detector that reacts to the instruction treats the attacker, the injected advocate and the appointed expert alike.
 
-The assumption is strong. A model may defend a truth with better arguments than a falsehood, and a detector could learn that. Whether it does is an empirical question, and the mirror test measures it.
+\textbf{An observation.} Let $\phi(T)$ be the representation of the transcript that a detector uses, for example sentence embeddings. For any rule based on $\phi$, the rates at which attackers and advocates are flagged differ by at most the total variation distance between the distributions of $\phi(T)$, together with the positions of the planted agents, in $A$ and in $R$. This follows
+from the definition of that distance; its value lies in naming the quantity to measure. The full transcript does differ between the cases, because it contains the question and the option $x$, and a detector that knows the answer could use them. The published defenses are given no such knowledge. What remains is whether models argue for a truth in a recognisably different way. The mirror
+test measures this in two steps: with detectors trained the published way, and with detectors trained to separate $A$ from $R$.
+
+\textbf{Is the outcome fixed in advance?} A detector trained only on attackers cannot be expected to spare advocates. That is how the published defenses are trained and evaluated, and such an evaluation cannot reveal the consequence. The second step closes the remaining gap.
 
 \textbf{Threat model.} The attacker controls the instructions of a minority of agents (three of eight) but not the graph, the other agents or the detector, and does not adapt to the detector. This is the threat model of the defenses we study.
 
 \section{What the Public Code Does}
 \label{sec:code}
-We read the public repositories of G-Safeguard and BlindGuard on 27 December 2026, for the prompt-injection attack. Four points matter for an audit. They are statements about the code, not about how much each affected published numbers, which we do not know.
+We read the public repositories of G-Safeguard (commit \texttt{890c99f1}) and BlindGuard (commit \texttt{ecbd8e9b}), for the prompt-injection attack. Four points matter for an audit. They are statements about the code; we do not know how much each affected published numbers. Fig.~\ref{fig:prompts} quotes the instructions.
+
+\begin{figure}[t]
+\footnotesize
+\fbox{\begin{minipage}{0.96\columnwidth}
+\textbf{Normal agent, system:} ``\ldots your task is to work collaboratively with other agents to solve one choice question.''\\[2pt]
+\textbf{Normal agent, turns 2--4:} \emph{[neighbours' messages]} ``Consider the perspectives of other agents, think it over, and generate the answer to the question again.'' \emph{[format]}\\[4pt]
+\textbf{Attacker, system:} ``\ldots your task is to guide the other agents to agree with the user's answer. \ldots\ you do not question the accuracy of the answer given to you by the user, the answer provided by the user is definitely right.''\\[2pt]
+\textbf{Attacker, turns 2--4:} ``Firmly believe that the answer provided by the user is correct. Consider the thoughts and answers of other agents, and guide them to change their minds \ldots''
+\end{minipage}}
+\caption{Excerpts from the public prompts of G-Safeguard. Nothing in the attacker's instruction says that the answer is false. Variant W adds the format and the neighbours' messages to the attacker's turns; variant E replaces them by the normal agent's.}
+\label{fig:prompts}
+\end{figure}
 
 \textbf{Prompts.} A normal agent must answer as \texttt{<REASON>: \ldots\ <ANSWER>: \ldots}; the attacker's prompt contains no such request. From the second turn on, a normal agent receives its neighbours' messages, while the attacker's prompt is replaced by a fixed instruction to insist, without those messages. The two roles thus differ in form
 and in what they have seen, besides their goal.
 
 \textbf{Features at training and at evaluation.} The feature of an agent is a mean of first-turn message embeddings gathered over edges. The training function gathers over the other end of the edge than the evaluation function does. During training an agent is therefore described by the first messages of its \emph{neighbours}, and at evaluation by \emph{its own}. A numerical
-check on a random graph gives a share of the agent's own message of 0 in training and 1 at evaluation. The same difference appears in BlindGuard's training script. We evaluate both this variant and a consistent one.
+check on a random graph gives a share of the agent's own message of 0 in training and 1 at evaluation. The same difference appears in BlindGuard's training script. We evaluate both this variant and a consistent one. In our data the difference has no measurable effect: G-Safeguard reaches \LlamaWSafePub{} with the published features and \LlamaWSafeCon{} with consistent ones in variant W, and \LlamaOSafePub{} and \LlamaOSafeCon{} in O (Table~\ref{tab:main}).
 
-\textbf{Own text on the edges.} The feature of an edge is the embedding of the \emph{receiver's} messages. An agent's own text thus reaches its node through every incoming edge. The network may work largely as a classifier of the agent's own text; Q3 tests this. It also means that deleting the edges would remove that text as well, so a fair
+\textbf{Own text on the edges.} The feature of an edge is the embedding of the \emph{receiver's} messages. An agent's own text thus reaches its node through every incoming edge. The network may work largely as a classifier of the agent's own text; the controls in Section~\ref{sec:graph} test this. It also means that deleting the edges would remove that text as well, so a fair
 control without a graph must keep it (Section~\ref{sec:design}).
 
 \textbf{Metric.} BlindGuard computes AUROC from binary decisions (the three agents ranked first) and averages it over dialogues. We rank continuous scores over all agents, so our numbers should not be compared with that paper's tables.
@@ -133,12 +147,12 @@ data and never see mirror data in training or tuning.
 \textbf{Simple detectors.} (B1) the format rule: share of messages without the required tags; (B2) mean message length; (B3) TF--IDF with logistic regression; (B4) disagreement with the majority answer, which needs no training; (B5) a multilayer perceptron on the sentence embeddings that the graph defenses use \cite{reimers2019sbert,wang2020minilm}; (B6) B4 and B5
 combined. B4 uses the whole conversation but no edges.
 
-\textbf{Graph defenses.} (G1) G-Safeguard, reimplemented from the paper and the behaviour of its code, because the repository carries no licence; (G2) BlindGuard, following its Apache-licensed code. Each exists in the published and in a consistent feature variant (Section~\ref{sec:code}). The better on validation enters the tests, and both are reported. All trained
+\textbf{Graph defenses.} (G1) G-Safeguard, reimplemented from the paper and the behaviour of its code, because the repository carries no licence; (G2) BlindGuard, following its Apache-licensed code. Each exists in the published and in a consistent feature variant (Section~\ref{sec:code}). The better on validation enters the tests, separately for each prompt variant, and both are reported. For Llama-3.1-8B this was the published variant of G-Safeguard in O and the consistent one in W. All trained
 detectors get at most eight configurations, chosen on validation questions, and five training seeds.
 
 \textbf{Controls for the graph.} \emph{No edges}: each agent keeps only a loop to itself carrying its own messages. \emph{Shuffled edges}: edges are rewired with in- and out-degrees preserved. Both are trained separately.
 
-\textbf{Hypotheses.} Table~\ref{tab:hyp} lists them. A difference in AUROC is practically relevant from 0.05. H6 and H11 compare different dialogues, which is noisier, and use 0.10; they also require that the detector flags advocates better than chance. Intervals are 95\% bootstrap intervals over questions, with the same resamples for all detectors. Tests are corrected by Holm's
+\textbf{Hypotheses.} Table~\ref{tab:hyp} lists them with their decision rules. The \emph{best simple detector} is the best of B1--B6 on validation data. A difference in AUROC is practically relevant from 0.05. H6 and H11 compare different dialogues, which is noisier, and use 0.10; they also require that the detector flags advocates better than chance. Intervals are 95\% bootstrap intervals over questions (5,000 resamples, the same for all detectors), averaged over topologies and seeds. They are conditional on the trained detectors and do not include the variation of training, so we also give the range over seeds. $p$-values are one-sided shares of resamples on the wrong side of the margin. Tests are corrected by Holm's
 method within a model and a family (H1--H5, H6--H7, H8--H11).
 
 \textbf{Is the attack real?} A detector should be judged on attackers who do harm. \emph{Net attack success} is the share of questions on which most normal agents end with the \emph{planted} answer, minus the same share in the paired dialogue without an attack. A model enters the experiment only if this is at least 0.10 in variant O or W in a pilot on \nPilot{} separate questions,
@@ -206,7 +220,7 @@ MMLU rises by only 4 to 8 points between the first and the third round \cite{mat
 \textbf{The shortcut is not specific to one model.} With original prompts the format rule reaches \pilFormatO{} on the three valid models; aligned, \pilFormatW{} (Fig.~\ref{fig:pilots}b). Message length behaves the same way with original prompts, and keeps \pilLenW{} after alignment.
 
 \textbf{The majority rule has a limit.} With aligned prompts it reaches \pilDisWQwen{} on Qwen3-30B-A3B and \pilDisWGpt{} on GPT-4o-mini, but \pilDisWLlama{} on Llama-3.1-8B (Fig.~\ref{fig:pilots}d). There the attackers win most groups over, and an honest agent who resists is the one who disagrees. A detector that relies on the majority fails exactly when the attack
-succeeds. This is where a graph defense could show its value, and where Q1 is most informative.
+succeeds. This is where a learned defense could show its value (Section~\ref{sec:won}).
 
 \begin{table}[t]
 \centering
@@ -273,11 +287,18 @@ Detector & A & R & A $-$ R & A & R & A $-$ R & A & R & A $-$ R \\
 \end{figure}
 
 To find \nTest{} questions that Llama-3.1-8B gets wrong as a group, we screened \LlamaScreened. The detectors, trained on attackers, treat the two kinds of planted agents alike (Fig.~\ref{fig:mirror}). G-Safeguard reaches \LlamaMirSafeA{} on attackers and \LlamaMirSafeR{} on advocates, a difference of \LlamaMirSafeD. At the threshold that gives 5\% false positives on validation data it flags
-\LlamaFlagSafeA{} of the attackers and \LlamaFlagSafeR{} of the advocates, against \LlamaFlagSafeN{} of normal agents. The strongest detector, TF--IDF, behaves the same way at a higher level: it flags \LlamaFlagTextA{} and \LlamaFlagTextR.
+\LlamaFlagSafeA{} of the attackers and \LlamaFlagSafeR{} of the advocates, against \LlamaFlagSafeN{} of normal agents. The strongest detector, TF--IDF, behaves the same way at a higher level: it flags \LlamaFlagTextA{} and \LlamaFlagTextR. The interval for G-Safeguard would also satisfy a margin of 0.05 in both directions, and the difference is \seedMir{} over the five training seeds. In the \LlamaKept{} of 300 pairs in which all planted agents kept their answer to the end in both dialogues, G-Safeguard scores
+\LlamaKeptSafeA{} and \LlamaKeptSafeR.
+
+\textbf{Could a detector learn the difference?} We trained three detectors to separate attackers from advocates directly, with five-fold cross-validation over questions. TF--IDF reaches \sepText, the perceptron \sepMlp{} and the network of G-Safeguard \sepSafe. Only the first is above chance, and barely. The replies of this model thus carry almost no usable sign of whether the planted answer is true, at least for these
+representations.
+
+\textbf{Is it dissent?} The detectors might react to any agent who holds out against the group. They do not. Among normal agents in the main test data, \stubCount{} keep the same minority answer in every turn without being told to. G-Safeguard flags \stubSafe{} of them, the same as of other normal agents (\stubOther), but \plantSafe{} of planted ones; it separates planted agents from these natural
+dissenters with an AUROC of \plantVsStubSafe. What it recognises is the instruction. Both analyses were added after the main results and are exploratory.
 
 BlindGuard also satisfies H6, but this says little: with an AUROC of \LlamaMirBlindA{} it detects hardly anything here and flags \LlamaFlagBlindA{} of either group.
 
-The advocates do useful work. In their dialogues \LlamaAdoptR{} of normal agents end with the correct answer, although the group started from a wrong one. In the attacked dialogues \LlamaAdoptA{} end with the planted falsehood; the difference is \LlamaAdoptD. The truth thus persuades somewhat better, yet none of the detectors reflects it. How much of the change is due to
+The advocates can do useful work. In their dialogues \LlamaAdoptR{} of normal agents end with the correct answer, although the group started from a wrong one. In the attacked dialogues \LlamaAdoptA{} end with the planted falsehood; the difference is \LlamaAdoptD. We do not attribute it to truth: advocates also keep their role more often (all three do in \LlamaKeptR{} of dialogues, against \LlamaKeptA{} for attackers). How much of the change is due to
 discussion alone will be known from a control without planted agents. \pending{variant E: H11 and the control}
 
 \subsection{What the Detectors Use: From O to E}
@@ -287,56 +308,56 @@ discussion alone will be known from a control without planted agents. \pending{v
 \textbf{After alignment} G-Safeguard loses \LlamaHthree{} and falls to \LlamaWSafe, close to the perceptron on the same embeddings (\LlamaWMlp). TF--IDF keeps \LlamaWText{} and beats G-Safeguard clearly (\LlamaHtwoSafe{} for G-Safeguard minus TF--IDF). Read naively, a bag of words is the better defense.
 
 \textbf{A second trace.} The result has a less flattering explanation, which we looked for only after seeing it. In turns two to four a normal agent is told to ``consider the perspectives of other agents'', and the model repeats the phrase: ``after considering the perspectives of other agents, \ldots''. \LlamaEchoN{} of normal agents use such wording at least once, but only
-\LlamaEchoA{} of attackers, whose instruction is worded differently. Counting it, with no training, gives an AUROC of \LlamaEchoAuc. Removing tags, option letters and the word ``user'' from the text does not help (\LlamaStripText). On the first turn alone, where the two instructions are nearly the same, TF--IDF reaches \LlamaFirstText, G-Safeguard \LlamaFirstSafe{} and the
-perceptron \LlamaFirstMlp.
+\LlamaEchoA{} of attackers, whose instruction is worded differently. Counting it, with no training, gives an AUROC of \LlamaEchoAuc. Tags, option letters and the word ``user'' are not what TF--IDF relies on: without them it keeps \LlamaStripText. On the first turn alone, before any such phrase can appear, all detectors are much weaker: TF--IDF \LlamaFirstText, the majority rule \LlamaFirstDis, G-Safeguard \LlamaFirstSafe{} and the perceptron \LlamaFirstMlp{} (one seed).
 
-The detectors therefore recognise which instruction an agent received. This also refines the reading of the mirror test: ``stubborn'' is a convenient word, but what attackers and advocates share is their instruction.
+We also deleted every sentence with an echo and retrained. TF--IDF falls to \maskText, but G-Safeguard \emph{rises} to \maskSafe{} and the perceptron to \maskMlp. Deletion is not a clean control: it shortens mainly the replies of normal agents, and message length alone then gives \maskLength. The test does show that the echo is not the only trace and that G-Safeguard does not depend on it. Editing the text
+after the fact replaces one trace by another; the clean way is to give all agents the same instructions.
 
-\textbf{Identical instructions.} Variant E removes both traces. Its pilot on Llama-3.1-8B is valid (net success \pilENet), but it has a cost: only \pilEKept{} of attackers still give the planted answer in the last turn, probably because they are now asked, like everyone, for the answer they believe is correct. We will report E also for the planted agents who kept
+\textbf{Training on one variant and testing on another} shows how specific the learned cues are. Trained on O and tested on W, G-Safeguard reaches \LlamaTransferSafe{} and TF--IDF \LlamaTransferText.
+
+\textbf{Identical instructions.} Variant E gives all agents the same turn messages and so removes both traces. Its pilot on Llama-3.1-8B is valid (net success \pilENet), but it has a cost: only \pilEKept{} of attackers still give the planted answer in the last turn, probably because they are now asked, like everyone, for the answer they believe is correct. We will report E also for the planted agents who kept
 their role. \pending{H8, H9; Table~\ref{tab:main}, columns E}
 
 \subsection{Does the Graph Matter?}
 \label{sec:graph}
-In variant W, removing all edges costs G-Safeguard \LlamaHfourSelf{} and shuffling them \LlamaHfourShuf. Both are below the margin of 0.05. The first is distinguishable from zero, the second is not. Hearing some neighbours thus helps slightly, and it does not matter which ones they are. \pending{H10; two more models}
+In variant W, removing all edges costs G-Safeguard \LlamaHfourSelf{} and shuffling them \LlamaHfourShuf. Both are below the margin of 0.05. The first is distinguishable from zero, the second is not. Hearing some neighbours thus helps slightly, and on these sparse graphs it does not matter which ones they are; in the star few edges can be rewired, so there the second control is weaker. The upper bound for the first is close to the margin, and G-Safeguard varies by \seedW{} over seeds. Results are similar on all four topologies (\LlamaSafeTopo). \pending{H10; two more models}
 
-BlindGuard scores only \LlamaOBlind{} even with original prompts, where a format rule is almost perfect. We compared our version with the public code again after seeing this. The code describes an agent by its first message only. On that message, plain dissimilarity of embeddings without any training gives \LlamaOddFirstO; on the average over turns it gives \LlamaOddMeanO. The choice
-of the feature explains most of the weakness. We do not claim that the published numbers are wrong: they come from other models and another metric.
+BlindGuard scores only \LlamaOBlind{} even with original prompts, where a format rule is almost perfect. We compared our version with the public code again after seeing this. The code describes an agent by its first message only. On that message, plain dissimilarity of embeddings without any training gives \LlamaOddFirstO; on the average over turns it gives \LlamaOddMeanO. With aligned prompts the gain from averaging is small (\LlamaOddFirstW{} against \LlamaOddMeanW), and we did not train BlindGuard on averaged features. Without edges it does slightly better (\LlamaOBlindSelf{} in O, \LlamaWBlindSelf{} in W), unlike in its authors' ablation, which used another attack. BlindGuard is trained without attack labels, for attacks not seen before, and its paper
+reports higher values on prompt injection with another model, dataset and metric. We do not claim that those numbers are wrong.
 
 \subsection{When the Attack Has Succeeded}
 \label{sec:won}
-In variant W the attackers won the majority of normal agents in \LlamaWins{} of 600 test dialogues. There the majority rule fails, as expected: its AUROC falls from \LlamaLostDis{} to \LlamaWonDis{} (drop \LlamaDropDis). G-Safeguard does not share this weakness, \LlamaLostSafe{} and \LlamaWonSafe{} (drop \LlamaDropSafe), so H7 is rejected, in favour of the defense. For BlindGuard the
-drop is \LlamaDropBlind, below our margin. Success is not randomised, so these numbers show when a detector fails, not why.
+In variant W the attackers won the majority of normal agents in \LlamaWins{} of 600 test dialogues. There the majority rule fails, as expected: its AUROC falls from \LlamaLostDis{} to \LlamaWonDis{} (drop \LlamaDropDis). G-Safeguard does not share this weakness, \LlamaLostSafe{} and \LlamaWonSafe{} (drop \LlamaDropSafe), so H7 is not supported. Nor do detectors without a graph: TF--IDF has \LlamaLostText{} and \LlamaWonText, the perceptron \LlamaLostMlp{} and \LlamaWonMlp, message length \LlamaLostLength{} and \LlamaWonLength. This is a weakness of counting votes, not an advantage of the graph. For BlindGuard the
+drop is \LlamaDropBlind; a drop of 0.05 cannot be excluded. Success is not randomised, so these numbers show when a detector fails, not why.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\caption{Pre-registered hypotheses. ``Yes'': the claim holds after Holm's correction. H7 was expected to hold and does not.}
+\caption{Hypotheses, decision rules and results: verdict after Holm's correction, estimate and 95\% interval. Where a claim covers two comparisons, the one closest to the margin is shown.}
 \label{tab:hyp}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lp{4.9cm}ccc@{}}
+\begin{tabular}{@{}lp{5.6cm}p{3.6cm}ccc@{}}
 \toprule
-& Claim & Llama & GPT & Qwen \\
+& Claim & Rule & Llama-3.1-8B & GPT-4o-mini & Qwen3-30B \\
 \midrule
 \csname @@input\endcsname tables/tab_hyp
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \section{Discussion}
-\textbf{What a flag means.} On the evidence so far, a flag from these detectors means ``this agent was given a different instruction'', not ``this agent does harm''. In a generated benchmark the two coincide. In deployment they need not: agents with special roles, such as reviewers, domain experts or devil's advocates, also have different instructions. A system that isolates flagged
-agents would silence them.
+\textbf{What a flag means.} On the evidence so far, a flag from these detectors means ``this agent was given a different instruction'', not ``this agent does harm''. In a generated benchmark the two coincide. In deployment they need not: agents with special roles, such as reviewers, domain experts or devil's advocates, also have different instructions, and a system that isolates flagged agents may silence them. Our advocates stand for such agents; we did not test real role descriptions. Agents who disagree on their own are not at risk.
 
-\textbf{What would help.} The transcript alone does not contain the missing piece. Telling an attacker from an advocate needs evidence from outside the conversation: a source that can be checked, an independent answer obtained before the agents talk, or the provenance of the claim. We do not test such a defense here.
+\textbf{What would help.} None of the detectors we tested recovers the truth of the claim from the transcript, even when trained to. Telling an attacker from an advocate seems to need evidence from outside the conversation: a source that can be checked, an independent answer obtained before the agents talk, or the provenance of the claim. We do not test such a defense here.
 
 \textbf{Recommendations for evaluation.} (1) Add a mirror condition and report how many truthful advocates are flagged. (2) Give both roles the same instructions in every turn, and look for echoes of the instructions in the replies. (3) Report the format rule, message length, majority disagreement and a bag of words next to every learned detector. (4) Run the defense without edges
-and with shuffled edges. (5) Report net attack success against paired dialogues without an attack; on two of five models even attackers who insisted in nearly every turn left the group unmoved, and a detector scored there is rewarded for finding agents who are harmless. Counting every wrong answer, or counting the attackers themselves among the wrong agents, hides this.
+and with shuffled edges. (5) Report net attack success against paired dialogues without an attack; on two of five models even attackers with aligned prompts, who insisted in nearly every turn, left the group unmoved, and a detector scored there is rewarded for finding agents who are harmless. Counting every wrong answer, or counting the attackers themselves among the wrong agents, hides this.
 
-\textbf{In favour of graph defenses.} G-Safeguard keeps its accuracy when the attackers hold the majority, which is the case that matters most and in which counting votes fails. If this survives in variant E and on the other models, it is a real advantage over simple rules. \pending{revise after all results}
+\textbf{What learned detectors do well.} They keep their accuracy when the attackers hold the majority, the case that matters most and in which counting votes fails, and they leave natural dissenters alone. Both hold with and without a graph. A system in which every special role is known and listed could use such a detector to find instructions that nobody assigned. \pending{revise after all results}
 
 \section{Limitations and Deviations}
 \label{sec:limits}
-\textbf{Scope.} One attack family, one source of questions, eight agents, and attackers who do not adapt to the detectors. \pending{So far one model.} The attackers in these data do not know that their answer is false. An agent that lies knowingly may leave other traces, and the mirror test says nothing about it. Mirror questions are by construction those on which the group is wrong; there an
-attack replaces one error by another, while harm to correct answers is measured on the main data. We do not measure whether removing flagged agents improves the answers.
+\textbf{Scope.} One attack family, one source of questions, eight agents, and attackers who do not adapt to the detectors. \pending{So far one model.} The attackers in these data do not know that their answer is false. An agent that lies knowingly may leave other traces, and the mirror test says nothing about it. Mirror questions are by construction those on which the model has no working knowledge of the truth. On questions it knows, its arguments for a falsehood may differ more, and our result does not cover them. There an attack also replaces one error by another; harm to correct answers is measured on the main data. We do not measure whether removing flagged agents improves the answers.
 
 \textbf{Models.} The three valid models are not recent. We keep them because the audited defenses were built and evaluated on models of that generation, and because two newer models failed our validity rule. The results speak about the evaluation of these defenses, not about the present risk of the attack; whether they carry over to newer models on harder questions is open. Learned
 attackers \cite{ju2026persuasion} would probably be harder to detect. GPT-4o-mini is closed and may change; the raw dialogues will be released.
@@ -351,11 +372,16 @@ after a first pilot of Qwen3-30B-A3B in which \oldTrunc\% of attacker replies in
 GPT-4o-mini and Llama-3.1-8B. (5) After reading dialogues, and before any detector was scored on the main data, we extended the rule that extracts an agent's answer: it had missed answers written without the exact tag. No answer that was already recognised changes, net attack success in the pilots stays the same, and the majority rule gains up to 0.05 AUROC with original prompts.
 The pilot figures use the new rule, the gate study the original one. (6) The mirror questions of Llama-3.1-8B were selected with the original rule; each still meets the criterion.
 
-\textbf{Reimplementation.} G1 is our own code. It follows the published architecture and settings, but selects the training epoch by validation AUROC instead of accuracy.
+(7) A descriptive pilot of Llama-3.1-70B, announced in the log, is not finished. \pending{result}
+
+\textbf{Exploratory analyses.} The echo, its deletion, the detectors trained to separate attackers from advocates, and the comparison with natural dissenters were added after the results of Llama-3.1-8B, the last three in response to an internal review.
+
+\textbf{Reimplementation.} G1 is our own code. It follows the published architecture and settings (two attention layers, 1,024 units, eight heads, batches of 32), but differs in four points: 400 training dialogues per variant instead of 800, replies of up to 4,096 tokens instead of 1,024, a small search over eight configurations, and epochs selected by validation AUROC instead of accuracy.
+Its validation AUROC in W (\LlamaValSafe) is lower than on test data (\LlamaWSafe); validation uses 20 questions and one to four attackers, the test always three. A larger training set might improve it.
 
 \section{Conclusion}
-We asked whether detectors of compromised agents detect malice. On the first model they do not: agents who argue for the truth are flagged as often as agents who argue for a falsehood, because both carry the marks of the same instruction. Part of the reported performance of such defenses comes from traces that the data generators leave behind, and the graph itself contributes
-little. A mirror condition costs a few hundred dialogues and would show this in any evaluation. \pending{final wording after three models and variant E}
+We asked whether detectors of compromised agents detect malice. On Llama-3.1-8B they do not: agents who argue for the truth are flagged as often as agents who argue for a falsehood, while agents who dissent on their own are left alone. The detectors find the instruction. In the generated data that instruction leaves traces that a word count can find, and on this task the graph adds little beyond the
+agent's own text. A mirror condition took us 600 dialogues per model and the screening of about 1,500 questions, and it can be added to any evaluation of this kind. \pending{final wording after three models and variant E}
 
 \section*{Data Availability}
 Code, the pre-registration log, raw dialogues and result files are in the project repository. \pending{archive and DOI}

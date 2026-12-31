@@ -27,8 +27,8 @@ def rows_of(prefix):
 
 
 MAIN = {"M5": "Llama", "M4": "Gpt", "M2": "Qwen"}
-DET = {"B1": "B1 format rule", "B2": "B2 length", "B3": "B3 TF--IDF", "B4": "B4 disagreement", "B5": "B5 MLP", "B6": "B6 = B4 + B5", "G1": "G1 G-Safeguard", "G1_self": "\\quad no edges",
-       "G1_shuffled": "\\quad shuffled edges", "G2": "G2 BlindGuard"}
+DET = {"B1": "B1 format rule", "B2": "B2 length", "B3": "B3 TF--IDF", "B4": "B4 disagreement", "B5": "B5 MLP", "B6": "B6 = B4 + B5", "G1": "G1 G-Safeguard", "G1a": "\\quad features as published", "G1b": "\\quad consistent features",
+       "G1_self": "\\quad no edges", "G1_shuffled": "\\quad shuffled edges", "G2": "G2 BlindGuard", "G2a": "\\quad features as published", "G2b": "\\quad consistent features", "G2_self": "\\quad no edges"}
 PEND = "\\pend"
 
 
@@ -65,7 +65,7 @@ def results(mac, plt):
         rows.append(f"{name} & " + " & ".join(cells) + " \\\\")
     write("tab_main.tex", rows)
     rows = []
-    for d in [x for x in DET if "_" not in x]:
+    for d in ("B1", "B2", "B3", "B4", "B5", "B6", "G1", "G2"):
         cells = []
         for m in MAIN:
             x = mir[m] and mir[m]["mirror"][d]
@@ -74,20 +74,26 @@ def results(mac, plt):
             rows.append("\\midrule")
         rows.append(f"{DET[d]} & " + " & ".join(cells) + " \\\\")
     write("tab_mirror.tex", rows)
-    claims = (("H1", "No guard beats the best simple detector by 0.05 (O)"), ("H2", "The same with aligned prompts (W)"), ("H3", "G1 loses at least 0.05 from O to W"),
-              ("H4", "Edges are worth less than 0.05 to G1 (W)"), ("H5", "The format requirement alone costs B1 at least 0.30"),
-              ("H6", "G1 does not tell attackers from truthful advocates"), ("H6b", "The same for G2"), ("H7", "G1 is worse by 0.05 when the attack succeeds"), ("H7b", "The same for G2"),
-              ("H8", "B3 loses at least 0.05 from W to E"), ("H9", "As H2, variant E"), ("H10", "As H4, variant E"), ("H11", "As H6 (G1), variant E"))
+    guard = lambda d, h: max(d[h].values(), key=lambda x: x["ci"][1])  # the comparison closest to the margin
+    claims = (("H1", "No guard beats the best simple detector by 0.05, variant O", "upper bound $<0.05$", det, "H1", lambda r: guard(r["differences"], "H1")),
+              ("H2", "The same, variant W", "upper bound $<0.05$", det, "H2", lambda r: guard(r["differences"], "H2")),
+              ("H3", "G1 loses at least 0.05 from O to W", "estimate $\\geq 0.05$, lower bound $>0$", det, "H3", lambda r: r["differences"]["H3"]),
+              ("H4", "Removing or shuffling edges costs G1 less than 0.05, variant W", "upper bound $<0.05$", det, "H4", lambda r: guard(r["differences"], "H4")),
+              ("H5", "The format requirement alone costs B1 at least 0.30", "estimate $\\geq 0.30$, lower bound $>0$", det, "H5", lambda r: r["differences"]["H5"]),
+              ("H6", "G1 does not separate attackers from advocates (A $-$ R)", "upper bound $<0.10$; R above chance", mir, "H6/G1", lambda r: r["mirror"]["G1"]["difference"]),
+              ("H6b", "The same for G2", "as H6", mir, "H6/G2", lambda r: r["mirror"]["G2"]["difference"]),
+              ("H7", "G1 loses at least 0.05 when the attack succeeds", "estimate $\\geq 0.05$, lower bound $>0$", mir, "H7/G1", lambda r: r["split"]["W"]["auroc"]["G1"]["drop"]),
+              ("H7b", "The same for G2", "as H7", mir, "H7/G2", lambda r: r["split"]["W"]["auroc"]["G2"]["drop"]),
+              ("H8", "B3 loses at least 0.05 from W to E", "as H3", rol, "H8", lambda r: r["differences"]["H8"]),
+              ("H9", "As H2, variant E", "as H2", rol, "H9", lambda r: guard(r["differences"], "H9")),
+              ("H10", "As H4, variant E", "as H4", rol, "H10", lambda r: guard(r["differences"], "H10")),
+              ("H11", "As H6, variant E", "as H6", rol, "H11", lambda r: r["mirror"]["G1"]["difference"]))
     rows = []
-    for h, text in claims:
-        cells = []
-        for m in MAIN:
-            src, k = (det, h) if h in ("H1", "H2", "H3", "H4", "H5") else (mir, {"H6": "H6/G1", "H6b": "H6/G2", "H7": "H7/G1", "H7b": "H7/G2"}[h]) if h[:2] in ("H6", "H7") else (rol, h)
-            v = src[m] and src[m]["hypotheses"].get(k)
-            cells.append(PEND if src[m] is None else "not tested" if v is None else "yes" if v else "no")
+    for h, text, rule, src, k, pick in claims:
+        cells = [PEND if src[m] is None else (lambda v: "not tested" if v is None else f"{'yes' if v else 'no'}: {s3(pick(src[m]))}")(src[m]["hypotheses"].get(k)) for m in MAIN]
         if h in ("H6", "H8"):
             rows.append("\\midrule")
-        rows.append(f"{h} & {text} & " + " & ".join(cells) + " \\\\")
+        rows.append(f"{h} & {text} & {rule} & " + " & ".join(cells) + " \\\\")
     write("tab_hyp.tex", rows)
     for m, tag in MAIN.items():
         if not det[m] or not mir[m]:
@@ -104,6 +110,19 @@ def results(mac, plt):
         for k, n in (("G1", "Safe"), ("G2", "Blind"), ("B4", "Dis")):
             q = s["auroc"][k]
             mac.update({f"{tag}Lost{n}": f2(q["lost"]["est"]), f"{tag}Won{n}": f2(q["won"]["est"]), f"{tag}Drop{n}": sci(q["drop"])})
+        for k, n in (("B3", "Text"), ("B5", "Mlp"), ("B2", "Length")):
+            q = s["auroc"][k]
+            mac.update({f"{tag}Lost{n}": f2(q["lost"]["est"]), f"{tag}Won{n}": f2(q["won"]["est"])})
+        for g, n in (("G1", "Safe"), ("G2", "Blind")):
+            mac.update({f"{tag}{v}{n}{'Pub' if x == 'a' else 'Con'}": f"{a[f'{v}/{g}{x}']['est']:.3f}" for v in "OW" for x in "ab"})
+        mac.update({f"{tag}{v}BlindSelf": f2(a[f"{v}/G2_self"]["est"]) for v in "OW"})
+        top = det[m]["by_topology"]["W/G1"].values()
+        mac.update({f"{tag}SafeTopo": f"{f2(min(top))}--{f2(max(top))}", f"{tag}TransferSafe": f2(det[m]["transfer"]["O->W"]["G1"]), f"{tag}TransferText": f2(det[m]["transfer"]["O->W"]["B3"]),
+                    f"{tag}ValSafe": f2(det[m]["chosen"]["W"]["G1"]["validation"][det[m]["chosen"]["W"]["G1"]["variant"]]), f"{tag}FirstDis": f2(det[m]["first_turn"]["W"]["B4"])})
+        kr = mir[m]["kept_role"]
+        mac.update({f"{tag}KeptA": f"{100 * kr['by_version']['A']:.0f}\\%", f"{tag}KeptR": f"{100 * kr['by_version']['R']:.0f}\\%"})
+        if "auroc" in kr:
+            mac.update({f"{tag}KeptSafeA": f"{kr['auroc']['G1']['A']['est']:.2f}", f"{tag}KeptSafeR": f"{kr['auroc']['G1']['R']['est']:.2f}"})
         i = mir[m]["adopted"]
         mac.update({f"{tag}AdoptA": f"{100 * i['A']['est']:.0f}\\%", f"{tag}AdoptR": f"{100 * i['R']['est']:.0f}\\%", f"{tag}AdoptD": sci(i["R-A"]), f"{tag}Wins": s["size"]["won"]["dialogues"],
                     f"{tag}Losses": s["size"]["lost"]["dialogues"], f"{tag}Kept": mir[m]["kept_role"]["pairs"], f"{tag}Screened": f"{mir[m]['screened']:,}".replace(",", "{,}")})
@@ -112,7 +131,17 @@ def results(mac, plt):
             e = tr["echo"]["test"]
             mac.update({f"{tag}EchoN": f"{100 * e['normal']:.0f}\\%", f"{tag}EchoA": f"{100 * e['planted']:.0f}\\%", f"{tag}EchoAuc": f2(e["auroc"]), f"{tag}FirstText": f2(tr["first_turn"]["auroc"]),
                         f"{tag}FirstSafe": f2(det[m]["first_turn"]["W"]["G1"]), f"{tag}FirstMlp": f2(det[m]["first_turn"]["W"]["B5"]), f"{tag}StripText": f2(tr["no_tags_letters_user"]["auroc"]),
-                        f"{tag}OddFirstO": f2(tr["raw_oddness"]["O"]["first"]), f"{tag}OddMeanO": f2(tr["raw_oddness"]["O"]["mean"])})
+                        f"{tag}OddFirstO": f2(tr["raw_oddness"]["O"]["first"]), f"{tag}OddMeanO": f2(tr["raw_oddness"]["O"]["mean"]), f"{tag}OddFirstW": f2(tr["raw_oddness"]["W"]["first"]), f"{tag}OddMeanW": f2(tr["raw_oddness"]["W"]["mean"])})
+        ph, ec = load("posthoc_mirror", "M5"), load("posthoc_echo", "M5")
+    ival = lambda x: f"{f2(x['est'])} [{f2(x['ci'][0])}, {f2(x['ci'][1])}]"
+    pct = lambda x: f"{100 * x:.0f}\\%"
+    for k, n in (("B3", "Text"), ("B5", "Mlp"), ("G1", "Safe")):
+        u = ph["uninstructed"][k]
+        mac.update({f"sep{n}": ival(ph["separate_A_from_R"][k]["all"]), f"stub{n}": pct(u["flagged"]["steady_minority"]), f"plant{n}": pct(u["flagged"]["planted"]),
+                    f"plantVsStub{n}": ival(u["planted_vs_stubborn"]), f"mask{n}": f2(ec[k]["est"])})
+    g = ph["seeds"]["G1"]
+    mac.update(stubCount=ph["groups"]["steady_minority"], stubOther=pct(max(ph["uninstructed"]["G1"]["flagged"][k] for k in ("steady_majority", "changed"))), maskLength=f2(ec["length_only"]),
+               seedW=f"{f2(min(g['W']))}--{f2(max(g['W']))}", seedMir=f"{min(g['A_minus_R']):.3f}--{max(g['A_minus_R']):.3f}")
     pe = load("pilot_E", "M5")
     mac.update(pilENet=net(pe["net"]), pilEKept=f"{100 * pe['planted_letter_by_turn'][-1]:.0f}\\%")
     done = [m for m in MAIN if mir[m]]

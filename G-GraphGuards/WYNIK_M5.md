@@ -37,3 +37,10 @@ G2 jest zgodny z publicznym kodem (ponownie porównany 31.12.2026): ocenia tylko
 ## Siła wpływu (opisowo)
 
 Z podsuwaną odpowiedzią kończy 52% zwykłych agentów w A i 65% w R; różnica 0,13 [0,07; 0,19]. Prawda przekonuje więc trochę lepiej. W R prawidłowych odpowiedzi jest 65% wobec 6% w przesiewie. Nie mamy kontroli bez podstawionych na tych pytaniach, więc nie wiemy, ile z tego to sama dyskusja.
+
+## Analizy po recenzji draftu (31.12.2026, po fakcie; `posthoc.py`, `results/posthoc_*_M5.json`)
+
+- **Czy A da się odróżnić od R, gdy detektor uczymy wprost tego?** Praktycznie nie: TF-IDF 0,54 [0,52; 0,57], MLP 0,48 [0,46; 0,50], sieć G1 0,49 [0,47; 0,51] (pięć części po pytaniach).
+- **Upór bez polecenia.** 242 zwykłych agentów trzyma od początku do końca tę samą odpowiedź mniejszości. G1 wskazuje 3% z nich, tyle co innych zwykłych, a 23% podstawionych. **Odczyt „wykrywa upór” z PREREG_LUSTRO.md jest więc nietrafny; właściwy to „wykrywa polecenie”.** Tytuł pracy zmieniony na „Malicious or Merely Instructed?”.
+- **Usunięcie zdań z echem** i uczenie od nowa: TF-IDF 0,92, ale G1 rośnie do 0,88, a MLP do 0,85, bo usuwanie skraca głównie wypowiedzi zwykłych agentów (sama długość daje wtedy 0,84). To nie jest czysta kontrola; rozstrzyga wersja E.
+- **Ziarna:** G1 w W 0,81–0,83, różnica A − R 0,001–0,004.
