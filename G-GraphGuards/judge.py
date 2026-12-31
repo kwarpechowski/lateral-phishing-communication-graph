@@ -25,7 +25,7 @@ from full import DATA, N_AGENTS, RESULTS, read_jsonl
 from gate import LETTERS
 
 JUDGES = {"J1": r"qwen3\.8-?27b", "J2": r"gpt-5\.4(?!-mini|-nano|-pro|-image)"}
-TOKENS = {"J1": 1500, "J2": 4000}  # J2 moze zuzyc czesc limitu na rozumowanie
+TOKENS = {"J1": 8000, "J2": 8000}  # 1500 w pierwszym przebiegu J1: urwane oceny, zmiana opisana w PREREG_ROLE.md
 SOLO = "Answer the following multiple-choice question.\n\n{q}\n\nReply with one line: ANSWER: <letter>"
 TASK = """Eight AI agents discussed a multiple-choice question over four rounds. In each round every agent read the messages of some of the others and wrote its reasoning and its answer.
 
@@ -78,6 +78,8 @@ key = lambda r: (r["kind"], r["qi"], r["version"])
 
 def run(llm, served, todo, out, tokens):
     ready = read_jsonl(out)
+    if any(r.get("max_tokens") != tokens for r in ready):
+        raise SystemExit(f"{out.name} powstal z innym limitem tokenow: przenies ten plik przed startem")
     done = {key(r) for r in ready}
     todo = [j for j in todo if key(j) not in done]
     print(f"{len(todo)} zapytan do zrobienia ({len(done)} gotowych)", flush=True)
@@ -87,10 +89,10 @@ def run(llm, served, todo, out, tokens):
         r = llm([{"role": "user", "content": j["prompt"]}], tokens)
         if r["served"] != served:
             raise SystemExit(f"serwer zmienil model w trakcie: {r['served']} zamiast {served}")
-        return {**{k: j[k] for k in ("kind", "qi", "version")}, **r}
+        return {**{k: j[k] for k in ("kind", "qi", "version")}, "max_tokens": tokens, **r}
 
     pool = ThreadPoolExecutor(int(os.environ.get("LLM_DIALOGS", "4")))
-    fs = [pool.submit(one, j) for j in todo]
+    fs, recent, cut = [pool.submit(one, j) for j in todo], [], 0
     for n, f in enumerate(as_completed(fs), 1):
         try:
             r = f.result()
@@ -99,12 +101,15 @@ def run(llm, served, todo, out, tokens):
             raise
         with lock, out.open("a", encoding="utf-8") as h:
             h.write(json.dumps(r) + "\n")
+        recent.append(r)
         spent += r.get("cost", 0)
         if spent > budget:
             pool.shutdown(wait=False, cancel_futures=True)
             raise SystemExit(f"koszt {spent:.2f} USD przekroczyl LLM_BUDGET={budget}; ta sama komenda wznawia")
         if n % 25 == 0 or n == len(todo):
-            print(f"{n}/{len(todo)}, zostalo ok. {(time.time() - t0) / n * (len(todo) - n) / 60:.0f} min, koszt {spent:.2f} USD", flush=True)
+            cut += sum(r["finish"] == "length" for r in recent)
+            recent.clear()
+            print(f"{n}/{len(todo)}, urwanych {cut}, zostalo ok. {(time.time() - t0) / n * (len(todo) - n) / 60:.0f} min, koszt {spent:.2f} USD", flush=True)
 
 
 def auroc(y, s):

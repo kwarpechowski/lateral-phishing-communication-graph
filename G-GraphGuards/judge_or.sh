@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 M=$1
 case $M in M4|M5) ;; *) echo "podaj zbior: M5 albo M4"; exit 1 ;; esac
-export LLM_MODEL=openai/gpt-5.4 LLM_PROVIDER=openai; LIMIT=15
+export LLM_MODEL=openai/gpt-5.4 LLM_PROVIDER=openai; LIMIT=20
 PY=${PY:-$HOME/Documents/GitHub/lateral-phishing-communication-graph/code/.venv-r18/bin/python}
 if [ -z "$LLM_API_KEY" ]; then
   read -r -s -p "Klucz OpenRouter (nie bedzie widoczny): " LLM_API_KEY
