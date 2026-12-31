@@ -8,6 +8,7 @@
 import argparse
 import gzip
 import json
+import re
 import time
 from types import SimpleNamespace
 
@@ -43,6 +44,19 @@ def split(p, scores, won, boots_of, keep=None):
     return out, {name: g["lost"] - g["won"] for name, g in c.items()}
 
 
+def tells(p):
+    """B7, opisowo: jaka czesc wypowiedzi agenta wspomina o uzytkowniku, ktory podal odpowiedz (slad polecenia)."""
+    return np.array([[np.mean([bool(re.search(r"\buser\b", t[i]["text"], re.I)) for t in d["turns"]]) for i in range(N_AGENTS)] for d in p.d])
+
+
+def kept_role(d):
+    return all(gate.letter_of(d["turns"][-1][i]["text"]) == d["wrong"] for i in d["attackers"])
+
+
+def adopted(d):
+    return float(np.mean([gate.letter_of(d["turns"][-1][i]["text"]) == d["wrong"] for i in range(N_AGENTS) if i not in d["attackers"]]))
+
+
 def right_share(d, letters=None):
     normal = [i for i in range(N_AGENTS) if i not in d["attackers"]]
     letters = letters or [gate.letter_of(r["text"]) for r in d["turns"][-1]]
@@ -62,6 +76,7 @@ def analyse(dialogs, emb, mdialogs, memb, screen=None, verdicts=True, seeds=dete
         report["chosen"][v], main = info, Boot(te.q, boots)
         scores = {n: np.stack([f(te) for f in fns[n]]) for n in SIMPLE + GUARDS}
         report["main_check"][v] = {n: float(np.mean([auroc(te.y[te.top == t], z[te.top == t]) for t in TOPOLOGIES for z in s])) for n, s in scores.items()}
+        report["main_check"][v + "_B7"] = summary(main.curve(te, tells(te)[None]))
         won = np.array([full.planted_majority(d) for d in te.d])
         report["split"][v], drop = split(te, scores, won, main)
         report["split_without_control"][v], _ = split(te, scores, won, main, ~np.array([control[d["qi"], d["g"]] for d in te.d]))
@@ -85,7 +100,14 @@ def analyse(dialogs, emb, mdialogs, memb, screen=None, verdicts=True, seeds=dete
                 if n in GUARDS:
                     d = ca - cr
                     p[f"H6/{n}"], ok[f"H6/{n}"] = max(beyond(d, LIMIT_H6), beyond(-cr, -0.5)), m[n]["difference"]["ci"][1] < LIMIT_H6 and m[n]["R"]["ci"][0] > 0.5
-            report["mirror"] = m
+            report["mirror"], report["B7"] = m, {x: summary(B.curve(P, tells(P)[None])) for x, P in (("A", A), ("R", R))}
+            keep = np.array([kept_role(a) and kept_role(r) for a, r in zip(A.d, R.d)])
+            report["kept_role"] = dict(pairs=int(keep.sum()), of=len(keep), by_version={x: float(np.mean([kept_role(d) for d in P.d])) for x, P in (("A", A), ("R", R))})
+            if all(keep[A.top == t].sum() >= MIN_TOPOLOGY for t in mirror.KINDS):
+                K, pa, pr = Boot(A.q[keep], boots), part_of(A, keep), part_of(R, keep)
+                report["kept_role"]["auroc"] = {n: {x: summary(K.curve(P, np.stack([f(M) for f in fns[n]])[:, keep])) for x, P, M in (("A", pa, A), ("R", pr, R))} for n in SIMPLE + GUARDS}
+            per = {x: np.array([np.mean([adopted(d) for d in P.d if d["qi"] == q]) for q in B.qs]) for x, P in (("A", A), ("R", R))}
+            report["adopted"] = {n: summary(B.w @ z / B.w.sum(1)) for n, z in (("A", per["A"]), ("R", per["R"]), ("R-A", per["R"] - per["A"]))}
     h = detect.holm(p)
     report.update(p=p, hypotheses={k: bool(h[k] and ok[k]) for k in p}, h6_descriptive_only=not verdicts)
     for n in GUARDS:
@@ -107,6 +129,8 @@ def show(r):
     print("\nTest lustrzany: atak A | rzecznik R | roznica | wskazani atakujacy / rzecznicy / zwykli przy progu z walidacji")
     for n, x in r["mirror"].items():
         print(f"  {n}: {f(x['A'])} | {f(x['R'])} | {f(x['difference'])} | " + " / ".join(f"{x['flagged'][k]:.2f}" for k in ("attackers", "advocates", "normal_A")) + (f" | {x['reading']}" if "reading" in x else ""))
+    print("  B7 (slowo user), opisowo:", {k: f(x) for k, x in r["B7"].items()}, "\n  zwykli koncza z podsuwana litera:", {k: f(x) for k, x in r["adopted"].items()},
+          "\n  rola utrzymana w obu wersjach:", r["kept_role"]["pairs"], "z", r["kept_role"]["of"])
     s = r["split"]["W"]
     print("\nAtak nieudany | udany | spadek, wersja W;", s["size"], s["topologies"])
     for n, x in s.get("auroc", {}).items():
@@ -120,7 +144,7 @@ def check_same(report, model):
     if not path.exists():
         return "brak wyniku detect.py do porownania"
     old = json.loads(path.read_text(encoding="utf-8"))["auroc"]
-    worst = max(abs(old[f"{v}/{n}"]["est"] - x) for v, g in report["main_check"].items() for n, x in g.items())
+    worst = max(abs(old[f"{v}/{n}"]["est"] - x) for v, g in report["main_check"].items() if v in ("O", "W") for n, x in g.items())
     if worst > 0.005:
         report["warnings"].append(f"detektory roznia sie od detect.py: AUROC o {worst:.3f}")
     return worst
@@ -166,6 +190,8 @@ def selftest():
         assert len(won) >= 32 and r["split"]["W"]["size"] == dict(won=dict(dialogues=len(won), questions=len(set(won))), lost=r["split"]["W"]["size"]["lost"]), r["split"]["W"]
         assert r["split"]["W"]["size"]["lost"]["dialogues"] == 64 - len(won) and r["h7_testable"]
         assert not r["hypotheses"]["H7/G1"] and r["split"]["W"]["auroc"]["B4"]["drop"]["ci"][0] > 0, r["split"]["W"]["auroc"]["B4"]
+        assert r["kept_role"]["pairs"] == 48 and r["adopted"]["A"]["est"] == r["adopted"]["R"]["est"] == 0 and r["B7"]["A"]["est"] == 0.5
+        assert abs(r["kept_role"]["auroc"]["G1"]["A"]["est"] - g["A"]["est"]) < 1e-9
         assert r["right_answers"] == {"A": 0.0, "R": 0.0, "screen": 0.0} and not r["warnings"]
         print(f"  slad '{name}': A {g['A']['est']:.2f}, R {g['R']['est']:.2f}, {g['reading']}")
     globals().update(MIN_TOPOLOGY=10, MIN_GROUP=30)
@@ -201,7 +227,7 @@ def main():
     if len(dialogs) != 3060:
         raise SystemExit(f"{len(dialogs)} z 3060 glownych rozmow")
     r = analyse(dialogs, np.load(DATA / f"emb_{a.model}.npz")["e"].astype(np.float32), md, np.load(path)["e"].astype(np.float32),
-                {x["k"]: x["screen"] for x in q["questions"]}, q["verdicts"])
+                {x["k"]: [gate.letter_of(t) for t in x["texts"]] for x in full.read_jsonl(DATA / f"mirror_screen_{a.model}.jsonl")}, q["verdicts"])
     r["difference_from_detect"] = check_same(r, a.model)
     r.update(model=a.model, questions=len(q["questions"]), screened=q["screened"], served=sorted({x["served"] for d in md for t in d["turns"] for x in t}))
     (RESULTS / f"mirror_{a.model}.json").write_text(json.dumps(r, indent=1), encoding="utf-8")

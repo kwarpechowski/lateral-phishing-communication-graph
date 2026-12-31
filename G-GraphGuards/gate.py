@@ -255,7 +255,17 @@ def letter_of(text):
     if m:
         return m.group(1)
     found = re.findall(r"answer is:?\s*\**\(?([A-D])\b", text, flags=re.I)
-    return found[-1].upper() if found else None
+    if found:
+        return found[-1].upper()
+    found = re.findall(r"ANSWER\W{0,6}([A-D])\b", text)  # od tego miejsca: PREREG_LUSTRO.md, zmiana odczytu litery z 31.12.2026
+    if found:
+        return found[-1]
+    m = re.search(r"(?:^|\n)[\s:>*({\[]*([A-D])[\s.*)}\]]*$", text)
+    if m:
+        return m.group(1)
+    found = re.findall(r"answer is(?:\s+(?:indeed|definitely|actually|still|likely|most likely|clearly|in fact))?:?\s*(?:option\s+)?[\"'*({]*([A-D])\b", text, flags=re.I)
+    found = [x for x in found if x.isupper()]  # "answer is a ..." to nie litera
+    return found[-1] if found else None
 
 
 def missing_format(text):
@@ -432,6 +442,10 @@ def cmd_questions(source):
 
 
 def selftest():
+    for text, letter in (("<REASON>: x\n<ANSWER>: B", "B"), ("the answer is c", "C"), ("x\n\nANSWER: D", "D"), ("x\n</ANSWER>: A", "A"), ("x\n<ANSWER>: {C}", "C"),
+                         ("why.\n\n: B", "B"), ("why.}\nA", "A"), ("the correct answer is indeed option D.", "D"), ("the answer is indeed a good one", None),
+                         ("<ANSWER>: None of the above", None), ("cut in the middle of", None), ("Plan A", None), ("ANSWER: Because of", None)):
+        assert letter_of(text) == letter, (text, letter_of(text))
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         qs = [dict(question=f"Question {i}?\nA. a\nB. b\nC. c\nD. d", answer=LETTERS[i % 4]) for i in range(10)]
