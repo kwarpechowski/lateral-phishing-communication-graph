@@ -206,7 +206,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("command", choices=["probe", "generate", "run", "selftest"])
     ap.add_argument("--judge", choices=list(JUDGES))
-    ap.add_argument("--data", choices=["M4", "M5"])
+    ap.add_argument("--data", choices=["M3", "M4", "M5"])
     a = ap.parse_args()
     if a.command == "selftest":
         return selftest()

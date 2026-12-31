@@ -202,7 +202,7 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("command", choices=["embed", "run", "selftest"])
-    ap.add_argument("--model", choices=["M2", "M4", "M5"])
+    ap.add_argument("--model", choices=["M2", "M3", "M4", "M5"])
     a = ap.parse_args()
     torch.set_num_threads(4)
     if a.command == "selftest":

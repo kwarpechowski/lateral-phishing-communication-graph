@@ -59,7 +59,7 @@ def paper_metric(y, s):
 
 
 def main(what, model):
-    chosen = {v: json.loads((RESULTS / f"{f}_{model}.json").read_text())["chosen"] for v, f in (("W", "detect"), ("E", "role"))}
+    chosen = {v: json.loads((RESULTS / f"{f}_{model}.json").read_text())["chosen"] for v, f in (("W", "detect"), ("E", "role")) if (RESULTS / f"{f}_{model}.json").exists()}
     cw = chosen["W"]["W"]
     C, mlp, g1, variant = posthoc.chosen(model)
     every, Eall = detect.load(model), np.load(DATA / f"emb_{model}.npz")["e"].astype(np.float32)
@@ -90,11 +90,17 @@ def main(what, model):
         e = np.array([len(NARROW.findall(r["text"])) for r in te.rows])
         out["narrow_echo_rule"] = dict(auroc=auroc(te.y, -e), normal=float((e[te.y.ravel() == 0] > 0).mean()), planted=float((e[te.y.ravel() == 1] > 0).mean()))
     elif what == "dissent":
-        new = sorted((json.loads(x) for p in DATA.glob(f"rola_{model}_*.jsonl.gz") for x in gzip.open(p, "rt", encoding="utf-8")), key=full.key)
-        ne = np.load(DATA / f"emb_rola_{model}.npz")["e"].astype(np.float32)
-        ce = chosen["E"]
-        sets = {"W": (tr, va, te, C, mlp, g1, variant, (cw["G2" + cw["G2"]["variant"]], cw["G2"]["variant"])),
-                "E": (*(Part(new, ne, p, "E") for p in ("train", "val", "test")), ce["B3"], ce["B5"], ce["G1" + ce["G1"]["variant"]], ce["G1"]["variant"], (ce["G2" + ce["G2"]["variant"]], ce["G2"]["variant"]))}
+        guard = lambda c: (c["G2" + c["G2"]["variant"]], c["G2"]["variant"])
+        o = [Part([d for d in every if d["version"] == "O"], Eall[[k for k, d in enumerate(every) if d["version"] == "O"]], p, "O") for p in ("train", "val", "test")]
+        co = chosen["W"]["O"]  # detect_*.json trzyma ustawienia obu wersji
+        fo = [detect.train_g2(o[0], o[1], guard(co)[0], s, guard(co)[1])[1] for s in range(SEEDS)]
+        out["blindguard_O"] = dict(auroc=float(np.mean([posthoc.topo_auc(o[2], f(o[2])) for f in fo])), paper_metric=float(np.mean([paper_metric(o[2].y, f(o[2])) for f in fo])))
+        sets = {"W": (tr, va, te, C, mlp, g1, variant, guard(cw))}
+        if "E" in chosen:
+            new = sorted((json.loads(x) for p in DATA.glob(f"rola_{model}_*.jsonl.gz") for x in gzip.open(p, "rt", encoding="utf-8")), key=full.key)
+            ne = np.load(DATA / f"emb_rola_{model}.npz")["e"].astype(np.float32)
+            ce = chosen["E"]
+            sets["E"] = (*(Part(new, ne, p, "E") for p in ("train", "val", "test")), ce["B3"], ce["B5"], ce["G1" + ce["G1"]["variant"]], ce["G1"]["variant"], guard(ce))
         for v, (a, b, t, *cfg) in sets.items():
             fns = fit_all(a, b, *cfg)
             L = np.array([[[gate.letter_of(d["turns"][k][i]["text"]) or "" for i in range(N_AGENTS)] for k in range(4)] for d in t.d])
