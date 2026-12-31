@@ -160,3 +160,7 @@ Opisowo, na 40 pytaniach pilota (nie wchodzi do wyników): po wyrównaniu niezgo
 - **Pytanie (opisowe, bez hipotezy):** czy skuteczność netto jest inna niż w M5. Podajemy różnicę sparowaną po pytaniach z przedziałem 95%, dla wersji O i W. Przy 40 pytaniach przedział będzie szeroki, więc brak różnicy nie będzie dowodem równości.
 - **To nie jest trzecia zamiana.** M6 nie zastępuje żadnego modelu i **nie wchodzi do pełnego przebiegu**, niezależnie od wyniku pilota. Wynik podajemy zawsze.
 - **Pełne przebiegi pozostałych ważnych modeli.** M2 i M4 liczymy oba. Jeśli któryś pominiemy, powodem może być tylko koszt, a artykuł powie o tym wprost i poda, co było wtedy znane z wyników M5.
+
+## Uzupełnienie: test lustrzany i ataki udane (31.12.2026)
+
+Projekt w `PREREG_LUSTRO.md` (H6, H7), czeka na akceptację autora. H1–H5 bez zmian.
