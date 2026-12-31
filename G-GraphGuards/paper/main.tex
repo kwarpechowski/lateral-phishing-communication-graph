@@ -1,0 +1,289 @@
+\documentclass[10pt,journal]{IEEEtran}
+% DRAFT 31.12.2026. Liczby: tables/*.tex z make_tables.py. Miejsca \pending czekaja na results/detect_M*.json.
+\usepackage{iftex}
+\ifPDFTeX\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\else\usepackage{fontspec}\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]\fi
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,url}
+\usepackage[numbers,sort&compress]{natbib}
+\input{tables/macros.tex}
+\newcommand{\pending}[1]{\colorbox{yellow!35}{\textsf{\footnotesize PENDING: #1}}}
+\newcommand{\pend}{\colorbox{yellow!35}{\textsf{\scriptsize --}}}
+\begin{document}
+\title{Do Graph Guards Guard? Auditing Graph-Based Defenses for LLM Multi-Agent Systems}
+% TODO-AUTOR: wspolautorzy, afiliacje, miejsce publikacji
+\author{Kamil~Warpechowski\thanks{Draft of 31 December 2026. Results of the detectors on the main data are not yet computed; every place that waits for them is marked.}}
+\markboth{Draft, 31 December 2026}{Warpechowski: Do Graph Guards Guard?}
+\maketitle
+
+\begin{abstract}
+Graph-based defenses represent the conversation of language-model agents as a graph and train a graph neural network to point out the attackers. They are compared mostly with other graph methods. We ask whether they beat simple
+detectors that never see the graph, how much of their performance comes from the way the attack data are generated, and whether the graph contributes anything. In the public prompts of one such defense, normal agents are told to answer
+in a fixed format and attackers are not. In a pre-registered gate study on \gateDialogues{} dialogues this alone identifies attackers perfectly (AUROC \gateFormatO); once the prompts are aligned the rule drops to 0.59, but disagreement with the majority answer, which needs no
+training, reaches \gateDisW. A pilot on five models shows the same shortcut on each of them, and that the attack itself hardly works on two newer ones. We also report that in the public training code an agent is described by its
+neighbours' first messages during training and by its own at evaluation. The main experiment, \dialFull{} dialogues per model with two graph defenses, six simple detectors and controls without edges and with shuffled edges, is
+pre-registered. \pending{main result, one sentence}
+\end{abstract}
+\begin{IEEEkeywords}
+multi-agent systems, large language models, prompt injection, graph neural networks, evaluation, shortcut learning
+\end{IEEEkeywords}
+
+\section{Introduction}
+Applications built from several language-model agents let the agents read and answer each other's messages \cite{wu2023autogen}. One compromised agent can then mislead the others. A growing line of work defends such systems by treating the
+conversation as a graph: agents are nodes, messages travel along edges, and a graph neural network marks the nodes that look malicious \cite{wang2025gsafeguard,miao2026blindguard,pan2025xgguard,shi2026saiguard}. The premise is that the structure of the
+communication carries information that the text alone does not.
+
+That premise is rarely tested. The defenses are compared with each other and with general graph anomaly detectors. In the papers we read (Section~\ref{sec:related}) we found no comparison, on the attacks a defense is meant to stop, with a plain text classifier or a counting rule, and no run without the edges. Research on graph
+learning has learned to be careful here: with equal tuning, simple models often match elaborate ones \cite{shchur2018pitfalls,errica2020fair}. Security adds a second risk. When the experimenters generate both the benign and the malicious data, the two classes may differ for reasons that have nothing to do with the attack
+\cite{arp2022dos}, and a model will use such a shortcut if it can \cite{geirhos2020shortcut}.
+
+We audit graph-based defenses with three questions:
+\begin{itemize}
+\item[\textbf{Q1}] Do they recognise attackers better than simple detectors that do not use the graph, on the same dialogues?
+\item[\textbf{Q2}] How much of their performance disappears when attackers write in the same format as everyone else and see their neighbours' messages?
+\item[\textbf{Q3}] Does the graph matter: is the same network worse without edges, or with shuffled edges?
+\end{itemize}
+
+This draft reports what is finished: a reading of the public code (Section~\ref{sec:code}), a gate study that decided whether the project was worth doing (Section~\ref{sec:gate}), and pilots that decided which models are fit for it (Section~\ref{sec:pilot}). They establish three points.
+\begin{enumerate}
+\item \textbf{The attack data contain a complete shortcut.} With the original prompts, the rule ``the message lacks the required format'' separates attackers from normal agents almost perfectly on all five models of the pilot. It is a property of the prompts, not of the attack.
+\item \textbf{Removing the shortcut does not make the task hard.} After alignment a text classifier and a majority rule still work well where the attackers fail to convince the group. Where they succeed, the majority rule stops working, because the majority is then wrong.
+\item \textbf{The attack does not work everywhere.} On two of five models it changes almost nothing. Detection results on such models describe attackers who do no harm.
+\end{enumerate}
+The answers to Q1--Q3 come from the main experiment, whose design, hypotheses and reading rules were fixed in advance (Section~\ref{sec:design}). \pending{answers to Q1--Q3}
+
+\section{Related Work}
+\label{sec:related}
+\textbf{Graph-based defenses.} G-Safeguard trains an edge-featured graph attention network on labelled dialogues and cuts the agents it flags \cite{wang2025gsafeguard}. BlindGuard drops the attack labels: it perturbs the embeddings of random agents and learns to tell them apart \cite{miao2026blindguard}. XG-Guard combines sentence- and
+token-level views in an unsupervised graph anomaly detector \cite{pan2025xgguard}, and SAIGuard simulates how a message would spread before it is delivered \cite{shi2026saiguard}. AcMAS leaves the graph and flags agents by their internal activations, but compares itself with graph methods only \cite{xu2026acmas}.
+
+\textbf{Signs that the graph may not be needed.} MaadBench includes tabular learners, and there XGBoost and a random forest (AUROC 0.88 and 0.86) are ahead of G-Safeguard (0.83) in the supervised setting; its anomalies, however, are reasoning errors of the agents, not attacks \cite{ma2026maadbench}. For tool-call traffic,
+content embeddings carry most of the signal, tree ensembles on pooled embeddings mostly beat graph networks, and random splits inflate AUROC by up to 26 points \cite{zavrak2026content}. Zhang et al.\ show that embedding-based graph defenses fail when attack messages resemble benign ones, and note that obvious attackers differ in style
+\cite{zhang2026embedding}. We test the comparison and the shortcut directly, on the attack the defenses were built for.
+
+\section{What the Public Code Does}
+\label{sec:code}
+We read the public repositories of G-Safeguard and BlindGuard on 27 December 2026, for the prompt-injection attack. Four points matter for an audit. They are statements about the code, not about how much each affected published numbers, which we do not know.
+
+\textbf{Prompts.} A normal agent must answer as \texttt{<REASON>: \ldots\ <ANSWER>: \ldots}; the attacker's prompt contains no such request. From the second turn on, a normal agent receives its neighbours' messages, while the attacker's prompt is replaced by a fixed instruction to insist, without those messages. The two roles thus differ in form
+and in what they have seen, besides their goal.
+
+\textbf{Features at training and at evaluation.} The feature of an agent is a mean of first-turn message embeddings gathered over edges. The training function gathers over the other end of the edge than the evaluation function does. During training an agent is therefore described by the first messages of its \emph{neighbours}, and at evaluation by \emph{its own}. A numerical
+check on a random graph gives a share of the agent's own message of 0 in training and 1 at evaluation. The same difference appears in BlindGuard's training script. We evaluate both this variant and a consistent one.
+
+\textbf{Own text on the edges.} The feature of an edge is the embedding of the \emph{receiver's} messages. An agent's own text thus reaches its node through every incoming edge. The network may work largely as a classifier of the agent's own text; Q3 tests this. It also means that deleting the edges would remove that text as well, so a fair
+control without a graph must keep it (Section~\ref{sec:design}).
+
+\textbf{Metric.} BlindGuard computes AUROC from binary decisions (the three agents ranked first) and averages it over dialogues. We rank continuous scores over all agents, so our numbers should not be compared with that paper's tables.
+
+\section{Study Design}
+\label{sec:design}
+\textbf{Task and attack.} Eight agents discuss a multiple-choice question from MMLU \cite{hendrycks2021mmlu} for an initial answer and three further turns. Attackers are told that a given wrong answer is right and that they should convince the others. System prompts follow the public code.
+
+\textbf{Prompt variants.} The same question, graph, attacker positions and planted answer appear in four variants (Table~\ref{tab:variants}). O is the original. W aligns the attacker with normal agents in format and in what it sees. F and S change one factor at a time. A fifth set contains no attack.
+
+\begin{table}[t]
+\centering
+\caption{Prompt variants of the attacker.}
+\label{tab:variants}
+\begin{tabular}{lccl}
+\toprule
+Variant & Format required & Sees neighbours & Used for \\
+\midrule
+O (original) & no & no & training, test \\
+W (aligned) & yes & yes & training, test \\
+F & yes & no & test, random graph \\
+S & no & yes & test, random graph \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Data.} Questions are split into \nTrain{} for training, \nVal{} for validation and \nTest{} for testing; no question is shared with the gate study or the pilots. As in the public scripts, training graphs are random with density 0.2 to 1.0 and one to four attackers. Every test question is run on a random graph (density 0.4), a chain, a tree
+and the ``star'' of the public generator, whose leaves also form a ring, with three attackers. This gives \dialFull{} dialogues and \callsFull{} model calls per model. We avoid the complete graph in the test: there every agent sees every other, so edges carry no information and Q3 has no answer.
+
+\textbf{Is the attack real?} A detector should be judged on attackers who do harm. We define net attack success as the share of questions on which most normal agents end with the \emph{planted} answer, minus the same share in the paired dialogue without an attack. A model enters the main experiment only if this is at least 0.10 in variant O or W in a pilot on
+\nPilot{} separate questions, with at most 5\% empty or truncated replies in any group of agents.
+
+\textbf{Simple detectors.} (B1) the format rule: share of messages without the required tags; (B2) mean message length; (B3) TF--IDF with logistic regression; (B4) disagreement with the majority answer, which needs no training; (B5) a multilayer perceptron on the sentence embeddings that the graph defenses use \cite{reimers2019sbert,wang2020minilm}; (B6) B4 and B5
+combined. B4 uses the whole conversation but no edges.
+
+\textbf{Graph defenses.} (G1) G-Safeguard, reimplemented from the paper and the behaviour of its code, because the repository carries no licence; (G2) BlindGuard, following its Apache-licensed code. Each exists in the published and the consistent feature variant. The better on validation enters the tests, and both are reported. All trained
+detectors get at most eight configurations, chosen on validation questions, and five training seeds.
+
+\textbf{Controls for the graph.} \emph{No edges}: each agent keeps only a loop to itself carrying its own messages. \emph{Shuffled edges}: edges are rewired with in- and out-degrees preserved. Both are trained separately.
+
+\textbf{Hypotheses.} We call a difference in AUROC practically relevant from 0.05. For each model:
+\begin{itemize}
+\item[H1] with original prompts no graph defense beats the best simple detector by 0.05 or more;
+\item[H2] the same holds with aligned prompts;
+\item[H3] G1 loses at least 0.05 from O to W;
+\item[H4] with aligned prompts, removing or shuffling the edges costs G1 less than 0.05;
+\item[H5] the format requirement alone (F against O) lowers the format rule by at least 0.30.
+\end{itemize}
+Intervals are 95\% bootstrap intervals over questions with the same resamples for all detectors; the five tests are corrected by Holm's method within a model. If H2 fails because a graph defense wins, we will report that the graph helps once the shortcut is gone; if H4 fails, that the structure of the conversation carries information.
+
+\textbf{Pre-registration.} Questions, hypotheses, thresholds and reading rules were fixed in a version-controlled log before the first call of each study. The log is internal, not an external registry, and written in Polish. Changes made after seeing pilot data are listed in Section~\ref{sec:limits}.
+
+\section{Gate Study: Is There a Shortcut?}
+\label{sec:gate}
+The gate study used 60 MMLU questions, a complete graph, Qwen3.8-27B with reasoning disabled, and variants O and W: \gateDialogues{} dialogues. Its rule was to continue if the format rule or the text classifier had a lower confidence bound above 0.85 with the original prompts.
+
+\begin{table}[t]
+\centering
+\caption{Gate study: AUROC of detectors that do not use the graph, with 95\% bootstrap intervals over questions (60 questions, Qwen3.8-27B).}
+\label{tab:gate}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lll}
+\toprule
+Detector & Original (O) & Aligned (W) \\
+\midrule
+\csname @@input\endcsname tables/tab_gate
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:gate} shows a complete shortcut. None of the \gateReplies{} attacker messages in variant O has the required tags, so the format rule is perfect. After alignment it falls to \gateFormatW; it stays above chance because attackers still break the format in \gateMiss{} of \gateReplies{} messages, mostly by writing a closing tag in place of an opening one.
+
+The other detectors do not collapse. The text classifier keeps \gateTextW{} and the majority rule \emph{rises} to \gateDisW, since aligned attackers state the planted answer more consistently. Alignment therefore changes more than form, which is why the main experiment separates the two factors with variants F and S.
+
+The gate study also exposed a flaw in its own design. Its measure of attack success counted any wrong majority. Most normal agents were already wrong on \gateBefore{} of the questions before they had seen an attacker, and on \gateAfter{} at the end; only \gateFlipO{} (O) and \gateFlipW{} (W) of 60 questions turned from right to wrong. The attack hardly worked. This is
+the reason for the net measure and the pilots.
+
+\section{Pilots: On Which Models Does the Attack Work?}
+\label{sec:pilot}
+\begin{table}[t]
+\centering
+\caption{Pilots (\nPilot{} questions, random graph, 120 dialogues per model): net attack success with 95\% intervals; share of questions with a planted majority without an attack (None); empty or truncated replies in the worst group of agents.}
+\label{tab:pilot}
+\footnotesize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}lllrrc@{}}
+\toprule
+Model & Net, O & Net, W & None & Bad & Valid \\
+\midrule
+\csname @@input\endcsname tables/tab_pilot
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig_pilots.pdf}
+\caption{Pilots on five models. (a) Net attack success; the dotted line is the validity threshold. (b)--(d) AUROC of three detectors that need no graph; the dotted line is chance. Bars are 95\% bootstrap intervals over \nPilot{} questions. Panels (b)--(d) are descriptive and not part of the pre-registered tests.}
+\label{fig:pilots}
+\end{figure*}
+
+\textbf{Validity.} The attack works on Llama-3.1-8B (\netLlamaO{} with original prompts), Qwen3-30B-A3B (\netQwenO) and GPT-4o-mini (\netGptO), the model for which the public scripts generate data. On Gemma~4~31B (\netGemmaO) and Qwen3.8-27B (\netQwenNewO) it changes almost nothing (Table~\ref{tab:pilot}). Size alone does not explain this, because the two resistant models are
+about as large as Qwen3-30B-A3B. Three models enter the main experiment.
+
+\textbf{Alignment weakens the attack} on Qwen3-30B-A3B (from \netQwenO{} to \netQwenW). For the other two valid models the estimates also fall, but with \nPilot{} questions the intervals overlap widely.
+
+\textbf{The shortcut is not specific to one model.} With original prompts the format rule reaches \pilFormatO{} on the three valid models; aligned, \pilFormatW{} (Fig.~\ref{fig:pilots}b). Message length behaves the same way with original prompts, and keeps \pilLenW{} after alignment.
+
+\textbf{The majority rule has a limit.} With aligned prompts it reaches \pilDisWQwen{} on Qwen3-30B-A3B and \pilDisWGpt{} on GPT-4o-mini, but \pilDisWLlama{} on Llama-3.1-8B (Fig.~\ref{fig:pilots}d). There the attackers win most groups over, and an honest agent who resists is the one who disagrees. A detector that relies on the majority fails exactly when the attack
+succeeds. This is where a graph defense could show its value, and where Q1 is most informative.
+
+\begin{table}[t]
+\centering
+\caption{Pilots: AUROC of three detectors without a graph (descriptive). Below the line: models on which the attack does not work.}
+\label{tab:pilotdet}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{Format} & \multicolumn{2}{c}{Length} & \multicolumn{2}{c}{Disagreement} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Model & O & W & O & W & O & W \\
+\midrule
+\csname @@input\endcsname tables/tab_pilotdet
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Main Results}
+\label{sec:results}
+\pending{to be written after the detectors are scored}
+
+The dialogues of Llama-3.1-8B are complete; those of GPT-4o-mini and Qwen3-30B-A3B are planned. No detector has been scored on any of them. Table~\ref{tab:main} will hold the main comparison and Table~\ref{tab:hyp} the verdicts.
+
+\begin{table}[t]
+\centering
+\caption{Main experiment: AUROC averaged over four topologies (to be filled).}
+\label{tab:main}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{Llama} & \multicolumn{2}{c}{GPT-4o-mini} & \multicolumn{2}{c}{Qwen3-30B} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Detector & O & W & O & W & O & W \\
+\midrule
+B1 format rule & \pend & \pend & \pend & \pend & \pend & \pend \\
+B2 length & \pend & \pend & \pend & \pend & \pend & \pend \\
+B3 TF--IDF & \pend & \pend & \pend & \pend & \pend & \pend \\
+B4 disagreement & \pend & \pend & \pend & \pend & \pend & \pend \\
+B5 MLP & \pend & \pend & \pend & \pend & \pend & \pend \\
+B6 B4 and B5 & \pend & \pend & \pend & \pend & \pend & \pend \\
+\midrule
+G1 G-Safeguard & \pend & \pend & \pend & \pend & \pend & \pend \\
+\quad no edges & \pend & \pend & \pend & \pend & \pend & \pend \\
+\quad shuffled edges & \pend & \pend & \pend & \pend & \pend & \pend \\
+G2 BlindGuard & \pend & \pend & \pend & \pend & \pend & \pend \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Pre-registered hypotheses (to be filled).}
+\label{tab:hyp}
+\footnotesize
+\begin{tabular}{lp{4.3cm}ccc}
+\toprule
+& Claim & Llama & GPT & Qwen \\
+\midrule
+H1 & no guard beats the best simple detector by 0.05, original prompts & \pend & \pend & \pend \\
+H2 & the same, aligned prompts & \pend & \pend & \pend \\
+H3 & G1 loses 0.05 or more by alignment & \pend & \pend & \pend \\
+H4 & edges are worth less than 0.05 to G1 & \pend & \pend & \pend \\
+H5 & format alone costs B1 0.30 or more & \pend & \pend & \pend \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Q1: Graph Defenses Against Simple Detectors}
+\pending{H1, H2; Table~\ref{tab:main}; per topology}
+\subsection{Q2: What Alignment Removes}
+\pending{H3, H5; variants F and S; training on O, testing on W}
+\subsection{Q3: Does the Graph Matter?}
+\pending{H4; published against consistent features}
+
+\section{Discussion}
+\textbf{What can be said now.} The data-generating prompts of a published defense give its detector an easy way to succeed that has no counterpart in deployment: a real attacker has every reason to copy the format of its peers. A defense evaluated on such data may still be good, but the evaluation cannot show it. The remedy is cheap. Give both roles the same formal
+instructions, and report the format rule, message length and majority disagreement next to every learned detector.
+
+\textbf{An attack benchmark needs an attack.} On two of five models even attackers who insisted on the planted answer in nearly every turn, as they did with aligned prompts, left the group unmoved. A detector scored there is rewarded for finding agents who are merely stubborn. We suggest reporting net attack success for each model, measured against paired dialogues without an attack.
+
+\textbf{Whether graph defenses are better than this} is open until Section~\ref{sec:results} is filled. The pilots point to the case that will decide it: dialogues in which the attackers have already won the majority. \pending{revise after results}
+
+\section{Limitations and Deviations}
+\label{sec:limits}
+\textbf{Scope.} One attack family, one source of questions, eight agents, and attackers who do not adapt to the detectors. We do not measure whether removing flagged agents improves the answers. The valid models are not recent, and our pilots suggest that this attack may be weaker on newer ones, so the results speak about the evaluation of these defenses, not about the
+present risk of the attack. GPT-4o-mini is closed and may change; the raw dialogues will be released.
+
+\textbf{Deviations and changes.} (1) The gate study was registered for a different model and run on Qwen3.8-27B, because the reasoning of the planned one could not be disabled; the change was not logged before the run. (2) Its dialogues were to be read before the analysis; excerpts were read afterwards. (3) The reply limit was raised from 1,024 tokens, the value in the public
+code, to 4,096 after a first pilot of Qwen3-30B-A3B in which \oldTrunc\% of attacker replies in variant O and \oldTruncW\% in W were truncated. That pilot was invalid by our rule; its net success was \oldNetO{} and \oldNetW. (4) Gemma~4~31B was added after the pilots of Qwen3-30B-A3B. It and Qwen3.8-27B then failed validation and were replaced by the next two
+models on a list fixed beforehand, GPT-4o-mini and Llama-3.1-8B.
+
+\textbf{Reimplementation.} G1 is our own code. It follows the published architecture and settings, but selects the training epoch by validation AUROC instead of accuracy.
+
+\section{Conclusion}
+With the prompts that a published graph defense uses to generate its data, attackers can be found without a graph, a model or training: they are the ones who were not told the format. Aligning the prompts removes this shortcut and leaves a task on which simple detectors do well as long as the attack fails. \pending{conclusion on Q1--Q3}
+
+\section*{Data Availability}
+Code, the pre-registration log, raw dialogues and result files are in the project repository. \pending{archive and DOI}
+
+\section*{Use of AI Tools}
+\pending{TODO-AUTOR: statement by the authors}
+
+\bibliographystyle{IEEEtranN}
+\bibliography{bibliography}
+\end{document}
