@@ -1,6 +1,6 @@
 # Praca G — uzupełnienie prerejestracji: prawdziwe role, sędzia i publiczne dane
 
-Data: 31.12.2026. Status: **PROJEKT, czeka na akceptację autora.** Kodu tej części nie ma, nie wykonano żadnego jej wywołania modelu, a z publicznych danych widziano tylko nazwy i rozmiary plików.
+Data: 31.12.2026. Status: **zaakceptowane przez autora 31.12.2026**, przed kodem, przed pierwszym wywołaniem modelu i przed pobraniem publicznych danych (widziano tylko nazwy i rozmiary plików; projekt: commit e7387f91).
 Uzupełnia `PREREG_PELNY.md` (H1–H5), `PREREG_LUSTRO.md` (H6, H7) i `PREREG_E.md` (H8–H11); tam nic się nie zmienia.
 
 ## Co było znane przy pisaniu
