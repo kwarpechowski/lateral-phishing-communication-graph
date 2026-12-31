@@ -394,7 +394,7 @@ def main():
         return pack(raw, f"full_{a.model}")
     if a.command == "sample":
         sample(read_jsonl(raw), DATA / f"lektura_{a.model}.md")
-        return sample(read_jsonl(raw), DATA / f"lektura_{a.model}_skrot.md", 200)
+        return sample(read_jsonl(raw), DATA / f"lektura_{a.model}_skrot.md", 120)
     if not a.by:
         raise SystemExit('podaj --by "imie i nazwisko"')
     path = DATA / f"read_{a.model}.json"
