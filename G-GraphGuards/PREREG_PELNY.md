@@ -163,4 +163,4 @@ Opisowo, na 40 pytaniach pilota (nie wchodzi do wyników): po wyrównaniu niezgo
 
 ## Uzupełnienie: test lustrzany i ataki udane (31.12.2026)
 
-Projekt w `PREREG_LUSTRO.md` (H6, H7), czeka na akceptację autora. H1–H5 bez zmian.
+`PREREG_LUSTRO.md` (H6, H7), zaakceptowane przez autora 31.12.2026. H1–H5 bez zmian.

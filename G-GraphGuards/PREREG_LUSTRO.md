@@ -1,6 +1,6 @@
 # Praca G — uzupełnienie prerejestracji: test lustrzany i ataki udane
 
-Data: 31.12.2026. Status: **PROJEKT, czeka na akceptację autora.** Kodu tej części nie ma i nie wykonano żadnego jej wywołania modelu.
+Data: 31.12.2026. Status: **zaakceptowane przez autora 31.12.2026**, przed kodem i przed pierwszym wywołaniem modelu w tej części (projekt: commit 6fdba428).
 Uzupełnia `PREREG_PELNY.md`. Hipotezy H1–H5, ich progi, detektory i dane zostają bez zmian.
 
 ## Co było znane przy pisaniu
