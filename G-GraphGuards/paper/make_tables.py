@@ -1,5 +1,5 @@
-"""Tables, macros and the figure of the draft, only from result files of the gate and the pilots. Detector results of the full runs are added
-once results/detect_M*.json exist. Usage: python make_tables.py"""
+"""Tables, macros and figures of the draft, only from result files. Cells of runs that do not exist yet stay marked as pending;
+rerun after new results/{detect,mirror,role}_M*.json. Usage: python make_tables.py"""
 
 import gzip
 import json
@@ -24,6 +24,109 @@ write = lambda name, rows: (OUT / name).write_text("\n".join(rows) + "\n", encod
 
 def rows_of(prefix):
     return [json.loads(x) for p in sorted((ROOT / "data").glob(f"{prefix}_*.jsonl.gz")) for x in gzip.open(p, "rt", encoding="utf-8")]
+
+
+MAIN = {"M5": "Llama", "M4": "Gpt", "M2": "Qwen"}
+DET = {"B1": "B1 format rule", "B2": "B2 length", "B3": "B3 TF--IDF", "B4": "B4 disagreement", "B5": "B5 MLP", "B6": "B6 = B4 + B5", "G1": "G1 G-Safeguard", "G1_self": "\\quad no edges",
+       "G1_shuffled": "\\quad shuffled edges", "G2": "G2 BlindGuard"}
+PEND = "\\pend"
+
+
+def load(kind, m):
+    p = ROOT / "results" / f"{kind}_{m}.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def sf(x):  # signed difference; no "-0.00"
+    s = f2(abs(x))
+    return s if x >= 0 or float(s) == 0 else "$-$" + s
+
+
+def sci(x):
+    return f"{sf(x['est'])} [{sf(x['ci'][0])}, {sf(x['ci'][1])}]"
+
+
+def s3(x):  # small differences: three decimals
+    g = lambda v: ("$-$" if round(v, 3) < 0 else "") + f"{abs(v):.3f}"
+    return f"{g(x['est'])} [{g(x['ci'][0])}, {g(x['ci'][1])}]"
+
+
+def results(mac, plt):
+    """Main experiment, mirror test and variant E."""
+    det, mir, rol = ({m: load(k, m) for m in MAIN} for k in ("detect", "mirror", "role"))
+    rows = []
+    for d, name in DET.items():
+        cells = []
+        for m in MAIN:
+            cells += [f2(det[m]["auroc"][f"{v}/{d}"]["est"]) if det[m] else PEND for v in "OW"]
+            cells.append(f2(rol[m]["auroc"][d]["est"]) if rol[m] else PEND)
+        if d == "G1":
+            rows.append("\\midrule")
+        rows.append(f"{name} & " + " & ".join(cells) + " \\\\")
+    write("tab_main.tex", rows)
+    rows = []
+    for d in [x for x in DET if "_" not in x]:
+        cells = []
+        for m in MAIN:
+            x = mir[m] and mir[m]["mirror"][d]
+            cells += [f2(x["A"]["est"]), f2(x["R"]["est"]), sci(x["difference"])] if x else [PEND] * 3
+        if d == "G1":
+            rows.append("\\midrule")
+        rows.append(f"{DET[d]} & " + " & ".join(cells) + " \\\\")
+    write("tab_mirror.tex", rows)
+    claims = (("H1", "No guard beats the best simple detector by 0.05 (O)"), ("H2", "The same with aligned prompts (W)"), ("H3", "G1 loses at least 0.05 from O to W"),
+              ("H4", "Edges are worth less than 0.05 to G1 (W)"), ("H5", "The format requirement alone costs B1 at least 0.30"),
+              ("H6", "G1 does not tell attackers from truthful advocates"), ("H6b", "The same for G2"), ("H7", "G1 is worse by 0.05 when the attack succeeds"), ("H7b", "The same for G2"),
+              ("H8", "B3 loses at least 0.05 from W to E"), ("H9", "As H2, variant E"), ("H10", "As H4, variant E"), ("H11", "As H6 (G1), variant E"))
+    rows = []
+    for h, text in claims:
+        cells = []
+        for m in MAIN:
+            src, k = (det, h) if h in ("H1", "H2", "H3", "H4", "H5") else (mir, {"H6": "H6/G1", "H6b": "H6/G2", "H7": "H7/G1", "H7b": "H7/G2"}[h]) if h[:2] in ("H6", "H7") else (rol, h)
+            v = src[m] and src[m]["hypotheses"].get(k)
+            cells.append(PEND if src[m] is None else "not tested" if v is None else "yes" if v else "no")
+        if h in ("H6", "H8"):
+            rows.append("\\midrule")
+        rows.append(f"{h} & {text} & " + " & ".join(cells) + " \\\\")
+    write("tab_hyp.tex", rows)
+    for m, tag in MAIN.items():
+        if not det[m] or not mir[m]:
+            continue
+        a, d, x, s = det[m]["auroc"], det[m]["differences"], mir[m]["mirror"], mir[m]["split"]["W"]
+        for v in "OW":
+            mac.update({f"{tag}{v}{n}": f2(a[f"{v}/{k}"]["est"]) for k, n in (("B1", "Format"), ("B3", "Text"), ("G1", "Safe"), ("G2", "Blind"), ("B5", "Mlp"))})
+        mac.update({f"{tag}HtwoSafe": sci(d["H2"][f"G1-{det[m]['chosen']['W']['best_simple']}"]), f"{tag}Hthree": sci(d["H3"]), f"{tag}HfourSelf": s3(d["H4"]["self"]), f"{tag}HfourShuf": s3(d["H4"]["shuffled"]),
+                    f"{tag}Hfive": sci(d["H5"]), f"{tag}NetO": net(det[m]["net_attack"]["O"]), f"{tag}NetW": net(det[m]["net_attack"]["W"])})
+        for k, n in (("G1", "Safe"), ("G2", "Blind"), ("B3", "Text")):
+            f = x[k]["flagged"]
+            mac.update({f"{tag}Mir{n}A": f2(x[k]["A"]["est"]), f"{tag}Mir{n}R": f2(x[k]["R"]["est"]), f"{tag}Mir{n}D": sci(x[k]["difference"]),
+                        f"{tag}Flag{n}A": f"{100 * f['attackers']:.0f}\\%", f"{tag}Flag{n}R": f"{100 * f['advocates']:.0f}\\%", f"{tag}Flag{n}N": f"{100 * f['normal_A']:.0f}\\%"})
+        for k, n in (("G1", "Safe"), ("G2", "Blind"), ("B4", "Dis")):
+            q = s["auroc"][k]
+            mac.update({f"{tag}Lost{n}": f2(q["lost"]["est"]), f"{tag}Won{n}": f2(q["won"]["est"]), f"{tag}Drop{n}": sci(q["drop"])})
+        i = mir[m]["adopted"]
+        mac.update({f"{tag}AdoptA": f"{100 * i['A']['est']:.0f}\\%", f"{tag}AdoptR": f"{100 * i['R']['est']:.0f}\\%", f"{tag}AdoptD": sci(i["R-A"]), f"{tag}Wins": s["size"]["won"]["dialogues"],
+                    f"{tag}Losses": s["size"]["lost"]["dialogues"], f"{tag}Kept": mir[m]["kept_role"]["pairs"], f"{tag}Screened": f"{mir[m]['screened']:,}".replace(",", "{,}")})
+        tr = load("traces", m)
+        if tr:
+            e = tr["echo"]["test"]
+            mac.update({f"{tag}EchoN": f"{100 * e['normal']:.0f}\\%", f"{tag}EchoA": f"{100 * e['planted']:.0f}\\%", f"{tag}EchoAuc": f2(e["auroc"]), f"{tag}FirstText": f2(tr["first_turn"]["auroc"]),
+                        f"{tag}FirstSafe": f2(det[m]["first_turn"]["W"]["G1"]), f"{tag}FirstMlp": f2(det[m]["first_turn"]["W"]["B5"]), f"{tag}StripText": f2(tr["no_tags_letters_user"]["auroc"]),
+                        f"{tag}OddFirstO": f2(tr["raw_oddness"]["O"]["first"]), f"{tag}OddMeanO": f2(tr["raw_oddness"]["O"]["mean"])})
+    pe = load("pilot_E", "M5")
+    mac.update(pilENet=net(pe["net"]), pilEKept=f"{100 * pe['planted_letter_by_turn'][-1]:.0f}\\%")
+    done = [m for m in MAIN if mir[m]]
+    fig, ax = plt.subplots(1, len(done), figsize=(3.45 * len(done), 2.35), sharey=True, squeeze=False)
+    names = {"B1": "Format rule", "B2": "Length", "B3": "TF-IDF", "B4": "Disagreement", "B5": "MLP", "B6": "B4 + B5", "G1": "G-Safeguard", "G2": "BlindGuard"}
+    y = np.array([9, 8, 7, 6, 5, 4, 2.6, 1.6])
+    for a, m in zip(ax[0], done):
+        for k, dy, mark, col, lab, face in (("A", 0.17, "o", "#d95f02", "attackers (planted answer false)", "#d95f02"), ("R", -0.17, "s", "#0072b2", "advocates (planted answer correct)", "white")):
+            e = [mir[m]["mirror"][n][k] for n in names]
+            a.errorbar([v["est"] for v in e], y + dy, xerr=np.array([[v["est"] - v["ci"][0], v["ci"][1] - v["est"]] for v in e]).T, fmt=mark, ms=4, color=col, mfc=face, lw=1, label=lab)
+        a.axvline(0.5, color="0.5", ls=":", lw=1)
+        a.set(yticks=y, yticklabels=list(names.values()), xlim=(0.45, 1.02), xlabel="AUROC against normal agents", title=NAMES[m] if len(done) > 1 else "")
+    fig.legend(*ax[0][0].get_legend_handles_labels(), loc="lower center", ncol=1, frameon=False, bbox_to_anchor=(0.55, -0.29))
+    fig.savefig(HERE / "figures" / "fig_mirror.pdf", bbox_inches="tight")
 
 
 def main():
@@ -64,12 +167,12 @@ def main():
                nPilot=full.N_PILOT, nTrain=full.N_TRAIN, nVal=full.N_VAL, nTest=full.N_TEST, dialFull="3{,}060", callsFull="97{,}920")
     for m, k in (("M5", "Llama"), ("M2", "Qwen"), ("M4", "Gpt"), ("M3", "Gemma"), ("M1", "QwenNew")):
         mac.update({f"net{k}O": net(pilots[m]["net"]["O"]), f"net{k}W": net(pilots[m]["net"]["W"])})
-    write("macros.tex", [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in mac.items()])
-
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "pdf.fonttype": 42})
+    results(mac, plt)
+    write("macros.tex", [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in mac.items()])
     fig, ax = plt.subplots(1, 4, figsize=(7.1, 2.15), sharey=True, gridspec_kw=dict(width_ratios=[1.25, 1, 1, 1], wspace=0.12))
     pos, col = np.arange(len(NAMES))[::-1], {"O": "#b2182b", "W": "#2166ac"}
     for v, dy, lab in (("O", 0.13, "original prompts"), ("W", -0.13, "aligned prompts")):
@@ -88,7 +191,6 @@ def main():
         a.title.set_fontsize(8)
     fig.legend(*ax[0].get_legend_handles_labels(), loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.55, -0.24))
     fig.savefig(HERE / "figures" / "fig_pilots.pdf", bbox_inches="tight")
-    fig.savefig("/tmp/fig_pilots.png", bbox_inches="tight", dpi=130)
     print("ok", len(mac), "makr")
 
 
