@@ -131,18 +131,23 @@ def read_jsonl(path):
 
 
 def run(llm, served, questions, what, out):
+    source = questions["pilot" if what == "pilot" else "main"]
+    run_plan(llm, served, plan(questions, what), lambda d: source[d["qi"]]["question"], out)
+
+
+def run_plan(llm, served, dialogs, text, out):
+    """Wykonuje brakujace rozmowy z listy; text(d) = tresc pytania."""
     ready = read_jsonl(out)
     if any(d.get("max_tokens") != MAX_TOKENS for d in ready):
         raise SystemExit(f"{out.name} zawiera rozmowy z innym limitem tokenow: przenies ten plik przed startem")
-    todo, done = plan(questions, what), {key(d) for d in ready}
-    todo = [d for d in todo if key(d) not in done]
-    source = questions["pilot" if what == "pilot" else "main"]
+    done = {key(d) for d in ready}
+    todo = [d for d in dialogs if key(d) not in done]
     print(f"{len(todo)} rozmow do zrobienia ({len(done)} gotowych), {len(todo) * N_AGENTS * (TURNS + 1)} wywolan", flush=True)
     t0, budget = time.time(), float(os.environ.get("LLM_BUDGET", "inf"))
     cost = lambda d: sum(x.get("cost", 0) for t in d["turns"] for x in t)
     spent = sum(map(cost, ready))
     pool = ThreadPoolExecutor(int(os.environ.get("LLM_DIALOGS", "1")))
-    jobs = [pool.submit(dialogue, llm, d, source[d["qi"]]["question"], served) for d in todo]
+    jobs = [pool.submit(dialogue, llm, d, text(d), served) for d in todo]
     for n, job in enumerate(as_completed(jobs), 1):
         try:
             r = job.result()

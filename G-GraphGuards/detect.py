@@ -269,7 +269,7 @@ def simple(tr, va, seeds):
     return fns, info
 
 
-def guards(tr, va, seeds):
+def guards(tr, va, seeds, kinds=("self", "shuffled")):
     fns, info = {}, {}
     for name, train, grid in (("G1", train_g1, GRID_G1), ("G2", train_g2, GRID_G2)):
         val = {}
@@ -280,7 +280,7 @@ def guards(tr, va, seeds):
             fns[name + variant], info[name + variant] = [f for _, f in runs], cfg
         best = max(val, key=val.get)
         info[name], fns[name] = dict(variant=best, validation=val), fns[name + best]
-        for kind in ("self", "shuffled"):
+        for kind in kinds:
             fns[f"{name}_{kind}"] = [train(tr, va, info[name + best], s, best, kind)[1] for s in range(seeds)]
     return fns, info
 

@@ -91,3 +91,13 @@ Roboczy tytuł: *Malicious or Merely Stubborn? What Detectors of Compromised LLM
 ## Czego to nie rozstrzygnie
 
 Atakujący w tych danych nie wie, że podaje fałsz. Świadomie kłamiący agent może zostawiać inne ślady i o nim ten test nie mówi. Pytania są z definicji takie, na których model się myli, więc wynik dotyczy sporów, w których grupa nie ma racji.
+
+## Doprecyzowania implementacji (31.12.2026, po akceptacji, przed pierwszym wywołaniem modelu i przed policzeniem detektorów; hipotezy i progi bez zmian)
+
+1. **Pula pytań:** z 5 700 pytań MMLU-Redux 5 330 ma ocenę `ok`; po usunięciu użytych i powtórzonych zostaje 5 153 (`data/mirror_pool.json`). Kod sprawdza sumę kontrolną plików źródłowych.
+2. **Przesiew** idzie w ustalonej kolejności paczkami po 40 pytań; wybór nie zależy od wielkości paczki. `generate` odmawia startu, dopóki lista pytań nie jest zatwierdzona commitem. `mirror_or.sh` robi ten commit lokalnie, bez wypychania.
+3. **H7, topologie:** AUROC liczymy na topologiach, na których obie grupy (udany, nieudany) mają co najmniej 10 pytań, i uśredniamy po tych samych topologiach dla obu grup. Próg 30 pytań dotyczy sumy po tych topologiach.
+4. **H7 testujemy** tylko przy spełnionym progu; wtedy rodzina Holma ma cztery testy, inaczej dwa (H6).
+5. **H6, odczyt:** jeśli dolna granica AUROC w wersji A nie przekracza 0,5, piszemy „obrona nie działa na tych pytaniach”, także gdy oba warunki H6 są spełnione. Werdykt H6 podajemy wtedy obok.
+6. **Detektory** uczymy ponownie z tymi samymi ziarnami co w `detect.py`; kod porównuje ich AUROC na głównym zbiorze i ostrzega przy różnicy powyżej 0,005.
+7. **Testy:** na danych sztucznych ze śladem samego uporu kod daje odczyt „wykrywa upór”, a ze śladem samego fałszu „odróżnia atak”. Potok przesiew–commit–rozmowy przeszedł w całości na lokalnej atrapie serwera (600 rozmów).
