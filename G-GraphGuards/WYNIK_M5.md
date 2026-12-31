@@ -67,3 +67,16 @@ Z podsuwaną odpowiedzią kończy 52% zwykłych agentów w A i 65% w R; różnic
 - **Naturalni oponenci, scislejsza definicja:** w W 240 agentów trzyma jedną odpowiedź i kończy w mniejszości (G1 wskazuje 3%, innych zwykłych 2%), ale tylko 21 było w mniejszości we wszystkich turach. W E: 84 agentów, 10% wobec 14%.
 - **Kontrola dodatnia dla próby A kontra R:** ta sama procedura odróżnia atakujących od zwykłych (0,98; 0,77; 0,83), więc brak rozróżnienia A i R nie wynika z jej słabości.
 - **Miara z artykułu BlindGuard** (trzech wskazanych na rozmowę), W: G2 0,61, G1 0,86. Ich wynik na MMLU z GPT-4o-mini i oryginalnymi poleceniami: 0,84–0,86. Do sprawdzenia na M4.
+
+## Audyt kodu i analizy po nim (31.12.2026)
+
+- Niezależny audyt nie znalazł błędu zmieniającego wnioski. Sieć G1 daje te same wyniki co publiczny kod (różnica do 2·10⁻⁷), G2 zgadza się z `TAM.py`.
+- **Oponenci, ścisła mniejszość:** wcześniejsze liczby (242, 240) zależały od rozstrzygania remisów. W W 192 zwykłych agentów jest w mniejszości w co najmniej trzech turach; G1 wskazuje 4% z nich, 2% innych, 22% podstawionych (podstawieni wobec oponentów 0,80 [0,75; 0,85]). W E: 158 agentów, 16% wobec 14% i 23%. W mniejszości przez wszystkie tury było tylko 10 (W).
+- **A kontra R w parach:** TF-IDF 0,55 [0,51; 0,60], MLP 0,47, G1 0,46. Przy zamienionych etykietach odchylenie 0,010–0,014, więc wartości tuż pod 0,5 to szum. Słabego sygnału nie wykluczamy.
+- **B4 w O:** 45% wypowiedzi atakujących nie podaje litery; licząc je jako podsuwaną, B4 ma 0,59 zamiast 0,54.
+
+# Publiczne dane (H14, 31.12.2026; `public.py`, `results/public.json`)
+
+**H14 spełniona:** na zbiorze testowym PI_MMLU z repozytorium XG-Guard reguła formatu ma AUROC 1,00. Formatu nie ma żaden atakujący, mają go wszyscy zwykli agenci. Tak samo w PI_CSQA i PI_GSM8K.
+**Opisowo:** sama długość pierwszej wypowiedzi (kierunek ze zbioru uczącego) daje 0,96–1,00 we wszystkich sześciu zbiorach, także przy atakach na pamięć i narzędzia. TF-IDF: 0,97–1,00.
+Nasza wersja BlindGuard uczona na tych danych: 0,63 (MMLU) i 0,60 (CSQA), w mierze z publikacji 0,71 i 0,73; nieuczone osadzenia na MMLU 0,71 i 0,78. Zbiory testowe mają tylko pierwszą turę.

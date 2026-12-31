@@ -140,6 +140,18 @@ def main(what, model):
                 null[k].append((v["all"]["est"], v["paired"]["est"]))
         out = {k: dict(real=v, null_runs=len(null[k]), null_all=[float(np.mean([x[0] for x in null[k]])), float(np.std([x[0] for x in null[k]], ddof=1))],
                        null_paired=[float(np.mean([x[1] for x in null[k]])), float(np.std([x[1] for x in null[k]], ddof=1))]) for k, v in real.items()}
+    elif what == "power":  # sztuczny sygnal znanej wielkosci w osadzeniach atakujacych: jaka czesc procedura posthoc.separate odnajduje
+        M = sorted((json.loads(x) for v in "AR" for x in gzip.open(DATA / f"lustro_{model}_mirror_{v}.jsonl.gz", "rt", encoding="utf-8")), key=full.key)
+        me = np.load(DATA / f"emb_lustro_{model}.npz")["e"].astype(np.float32)
+        u = np.random.default_rng(7110).normal(size=me.shape[-1]).astype(np.float32)
+        u /= np.linalg.norm(u)
+        for best, d in ((0.60, 0.358), (0.70, 0.742)):  # d = sqrt(2) * Phi^-1(AUROC), w odchyleniach standardowych sredniej z tur wzdluz u
+            A, R = (Part(M, me, "mirror", v) for v in "AR")
+            planted = torch.tensor(A.y == 1)
+            sd = float((A.e.mean(2) @ torch.tensor(u))[planted].std())
+            A.e = A.e + (planted[:, :, None, None] * d * sd) * torch.tensor(u)
+            r = posthoc.separate(A, R, C, mlp, g1, paired=True)
+            out[str(best)] = {k: dict(all=r[k]["all"], paired=r[k]["paired"]) for k in ("B5", "G1")}
     else:
         M = sorted((json.loads(x) for x in gzip.open(DATA / f"lustro_{model}_mirror_A.jsonl.gz", "rt", encoding="utf-8")), key=full.key)
         A = Part(M + sorted((json.loads(x) for x in gzip.open(DATA / f"lustro_{model}_mirror_R.jsonl.gz", "rt", encoding="utf-8")), key=full.key),

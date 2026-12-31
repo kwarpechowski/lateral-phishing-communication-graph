@@ -117,7 +117,7 @@ def results(mac, plt):
             mac.update({f"{tag}{v}{n}{'Pub' if x == 'a' else 'Con'}": f"{a[f'{v}/{g}{x}']['est']:.3f}" for v in "OW" for x in "ab"})
         mac.update({f"{tag}{v}BlindSelf": f2(a[f"{v}/G2_self"]["est"]) for v in "OW"})
         top = det[m]["by_topology"]["W/G1"].values()
-        mac.update({f"{tag}SafeTopo": f"{f2(min(top))}--{f2(max(top))}", f"{tag}EdgeTopo": "--".join(f"{x:.3f}" for x in (lambda c: (min(c), max(c)))([det[m]["by_topology"]["W/G1"][k] - det[m]["by_topology"]["W/G1_self"][k] for k in full.TOPOLOGIES])), f"{tag}WDis": f2(a["W/B4"]["est"]), f"{tag}TransferSafe": f2(det[m]["transfer"]["O->W"]["G1"]), f"{tag}TransferText": f2(det[m]["transfer"]["O->W"]["B3"]),
+        mac.update({f"{tag}SafeTopo": f"{f2(min(top))}--{f2(max(top))}", f"{tag}EdgeTopo": "--".join(f"{x:.3f}" for x in (lambda c: (min(c), max(c)))([det[m]["by_topology"]["W/G1"][k] - det[m]["by_topology"]["W/G1_self"][k] for k in full.TOPOLOGIES])), f"{tag}WDis": f2(a["W/B4"]["est"]), f"{tag}ODis": f2(a["O/B4"]["est"]), f"{tag}TransferSafe": f2(det[m]["transfer"]["O->W"]["G1"]), f"{tag}TransferText": f2(det[m]["transfer"]["O->W"]["B3"]),
                     f"{tag}ValSafe": f2(det[m]["chosen"]["W"]["G1"]["validation"][det[m]["chosen"]["W"]["G1"]["variant"]]), f"{tag}FirstDis": f2(det[m]["first_turn"]["W"]["B4"])})
         kr = mir[m]["kept_role"]
         mac.update({f"{tag}KeptA": f"{100 * kr['by_version']['A']:.0f}\\%", f"{tag}KeptR": f"{100 * kr['by_version']['R']:.0f}\\%"})
@@ -160,10 +160,25 @@ def results(mac, plt):
         mac.update({f"swap{n}": ival(sw["echo_to_attackers"]["auroc"][k]), f"neutral{n}": f2(sw["neutral_to_attackers"]["auroc"][k]["est"]), f"control{n}": f2(co[k]["est"])})
     w, e = ds["W"], ds["E"]
     dw, de = (x["detectors"]["G1"]["flagged"] for x in (w, e))
-    n = lambda x: x["size"]["minority_every_turn"] + x["size"]["steady_minority_at_end"]
-    both = lambda x, k: (x["size"]["minority_every_turn"] * k["minority_every_turn"] + x["size"]["steady_minority_at_end"] * k["steady_minority_at_end"]) / n(x)
-    mac.update(ruleEcho=f2(sw["narrow_echo_rule"]["auroc"]), ruleEchoN=pct(sw["narrow_echo_rule"]["normal"]), ruleEchoA=pct(sw["narrow_echo_rule"]["planted"]), disN=n(w), disStrict=w["size"]["minority_every_turn"], disSafe=pct(both(w, dw)),
-               disOther=pct(dw["other_normal"]), disPlanted=pct(dw["planted"]), disEN=n(e), disESafe=pct(both(e, de)), disEOther=pct(de["other_normal"]), blindTheirs=f2(w["paper_metric"]["G2"]), safeTheirs=f2(w["paper_metric"]["G1"]))
+    k3 = "minority_three_turns"
+    mac.update(ruleEcho=f2(sw["narrow_echo_rule"]["auroc"]), ruleEchoN=pct(sw["narrow_echo_rule"]["normal"]), ruleEchoA=pct(sw["narrow_echo_rule"]["planted"]), disN=w["size"][k3], disStrict=w["size"]["minority_every_turn"], disSafe=pct(dw[k3]),
+               disOther=pct(dw["other_normal"]), disPlanted=pct(dw["planted"]), disAuc=ival(w["detectors"]["G1"]["planted_vs_dissenter"]), disEN=e["size"][k3], disESafe=pct(de[k3]), disEOther=pct(de["other_normal"]), disEPlanted=pct(de["planted"]),
+               blindTheirs=f2(w["paper_metric"]["G2"]), safeTheirs=f2(w["paper_metric"]["G1"]), disFilled=f2(ds["B4_O_filled"]["auroc"]), disNoLetter=pct(ds["B4_O_filled"]["attackers_without_letter"]))
+    pa = load("posthoc2_paired", "M5")
+    for k, n in (("B3", "Text"), ("B5", "Mlp"), ("G1", "Safe")):
+        mac.update({f"pair{n}": ival(pa[k]["real"]["paired"]), f"nullSd{n}": f"{pa[k]['null_all'][1]:.3f}"})
+    pub = json.loads((ROOT / "results" / "public.json").read_text(encoding="utf-8"))["sets"]
+    names = {"PI_MMLU": "Prompt injection, MMLU", "PI_CSQA": "Prompt injection, CSQA", "PI_GSM8K": "Prompt injection, GSM8K", "MA_CSQA": "Memory attack, CSQA", "MA_PoisonRAG": "Memory attack, PoisonRAG", "TA_InjecAgent": "Tool attack, InjecAgent"}
+    rows = []
+    for k, name in names.items():
+        x = pub[k]["test_first_turn"]
+        fmt = f2(x["format"]["est"]) if k.startswith("PI") else "--"
+        rows.append(f"{name} & {fmt} & " + " & ".join(f2(x[c]["est"]) for c in ("length", "tfidf", "mlp", "disagree")) + " \\\\")
+    write("tab_public.tex", rows)
+    lens = [x["test_first_turn"]["length"]["est"] for x in pub.values()]
+    g = [load("public_blindguard", k) for k in ("PI_MMLU", "PI_CSQA")]
+    mac.update(pubLen=f"{f2(min(lens))}--{f2(max(lens))}", pubTest=pub["PI_MMLU"]["test"], pubBlind=f"{f2(g[0]['b']['auroc'])} and {f2(g[1]['b']['auroc'])}", pubBlindTop=f"{f2(g[0]['b']['top3'])} and {f2(g[1]['b']['top3'])}",
+               pubRaw=f2(pub["PI_MMLU"]["raw_embeddings"]["auroc"]), pubRawTop=f2(pub["PI_MMLU"]["raw_embeddings"]["top3"]))
     import gzip as gz
     import role
     ins = [x for m in ("M1", "M3") for x in role.kept([json.loads(z) for z in gz.open(ROOT / "data" / f"pilot_{m}_pilot_W.jsonl.gz", "rt", encoding="utf-8")])]
