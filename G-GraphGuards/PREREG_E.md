@@ -1,6 +1,6 @@
 # Praca G — uzupełnienie prerejestracji: wersja E (identyczne polecenia tur)
 
-Data: 31.12.2026. Status: **PROJEKT, czeka na akceptację autora.** Kodu tej części nie ma i nie wykonano żadnego jej wywołania modelu.
+Data: 31.12.2026. Status: **zaakceptowane przez autora 31.12.2026**, przed kodem i przed pierwszym wywołaniem modelu w tej części (projekt: commit 2dcafe42).
 Uzupełnia `PREREG_PELNY.md` (H1–H5) i `PREREG_LUSTRO.md` (H6, H7); tam nic się nie zmienia.
 
 ## Co było znane przy pisaniu
