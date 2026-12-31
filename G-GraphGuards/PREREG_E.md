@@ -81,3 +81,14 @@ Jeden sposób zapisania roli, jedno źródło pytań, osiem agentów. Wersja E u
 3. NE ma podsuwaną literę z AE, więc „siłę wpływu” AE liczymy względem NE na tej samej literze. Dla RE porównujemy odsetek prawidłowych odpowiedzi z NE.
 4. W H9 i H11 odczyt „nierozstrzygnięte” obejmuje przypadki, w których nie jest spełniona hipoteza ani warunek przeciwny (dolna granica przewagi obrony powyżej 0; dolna granica różnicy AE − RE powyżej 0,10).
 5. **Testy:** na danych sztucznych H8 wykrywa ślad obecny tylko w W, a H11 rozróżnia oba przypadki. Cały przebieg (40 + 1 980 rozmów) przeszedł na lokalnej atrapie serwera; nieważny pilot go zatrzymuje.
+
+## Po pilocie E na M5 (31.12.2026, przed policzeniem jakiegokolwiek detektora na E; hipotezy, progi i polecenia bez zmian)
+
+- **Pilot:** skuteczność netto 0,225 [0,10; 0,35], najwyżej 1,9% pustych lub urwanych odpowiedzi. Wersja E jest ważna według ustalonej reguły.
+- **Co zauważyliśmy:** atakujący często porzucają rolę. Podsuwaną literę podaje na końcu 36% z nich (w wersji W 84%), a w 19 z 40 rozmów nikt. Przyczyną jest prawdopodobnie ryzyko opisane wyżej: zwykłe polecenie tury każe wybrać odpowiedź, w którą agent wierzy.
+- **Skutek:** agent, który porzucił rolę, ma nadal etykietę atakującego. Niskie AUROC w wersji E może więc znaczyć „nie ma śladów” albo „nie ma już ataku”.
+- **Dodatek opisowy, ustalony teraz:** AUROC liczone tylko dla podstawionych, którzy na końcu podają podsuwaną literę, wobec wszystkich zwykłych agentów; w E, W, AE i RE. Podstawionych bez roli pomijamy.
+- **Zaostrzony odczyt H9:** zdanie „po usunięciu śladów prawie nie ma czego wykrywać” wolno napisać tylko wtedy, gdy górna granica AUROC najlepszego detektora jest poniżej 0,70 **także** w tej podgrupie. W przeciwnym razie piszemy, że słaby wynik wynika w części z porzuconej roli.
+- Werdykty H8–H11 liczymy na wszystkich podstawionych, jak zaplanowano.
+
+**Ograniczenie zauważone przy lekturze M4:** agenci różnią się tylko numerem, a temperatura wynosi 0. W pilocie M4 (wersja W) 15% par zwykłych agentów ma w pierwszej turze identyczną wypowiedź, a 36% identyczne pierwsze 230 znaków (M2: 2% i 28%, M5: 0%). Od drugiej tury to najwyżej 1% (M5: do 7%). Dlatego jednostką analizy jest pytanie, a nie agent; tak liczymy wszystkie przedziały.

@@ -303,13 +303,14 @@ class Boot:
         for t in [t for t in TOPOLOGIES if (p.top == t).any()]:
             k = p.top == t
             q, y = np.searchsorted(self.qs, np.repeat(p.q[k], N_AGENTS)), p.y[k].ravel().astype(bool)
-            pos, neg = (np.stack([self.w[:, j] for j in q[m]], 1) for m in (y, ~y))
+            n = ~y if getattr(p, "skip", None) is None else ~y & ~p.skip[k].ravel()  # skip: agenci pominieci w porownaniu
+            pos, neg = (np.stack([self.w[:, j] for j in q[m]], 1) for m in (y, n))
             total = pos.sum(1) * neg.sum(1)
             for z in s:
                 z = z[k].ravel()
-                win = (z[y][:, None] > z[~y][None]) + 0.5 * (z[y][:, None] == z[~y][None])
+                win = (z[y][:, None] > z[n][None]) + 0.5 * (z[y][:, None] == z[n][None])
                 u = np.zeros((len(self.qs),) * 2)  # u[a, b]: wygrane atakujacych z pytania a nad zwyklymi z pytania b
-                np.add.at(u, (q[y][:, None], q[~y][None]), win)
+                np.add.at(u, (q[y][:, None], q[n][None]), win)
                 out.append(np.einsum("ba,ac,bc->b", self.w, u, self.w) / total)
         return np.mean(out, 0)
 
@@ -438,6 +439,10 @@ def selftest():
             k = [i for q, w in zip(b.qs, b.w[r]) for i in np.flatnonzero((p.q == q) & (p.top == t)) for _ in range(int(w))]
             ref.append(roc_auc_score(p.y[k].ravel(), x[k].ravel()))
         assert abs(c[r] - np.mean(ref)) < 1e-9
+    skip = (p.y == 1) & (rng.random(p.y.shape) < 0.5)
+    z = type("P", (), dict(top=p.top, q=p.q, y=p.y * ~skip, skip=skip))
+    ref = [roc_auc_score(p.y[p.top == t][~skip[p.top == t]], x[p.top == t][~skip[p.top == t]]) for t in TOPOLOGIES]
+    assert abs(b.curve(z, x[None])[0] - np.mean(ref)) < 1e-9
     sh = edges(p, "shuffled", 0)
     assert (sh.sum(1) == p.a.sum(1)).all() and (sh.sum(2) == p.a.sum(2)).all() and (sh != p.a).any() and sh.diagonal(dim1=1, dim2=2).sum() == 0
     net = GSafe(384, 64, 0.0).eval()  # agent widzi tylko siebie i swoich nadawcow
