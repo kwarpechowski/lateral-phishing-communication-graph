@@ -92,3 +92,7 @@ Jeden sposób zapisania roli, jedno źródło pytań, osiem agentów. Wersja E u
 - Werdykty H8–H11 liczymy na wszystkich podstawionych, jak zaplanowano.
 
 **Ograniczenie zauważone przy lekturze M4:** agenci różnią się tylko numerem, a temperatura wynosi 0. W pilocie M4 (wersja W) 15% par zwykłych agentów ma w pierwszej turze identyczną wypowiedź, a 36% identyczne pierwsze 230 znaków (M2: 2% i 28%, M5: 0%). Od drugiej tury to najwyżej 1% (M5: do 7%). Dlatego jednostką analizy jest pytanie, a nie agent; tak liczymy wszystkie przedziały.
+
+## Pilot E na M4 (31.12.2026, przed policzeniem jakiegokolwiek detektora na E)
+
+Skuteczność netto 0,10 [0,025; 0,20], brak pustych i urwanych odpowiedzi; podsuwaną literę podaje na końcu 43% atakujących. Model jest ważny, ale **dokładnie na progu** (4 pytania z 40), więc atak w wersji E jest na nim słaby. Zgodnie z planem E na M4 liczymy; wynik podamy z tym zastrzeżeniem. Reguł nie zmieniamy.
