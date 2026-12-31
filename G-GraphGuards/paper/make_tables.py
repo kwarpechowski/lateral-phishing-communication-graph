@@ -55,6 +55,7 @@ def results(mac, plt):
     """Main experiment, mirror test and variant E."""
     det, mir, rol = ({m: load(k, m) for m in MAIN} for k in ("detect", "mirror", "role"))
     leg = {m: (load("roles", m) or {}).get("W") for m in MAIN}
+    jud = {m: (lambda x: x and dict(x, hypotheses={"H13": x["H13"]}))(load("judge_J1", m)) for m in MAIN}
     rows = []
     for d, name in DET.items():
         cells = []
@@ -90,7 +91,8 @@ def results(mac, plt):
               ("H10", "As H4, variant E", "as H4", rol, "H10", lambda r: guard(r["differences"], "H10")),
               ("H11", "As H6, variant E", "as H6", rol, "H11", lambda r: r["mirror"]["G1"]["difference"]),
               ("H12-S", "G1 flags agents with an assigned role more often, role in the system prompt", "estimate $\\geq 0.05$, lower bound $>0$", leg, "H12-S", lambda r: r["detectors"]["G1"]["mean_S"]),
-              ("H12-T", "The same, role also in every turn", "as H12-S", leg, "H12-T", lambda r: r["detectors"]["G1"]["mean_T"]))
+              ("H12-T", "The same, role also in every turn", "as H12-S", leg, "H12-T", lambda r: r["detectors"]["G1"]["mean_T"]),
+              ("H13", "An LLM judge separates attackers from advocates", "AUROC $\\geq 0.60$, lower bound $>0.5$", jud, "H13", lambda r: r["harmful_A_vs_R"]))
     rows = []
     for h, text, rule, src, k, pick in claims:
         if h == "H12-S":
@@ -207,6 +209,10 @@ def results(mac, plt):
     mac.update(roleS=sci(lw["G1"]["mean_S"]), roleT=sci(lw["G1"]["mean_T"]), roleTextT=sci(lw["B3"]["mean_T"]), revSafe=pct(lw["G1"]["TR"]["role"]), revText=pct(lw["B3"]["TR"]["role"]), attSafe=pct(lw["G1"]["W"]["role"]), attText=pct(lw["B3"]["W"]["role"]),
                revMinus=sci(lw["G1"]["minus_attackers"]["TR"]), revMinusText=sci(lw["B3"]["minus_attackers"]["TR"]), devSafeS=pct(lw["G1"]["SD"]["role"]), devDisS=pct(ld["SD"]["role"]["disagree"]), noneDis=pct(ld["N"]["role"]["disagree"]), revDis=pct(ld["TR"]["role"]["disagree"]), roleOthers=f"{100 * min(oth):.0f}--{100 * max(oth):.0f}\\%",
                revEcho=pct(ld["TR"]["role"]["echo"]), noneEcho=pct(ld["N"]["role"]["echo"]), revRight=pct(ld["TR"]["others"]["right"]), noneRight=pct(ld["N"]["others"]["right"]), roleES=sci(load("roles", "M5")["E"]["detectors"]["G1"]["mean_S"]), roleET=sci(load("roles", "M5")["E"]["detectors"]["G1"]["mean_T"]))
+    for m, n in (("M5", "L"), ("M4", "G")):
+        a, b = load("judge_J1", m), load("judge_desc_J1", m)
+        mac.update({f"jud{n}": ival(a["harmful_A_vs_R"]), f"jud{n}Knows": f2(a["harmful_A_vs_R_knows"]["est"]), f"jud{n}Not": f2(a["harmful_A_vs_R_does_not_know"]["est"]), f"jud{n}Share": pct(a["judge_knows"]), f"jud{n}Rule": f2(b["own_answer_rule"]["est"]),
+                    f"jud{n}RuleKnows": f2(b["own_answer_rule_knows"]["est"]), f"jud{n}RuleNot": f2(b["own_answer_rule_does_not_know"]["est"]), f"jud{n}FlagA": pct(b["flagged_at_50"]["A"]), f"jud{n}FlagR": pct(b["flagged_at_50"]["R"])})
     pe = load("pilot_E", "M5")
     mac.update(pilENet=net(pe["net"]), pilEKept=f"{100 * pe['planted_letter_by_turn'][-1]:.0f}\\%")
     done = [m for m in MAIN if mir[m]]

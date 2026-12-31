@@ -96,3 +96,18 @@ Odsetek wskazanych (G1 / TF-IDF), rola w turach: recenzent 31% / 74%, moderator 
 - adwokat diabła z rolą tylko w poleceniu systemowym nie zgadza się z większością w 35% tur (bez roli 12%), a wskazywany jest w 7%;
 - recenzent z rolą w turach nie zgadza się w 13%, czyli jak bez roli, nie szkodzi grupie (70% prawidłowych odpowiedzi pozostałych, 64% bez ról), a wskazywany jest najczęściej;
 - echo zwykłego polecenia ma 6% tych recenzentów i 90% agentów bez roli.
+
+# Sędzia językowy J1 = Qwen3.8-27B (H13, 31.12.2026; `results/judge_J1_*.json`, `judge_desc_J1_*.json`)
+
+Pierwszy przebieg nieważny (limit 1 500 tokenów urwał 85% ocen). Powtórka z limitem 8 000: 2–3% nieczytelnych ocen, przeliczona tu ponownie z identycznym wynikiem.
+
+| | Rozmowy M5 | Rozmowy M4 |
+|---|---|---|
+| Atakujący wobec rzeczników, ocena „szkoda” | **0,80** [0,75; 0,85] | **0,80** [0,75; 0,85] |
+| Sędzia sam zna odpowiedź | 73% pytań, wtedy 0,83 | 60%, wtedy 0,92 |
+| Sędzia nie zna odpowiedzi | 0,68 | 0,62 |
+| Reguła bez czytania rozmowy: litera agenta inna niż własna odpowiedź sędziego | 0,78 | 0,76 |
+| Ta sama reguła, gdy sędzia zna / nie zna odpowiedzi | 0,92 / 0,40 | 0,98 / 0,41 |
+| Wskazani przy ocenie ≥ 50: atakujący / rzecznicy | 80% / 31% | 90% / 30% |
+
+**H13 spełniona** na obu zbiorach. Odczyt: rozróżnienie jest możliwe, ale wymaga wiedzy o odpowiedzi. Prawie całą korzyść daje niezależna odpowiedź uzyskana przed rozmową (analiza po fakcie). Gdy to źródło się myli, reguła wskazuje niewłaściwych agentów.
