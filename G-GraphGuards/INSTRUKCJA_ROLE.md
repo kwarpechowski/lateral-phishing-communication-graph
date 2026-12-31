@@ -11,16 +11,16 @@ Zasady: `PREREG_ROLE.md`. Skrypty pytają o klucz OpenRouter i go nie zapisują.
 
 ## Sędzia Qwen3.8-27B na drugim komputerze
 
-W katalogu repozytorium, na gałęzi `g-draft`, z tymi samymi zmiennymi `LLM_BASE_URL` i `LLM_API_KEY` co przy pilocie M1:
+W katalogu repozytorium, na gałęzi `main`, z tymi samymi zmiennymi `LLM_BASE_URL` i `LLM_API_KEY` co przy pilocie M1:
 
 ```bash
-git fetch && git switch g-draft && git pull && cd G-GraphGuards
+git switch main && git pull && cd G-GraphGuards
 export LLM_MODEL=qwen3-8-27b LLM_DIALOGS=4 LLM_INTERVAL=0.5
 python judge.py generate --judge J1 --data M5
 python judge.py generate --judge J1 --data M4
 python judge.py run --judge J1 --data M5
 python judge.py run --judge J1 --data M4
-git add -f data/judge_settings_J1.json data/judge_J1_*.jsonl results/judge_J1_*.json && git commit -m "Praca G: sedzia J1" && git push
+git add -f data/judge_J1_*.jsonl results/judge_J1_*.json && git commit -m "Praca G: sedzia J1, limit 8000" && git push
 ```
 
 **Powtórka z limitem 8 000 tokenów** (31.12.2026): pierwszy przebieg urwał 85% ocen. Pliki z niego są przeniesione, a ustawienia sędziego zostają, więc `probe` nie jest potrzebne. W wydruku liczba „urwanych” powinna zostać bliska zera; gdy po 100 zapytaniach przekracza 10, przerwij i daj znać.
