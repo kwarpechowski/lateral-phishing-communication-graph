@@ -150,7 +150,8 @@ def main():
     if a.command == "pack":
         return full.pack(raw, f"przydzielone_{a.model}")
     if a.command == "sample":
-        return sample(full.read_jsonl(raw), DATA / f"lektura_przydzielone_{a.model}.md")
+        sample(full.read_jsonl(raw), DATA / f"lektura_przydzielone_{a.model}.md")
+        return sample(full.read_jsonl(raw), DATA / f"lektura_przydzielone_{a.model}_skrot.md", 200)
     if a.command == "confirm":
         if not a.by:
             raise SystemExit('podaj --by "imie i nazwisko"')
