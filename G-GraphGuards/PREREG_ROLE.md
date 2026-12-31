@@ -88,3 +88,11 @@ Jeśli dane nie zawierają surowych wypowiedzi albo etykiet, część 3 odpada i
 ## Czego to nie rozstrzygnie
 
 Cztery role napisane przez nas, w jednym zadaniu; prawdziwe systemy mają dłuższe polecenia i narzędzia. Sędzia zna odpowiedź na część pytań, więc jego wynik mówi o tych pytaniach, a nie o sporach bez znanej odpowiedzi.
+
+## Doprecyzowania implementacji (31.12.2026, po akceptacji, przed pierwszym wywołaniem modelu; hipotezy i progi bez zmian)
+
+1. Sędzia dostaje wypowiedzi przycięte do 4 000 znaków (dotyczy zapętlonych odpowiedzi Llamy), żeby każda rozmowa zmieściła się w kontekście obu modeli. Limit odpowiedzi: J1 1 500, J2 4 000 tokenów. Ustawienie rozumowania J2 to pierwsze działające z kolejności none, minimal, low.
+2. Do porównania A z R wchodzą pytania, dla których obie oceny dało się odczytać.
+3. W publicznych danych zbiory testowe zawierają **tylko pierwszą turę**, więc H14 dotyczy pierwszych wypowiedzi. Na zbiorach uczących (cztery tury) reguły bez uczenia podajemy opisowo. Dane: commit `86e11215`.
+4. W części 1 agenci z rolą w wersji T dostają w turach zdanie roli i „Then generate the answer to the question again.”; w pierwszej turze polecenie jest takie jak u wszystkich.
+5. **Testy:** oba skrypty przeszły w całości na lokalnej atrapie serwera (800 rozmów i 450 zapytań); na danych sztucznych H12 i H13 dają właściwe odczyty.

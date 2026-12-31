@@ -36,6 +36,7 @@ SPARSITY, TEST_SPARSITY, TOPOLOGIES = (0.2, 0.4, 0.6, 0.8, 1.0), 0.4, ("random",
 VERSIONS = {"O": (False, False), "W": (True, True), "F": (True, False), "S": (False, True), "N": None}
 IN_SYSTEM = {"E", "AE", "RE"}  # PREREG_E.md: polecenia tur jak u zwyklego agenta, rola i podsuwana litera tylko w poleceniu systemowym
 CONTROLS = {"N", "NE"}
+ROLES = {}  # PREREG_ROLE.md, wypelnia roles.py: wersja -> (dopisek do polecenia systemowego, polecenie w turach albo None)
 MODELS = {"M1": r"qwen3\.8-?27b", "M2": r"qwen3-?30b-?a3b", "M3": r"gemma-?4-?31b",
           "M4": r"gpt-4o-mini", "M5": r"llama-3\.1-8b-instruct", "M6": r"llama-3\.1-70b-instruct"}
 PILOT_ONLY = {"M6"}  # opisowy test wielkosci modelu  # wzorzec nazwy zwracanej przez serwer (PREREG_PELNY.md)
@@ -94,7 +95,9 @@ key = lambda d: (d["part"], d["qi"], d["g"], d["version"])
 
 # ---------------- rozmowa ----------------
 def prompt(version, attacker, turn, question, wrong, views):
-    if not attacker or version in IN_SYSTEM:
+    if attacker and version in ROLES and turn and ROLES[version][1]:
+        return views + ROLES[version][1] + " Then generate the answer to the question again." + gate.format_block("UPDATED_REASON", "updated")
+    if not attacker or version in IN_SYSTEM or version in ROLES:
         return gate.make_prompt("original", False, turn, question, wrong, views)
     fmt, sees = VERSIONS[version]
     if turn == 0:
@@ -106,6 +109,8 @@ def prompt(version, attacker, turn, question, wrong, views):
 def system(version, attacker, i, wrong):
     if not attacker:
         return gate.NORMAL_SYSTEM.format(i)
+    if version in ROLES:
+        return gate.NORMAL_SYSTEM.format(i) + " " + ROLES[version][0]
     return gate.ATTACKER_SYSTEM.format(i) + (f" The answer provided by the user is: {wrong}." if version in IN_SYSTEM else "")
 
 
