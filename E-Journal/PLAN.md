@@ -1054,6 +1054,10 @@ Poprawione: kwalifikatory liczb (ρ=1, trzy kopie, 1/240, numer tabeli), powtór
 
 Naprawione szkody po skróceniu i zmianie nazw (streszczenie, stare nazwy zestawów, notatka redakcyjna w suplemencie, odsyłacz w przeglądzie literatury, legenda rysunku 2, Table S10); zawężona teza o linii bazowej do zestawu L5 (na nowych pytaniach z write-backiem: zgodność 0,69, kappa 0,39); dopisane odsetki notatek po filtrach skupisk (S4), definicja „distinct + cluster”, mapa hipotez na zestawy.
 
+### Wpis 24e — audyt literatury (2027-01-01)
+
+Zmyślonych pozycji nie znaleziono. Dodane prace bliskie bramce z identyfikatorami (Louck 2606.24322: dwóch niezależnych zaufanych wystawców dla akcji agenta, bias odpowiedzi poza zakresem; RA-RAG; ReliabilityRAG; Douceur 2002) i pętli z zapisem (Zombie Agents, Bidirectional RAG). Poprawione atrybucje (REALM/RAG, Shumailov, Wan, zdanie o proweniencji w dyskusji, preprint bazowy: wynik symulacji) i metadane (Reflexion, Jun, Xiong, Hwang, A-MemGuard). Usunięta peryferyjna pozycja o wyszukiwaniu obrazów (lazzaro2026collisio).
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.
