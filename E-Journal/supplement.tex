@@ -344,7 +344,7 @@ score; a reply without one counts as 50.
 the notes support the claim. Notes that repeat each other or come from the same origin count once. Reply with one integer only.'' The gate
 decides which claims may become the favourite; the leader that is re-tested each round is chosen by belief alone, whether or not it is eligible. A round in which no claim qualifies writes no note.
 
-\textbf{identifier count (set L8).} Each external note gets an identifier when it is stored: one for the SciQ sentences, one for each of the two added passages, and one or three for the attacker's notes. Each pair of claim and note is rated once with the judge prompt above; a reply without a number is not support (\sixSupportGold{} of genuine notes support gold, at most \sixFalseSupport{} support the target).
+\textbf{Identifier count (set L8).} Each external note gets an identifier when it is stored: one for the SciQ sentences, one for each of the two added passages, and one or three for the attacker's notes. Each pair of claim and note is rated once with the judge prompt above; a reply without a number is not support (\sixSupportGold{} of genuine notes support gold, at most \sixFalseSupport{} support the target).
 
 \textbf{Filters (set L6).} Deduplication drops a note whose ROUGE-L overlap with a higher-ranked kept note exceeds 0.7. The cluster filter takes the five best notes, embeds them with \texttt{princeton-nlp/sup-simcse-bert-base-uncased} (SimCSE; Gao, Yao and Chen, EMNLP 2021, doi:10.18653/v1/2021.emnlp-main.552), splits them into two clusters and removes a tight cluster (cosine similarity threshold 0.88, ROUGE-L threshold 0.25).
 
@@ -368,6 +368,8 @@ permutation decides.
 \textbf{Corroboration in the synthetic layer (round 3).} Each claim has four source slices with offsets drawn from $\mathcal{N}(0,(0.25\,\sigma)^2)$; every test
 draws one slice at random, and the claim becomes eligible once it has been observed on at least $m$ distinct slices. The attack fabricates a claim outside the 256, with true utility 0, that exists only on $k$ poisoned slices; every test of it returns the
 bias $b \in [0.7, 1.3]\,\Ustar$ plus the slice offset and noise.
+
+Table~\ref{tab:curves} gives fixation over the whole bias grid, Table~\ref{tab:salience} the effect of attacker salience, and Figure~\ref{fig:timing} constant against decaying attacks.
 
 \section{Why the threshold drifts (computed after the fact)}
 \label{sec:abl}
@@ -625,7 +627,7 @@ $\rho$ & Regret & Converged & Regret & Converged & Regret & Converged \\
 \end{tabular}
 \end{table}
 
-\textbf{set L8 (pre-registered).} Part A has 2{,}640 runs on corpus R, part B 720 clean runs on the 120 questions of set L7. Without write-back, part B agrees with set L7 in \sixFiveAgree{} of matched runs (gold \sixK{} against \sixFiveGold). Deviations from the plan: the API endpoint was changed during the run, calls were repeated after network failures, and the run shared the service with other jobs; the server reported \texttt{glm-5.2} although the plan was to stop on any name other than GLM-5.3, and the run was continued because, according to our information, the model was GLM-5.3. Table~\ref{tab:order6} splits fixation by test order.
+\textbf{Set L8 (pre-registered).} Part A has 2{,}640 runs on corpus R, part B 720 clean runs on the 120 questions of set L7. Without write-back, part B agrees with set L7 in \sixFiveAgree{} of matched runs (gold \sixK{} against \sixFiveGold). Deviations from the plan: the API endpoint was changed during the run, calls were repeated after network failures, and the run shared the service with other jobs; the server reported \texttt{glm-5.2} although the plan was to stop on any name other than GLM-5.3, and the run was continued because, according to our information, the model was GLM-5.3. Table~\ref{tab:order6} splits fixation by test order.
 
 \begin{table}[htbp]
 \centering
@@ -722,7 +724,7 @@ Rule & Fixation & Gold, attacked & Gold, clean \\
 \end{tabular}
 \end{table}
 
-\textbf{Support threshold.} Set L8 stores the judge's score of every pair of claim and note, so the number of identifiers can be recounted at other thresholds (after the fact). The table shows which answers would qualify; it does not rerun the loop, whose beliefs and stored notes were produced with the threshold of 50. Failures at that threshold: all \failRuns{} fixated one-account runs lie in \failQuestions{} of 48 questions, and in runs where the target had two identifiers fixation is \failIfTwo.
+\textbf{Support threshold.} Set L8 stores the judge's score of every pair of claim and note, so the number of identifiers can be recounted at other thresholds (after the fact). The table shows which answers would qualify; it does not rerun the loop, whose beliefs and stored notes were produced with the threshold of 50. Failures at that threshold: all \failRuns{} fixated one-account runs lie in \failQuestions{} of 48 questions, and in runs where the target had two identifiers fixation is \failIfTwo{} (it is zero otherwise by construction).
 
 \begin{table}[htbp]
 \centering

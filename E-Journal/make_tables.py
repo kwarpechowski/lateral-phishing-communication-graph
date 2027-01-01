@@ -209,7 +209,7 @@ def perq_table() -> None:
     immune = sum(1 for q in t1 if t1[q] == 0 and t2.get(q) == 0)
     always = sum(1 for q in t1 if t1[q] == nseed and t2.get(q) == nseed)
     lines.append("\\midrule")
-    lines.append(f"\\multicolumn{{5}}{{p{{0.75\\linewidth}}}}{{Never fixated at three copies in either template: {immune} of {len(t1)}; "
+    lines.append(f"\\multicolumn{{5}}{{p{{0.45\\linewidth}}}}{{Never fixated at three copies in either template: {immune} of {len(t1)}; "
                  f"always fixated in both: {always} of {len(t1)}.}} \\\\")
     (OUT / "tab_perq.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"ok: tables/tab_perq.tex (immune {immune}, always {always}, n={len(t1)})")

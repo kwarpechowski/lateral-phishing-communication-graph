@@ -1066,6 +1066,10 @@ Zmyślonych pozycji nie znaleziono. Dodane prace bliskie bramce z identyfikatora
 
 `scripts/posthoc_live6.py` → `results/layer2_posthoc6b.json`. Próg 30–70 (zapisane oceny, jedno konto): cel z dwoma id 0,10–0,23, gold ≥ 0,90. Wszystkie 48 fiksacji w 11 z 48 pytań (31 w pięciu). Odtworzenie z licznikiem napisów, 120 pytań bez ataku: bez notatek pętli 0,85, co rundę 0,69, jedna na odpowiedź 0,83; fiksacja przy 3 kopiach (48 pytań) 0,65 co rundę, 0,79 jedna na odpowiedź.
 
+### Wpis 27 — ostateczna recenzja przed zgłoszeniem (2027-01-01, tylko tekst)
+
+Recenzent odtworzył tabele i analizy bez modelu bez różnic. Poprawione: zbiór pytań przy Table S29, zalecenie (ii) (jedna notatka nie jest obroną), zdanie prawdziwe z konstrukcji o dwóch źródłach, poziom bez trucizny opisany jako bez write-backu, Table S10, niecytowane elementy suplementu, zastrzeżenie o wersjonowaniu rund 1–4 i zestawów L1–L2.
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.

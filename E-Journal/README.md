@@ -7,7 +7,7 @@ Wersja konferencyjna (`E-Conference/`, IEEEtran) usunięta 19.12.2026.
 
 ## Stan (01.01.2027)
 
-Artykuł: `main.tex`, 13 stron (19 przy \linespread{1.667}, po przeniesieniu materiału do sekcji S7 suplementu) plus suplement (`supplement.tex`), kompiluje się (`tectonic main.tex`). Wszystkie liczby w tekście
+Artykuł: `main.tex`, 14 stron w PDF razem z highlights (20 przy \linespread{1.667}) plus suplement (`supplement.tex`), kompiluje się (`tectonic main.tex`). Wszystkie liczby w tekście
 pochodzą z tabel i makr generowanych przez `make_tables.py` z plików wyników.
 
 | Runda | Hipotezy | Runy | Kluczowy wynik |
@@ -61,8 +61,6 @@ python code/run_ablation_salience.py   # tabela S14
 python code/run_check_gate_decay.py    # tabela S17 i kontrola bramki
 python code/layer2/analyze_live_posthoc6.py   # tabele S20, S21 (bez wywołań modelu)
 python code/fig9_round5.py && python code/fig10_live_loop.py   # rysunki 1 i 2
-python code/layer2/analyze_live6.py   # werdykty LIVE 6 (bez wywołań modelu)
-python code/layer2/analyze_live6.py   # werdykty LIVE 6 (bez wywołań modelu)
 python code/layer2/analyze_live6.py   # werdykty LIVE 6 (bez wywołań modelu)
 python make_tables.py              # tabele i makra
 tectonic main.tex                  # artykuł
