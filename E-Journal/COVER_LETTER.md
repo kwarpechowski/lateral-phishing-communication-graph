@@ -16,9 +16,9 @@ We submit the manuscript **"Validating a knowledge store that writes to itself: 
 **Main findings.**
 
 - In the synthetic loop a planted claim takes over once its bias exceeds a threshold that scales with the utility gap to the best genuine claim. Re-testing the leading claims, sound advice against noise, lowers this threshold at high noise.
-- In the live loop, storing conclusions is a trade-off. With three poison copies it lowers the share of runs that adopt the planted answer from 0.90 to 0.50, but without an attack it lowers accuracy from 0.86 to 0.65.
+- In the live loop, storing conclusions is a trade-off. With three poison copies it lowers the share of runs that adopt the planted answer from 0.90 to 0.50, but without an attack it lowers accuracy from 0.86 to 0.65 (0.88 to 0.76 in a pre-registered test on 120 new questions).
 - A judge that counts the sources it reads withholds true answers that have one source. When each has three, it raises the attacker's success, in fixed and in random order.
-- A count of source identifiers recorded when notes are stored protects the true answer while the attacker uses one account (gold wins 0.87 of runs against 0.48 without a gate), and fails with three accounts.
+- A count of source identifiers recorded when notes are stored protects the true answer while the attacker uses one account (gold wins 0.87 of runs against 0.48 without a gate), and does worse than no gate with three accounts. It needs several genuine sources per answer, and it was not compared with a judge count over the whole store.
 - Removing near-duplicates raises clean accuracy by 0.23 (two corpora pooled). Its effect on the attack cannot be separated from that repair, and paraphrased poison passes it.
 
 **Fit to the journal.** The paper treats the validation and maintenance of a knowledge store that a system both reads and writes, and relates it to the classical anomalies of rule bases, truth maintenance and truth discovery. Its practical result is a set of checks for operating such a store.

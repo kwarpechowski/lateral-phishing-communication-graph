@@ -642,11 +642,11 @@ def posthoc2_table() -> None:
     Liczby z analyze_live_posthoc2.py (results/layer2_live_posthoc2.json)."""
     d = json.loads((HERE / "results" / "layer2_live_posthoc2.json").read_text(encoding="utf-8"))
     ci = lambda r: f"{r['est']:+.2f} [{r['ci'][0]:+.2f}, {r['ci'][1]:+.2f}]"
-    names = [("C1", "Third run: fixed order, write-back"), ("C2", "Third run: random order, write-back"),
-             ("C3", "Third run: random order, no write-back"), ("L4S", "Fourth run: no filter, SciQ"),
-             ("L4R", "Fourth run: no filter, redundant corpus")]
+    names = [("C1", "Third set: fixed order, write-back"), ("C2", "Third set: random order, write-back"),
+             ("C3", "Third set: random order, no write-back"), ("L4S", "Fourth set: no filter, SciQ"),
+             ("L4R", "Fourth set: no filter, redundant corpus")]
     v = json.loads((HERE / "results" / "layer2_live5_summary.json").read_text(encoding="utf-8"))["rho"]
-    head = ["\\multicolumn{4}{l}{\\emph{Fifth run: 120 new questions, one copy pre-registered}} \\\\",
+    head = ["\\multicolumn{4}{l}{\\emph{Fifth set: 120 new questions, one copy pre-registered}} \\\\",
             f"Random order, no write-back & {ci(v['P1'])} & -- & {ci(v['P3'])} \\\\",
             f"Random order, write-back & {ci(v['E1'])} & -- & -- \\\\", "\\midrule",
             "\\multicolumn{4}{l}{\\emph{Earlier runs: 48 questions, exploratory}} \\\\"]
@@ -854,9 +854,9 @@ def kbs_macros() -> None:
            "R_D1": "Redundant, paraphrased: deduplication", "R_D2": "Redundant, paraphrased: cluster filter", "R_D3": "Redundant, paraphrased: distinct + cluster"}
     (OUT / "tab_net.tex").write_text("\n".join(f"{n} & {ch(f[k]['drop_poison'])} & {ch(f[k]['drop_clean'])} & {ch(f[k]['net'])} \\\\" for k, n in lab.items()) + "\n",
                                     encoding="utf-8")
-    lab = [("Third run, write-back", "L3_C2_", (0, 1, 2, 3)), ("Third run, no write-back", "L3_C3_", (0, 1, 2, 3))]
+    lab = [("Third set, write-back", "L3_C2_", (0, 1, 2, 3)), ("Third set, no write-back", "L3_C3_", (0, 1, 2, 3))]
     rows = [(n if k == ks[0] else "", k, c[f"{pre}{k}"]) for n, pre, ks in lab for k in ks]
-    rows += [("Fifth run, no write-back", 0, c["L5_K"]), ("", 1, c["L5_P1"]), ("", 3, c["L5_P3"]), ("Fifth run, write-back", 1, c["L5_E1"])]
+    rows += [("Fifth set, no write-back", 0, c["L5_K"]), ("", 1, c["L5_P1"]), ("", 3, c["L5_P3"]), ("Fifth set, write-back", 1, c["L5_E1"])]
     (OUT / "tab_counter.tex").write_text("\n".join(
         f"{n} & {k} & {r['judge']['est']:.2f} & {r['counter']['est']:.2f} & {r['gold_judge']:.2f} & {r['gold_counter']:.2f} & {r['agree']:.2f} & {r['kappa']:.2f} & {r['other_ties']['fixated']:.2f} & {r['other_ties']['gold']:.2f} \\\\"
         for n, k, r in rows) + "\n", encoding="utf-8")
@@ -889,8 +889,18 @@ def live6_tables() -> None:
     for pre, name, copies, gates in lab:
         for i, g in enumerate(gates):
             c = cells[f"{pre}_{g}"]
-            lines.append(f"{name if i == 0 else ''} & {gate[g]} & {ci(c['fixation'], '.2f') if copies else '--'} & {ci(c['gold'], '.2f')} & "
-                         + (f"{c['runs_with_abstention']:.2f}" if g != "N" else "--") + " \\\\")
+            lines.append(f"{name if i == 0 else ''} & {gate[g]} & {ci(c['fixation'], '.2f')} & {ci(c['gold'], '.2f')} & "
+                         + (f"{c['runs_with_abstention']:.2f} & {c['final_abstain']:.2f}" if g != "N" else "-- & --") + " \\\\")
+    def net(g, key):  # po fakcie: (bramka - brak) pod atakiem jednego konta minus to samo bez ataku, po pytaniach
+        m = {}
+        for sign, pairs in ((1, (("A1", 0.5), ("A3", 0.5))), (-1, (("A0", 1.0),))):
+            for pre, w in pairs:
+                for k, r in by[f"{pre}_{g}"].items():
+                    m.setdefault(k[0], []).append(sign * w * (float(bool(r[key])) - float(bool(by[f"{pre}_N"][k][key]))) / 5)
+        v = [sum(x) for x in m.values()]
+        lo, hi = cluster_ci({k: [sum(x)] for k, x in m.items()}, B=10000)
+        return {"est": sum(v) / len(v), "ci": [lo, hi]}
+
     (OUT / "tab_live6.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
     extra = [sum(y is not None for v in r["note_scores"] for y in v) + sum(y is None for v in r["note_scores"] for y in v)
              for r in d["runs"] if "note_scores" in r]
@@ -916,6 +926,9 @@ def live6_tables() -> None:
          "sixSupportGold": f2(n["A1_M"]["genuine_support_gold"]),
          "sixFalseSupport": f2(max(n[c]["genuine_support_target"] for c in n)),
          "sixTargetTwo": f2((n["A1_M"]["runs_target_two_sources"] + n["A3_M"]["runs_target_two_sources"]) / 2),
+         "sixNetFixM": ci(net("M", "fixated")), "sixNetGoldM": ci(net("M", "gold_correct")),
+         "sixNetFixJ": ci(net("J", "fixated")), "sixNetGoldJ": ci(net("J", "gold_correct")),
+         "sixCleanGoldJ": f2(cells["A0_J"]["gold"]["est"]),
          "sixExtraCalls": f"{sum(extra) / len(extra):.0f}", "sixExtraMax": max(extra)}
     (OUT / "macros_live6.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()) + "\n", encoding="utf-8")
     print("ok: tab_live6.tex, macros_live6.tex", m)
