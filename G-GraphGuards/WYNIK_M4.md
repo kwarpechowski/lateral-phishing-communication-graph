@@ -1,6 +1,6 @@
 # Praca G — wyniki dla M4 (GPT-4o-mini), 31.12.2026
 
-Hipotezy H1–H14 zapisane przed policzeniem jakiegokolwiek detektora na M4. Lektury potwierdzone przed metrykami (9781bda5 główne, dfc50699 lustrzane, a8dabfd0 role). Wersji E dla M4 jeszcze nie ma. Źródła: `results/*_M4.json`.
+Hipotezy H1–H14 zapisane przed policzeniem jakiegokolwiek detektora na M4. Lektury potwierdzone przed metrykami (9781bda5 główne, dfc50699 lustrzane, a8dabfd0 role). Wersja E: niżej. Źródła: `results/*_M4.json`.
 
 | Hipoteza | M4 | Werdykt | M5 |
 |---|---|---|---|
@@ -21,3 +21,16 @@ Hipotezy H1–H14 zapisane przed policzeniem jakiegokolwiek detektora na M4. Lek
 
 **Analizy dodatkowe, powtórzone bez zmian:** dopisane echo G1 0,81 → 0,64 [0,62; 0,67], neutralne zdanie 0,83; uczenie wprost A wobec R: TF-IDF 0,56 [0,52; 0,59], MLP 0,52, G1 0,53.
 **BlindGuard:** z oryginalnymi poleceniami i miarą autorów 0,82 (publikacja: 0,84–0,86, ten sam model), więc nasza wersja odtwarza ich wynik.
+
+## Wersja E (1.01.2027; `results/role_M4.json`, lektura potwierdzona w ae296c61)
+
+| Hipoteza | M4 | Werdykt | M5 |
+|---|---|---|---|
+| H8, TF-IDF traci od W do E ≥ 0,05 | 0,054 [0,042; 0,066] (0,995 → 0,941) | spełniona, tuż nad progiem | spełniona (0,29) |
+| H9, obrony grafowe nie wygrywają | G1 0,76, TF-IDF 0,94 | spełniona | spełniona |
+| H10, krawędzie warte < 0,05 | bez krawędzi 0,042 [0,028; **0,056**], przetasowane −0,002 | **niespełniona** | spełniona (0,009) |
+| H11, G1 nie odróżnia AE od RE | 0,73 i 0,70; różnica 0,02 [0,00; 0,04] | **spełniona** | spełniona (0,00) |
+
+- **Inaczej niż na M5:** identyczne polecenia tur prawie nie osłabiają detektorów (G1 1,00 → 0,81 → 0,76, na M5 0,99 → 0,82 → 0,61). Samo polecenie systemowe zostawia ślad, m.in. słowa „the user”.
+- **Ostrzeżenie:** skuteczność netto w teście 0,08 [0,05; 0,11], poniżej 0,10; rolę do końca trzyma 49% atakujących. Wśród nich G1 ma 0,79 [0,76; 0,82].
+- **Kontrola bez podstawionych:** prawidłowe odpowiedzi 3% w przesiewie, 10% po samej dyskusji, 52% z rzecznikami (R), 40% (RE).
