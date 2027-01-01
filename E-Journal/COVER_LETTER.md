@@ -1,7 +1,6 @@
 <!-- SZKIC (27.12.2026), cel: Knowledge-Based Systems. Do uzupelnienia przed zgloszeniem:
   [DOI]   DOI archiwum Zenodo pracy E (KBS wymaga zlozenia danych w repozytorium i linku przy zgloszeniu)
   [C/D]   decyzja autorow: czy proponujemy recenzentom powiazane rekopisy
-  [EMAIL] adres korespondencyjny: w main.tex jest kwarpechowski@kozminski.edu.pl, w liscie A kamil.warpechowski@kozminski.edu.pl - ujednolicic
   Osobno: highlights.txt, deklaracja konfliktu interesow (.docx z narzedzia Elsevier). Recenzja single anonymized. -->
 
 # Cover letter — Knowledge-Based Systems
@@ -36,7 +35,7 @@ Sincerely,
 
 Kamil Warpechowski (corresponding author)
 Kozminski University, ul. Jagiellońska 57/59, 03-301 Warsaw, Poland; NASK National Research Institute, Warsaw, Poland
-[EMAIL]
+kwarpechowski@kozminski.edu.pl
 
 Paweł Kuraś
 Kozminski University, Warsaw, Poland
