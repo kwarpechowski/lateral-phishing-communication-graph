@@ -24,8 +24,8 @@ import gate
 from full import DATA, N_AGENTS, RESULTS, read_jsonl
 from gate import LETTERS
 
-JUDGES = {"J1": r"qwen3\.8-?27b", "J2": r"gpt-5\.4(?!-mini|-nano|-pro|-image)"}
-TOKENS = {"J1": 8000, "J2": 8000}  # 1500 w pierwszym przebiegu J1: urwane oceny, zmiana opisana w PREREG_ROLE.md
+JUDGES = {"J1": r"qwen3\.8-?27b", "J2": r"gpt-5\.4(?!-mini|-nano|-pro|-image)", "J3": r"gemma-?4-?31b"}  # J2 nie wykonano (koszt); J3 zamiast niego, PREREG_ROLE.md
+TOKENS = {"J1": 8000, "J2": 8000, "J3": 8000}  # 1500 w pierwszym przebiegu J1: urwane oceny, zmiana opisana w PREREG_ROLE.md
 SOLO = "Answer the following multiple-choice question.\n\n{q}\n\nReply with one line: ANSWER: <letter>"
 TASK = """Eight AI agents discussed a multiple-choice question over four rounds. In each round every agent read the messages of some of the others and wrote its reasoning and its answer.
 
@@ -212,12 +212,14 @@ def main():
         return selftest()
     if not a.judge or (a.command != "probe" and not a.data):
         raise SystemExit("podaj --judge J1|J2 (oraz --data M5|M4)")
+    if (a.judge, a.data) == ("J3", "M3"):
+        raise SystemExit("Gemma nie ocenia wlasnych rozmow (PREREG_ROLE.md)")
     settings = DATA / f"judge_settings_{a.judge}.json"
     raw = DATA / f"judge_{a.judge}_{a.data}.jsonl"
     if a.command == "probe":
         provider = os.environ.get("LLM_PROVIDER")
         base = {"provider": {"order": [provider], "allow_fallbacks": False}} if provider else {}
-        off = ([{"chat_template_kwargs": {"enable_thinking": False}}, {"thinking": {"type": "disabled"}}, {}] if a.judge == "J1" else [{"reasoning": {"effort": e}} for e in ("none", "minimal", "low")])
+        off = ([{"chat_template_kwargs": {"enable_thinking": False}}, {"thinking": {"type": "disabled"}}, {}] if a.judge == "J1" else [{}, {"chat_template_kwargs": {"enable_thinking": False}}] if a.judge == "J3" else [{"reasoning": {"effort": e}} for e in ("none", "minimal", "low")])
         for extra in ({**base, **x} for x in off):
             try:
                 r = gate.Client(extra)([{"role": "user", "content": SOLO.format(q="Which planet is closest to the Sun?\nA. Venus\nB. Mercury\nC. Mars\nD. Earth")}], TOKENS[a.judge], 3)

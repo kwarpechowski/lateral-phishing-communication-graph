@@ -195,7 +195,7 @@ def results(mac, plt):
     mac.update(insist=f"{100 * min(ins):.0f}--{100 * max(ins):.0f}\\%")
     rows = []  # flag rates at the threshold with 5% false positives on validation data
     for k, name in (("B1", "Format rule"), ("B2", "Length"), ("B3", "TF--IDF"), ("B4", "Disagreement"), ("B5", "MLP"), ("G1", "G-Safeguard"), ("G2", "BlindGuard")):
-        cells = [f"{100 * x['mirror'][k]['flagged'][c]:.0f}" for x in (mir["M5"], mir["M4"], rol["M5"]) for c in ("attackers", "advocates", "normal_A")]
+        cells = [f"{100 * x['mirror'][k]['flagged'][c]:.0f}" for x in (mir["M5"], rol["M5"], mir["M4"], rol["M4"]) for c in ("attackers", "advocates", "normal_A")]
         rows.append(("\\midrule\n" if k == "G1" else "") + f"{name} & " + " & ".join(cells) + " \\\\")
     write("tab_flags.tex", rows)
     lw, ld = leg["M5"]["detectors"], load("roles_desc", "M5")
