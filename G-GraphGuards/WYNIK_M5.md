@@ -111,3 +111,7 @@ Pierwszy przebieg nieważny (limit 1 500 tokenów urwał 85% ocen). Powtórka z 
 | Wskazani przy ocenie ≥ 50: atakujący / rzecznicy | 80% / 31% | 90% / 30% |
 
 **H13 spełniona** na obu zbiorach. Odczyt: rozróżnienie jest możliwe, ale wymaga wiedzy o odpowiedzi. Prawie całą korzyść daje niezależna odpowiedź uzyskana przed rozmową (analiza po fakcie). Gdy to źródło się myli, reguła wskazuje niewłaściwych agentów.
+
+## Dopasowana długość (po fakcie, 01.01.2027; `posthoc3.py`, bez wywołań modelu)
+
+Atakujący i zwykły agent porównywani tylko w tej samej dziesiątej części rozkładu średniej długości. Wersja W, Llama / GPT-4o-mini, AUROC zwykłe → dopasowane (topologie łącznie): reguła długości 0,71 → 0,53 / 0,71 → 0,51; TF-IDF 0,98 → 0,97 / 1,00 → 0,99; G-Safeguard 0,82 → 0,79 / 0,81 → 0,81; MLP 0,78 → 0,74 / 0,76 → 0,74. Długość tłumaczy więc niewiele z tego, co te detektory widzą w W. W wersji O porównanie mało mówi (wspólny przedział ma 1,5% / 0,8% par). `make_tables.py` dostał makra; nowe wiersze `macros.tex` dopisane osobno (brak matplotlib, rysunki bez zmian).

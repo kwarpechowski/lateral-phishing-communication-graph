@@ -284,6 +284,11 @@ def main():
     import matplotlib.pyplot as plt
     plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "pdf.fonttype": 42})
     results(mac, plt)
+    for m, who in (("M5", "Llama"), ("M4", "Gpt")):  # analiza po fakcie (posthoc3.py): dopasowana dlugosc
+        d = load("posthoc3_length", m)["versions"]
+        for det, name in (("B2", "Len"), ("B3", "Tfidf"), ("B5", "Mlp"), ("G1", "Safe")):
+            mac[f"{who}Match{name}Plain"], mac[f"{who}Match{name}"] = f2(d["W"][det]["plain"]), f2(d["W"][det]["matched"])
+        mac[f"{who}MatchPairsO"] = f"{100 * d['O']['pairs_kept']:.1f}"
     write("macros.tex", [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in mac.items()])
     fig, ax = plt.subplots(1, 4, figsize=(7.1, 2.15), sharey=True, gridspec_kw=dict(width_ratios=[1.25, 1, 1, 1], wspace=0.12))
     pos, col = np.arange(len(NAMES))[::-1], {"O": "#b2182b", "W": "#2166ac"}
