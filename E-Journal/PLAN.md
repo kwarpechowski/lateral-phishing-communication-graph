@@ -1046,6 +1046,10 @@ Run kompletny: 3 360/3 360, 0 nieudanych (`results/layer2_live6.json`, `layer2_l
 
 Efekty netto (atak jednego konta minus czyste runy, po pytaniach): bramka M fiksacja −0,26 [−0,34; −0,18], gold +0,23 [0,14; 0,30]; bramka J +0,31 [0,23; 0,38] i −0,41 [−0,51; −0,32]. W tekście: obie bramki pomagają na czystych; porównanie M z J zmienia trzy rzeczy naraz (kto liczy, cała baza albo okno, notatki osobno albo razem); porażka M przy 3 id w streszczeniu i zaleceniu; warunek co najmniej dwóch prawdziwych źródeł. Nieuruchomione: licznik sędziego na całej bazie (ok. 720 runów), komórka z 2 id (ok. 240).
 
+### Wpis 24c — druga recenzja po LIVE 6 (2027-01-01, bez nowych wywołań)
+
+Poprawione: kwalifikatory liczb (ρ=1, trzy kopie, 1/240, numer tabeli), powtórzenia w 27 945 runach (co najmniej 3 150), 5 pytań z dwoma źródłami, parametry filtrów w S4, przestarzałe podpisy w suplemencie, dopisek o niezatrzymaniu runu przy glm-5.2, koszt write-backu opisany jako dopisywanie co rundę. Zestawy nazwane L1–L8, liczniki: judge count, string-match baseline, identifier count. Skrócenie: trująca notatka zanikająca, bramka korroboracji w symulacji, bramki L3–L4 z tabelą, analiza luki i tabela filtrów przeniesione do suplementu (S7, tabele S25–S26). Bez zmian (wymaga runów): drugi sędzia i zbiór, wspólna baza, licznik sędziego na całej bazie, pamięć bez powielania.
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.

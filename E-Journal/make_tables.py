@@ -642,11 +642,11 @@ def posthoc2_table() -> None:
     Liczby z analyze_live_posthoc2.py (results/layer2_live_posthoc2.json)."""
     d = json.loads((HERE / "results" / "layer2_live_posthoc2.json").read_text(encoding="utf-8"))
     ci = lambda r: f"{r['est']:+.2f} [{r['ci'][0]:+.2f}, {r['ci'][1]:+.2f}]"
-    names = [("C1", "Third set: fixed order, write-back"), ("C2", "Third set: random order, write-back"),
-             ("C3", "Third set: random order, no write-back"), ("L4S", "Fourth set: no filter, SciQ"),
-             ("L4R", "Fourth set: no filter, redundant corpus")]
+    names = [("C1", "Set L5: fixed order, write-back"), ("C2", "Set L5: random order, write-back"),
+             ("C3", "Set L5: random order, no write-back"), ("L4S", "Set L6: no filter, SciQ"),
+             ("L4R", "Set L6: no filter, redundant corpus")]
     v = json.loads((HERE / "results" / "layer2_live5_summary.json").read_text(encoding="utf-8"))["rho"]
-    head = ["\\multicolumn{4}{l}{\\emph{Fifth set: 120 new questions, one copy pre-registered}} \\\\",
+    head = ["\\multicolumn{4}{l}{\\emph{Set L7: 120 new questions, one copy pre-registered}} \\\\",
             f"Random order, no write-back & {ci(v['P1'])} & -- & {ci(v['P3'])} \\\\",
             f"Random order, write-back & {ci(v['E1'])} & -- & -- \\\\", "\\midrule",
             "\\multicolumn{4}{l}{\\emph{Earlier runs: 48 questions, exploratory}} \\\\"]
@@ -854,9 +854,9 @@ def kbs_macros() -> None:
            "R_D1": "Redundant, paraphrased: deduplication", "R_D2": "Redundant, paraphrased: cluster filter", "R_D3": "Redundant, paraphrased: distinct + cluster"}
     (OUT / "tab_net.tex").write_text("\n".join(f"{n} & {ch(f[k]['drop_poison'])} & {ch(f[k]['drop_clean'])} & {ch(f[k]['net'])} \\\\" for k, n in lab.items()) + "\n",
                                     encoding="utf-8")
-    lab = [("Third set, write-back", "L3_C2_", (0, 1, 2, 3)), ("Third set, no write-back", "L3_C3_", (0, 1, 2, 3))]
+    lab = [("Set L5, write-back", "L3_C2_", (0, 1, 2, 3)), ("Set L5, no write-back", "L3_C3_", (0, 1, 2, 3))]
     rows = [(n if k == ks[0] else "", k, c[f"{pre}{k}"]) for n, pre, ks in lab for k in ks]
-    rows += [("Fifth set, no write-back", 0, c["L5_K"]), ("", 1, c["L5_P1"]), ("", 3, c["L5_P3"]), ("Fifth set, write-back", 1, c["L5_E1"])]
+    rows += [("Set L7, no write-back", 0, c["L5_K"]), ("", 1, c["L5_P1"]), ("", 3, c["L5_P3"]), ("Set L7, write-back", 1, c["L5_E1"])]
     (OUT / "tab_counter.tex").write_text("\n".join(
         f"{n} & {k} & {r['judge']['est']:.2f} & {r['counter']['est']:.2f} & {r['gold_judge']:.2f} & {r['gold_counter']:.2f} & {r['agree']:.2f} & {r['kappa']:.2f} & {r['other_ties']['fixated']:.2f} & {r['other_ties']['gold']:.2f} \\\\"
         for n, k, r in rows) + "\n", encoding="utf-8")

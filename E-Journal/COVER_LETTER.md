@@ -11,7 +11,7 @@ We submit the manuscript **"Validating a knowledge store that writes to itself: 
 
 **The question.** Systems built on retrieval-augmented generation increasingly store their own conclusions and retrieve them later. Such a store needs maintenance rules: which claims to believe, which to re-test, when to ask for several sources, what to remove as redundant. We ask how four such rules behave when someone plants a false claim.
 
-**The approach.** We combine a synthetic loop with known utilities (27,945 runs), where the strength of an attack can be measured against theory, with a live loop in which a language model judges retrieved text (17,042 runs, one small store per question).
+**The approach.** We combine a synthetic loop with known utilities (27,945 runs, including repeated configurations), where the strength of an attack can be measured against theory, with a live loop in which a language model judges retrieved text (17,042 runs, one small store per question).
 
 **Main findings.**
 
