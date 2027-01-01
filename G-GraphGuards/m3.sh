@@ -1,6 +1,7 @@
 #!/bin/bash
 # M3 = Gemma 4 31B, opisowo (PREREG_M3.md), na bezplatnym endpoincie autora. Wymaga ustawionych LLM_BASE_URL i LLM_API_KEY.
 # Kolejno: przesiew i lustro, przebieg glowny, role, spakowanie i pliki do lektury. Po przerwaniu ta sama komenda wznawia.
+# ./m3.sh judge2: Gemma jako drugi sedzia na rozmowach Llamy i GPT-4o-mini (PREREG_ROLE.md).
 # ./m3.sh judge: osobno sedzia Qwen3.8-27B na rozmowach lustrzanych (po zakonczeniu lustra).
 set -e
 cd "$(dirname "$0")"
@@ -13,6 +14,15 @@ if [ "$1" = judge ]; then
   export LLM_MODEL=qwen3-8-27b LLM_DIALOGS=4
   awake "$PY" judge.py generate --judge J1 --data M3
   "$PY" judge.py run --judge J1 --data M3
+  exit 0
+fi
+if [ "$1" = judge2 ]; then  # Gemma ocenia rozmowy Llamy i GPT-4o-mini
+  export LLM_MODEL=gemma-4-31b LLM_DIALOGS=4
+  [ -f data/judge_settings_J3.json ] || "$PY" judge.py probe --judge J3
+  for m in M5 M4; do
+    awake "$PY" judge.py generate --judge J3 --data $m
+    "$PY" judge.py run --judge J3 --data $m
+  done
   exit 0
 fi
 export LLM_MODEL=gemma-4-31b

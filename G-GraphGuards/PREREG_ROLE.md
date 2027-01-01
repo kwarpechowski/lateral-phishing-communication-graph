@@ -103,3 +103,8 @@ Cztery role napisane przez nas, w jednym zadaniu; prawdziwe systemy mają dłuż
 - **Zmiana.** Limit 8 000 tokenów dla J1 i J2. Polecenie, dane, hipoteza i progi bez zmian. Powtarzamy całość, nie tylko urwane odpowiedzi.
 - **Co było widać.** Z pierwszego przebiegu dało się użyć 5 (M5) i 6 (M4) par: A wobec R 0,56 [0,20; 0,93] i 0,58 [0,33; 0,84]. To za mało na jakikolwiek wniosek. Pliki zostają jako `judge_J1_*_limit1500.*` i opiszemy je w artykule jako odstępstwo.
 - Jeśli po zmianie nieczytelnych nadal będzie ponad 5%, limitu więcej nie podnosimy, a wynik sędziego podajemy tylko opisowo.
+
+## Rezygnacja z J2 i M6, Gemma jako drugi sędzia (1.01.2027, decyzja autora, przed pierwszym wywołaniem)
+
+- **J2 (GPT-5.4) i pilot M6 (Llama-3.1-70B) nie będą wykonane. Powodem jest koszt** (ok. 11 i 5–8 USD). Znane były wtedy wszystkie wyniki M5 i M4, w tym H13 spełniona przez J1 na obu zbiorach. Artykuł poda to jako odstępstwo.
+- **J3 = Gemma 4 31B** zamiast J2: bezpłatny endpoint autora, to samo polecenie, te same dane (M5 i M4), limit 8 000 tokenów, próg i odczyt jak dla J1. Rozmów M3 (własnych) Gemma nie ocenia. Wynik podajemy zawsze. Jeśli H13 na J3 nie będzie spełniona, piszemy, że wynik zależy od sędziego.

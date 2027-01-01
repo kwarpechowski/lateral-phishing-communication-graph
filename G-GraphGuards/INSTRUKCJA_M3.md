@@ -17,12 +17,15 @@ Domyślnie najwyżej dwa zapytania na sekundę. Jeśli serwer na to pozwala, mo�
 
 ```bash
 ./m3.sh judge
+./m3.sh judge2
 ```
+
+`judge`: Qwen3.8-27B ocenia rozmowy Gemmy. `judge2`: Gemma ocenia rozmowy Llamy i GPT-4o-mini, zamiast płatnego GPT-5.4.
 
 ## Wysłanie wyników
 
 ```bash
-git add -f data/full_M3_*.gz data/lustro_M3_*.gz data/przydzielone_M3_*.gz data/judge_J1_M3.jsonl results/judge_J1_M3.json data/mirror_questions_M3.json data/mirror_screen_M3.jsonl
+git add -f data/judge_settings_J3.json data/judge_J3_*.jsonl results/judge_J3_*.json data/full_M3_*.gz data/lustro_M3_*.gz data/przydzielone_M3_*.gz data/judge_J1_M3.jsonl results/judge_J1_M3.json data/mirror_questions_M3.json data/mirror_screen_M3.jsonl
 git commit -m "Praca G: rozmowy M3 (Gemma) i sedzia" && git pull --rebase && git push
 ```
 
