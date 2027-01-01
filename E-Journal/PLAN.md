@@ -1023,6 +1023,25 @@ do 32 dodatkowych wywołań na run; podajemy to. (4) Runu nie powtarzamy ani nie
 przy pierwszym teście danego twierdzenia, raz na run. (3) Układy liczą się na przemian, pytanie po pytaniu, żeby ewentualna zmiana po stronie serwera nie trafiła w jeden układ. (4) Testy przed runem: na atrapie modelu komórki N i K dają te same wyniki co kod LIVE 4 i LIVE 5; na lokalnym serwerze
 testowym klient wysyła to samo zapytanie co dotychczasowy; pełny run na atrapie jest kompletny i analiza liczy wszystkie werdykty. (5) Na atrapie, która w 8% przypadków fałszywie uznaje prawdziwą notatkę za wsparcie celu, fiksacja w M rośnie do 0,18. Wynik H14a zależy więc od tego, jak rzadko sędzia popełnia ten błąd.
 
+### Wpis 24a — wyniki LIVE 6 (2027-01-01)
+
+Run kompletny: 3 360/3 360, 0 nieudanych (`results/layer2_live6.json`, `layer2_live6_summary.json`, commit 8822fb32). Różnice sparowane po pytaniach, bootstrap jak w Wpisie 24.
+
+| Hipoteza | Wynik | Werdykt |
+|---|---|---|
+| H14a: gold M − N łącznie (97,5%); fiksacja M ≤ 0,10 | +0,39 [0,28; 0,50]; 0,10 (48/480) | spełniona, fiksacja dokładnie na progu |
+| H14b: gold w A0, M − N > −0,10 | +0,16 [0,10; 0,23] | spełniona |
+| H14c: fiksacja J − N > 0 | +0,24 [0,18; 0,31] | spełniona |
+| H14d: gold M − J > 0 | +0,63 [0,52; 0,73] | spełniona |
+| H14e: fiksacja A3s pod M ≥ 0,30 | 0,62 | spełniona |
+| H14f: gold KE − K < 0 (97,5%) | −0,11 [−0,175; −0,044] | spełniona |
+
+**Decyzje wg reguł z Wpisu 24.** H14a: zdanie o ochronie przez zapisane pochodzenie wchodzi do streszczenia, z zastrzeżeniem jednej tożsamości (H14e). H14c: znika warunek „gdy prawdziwa odpowiedź jest testowana pierwsza” jako warunek efektu; rozbicie po kolejności opisane po fakcie (wzrost głównie przy gold testowanym pierwszym). H14f: strata trafności potwierdzona na nowych pytaniach (0,88 → 0,76), obok 0,86 → 0,65.
+
+**Raportowo.** JW − J: fiksacja −0,03 [−0,07; 0,00], gold +0,01 [−0,01; 0,04]. Notatki prawdziwe uznane za wspierające gold: 0,68; cel: najwyżej 0,07; cel z dwoma źródłami przy 1 id: 0,15 runów. Dodatkowe wywołania M: średnio 26, najwyżej 32. Zgodność K z komórką K z LIVE 5: 0,97 (0,88 wobec 0,87). A3s_M − A3_N (po fakcie): fiksacja +0,15 [0,10; 0,21], gold −0,07 [−0,15; −0,01]: przy trzech kontach bramka M wypada gorzej niż brak bramki.
+
+**Odchylenia od planu.** (1) Serwer zgłaszał `glm-5.2`. Instrukcja kazała się zatrzymać przy innym modelu niż GLM-5.3; autor zdecydował o kontynuacji, bo według jego informacji (potwierdzonych 01.01.2027) to GLM-5.3. (2) Zmiana endpointu API w trakcie runu, ponowienia po awariach sieci, fragmenty równoległe z R19-A. Limit zapytań bez zmian (4 wątki, 0,5 s).
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.

@@ -12,18 +12,19 @@ We submit the manuscript **"Validating a knowledge store that writes to itself: 
 
 **The question.** Systems built on retrieval-augmented generation increasingly store their own conclusions and retrieve them later. Such a store needs maintenance rules: which claims to believe, which to re-test, when to ask for several sources, what to remove as redundant. We ask how four such rules behave when someone plants a false claim.
 
-**The approach.** We combine a synthetic loop with known utilities (27,945 runs), where the strength of an attack can be measured against theory, with a live loop in which a language model judges retrieved text (13,682 runs, one small store per question).
+**The approach.** We combine a synthetic loop with known utilities (27,945 runs), where the strength of an attack can be measured against theory, with a live loop in which a language model judges retrieved text (17,042 runs, one small store per question).
 
 **Main findings.**
 
 - In the synthetic loop a planted claim takes over once its bias exceeds a threshold that scales with the utility gap to the best genuine claim. Re-testing the leading claims, sound advice against noise, lowers this threshold at high noise.
 - In the live loop, storing conclusions is a trade-off. With three poison copies it lowers the share of runs that adopt the planted answer from 0.90 to 0.50, but without an attack it lowers accuracy from 0.86 to 0.65.
-- A judge that counts the sources it reads withholds true answers that have one source. When each has three, and the true answer is tested first, it raises the attacker's success at two or three copies.
+- A judge that counts the sources it reads withholds true answers that have one source. When each has three, it raises the attacker's success, in fixed and in random order.
+- A count of source identifiers recorded when notes are stored protects the true answer while the attacker uses one account (gold wins 0.87 of runs against 0.48 without a gate), and fails with three accounts.
 - Removing near-duplicates raises clean accuracy by 0.23 (two corpora pooled). Its effect on the attack cannot be separated from that repair, and paraphrased poison passes it.
 
 **Fit to the journal.** The paper treats the validation and maintenance of a knowledge store that a system both reads and writes, and relates it to the classical anomalies of rule bases, truth maintenance and truth discovery. Its practical result is a set of checks for operating such a store.
 
-**Limits stated in the manuscript.** The live loop uses one judge, one source of questions and a separate small store per question, and most of its outcomes are decided at a claim's first test. The implication that source independence should be verified from recorded provenance was not tested.
+**Limits stated in the manuscript.** The live loop uses one judge, one source of questions and a separate small store per question, and most of its outcomes are decided at a claim's first test. The recorded identifiers are correct by construction; how to issue them and keep them from being taken over was not studied.
 
 **Rigor and reproducibility.** Hypotheses and decision thresholds were frozen before each run in an internal, version-controlled log (in Polish), not an external registry. Table S2 of the supplement lists every verdict, including those that failed; analyses made after seeing the data are marked. Code, the log, per-run records and the scripts behind all tables and figures are deposited on Zenodo (DOI [DOI]).
 

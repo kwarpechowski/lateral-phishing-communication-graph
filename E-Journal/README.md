@@ -5,7 +5,7 @@ Linia: D (twierdzenie iterate–test + protokół biasu) × C (PoisonedRAG, bram
 Cel: **Knowledge-Based Systems** (od 22.12.2026; szablon Elsevier CAS). Wcześniej: Information Sciences.
 Wersja konferencyjna (`E-Conference/`, IEEEtran) usunięta 19.12.2026.
 
-## Stan (27.12.2026)
+## Stan (01.01.2027)
 
 Artykuł: `main.tex`, 13 stron (21 z podwójną interlinią, razem ze stroną highlights) plus suplement (`supplement.tex`, 13 stron), kompiluje się (`tectonic main.tex`). Wszystkie liczby w tekście
 pochodzą z tabel i makr generowanych przez `make_tables.py` z plików wyników.
@@ -23,7 +23,7 @@ pochodzą z tabel i makr generowanych przez `make_tables.py` z plików wyników.
 | LIVE 3 | H11a–f | 2 640 | dawka działa też przy losowej kolejności (0,37/0,48/0,50) i bez echa (0,40/0,65/0,90); echo nie napędza fiksacji, tylko utrwala pierwszego kandydata (na czysto 0,65 wobec 0,86 bez echa); 319/321 przejęć przy pierwszym teście celu (Wpis 15a, `tab:live3`) |
 | LIVE 4 | H12a–i | 3 648 | deduplikacja obniża fiksację przy trzech kopiach (0,48 → 0,33), ale po odjęciu spadku bez trucizny zostaje 0,05 [−0,08; 0,18] (Wpis 22); poprawia czyste wyniki (+0,23); parafraza ją omija (0,44); filtr skupisk (TrustRAG etap 1) zostawia sędziego bez notatek (Wpis 16a, `tab:live4`) |
 | LIVE 5 | H13a–c | 1 440 | potwierdzone na 120 nowych pytaniach: przy jednej kopii większa luka do celu idzie z mniejszą fiksacją (ρ = −0,36 z write-backiem i bez); osłabienia przy trzech kopiach nie wykazano (Wpis 18a, `tab:gap`) |
-| LIVE 6 (czeka na run) | H14a–f | 3 360 | bramka licząca źródła z metadanych, bramka sędziego przy losowej kolejności, czysty koszt write-backu na 120 pytaniach (Wpis 24, `INSTRUKCJA_RUN_LIVE6.md`) |
+| LIVE 6 | H14a–f | 3 360 | wszystkie spełnione: licznik z zapisanych identyfikatorów chroni przy jednym koncie (gold 0,87 wobec 0,48; fiksacja 0,10, na progu), przy trzech nie (0,62); licznik sędziego szkodzi także w losowej kolejności; czysty koszt write-backu −0,11 na 120 pytaniach (Wpis 24a, `tab:live6`) |
 
 Warstwa 1 łącznie: 27 945 runów. Prerejestracja: `PLAN.md` (wewnętrzna, w repozytorium).
 Recenzja wewnętrzna i stan poprawek: `REVIEW_E.md`. List przewodni (szkic): `COVER_LETTER.md`.
@@ -36,9 +36,9 @@ deklaracja konfliktu interesów z narzędzia Elsevier (.docx). Guide for Authors
 
 | Ścieżka | Zawartość |
 |---|---|
-| `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–24: konfiguracje zamrożone przed runami, wyniki po) |
+| `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–24a: konfiguracje zamrożone przed runami, wyniki po) |
 | `main.tex`, `bibliography.bib`, `cas-*.cls/sty/bst` | artykuł (Elsevier CAS) |
-| `supplement.tex` | suplement: algorytm S1, tabele S1–S23, rysunki S1–S5 (numery S są wpisane w `main.tex` jako tekst) |
+| `supplement.tex` | suplement: algorytm S1, tabele S1–S24, rysunki S1–S5 (numery S są wpisane w `main.tex` jako tekst) |
 | `make_tables.py`, `tables/` | generator tabel i makr LaTeX z plików wyników |
 | `figures/` | rysunki do artykułu (fig4–fig10) |
 | `code/e_loop/` | symulacja warstwy 1 (krajobraz, pętla, atak, bramki, metryki, rundy 2–5) |

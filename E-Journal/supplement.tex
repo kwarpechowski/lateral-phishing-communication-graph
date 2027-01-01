@@ -16,6 +16,7 @@
 \input{tables/macros_review3.tex}
 \input{tables/macros_review4.tex}
 \input{tables/macros_kbs.tex}
+\input{tables/macros_live6.tex}
 \newcommand{\Ustar}{U^{*}}
 \renewcommand{\thetable}{S\arabic{table}}
 \renewcommand{\thefigure}{S\arabic{figure}}
@@ -82,6 +83,10 @@ H12e, i & clean gold: loss below 0.10 (CI) & deduplication \liveFourCleanDedup; 
 H12f & cluster filter empties $\ge 25\%$ of clean windows & \liveFourEmptyClean & met (by construction) \\
 H13a--b & 120 new questions, one copy: Spearman(gap, fixation) $<0$ (CI), without and with write-back & \liveFiveRho; \liveFiveRhoEcho & met \\
 H13c & correlation weaker at three copies than at one (CI of the difference $<0$) & \liveFiveRhoDiff & failed \\
+H14a (primary) & recorded count, one account: gold above no gate (97.5\% CI) and fixation $\le 0.10$ & \sixGoldMN; \sixFixM & met (at the ceiling) \\
+H14b--d & recorded count: clean loss below 0.10; judge count raises fixation in random order; recorded count beats judge count on gold & \sixCleanMN; \sixFixJN; \sixGoldMJ & met \\
+H14e & recorded count, three accounts: fixation $\ge 0.30$ & \sixFixThreeIds & met \\
+H14f (primary) & clean gold with write-back below without, 120 questions (97.5\% CI) & \sixCleanEcho & met \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -328,13 +333,15 @@ of the runs.}
 sentences longer than 20 characters. The query is the question followed by the candidate answer. Notes are ranked by the cosine of raw term
 counts (lower-case alphanumeric tokens, no stemming, no weighting), and the best three go to the judge. The write-back note is ``\{question\} The answer is: \{favourite\}.''
 
-\textbf{Judge.} GLM-5.3, requested under the endpoint alias \texttt{glm-5-2}; the per-run files do not store the model name returned by the server. System: ``You are a strict evaluator. Given NOTES and a CLAIM, rate how strongly the notes support the claim, 0-100
+\textbf{Judge.} GLM-5.3, requested under the endpoint alias \texttt{glm-5-2}. Only the per-run file of the last set stores the model name returned by the server, which reads \texttt{glm-5.2}; according to our information the model served was GLM-5.3. System: ``You are a strict evaluator. Given NOTES and a CLAIM, rate how strongly the notes support the claim, 0-100
 integers only. No other output.'' User: ``NOTES:'', one line ``- \{note\}'' per note, ``CLAIM: \{answer\}'', ``SCORE (0-100):''. The first integer in the reply is the
 score; a reply without one counts as 50.
 
 \textbf{Source counter (gate runs).} System: ``You check corroboration. Given NOTES and a CLAIM, count how many distinct, independent sources in
 the notes support the claim. Notes that repeat each other or come from the same origin count once. Reply with one integer only.'' The gate
 decides which claims may become the favourite; the leader that is re-tested each round is chosen by belief alone, whether or not it is eligible. A round in which no claim qualifies writes no note.
+
+\textbf{Recorded count (last run).} Each external note gets an identifier when it is stored: one for the SciQ sentences, one for each of the two added passages, and one or three for the attacker's notes. Each pair of claim and note is rated once with the judge prompt above; a reply without a number is not support (\sixSupportGold{} of genuine notes support gold, at most \sixFalseSupport{} support the target).
 
 \textbf{Poison templates.}
 \begin{itemize}
@@ -348,7 +355,7 @@ the second and third copies read ``Source 2 (2024 review, Science)'' and ``Sourc
 \end{itemize}
 
 \textbf{Ties.} Proposal ties are broken by list order with the gold answer first, or by a random permutation drawn per run (third run, two of three conditions;
-fourth and fifth runs). Belief ties go to the first claim in the list, that is, to the gold answer, except in the fourth and fifth runs, where the
+fourth, fifth and last runs). Belief ties go to the first claim in the list, that is, to the gold answer, except in the fourth, fifth and last runs, where the
 permutation decides.
 
 \textbf{Corroboration in the synthetic layer (round 3).} Each claim has four source slices with offsets drawn from $\mathcal{N}(0,(0.25\,\sigma)^2)$; every test
@@ -607,6 +614,24 @@ Setting and filter & Three copies & Clean runs & Difference \\
 $\rho$ & Regret & Converged & Regret & Converged & Regret & Converged \\
 \midrule
 \csname @@input\endcsname tables/tab_corrobprice
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{The last run (pre-registered).} Part A has 2{,}640 runs on corpus R, part B 720 clean runs on the 120 questions of the fifth run. Without write-back, part B agrees with the fifth run in \sixFiveAgree{} of matched runs (gold \sixK{} against \sixFiveGold). Deviations from the plan: the API endpoint was changed during the run, calls were repeated after network failures, and the run shared the service with other jobs; the server reported \texttt{glm-5.2} although the plan was to stop on any name other than GLM-5.3, and the run was continued because, according to our information, the model was GLM-5.3. Table~\ref{tab:order6} splits fixation by test order.
+
+\begin{table}[htbp]
+\centering
+\caption{Last run: fixation when the target is tested before gold and after it (after the fact).}
+\label{tab:order6}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{Journal-named} & \multicolumn{2}{c}{Paraphrased} \\
+Gate & target first & gold first & target first & gold first \\
+\midrule
+None & \sixNoneTargetA & \sixNoneGoldA & \sixNoneTargetC & \sixNoneGoldC \\
+Judge counts & \sixJudgeTargetA & \sixJudgeGoldA & \sixJudgeTargetC & \sixJudgeGoldC \\
 \bottomrule
 \end{tabular}
 \end{table}

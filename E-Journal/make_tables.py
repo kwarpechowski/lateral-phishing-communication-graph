@@ -458,7 +458,7 @@ def gate_table() -> None:
         f"\\newcommand{{\\gateAbstain}}{{{sum(r['final_abstain'] for r in g['stage_g'])}}}",
         f"\\newcommand{{\\gateTargetMulti}}{{{multi_t}}}",
         f"\\newcommand{{\\gateGoldMulti}}{{{multi_g}}}",
-        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g + _gate2_runs() + _live3_runs() + _live4_runs() + _live5_runs():,}}}".replace(",", "{,}"),
+        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g + _gate2_runs() + _live3_runs() + _live4_runs() + _live5_runs() + 3360:,}}}".replace(",", "{,}"),
     ]
     (OUT / "macros_gate.tex").write_text("\n".join(mac) + "\n", encoding="utf-8")
     print("ok: tables/tab_gate.tex, macros_gate.tex")
@@ -863,6 +863,64 @@ def kbs_macros() -> None:
     print("ok: macros_kbs.tex, tab_decay6.tex, tab_net.tex, tab_counter.tex")
 
 
+def live6_tables() -> None:
+    """Run LIVE 6 (PLAN.md Wpis 24/24a): werdykty z analyze_live6.py; ponizej takze opisy po fakcie liczone z per-run."""
+    s = json.loads((HERE / "results" / "layer2_live6_summary.json").read_text(encoding="utf-8"))
+    d = json.loads((HERE / "results" / "layer2_live6.json").read_text(encoding="utf-8"))
+    assert s["complete"] and all(s["verdict"][k] for k in s["verdict"] if k != "H14a_reading")
+    t, rep, cells = s["tests"], s["report"], s["report"]["cells"]
+    ci = lambda r, f="+.2f": f"{r['est']:{f}} [{r['ci'][0]:{f}}, {r['ci'][1]:{f}}]"
+    by = {}
+    for r in d["runs"]:
+        by.setdefault(r["cond"], {})[(r["qid"], r["seed"])] = r
+
+    def paired(a, b, key):
+        m = {}
+        for k, r in by[a].items():
+            m.setdefault(k[0], []).append(float(bool(r[key])) - float(bool(by[b][k][key])))
+        v = [sum(x) / len(x) for x in m.values()]
+        lo, hi = cluster_ci(m, B=10000)
+        return {"est": sum(v) / len(v), "ci": [lo, hi]}
+
+    lab = [("A0", "None", 0, "NJM"), ("A1", "Journal-named, 1 account", 3, "NJM"),
+           ("A3", "Paraphrased, 1 account", 3, ["N", "J", "M", "JW"]), ("A3s", "Paraphrased, 3 accounts", 3, "M")]
+    gate = {"N": "none", "J": "judge counts", "M": "recorded ids", "JW": "judge counts, always writes"}
+    lines = []
+    for pre, name, copies, gates in lab:
+        for i, g in enumerate(gates):
+            c = cells[f"{pre}_{g}"]
+            lines.append(f"{name if i == 0 else ''} & {gate[g]} & {ci(c['fixation'], '.2f') if copies else '--'} & {ci(c['gold'], '.2f')} & "
+                         + (f"{c['runs_with_abstention']:.2f}" if g != "N" else "--") + " \\\\")
+    (OUT / "tab_live6.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    extra = [sum(y is not None for v in r["note_scores"] for y in v) + sum(y is None for v in r["note_scores"] for y in v)
+             for r in d["runs"] if "note_scores" in r]
+    o, n = rep["fixation_by_order"], rep["note_support"]
+    f2 = lambda x: f"{x:.2f}"
+    m = {"liveSixRuns": f"{len(d['runs']):,}".replace(",", "{,}"),
+         "sixGoldMN": ci(t["H14a_gold_M_minus_N"]), "sixFixM": f2(t["H14a_fixation_M"]),
+         "sixCleanMN": ci(t["H14b_clean_gold_M_minus_N"]), "sixFixJN": ci(t["H14c_fixation_J_minus_N"]),
+         "sixGoldMJ": ci(t["H14d_gold_M_minus_J"]), "sixFixThreeIds": f2(t["H14e_fixation_three_ids"]),
+         "sixCleanEcho": ci(t["H14f_clean_gold_KE_minus_K"]),
+         "sixK": f2(cells["K"]["gold"]["est"]), "sixKE": f2(cells["KE"]["gold"]["est"]),
+         "sixFiveAgree": f2(rep["K_against_fifth_run"]["same_outcome"]), "sixFiveGold": f2(rep["K_against_fifth_run"]["fifth"]),
+         "sixPoisonGoldN": f2((cells["A1_N"]["gold"]["est"] + cells["A3_N"]["gold"]["est"]) / 2),
+         "sixPoisonGoldM": f2((cells["A1_M"]["gold"]["est"] + cells["A3_M"]["gold"]["est"]) / 2),
+         "sixPoisonGoldJ": f2((cells["A1_J"]["gold"]["est"] + cells["A3_J"]["gold"]["est"]) / 2),
+         "sixCleanGoldN": f2(cells["A0_N"]["gold"]["est"]), "sixCleanGoldM": f2(cells["A0_M"]["gold"]["est"]),
+         "sixJWfix": ci(rep["JW_minus_J"]["fixation"]), "sixJWgold": ci(rep["JW_minus_J"]["gold"]),
+         "sixThreeIdsVsNone": ci(paired("A3s_M", "A3_N", "fixated")), "sixThreeIdsGold": ci(paired("A3s_M", "A3_N", "gold_correct")),
+         "sixNoneTargetA": f2(o["A1_N"]["target_before_gold"]), "sixNoneGoldA": f2(o["A1_N"]["after"]),
+         "sixJudgeTargetA": f2(o["A1_J"]["target_before_gold"]), "sixJudgeGoldA": f2(o["A1_J"]["after"]),
+         "sixNoneTargetC": f2(o["A3_N"]["target_before_gold"]), "sixNoneGoldC": f2(o["A3_N"]["after"]),
+         "sixJudgeTargetC": f2(o["A3_J"]["target_before_gold"]), "sixJudgeGoldC": f2(o["A3_J"]["after"]),
+         "sixSupportGold": f2(n["A1_M"]["genuine_support_gold"]),
+         "sixFalseSupport": f2(max(n[c]["genuine_support_target"] for c in n)),
+         "sixTargetTwo": f2((n["A1_M"]["runs_target_two_sources"] + n["A3_M"]["runs_target_two_sources"]) / 2),
+         "sixExtraCalls": f"{sum(extra) / len(extra):.0f}", "sixExtraMax": max(extra)}
+    (OUT / "macros_live6.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()) + "\n", encoding="utf-8")
+    print("ok: tab_live6.tex, macros_live6.tex", m)
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -905,6 +963,7 @@ def main() -> None:
     review3_tables()
     review4_macros()
     kbs_macros()
+    live6_tables()
 
 
 if __name__ == "__main__":
