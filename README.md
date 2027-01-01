@@ -27,7 +27,7 @@ reproducibility package, made for the TDSC version, is archived at
 | `C-Conference/` | Paper C: *The Organizational Knowledge Graph under Attack: Realistic Fabrication, Corpus Poisoning, and the Limits of Cross-Layer Consistency* |
 | `D-Kuras/` | Paper D: *Seed noise makes neural model search a selection problem and tabular benchmarks overconfident* |
 | `E-Journal/` | Paper E: *Validating a knowledge store that writes to itself: Planted claims in retrieval-augmented loops* |
-| `F-Conference/` | Paper F, *The Price of the Graph*: plan and code scaffold for a GraphRAG cost-quality benchmark (on hold since 2026-12-27) |
+| `F-Conference/` | Paper F, *The Price of the Graph*: plan and code scaffold for a GraphRAG cost-quality benchmark (closed on 2027-01-01 without a paper: the local gate failed; record in `F-Conference/PLAN.md`) |
 | `G-GraphGuards/` | Paper G, *Do graph guards guard?*: pre-registered pilot auditing graph-based defenses of LLM multi-agent systems (pilot done, full experiment pending) |
 
 | `doktorat/` | Doctoral dissertation (in Polish) |
