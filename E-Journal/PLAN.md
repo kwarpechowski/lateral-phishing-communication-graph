@@ -1058,6 +1058,10 @@ Naprawione szkody po skróceniu i zmianie nazw (streszczenie, stare nazwy zestaw
 
 Zmyślonych pozycji nie znaleziono. Dodane prace bliskie bramce z identyfikatorami (Louck 2606.24322: dwóch niezależnych zaufanych wystawców dla akcji agenta, bias odpowiedzi poza zakresem; RA-RAG; ReliabilityRAG; Douceur 2002) i pętli z zapisem (Zombie Agents, Bidirectional RAG). Poprawione atrybucje (REALM/RAG, Shumailov, Wan, zdanie o proweniencji w dyskusji, preprint bazowy: wynik symulacji) i metadane (Reflexion, Jun, Xiong, Hwang, A-MemGuard). Usunięta peryferyjna pozycja o wyszukiwaniu obrazów (lazzaro2026collisio).
 
+### Wpis 25 — odtworzenie LIVE 6 z licznikiem napisów (2027-01-01, po fakcie, bez wywołań modelu; bez hipotez)
+
+`scripts/replay_live6.py` → `results/layer2_replay6.json`. Fiksacja / gold pod atakiem: brak bramki 0,56 / 0,34; treść w oknie 0,81 / 0,19; treść na całej bazie 0,67 / 0,33; identyfikatory w oknie 0,01 / 0,38; identyfikatory na całej bazie 0,07 / 0,93. Próg 2: dwa i trzy konta 0,67. Próg 3: dwa konta 0,07 (gold czysty 0,69 wobec 0,98), trzy 0,76. Błąd sędziego niezależny na notatkę 0,03 / 0,07 / 0,15: fiksacja 0,13 / 0,22 / 0,38 (zmierzone w runie: błąd ≤ 0,07, fiksacja 0,10, więc model niezależnych błędów przeszacowuje). Przejęcie jednego prawdziwego identyfikatora jest dla reguły tym samym co drugie konto.
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.

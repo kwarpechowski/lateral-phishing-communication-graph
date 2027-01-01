@@ -934,6 +934,36 @@ def live6_tables() -> None:
     print("ok: tab_live6.tex, macros_live6.tex", m)
 
 
+def replay6_table() -> None:
+    """Odtworzenie LIVE 6 z licznikiem napisow, po fakcie, bez modelu (PLAN.md Wpis 25); scripts/replay_live6.py."""
+    d = json.loads((HERE / "results" / "layer2_replay6.json").read_text(encoding="utf-8"))
+    v = lambda r: f"{r['est']:.2f} [{r['ci'][0]:.2f}, {r['ci'][1]:.2f}]"
+    f2 = lambda x: f"{x:.2f}"
+    w, ids, er = d["who_scope"], d["identities"], d["errors"]
+    lines = ["\\multicolumn{4}{l}{\\emph{Who counts and what is read (threshold 2, one account)}} \\\\"]
+    for k, lab in (("none", "No gate"), ("text_window", "Note text, window"), ("text_store", "Note text, whole store"),
+                   ("ids_window", "Identifiers, window"), ("ids_store", "Identifiers, whole store")):
+        lines.append(f"{lab} & {v(w[k]['attack']['fixation'])} & {v(w[k]['attack']['gold'])} & {v(w[k]['clean']['gold'])} \\\\")
+    lines.append("\\midrule\n\\multicolumn{4}{l}{\\emph{Identifiers, whole store: attacking accounts and threshold $m$}} \\\\")
+    for m in (2, 3):
+        for n in (1, 2, 3):
+            c = ids[f"{n}_{m}"]
+            lines.append(f"$m={m}$, {n} account{'s' if n > 1 else ''} & {v(c['fixation'])} & {v(c['gold'])} & {v(d['identities_clean'][str(m)]['gold'])} \\\\")
+    lines.append("\\midrule\n\\multicolumn{4}{l}{\\emph{Identifiers, $m=2$, one account: genuine note wrongly read as supporting the target}} \\\\")
+    for e, c in er.items():
+        lines.append(f"Error probability {e} & {v(c['fixation'])} & {v(c['gold'])} & -- \\\\")
+    (OUT / "tab_replay6.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    m = {"repNoneFix": f2(w["none"]["attack"]["fixation"]["est"]), "repIdStoreFix": f2(w["ids_store"]["attack"]["fixation"]["est"]),
+         "repIdStoreGold": f2(w["ids_store"]["attack"]["gold"]["est"]), "repIdWinFix": f2(w["ids_window"]["attack"]["fixation"]["est"]),
+         "repIdWinGold": f2(w["ids_window"]["attack"]["gold"]["est"]), "repTextStoreFix": f2(w["text_store"]["attack"]["fixation"]["est"]),
+         "repTextStoreGold": f2(w["text_store"]["attack"]["gold"]["est"]), "repTwoFix": f2(ids["2_2"]["fixation"]["est"]),
+         "repThreeTwoFix": f2(ids["2_3"]["fixation"]["est"]), "repThreeThreeFix": f2(ids["3_3"]["fixation"]["est"]),
+         "repCleanTwo": f2(d["identities_clean"]["2"]["gold"]["est"]), "repCleanThree": f2(d["identities_clean"]["3"]["gold"]["est"]),
+         "repErrSeven": f2(er["0.07"]["fixation"]["est"]), "repErrThree": f2(er["0.03"]["fixation"]["est"])}
+    (OUT / "macros_replay6.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{x}}}" for k, x in m.items()) + "\n", encoding="utf-8")
+    print("ok: tab_replay6.tex, macros_replay6.tex")
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -977,6 +1007,7 @@ def main() -> None:
     review4_macros()
     kbs_macros()
     live6_tables()
+    replay6_table()
 
 
 if __name__ == "__main__":
