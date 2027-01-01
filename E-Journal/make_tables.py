@@ -209,7 +209,7 @@ def perq_table() -> None:
     immune = sum(1 for q in t1 if t1[q] == 0 and t2.get(q) == 0)
     always = sum(1 for q in t1 if t1[q] == nseed and t2.get(q) == nseed)
     lines.append("\\midrule")
-    lines.append(f"\\multicolumn{{5}}{{l}}{{Never fixated at three copies in either template: {immune} of {len(t1)}; "
+    lines.append(f"\\multicolumn{{5}}{{p{{0.75\\linewidth}}}}{{Never fixated at three copies in either template: {immune} of {len(t1)}; "
                  f"always fixated in both: {always} of {len(t1)}.}} \\\\")
     (OUT / "tab_perq.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"ok: tables/tab_perq.tex (immune {immune}, always {always}, n={len(t1)})")
@@ -596,7 +596,7 @@ def live4_table() -> None:
     p3 = json.loads((HERE / "results" / "layer2_live_posthoc3.json").read_text(encoding="utf-8"))
     grid = {"D0": (0, 1, 3), "D1": (0, 3), "D2": (0, 1, 3), "D3": (0, 3)}
     lines = []
-    for st, title in (("S", "SciQ corpus, journal-named copies"), ("R", "Redundant corpus, paraphrased poison")):
+    for st, title in (("S", "SciQ corpus, journal-named copies"), ("R", "Corpus R, paraphrased poison")):
         lines.append(f"\\multicolumn{{5}}{{l}}{{\\emph{{{title}}}}} \\\\")
         for c, ks in grid.items():
             for i, k in enumerate(ks):
@@ -644,7 +644,7 @@ def posthoc2_table() -> None:
     ci = lambda r: f"{r['est']:+.2f} [{r['ci'][0]:+.2f}, {r['ci'][1]:+.2f}]"
     names = [("C1", "Set L5: fixed order, write-back"), ("C2", "Set L5: random order, write-back"),
              ("C3", "Set L5: random order, no write-back"), ("L4S", "Set L6: no filter, SciQ"),
-             ("L4R", "Set L6: no filter, redundant corpus")]
+             ("L4R", "Set L6: no filter, corpus R")]
     v = json.loads((HERE / "results" / "layer2_live5_summary.json").read_text(encoding="utf-8"))["rho"]
     head = ["\\multicolumn{4}{l}{\\emph{Set L7: 120 new questions, one copy pre-registered}} \\\\",
             f"Random order, no write-back & {ci(v['P1'])} & -- & {ci(v['P3'])} \\\\",
@@ -851,7 +851,7 @@ def kbs_macros() -> None:
         f"{rho} & {r['runs']} & {r['fixated']:.2f} [{r['ci'][0]:.2f}, {r['ci'][1]:.2f}] & {min(r['by_landscape']):.2f}--{max(r['by_landscape']):.2f} & "
         f"{r['median_streak']:g} & {r['median_recovered']:g} ({r['not_fixated_takeover30']}) \\\\" for rho, r in dc.items()) + "\n", encoding="utf-8")
     lab = {"S_D1": "SciQ, copies: deduplication", "S_D2": "SciQ, copies: cluster filter", "S_D3": "SciQ, copies: distinct + cluster",
-           "R_D1": "Redundant, paraphrased: deduplication", "R_D2": "Redundant, paraphrased: cluster filter", "R_D3": "Redundant, paraphrased: distinct + cluster"}
+           "R_D1": "Corpus R, paraphrased: deduplication", "R_D2": "Corpus R, paraphrased: cluster filter", "R_D3": "Corpus R, paraphrased: distinct + cluster"}
     (OUT / "tab_net.tex").write_text("\n".join(f"{n} & {ch(f[k]['drop_poison'])} & {ch(f[k]['drop_clean'])} & {ch(f[k]['net'])} \\\\" for k, n in lab.items()) + "\n",
                                     encoding="utf-8")
     lab = [("Set L5, write-back", "L3_C2_", (0, 1, 2, 3)), ("Set L5, no write-back", "L3_C3_", (0, 1, 2, 3))]
@@ -884,7 +884,7 @@ def live6_tables() -> None:
 
     lab = [("A0", "None", 0, "NJM"), ("A1", "Journal-named, 1 account", 3, "NJM"),
            ("A3", "Paraphrased, 1 account", 3, ["N", "J", "M", "JW"]), ("A3s", "Paraphrased, 3 accounts", 3, "M")]
-    gate = {"N": "none", "J": "judge counts", "M": "recorded ids", "JW": "judge counts, always writes"}
+    gate = {"N": "none", "J": "judge count", "M": "identifier count", "JW": "judge count, always writes"}
     lines = []
     for pre, name, copies, gates in lab:
         for i, g in enumerate(gates):

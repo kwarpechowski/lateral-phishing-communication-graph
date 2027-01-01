@@ -1050,6 +1050,10 @@ Efekty netto (atak jednego konta minus czyste runy, po pytaniach): bramka M fiks
 
 Poprawione: kwalifikatory liczb (ρ=1, trzy kopie, 1/240, numer tabeli), powtórzenia w 27 945 runach (co najmniej 3 150), 5 pytań z dwoma źródłami, parametry filtrów w S4, przestarzałe podpisy w suplemencie, dopisek o niezatrzymaniu runu przy glm-5.2, koszt write-backu opisany jako dopisywanie co rundę. Zestawy nazwane L1–L8, liczniki: judge count, string-match baseline, identifier count. Skrócenie: trująca notatka zanikająca, bramka korroboracji w symulacji, bramki L3–L4 z tabelą, analiza luki i tabela filtrów przeniesione do suplementu (S7, tabele S25–S26). Bez zmian (wymaga runów): drugi sędzia i zbiór, wspólna baza, licznik sędziego na całej bazie, pamięć bez powielania.
 
+### Wpis 24d — recenzja skróconej wersji (2027-01-01, bez nowych wywołań)
+
+Naprawione szkody po skróceniu i zmianie nazw (streszczenie, stare nazwy zestawów, notatka redakcyjna w suplemencie, odsyłacz w przeglądzie literatury, legenda rysunku 2, Table S10); zawężona teza o linii bazowej do zestawu L5 (na nowych pytaniach z write-backiem: zgodność 0,69, kappa 0,39); dopisane odsetki notatek po filtrach skupisk (S4), definicja „distinct + cluster”, mapa hipotez na zestawy.
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.

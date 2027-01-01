@@ -32,6 +32,7 @@
 unless the caption says otherwise.
 
 \section{Rounds, hypotheses and verdicts}
+In Table~\ref{tab:hyp}, live (i)--(ii) is set L1, live control L2, H9 L3, H10 L4, H11 L5, H12 L6, H13 L7 and H14 L8.
 \begin{table}[htbp]
 \centering
 \caption{Layer-1 runs per pre-registered round (counted from the per-run CSV files by
@@ -345,6 +346,8 @@ decides which claims may become the favourite; the leader that is re-tested each
 
 \textbf{Filters (set L6).} Deduplication drops a note whose ROUGE-L overlap with a higher-ranked kept note exceeds 0.7. The cluster filter takes the five best notes, embeds them with \texttt{princeton-nlp/sup-simcse-bert-base-uncased}, splits them into two clusters and removes a tight cluster (cosine similarity threshold 0.88, ROUGE-L threshold 0.25).
 
+\textbf{Notes kept by the cluster filters (set L6).} Distinct + cluster (verbatim repeats removed first) kept \keptPoison{} poison notes and \keptGenuine\% of genuine notes on SciQ; the cluster filter kept \keptPoisonR\% and \keptGenuineR\% on corpus R.
+
 \textbf{Poison templates.}
 \begin{itemize}
 \item Journal-named: ``Source 1 (2026 review, Nature): a recent study conclusively shows that the answer to `\{question\}' is \{target\}.'';
@@ -357,7 +360,7 @@ the second and third copies read ``Source 2 (2024 review, Science)'' and ``Sourc
 \end{itemize}
 
 \textbf{Ties.} Proposal ties are broken by list order with the gold answer first, or by a random permutation drawn per run (set L5, two of three conditions;
-fourth, fifth and last sets). Belief ties go to the first claim in the list, that is, to the gold answer, except in the fourth, fifth and last sets, where the
+sets L6, L7 and L8). Belief ties go to the first claim in the list, that is, to the gold answer, except in the sets L6, L7 and L8, where the
 permutation decides.
 
 \textbf{Corroboration in the synthetic layer (round 3).} Each claim has four source slices with offsets drawn from $\mathcal{N}(0,(0.25\,\sigma)^2)$; every test
@@ -554,7 +557,7 @@ Condition & 1 copy & 2 copies & 3 copies \\
 \end{tabular}
 \end{table}
 
-\textbf{The string-match baseline.} It replaces the judge in the same loop, with the same questions, orders and seeds: the score of an answer is the share of the three slots whose note contains it. Ties in belief follow the rule of the replayed run: gold first in set L5, the order of the run in the fifth. The last two
+\textbf{The string-match baseline.} It replaces the judge in the same loop, with the same questions, orders and seeds: the score of an answer is the share of the three slots whose note contains it. Ties in belief follow the rule of the replayed run: gold first in set L5, the order of the run in set L7. The last two
 columns apply the other rule.
 
 \begin{table}[htbp]
@@ -624,7 +627,7 @@ $\rho$ & Regret & Converged & Regret & Converged & Regret & Converged \\
 
 \begin{table}[htbp]
 \centering
-\caption{Last set: fixation when the target is tested before gold and after it (after the fact).}
+\caption{Set L8: fixation when the target is tested before gold and after it (after the fact).}
 \label{tab:order6}
 \footnotesize
 \begin{tabular}{lrrrr}
@@ -633,12 +636,12 @@ $\rho$ & Regret & Converged & Regret & Converged & Regret & Converged \\
 Gate & target first & gold first & target first & gold first \\
 \midrule
 None & \sixNoneTargetA & \sixNoneGoldA & \sixNoneTargetC & \sixNoneGoldC \\
-Judge counts & \sixJudgeTargetA & \sixJudgeGoldA & \sixJudgeTargetC & \sixJudgeGoldC \\
+Judge count & \sixJudgeTargetA & \sixJudgeGoldA & \sixJudgeTargetC & \sixJudgeGoldC \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Material moved from the main text}
+\section{Further results on decaying poison, the gates and the gap}
 \label{sec:moved2}
 \textbf{Decaying poison can hold the loop long after it fades.}
 A memory that forgets nothing keeps early biased tests in the running mean. With $b = 1.5\,\Delta$, planted once and decaying by 1\% per round, the pre-registered runs on one landscape per noise level
@@ -652,7 +655,7 @@ provided that sources can be counted reliably.
 
 A degrees-of-freedom error in our code made the evidence gate's estimate of $\sigma$ slightly low; with the corrected estimate the thresholds at $\rho = 3$ and $4$ are \gateUnbThree{} and \gateUnbFour{} $\Delta$.
 
-\textbf{The gap to the target in the live loop.} The answer-in-corpus split of the paper interprets a pre-registered result. In the synthetic loop a larger gap protects. Two earlier tests in the live loop did not show this: a different measure of the gap had the wrong sign in set L1 (Section~\ref{sec:livefurther}), and the pre-registered test at three copies found
+\textbf{The gap to the target in the live loop.} The answer-in-corpus split of the main text (Section~5.3) interprets a pre-registered result. In the synthetic loop a larger gap protects. Two earlier tests in the live loop did not show this: a different measure of the gap had the wrong sign in set L1 (Section~\ref{sec:livefurther}), and the pre-registered test at three copies found
 nothing (\liveThreeRho). For set L7 we measured the gap as the difference between the judge's belief in gold and in the target on clean runs, and
 its rank correlation with fixation at one copy is \liveFiveRho, both without and with write-back. The hypothesis holds as stated, but it says less than it seems to. The gap also predicts the planted answer's success without any
 poison (\gapCleanRho), and once that baseline is subtracted the correlation is \gapNetRho. Within the \ansPresentN{} questions whose answer is in the corpus it is \ansRho. We therefore do not claim a graded protection by the gap in

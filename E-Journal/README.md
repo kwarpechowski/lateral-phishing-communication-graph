@@ -62,7 +62,6 @@ python code/run_check_gate_decay.py    # tabela S17 i kontrola bramki
 python code/layer2/analyze_live_posthoc6.py   # tabele S20, S21 (bez wywołań modelu)
 python code/fig9_round5.py && python code/fig10_live_loop.py   # rysunki 1 i 2
 python code/layer2/analyze_live6.py   # werdykty LIVE 6 (bez wywołań modelu)
-python code/layer2/analyze_live6.py   # werdykty LIVE 6 (bez wywołań modelu)
 python make_tables.py              # tabele i makra
 tectonic main.tex                  # artykuł
 tectonic supplement.tex            # suplement
@@ -107,3 +106,4 @@ All table files and number macros are written by `python make_tables.py` from st
 | Table S26 | `tables/tab_live4.tex` | `live4_table` | layer2_live4.json | code/layer2/sciq_live4.py, analyze_live4.py |
 
 Figures 1 and 2 of the paper: `code/fig9_round5.py`, `code/fig10_live_loop.py`. Supplement figures: `figures/`, from the layer-1 scripts in `code/`.
+String-match replay of set L8 (fixation 0.07 with one account, 0.67 with three): `python scripts/power_live6.py` (no model calls).
