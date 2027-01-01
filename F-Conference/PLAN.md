@@ -459,3 +459,25 @@ przed fullem wg Wpisu 1.
 ale praca staje się krótką pracą o wyniku negatywnym i trzeba zdecydować, czy ją pisać.
 
 **Decyzja autora (2026-12-27): praca F odłożona.** Pilota z Wpisu 1 nie uruchamiamy. Propozycja nowego zakresu zostaje jako punkt wyjścia; przed powrotem do niej trzeba ponowić przegląd konkurencji i doczytać ablacje HippoRAG 2.
+
+
+### Wpis 3 — powrót do pracy F: ponowiony przegląd i projekt bramki (2027-01-01; bez runów, nic nie pobrane)
+
+**Przegląd (wykonany przez agenta; liczby z narzędzia streszczającego strony, DO SPRAWDZENIA w PDF przed cytowaniem).** Nie znaleziono pracy z pełnym układem (ten sam spacer po grafie: graf z LLM / NER / kNN / ko-występowanie / przetasowany / brak). To nie jest dowód, że jej nie ma.
+
+| Praca | Co już zrobiła (R@5 MuSiQue / 2Wiki / HotpotQA) | Skutek |
+|---|---|---|
+| HippoRAG (arXiv:2405.14831, tab. 5) | zmiana ekstraktora przy tym samym PPR: GPT-3.5 51,9/89,1/77,7; REBEL (bez LLM) 39,6/76,5/59,2; węzły zapytania + sąsiedzi 38,5/74,7/64,5 | „PPR wobec jednego kroku” i „LLM wobec nie-LLM” częściowo rozstrzygnięte |
+| HippoRAG 2 (arXiv:2502.14802, tab. 4) | ablacje łączenia zapytania i pasaży; brak grafu bez LLM, przetasowanego i jednego kroku | nie uprzedza |
+| Title Anchors (arXiv:2612.36692, tab. 3–4) | tylko bez LLM: dense 51,4/72,5/87,1; graf spaCy + PPR 55,7/84,2/88,5; + kotwice tytułów 57,4/92,6/91,2; ko-występowanie nic nie dodaje | częściowo; **kotwice tytułów to czynnik zakłócający, trzeba je kontrolować** |
+| Kashyap i in. (IBM, warsztat VLDB 2026, tab. 4) | dwa grafy z LLM (same encje wobec pełnego KG) przy tym samym wyszukiwaniu; brak ramienia bez LLM | częściowo |
+
+Niesprawdzone, przeczytać przed prerejestracją: SG2RAG (arXiv:2610.15285, strona nie otworzyła się), CS-RAG (arXiv:2603.14828), arXiv:2609.08228.
+
+**Wniosek.** Nowość może się opierać na: (a) grafie przetasowanym z zachowaniem stopni, (b) ramieniu kNN, (c) mocnym grafie z LLM wobec NER przy tym samym retrieverze startowym i budżecie, (d) PPR wobec prawdziwego jednego kroku na każdym grafie. Sam wynik o ko-występowaniu i sama przewaga PPR nie są już nowe.
+
+**Projekt bramki (roboczy; progi do zamrożenia przed pierwszym pomiarem).**
+- Dane: HotpotQA, 2WikiMultiHopQA, MuSiQue w podzbiorach z repozytorium HippoRAG (`reproduce/dataset`), z pasażami wspierającymi.
+- Układy: BM25, dense (bge-small), dense + reranker (bge-reranker-base), graf NER (spaCy), kNN, ko-występowanie, każdy z PPR i jednym krokiem, oraz grafy przetasowane; kotwice tytułów włączane i wyłączane osobno.
+- Metryka: recall@5 i recall@10 pasaży wspierających; różnice sparowane po pytaniach, bootstrap 95%.
+- Warunek przejścia: co najmniej jeden graf bez LLM wygrywa na co najmniej dwóch z trzech zbiorów **zarówno** z własną wersją przetasowaną, **jak i** z dense + rerankerem (dolna granica CI powyżej zera). Porażka: decyzja autora, czy pisać krótki wynik negatywny. Graf z LLM i wywołania endpointu dopiero po bramce.
