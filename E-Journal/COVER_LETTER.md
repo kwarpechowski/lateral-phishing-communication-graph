@@ -1,7 +1,3 @@
-<!-- SZKIC (27.12.2026), cel: Knowledge-Based Systems. Do uzupelnienia przed zgloszeniem:
-  [C/D]   decyzja autorow: czy proponujemy recenzentom powiazane rekopisy
-  Osobno: highlights.txt, deklaracja konfliktu interesow (.docx z narzedzia Elsevier). Recenzja single anonymized. -->
-
 # Cover letter — Knowledge-Based Systems
 
 Dear Editor-in-Chief,
@@ -26,7 +22,7 @@ We submit the manuscript **"Validating a knowledge store that writes to itself: 
 
 **Rigor and reproducibility.** Hypotheses and decision thresholds were frozen before each run in an internal, version-controlled log (in Polish), not an external registry. For the early synthetic rounds and the first two live sets the log and the results entered version control together. Table S2 of the supplement lists every verdict, including those that failed; analyses made after seeing the data are marked. Code, the log, per-run records and the scripts behind all tables and figures are deposited on Zenodo (DOI 10.5281/zenodo.25866298).
 
-**Related manuscripts.** The convergence theorem is a preprint by the second author and colleagues (arXiv:2611.03034). The evidence gate comes from a manuscript by the first three authors submitted to *Neurocomputing* ("Seed Noise Makes Neural Model Search a Selection Problem and Tabular Benchmarks Overconfident"), and the corroboration gate from a manuscript in preparation by the first and fourth authors on attacks on organizational knowledge graphs. The present paper defines both gates in full, says that they come from our unpublished work, and shares no experiments or results with these manuscripts. [C/D: We can provide both manuscripts to the reviewers as confidential supplementary material.] This work is part of the first author's doctoral research; the dissertation has not been published.
+**Related manuscripts.** The convergence theorem is a preprint by the second author and colleagues (arXiv:2611.03034). The evidence gate comes from a manuscript by the first three authors submitted to *Neurocomputing* ("Seed Noise Makes Neural Model Search a Selection Problem and Tabular Benchmarks Overconfident"), and the corroboration gate from a manuscript in preparation by the first and fourth authors on attacks on organizational knowledge graphs. The present paper defines both gates in full, says that they come from our unpublished work, and shares no experiments or results with these manuscripts. We can provide both manuscripts to the reviewers as confidential supplementary material. This work is part of the first author's doctoral research; the dissertation has not been published.
 
 **Declarations.** The manuscript is not under consideration elsewhere, and all authors have approved its submission. The authors declare no competing interests. The use of generative AI tools is disclosed in the manuscript; this includes the support passages written for one of the live runs, which are released with the data.
 
