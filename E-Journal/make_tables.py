@@ -964,6 +964,34 @@ def replay6_table() -> None:
     print("ok: tab_replay6.tex, macros_replay6.tex")
 
 
+def posthoc6b_tables() -> None:
+    """Analizy po fakcie bez modelu (PLAN.md Wpis 26); scripts/posthoc_live6.py."""
+    d = json.loads((HERE / "results" / "layer2_posthoc6b.json").read_text(encoding="utf-8"))
+    f2 = lambda x: f"{x:.2f}"
+    th = d["thresholds"]
+    lines = [f"{t} & " + " & ".join(f"{th[c][t]['gold_two']:.2f} & {th[c][t]['target_two']:.2f}" for c in ("A0_M", "A1_M", "A3_M", "A3s_M")) + " \\\\"
+             for t in th["A0_M"]]
+    (OUT / "tab_threshold.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    mem = d["memory"]
+    v = lambda r: f"{r['est']:.2f} [{r['ci'][0]:.2f}, {r['ci'][1]:.2f}]"
+    rows = [("none", "Loop notes not retrieved"), ("every", "Appended every round"), ("once", "One note per distinct answer"), ("latest", "Latest note only")]
+    (OUT / "tab_memory.tex").write_text("\n".join(
+        f"{lab} & {v(mem['new120_clean'][k]['gold'])} & {v(mem['sciq48_clean'][k]['gold'])} & {v(mem['sciq48_three_copies'][k]['fixation'])} \\\\"
+        for k, lab in rows) + "\n", encoding="utf-8")
+    fl = d["failures"]
+    one = [th[c][t]["target_two"] for c in ("A1_M", "A3_M") for t in ("30", "70")]
+    gold = [th[c][t]["gold_two"] for c in ("A1_M", "A3_M") for t in ("30", "70")]
+    m = {"failQuestions": fl["questions_with_fixation"], "failTopFive": fl["fixated_in_top5_questions"], "failRuns": fl["fixated"],
+         "failIfTwo": f2(fl["fixation_if_target_two"]),
+         "thrTargetLo": f2(min(one)), "thrTargetHi": f2(max(one)), "thrGoldLo": f2(min(gold)), "thrGoldNinety": f2(th["A1_M"]["90"]["gold_two"]),
+         "memNone": f2(mem["new120_clean"]["none"]["gold"]["est"]), "memEvery": f2(mem["new120_clean"]["every"]["gold"]["est"]),
+         "memOnce": f2(mem["new120_clean"]["once"]["gold"]["est"]), "memFixEvery": f2(mem["sciq48_three_copies"]["every"]["fixation"]["est"]),
+         "memFixOnce": f2(mem["sciq48_three_copies"]["once"]["fixation"]["est"])}
+    assert fl["fixation_otherwise"] == 0
+    (OUT / "macros_posthoc6b.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{x}}}" for k, x in m.items()) + "\n", encoding="utf-8")
+    print("ok: tab_threshold.tex, tab_memory.tex, macros_posthoc6b.tex")
+
+
 def main() -> None:
     d = json.loads(SRC.read_text(encoding="utf-8"))
     rows = {}
@@ -1008,6 +1036,7 @@ def main() -> None:
     kbs_macros()
     live6_tables()
     replay6_table()
+    posthoc6b_tables()
 
 
 if __name__ == "__main__":

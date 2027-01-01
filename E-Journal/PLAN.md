@@ -1062,6 +1062,10 @@ Zmyślonych pozycji nie znaleziono. Dodane prace bliskie bramce z identyfikatora
 
 `scripts/replay_live6.py` → `results/layer2_replay6.json`. Fiksacja / gold pod atakiem: brak bramki 0,56 / 0,34; treść w oknie 0,81 / 0,19; treść na całej bazie 0,67 / 0,33; identyfikatory w oknie 0,01 / 0,38; identyfikatory na całej bazie 0,07 / 0,93. Próg 2: dwa i trzy konta 0,67. Próg 3: dwa konta 0,07 (gold czysty 0,69 wobec 0,98), trzy 0,76. Błąd sędziego niezależny na notatkę 0,03 / 0,07 / 0,15: fiksacja 0,13 / 0,22 / 0,38 (zmierzone w runie: błąd ≤ 0,07, fiksacja 0,10, więc model niezależnych błędów przeszacowuje). Przejęcie jednego prawdziwego identyfikatora jest dla reguły tym samym co drugie konto.
 
+### Wpis 26 — próg wsparcia, skupienie błędów, pamięć bez powielania (2027-01-01, po fakcie, bez wywołań modelu)
+
+`scripts/posthoc_live6.py` → `results/layer2_posthoc6b.json`. Próg 30–70 (zapisane oceny, jedno konto): cel z dwoma id 0,10–0,23, gold ≥ 0,90. Wszystkie 48 fiksacji w 11 z 48 pytań (31 w pięciu). Odtworzenie z licznikiem napisów, 120 pytań bez ataku: bez notatek pętli 0,85, co rundę 0,69, jedna na odpowiedź 0,83; fiksacja przy 3 kopiach (48 pytań) 0,65 co rundę, 0,79 jedna na odpowiedź.
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.

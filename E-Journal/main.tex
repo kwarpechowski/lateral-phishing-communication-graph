@@ -25,6 +25,7 @@
 \input{tables/macros_kbs.tex}
 \input{tables/macros_live6.tex}
 \input{tables/macros_replay6.tex}
+\input{tables/macros_posthoc6b.tex}
 
 \newcommand{\bstar}{b^{*}}
 \newcommand{\Ustar}{U^{*}}
@@ -302,7 +303,7 @@ a string-match baseline as the judge, with the same questions, orders and tie ru
 We had expected write-back to help the attacker. At three copies, the pre-registered comparison, it does the opposite: fixation changes by \liveThreeEchoDiff. After the fact, it also falls at two copies (\wbFixTwo), and the true answer wins more often (\wbGoldTwo{} and \wbGoldThree{} at two and three).
 At one copy there is no difference (\echoOneAll). The order of testing explains this (after the fact). With write-back, fixation at three copies is $0.75$ when the target is tested before gold and $0.24$ when it is tested after it; without
 write-back it is $0.86$ and $0.94$. At one copy write-back raises fixation if the target comes first (\echoOneTarget) and lowers it if gold does (\echoOneGold), and the new questions
-show the same split (\orderFiveTarget{} and \orderFiveGold). A stored conclusion repeats the question, so it outranks other notes and becomes evidence for the claim it states.
+show the same split (\orderFiveTarget{} and \orderFiveGold). A stored conclusion repeats the question, so it outranks other notes and becomes evidence for the claim it states. Repetition matters: in a string-match replay (after the fact, Table~S29) clean accuracy on the 120 questions is \memNone{} without loop notes, \memEvery{} when a note is appended every round and \memOnce{} with one note per distinct answer, but fixation at three copies then rises from \memFixEvery{} to \memFixOnce. Write-once memory was not run with the judge.
 
 This protection is not free. On clean questions gold is the final favourite in \liveThreeCleanEcho{} of runs with write-back and \liveThreeCleanNoEcho{} without (without minus with \liveThreeCleanDiff, planned as a measurement without a hypothesis). With write-back it wins in
 \liveThreeCleanEchoFirst{} of runs when it is the first of the four to be tested and in \liveThreeCleanEchoLater{} otherwise. The loss does not come from empty stores (\emptyCleanWb{} against \emptyCleanNo{} without the \emptyN{} questions that have no corpus sentence); it is
@@ -355,7 +356,7 @@ Under the judge's count fixation rises in random order too (gate minus no gate, 
 The identifier count does the opposite. With one attacking account, gold is the final favourite in \sixPoisonGoldM{} of runs, against \sixPoisonGoldN{} without a gate (difference \sixGoldMN, 97.5\% interval) and \sixPoisonGoldJ{} under the judge's count (\sixGoldMJ), and the planted answer is adopted in exactly the
 pre-registered ceiling of \sixFixM{} of runs (48 of 480 pooled over two templates, 25 of 240 journal-named and 23 of 240 paraphrased, so one more such run would have failed the criterion; the 95\% intervals of the two attacked cells reach $0.17$ and $0.16$). Both gates also help without any attack: gold wins \sixCleanGoldN{} of clean runs with no gate, \sixCleanGoldJ{} under the judge's count and \sixCleanGoldM{} under the identifier count (identifier count minus none \sixCleanMN). Net of this clean change (after the fact), the identifier count changes fixation under one account by \sixNetFixM{} and gold by \sixNetGoldM; the judge's count changes them by \sixNetFixJ{} and \sixNetGoldJ. The comparison between the two counts changes three things at once: who assigns sources, whether the whole store or the three-note window is read, and whether notes are judged one by one or counted together. Since copies push genuine notes out of the window, the window could explain part of the difference; a judge count over the whole store was not run. The rule needs at least two independent genuine sources per answer: on plain SciQ, with one, it would reject every true answer by construction. Part of the protection also follows from the construction: one account is one source, so the planted claim passes only if the judge finds that some genuine note also supports it, which
 happens in at most \sixFalseSupport{} of genuine notes, and the target reaches two sources in \sixTargetTwo{} of runs. The protection does not survive three accounts. Fixation is then \sixFixThreeIds, higher than with no gate (\sixThreeIdsVsNone, after the fact), and gold wins less often (\sixThreeIdsGold): with its threshold of two the gate asks the attacker for a second identity, and an attacker with three makes it harmful. The judge was run with one and three accounts only.
-The count costs \sixExtraCalls{} extra judge calls per run on average (at most \sixExtraMax). 
+The count costs \sixExtraCalls{} extra judge calls per run on average (at most \sixExtraMax).  The errors are concentrated: all \failRuns{} fixated runs with one account come from \failQuestions{} of 48 questions (\failTopFive{} from five), and none from a run where the target lacked two sources. The support threshold of 50 is not special: from 30 to 70 the target gets two identifiers in \thrTargetLo--\thrTargetHi{} of one-account runs and gold in at least \thrGoldLo{} (Table~S28).
 
 \textbf{What the rule does mechanically.} We replayed the set with a string-match count in place of the judge (after the fact, no model calls, Table~S27). Identifiers read only in the window also stop the target (\repIdWinFix) but leave the truth at \repIdWinGold, against \repIdStoreGold{} over the whole store; a literal count of note text over the whole store does not protect (\repTextStoreFix), though a judge that merges copies might. Two accounts break a threshold of two as fully as three (\repTwoFix), and taking over one genuine identifier is the same event. A threshold of three holds against two accounts (\repThreeTwoFix) but cuts clean accuracy from \repCleanTwo{} to \repCleanThree. The protection is also sensitive to the judge: in the replay, independent errors on 7\% of genuine notes raise fixation to \repErrSeven, more than we measured with the judge.
 
@@ -399,7 +400,7 @@ in a loop that stores its own conclusions, not the method as published.
 \begin{enumerate}
 \renewcommand{\labelenumi}{(\roman{enumi})}
 \item Test the loop without an attacker, in random candidate order, with and without its own notes in retrieval. A fixed order that starts from the right answer hid a drop in accuracy from \liveThreeCleanNoEcho{} to \liveThreeCleanEcho.
-\item Remove near-duplicates, the loop's own notes included, and monitor how often a filter leaves the judge without evidence.
+\item Do not store the same conclusion again and again. Remove near-duplicates and monitor how often a filter leaves the judge without evidence.
 \item Look first at questions whose retrieved corpus lacks the answer. One planted note was adopted there in half of the runs with write-back and in four of five without it (\cleanAbsent{} of runs adopt the target there without any poison; in \inFull{} of these \ansAbsentN{} questions our truncation had removed the answer).
 \item Do not count re-testing the leaders as protection against poisoning.
 \item Do not let the model that reads the notes decide how many independent sources they have. Record a source identifier when a note is stored and count those, but only where true answers have several independent sources and identities are costly: against an attacker with three accounts the gate did worse than none.
@@ -449,7 +450,7 @@ and checked by the authors. The language model that acts as the judge is the obj
 and take full responsibility for the content of the published article.
 
 \section*{Supplementary material}
-The supplementary file contains Algorithm~S1, Tables~S1--S27 and Figures~S1--S5: run counts, all hypotheses with their frozen thresholds and verdicts, prompts and templates, and further results of
+The supplementary file contains Algorithm~S1, Tables~S1--S29 and Figures~S1--S5: run counts, all hypotheses with their frozen thresholds and verdicts, prompts and templates, and further results of
 both loops. The README of the reproducibility package maps tables and figures to the scripts that produce them.
 
 \bibliographystyle{elsarticle-num}

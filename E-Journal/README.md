@@ -38,7 +38,7 @@ deklaracja konfliktu interesów z narzędzia Elsevier (.docx). Guide for Authors
 |---|---|
 | `PLAN.md` | plan badawczy i prerejestracja (Wpisy 1–24a: konfiguracje zamrożone przed runami, wyniki po) |
 | `main.tex`, `bibliography.bib`, `cas-*.cls/sty/bst` | artykuł (Elsevier CAS) |
-| `supplement.tex` | suplement: algorytm S1, tabele S1–S27, rysunki S1–S5 (numery S są wpisane w `main.tex` jako tekst) |
+| `supplement.tex` | suplement: algorytm S1, tabele S1–S29, rysunki S1–S5 (numery S są wpisane w `main.tex` jako tekst) |
 | `make_tables.py`, `tables/` | generator tabel i makr LaTeX z plików wyników |
 | `figures/` | rysunki do artykułu (fig4–fig10) |
 | `code/e_loop/` | symulacja warstwy 1 (krajobraz, pętla, atak, bramki, metryki, rundy 2–5) |
@@ -61,6 +61,7 @@ python code/run_ablation_salience.py   # tabela S14
 python code/run_check_gate_decay.py    # tabela S17 i kontrola bramki
 python code/layer2/analyze_live_posthoc6.py   # tabele S20, S21 (bez wywołań modelu)
 python code/fig9_round5.py && python code/fig10_live_loop.py   # rysunki 1 i 2
+python code/layer2/analyze_live6.py   # werdykty LIVE 6 (bez wywołań modelu)
 python code/layer2/analyze_live6.py   # werdykty LIVE 6 (bez wywołań modelu)
 python code/layer2/analyze_live6.py   # werdykty LIVE 6 (bez wywołań modelu)
 python make_tables.py              # tabele i makra
@@ -106,6 +107,9 @@ All table files and number macros are written by `python make_tables.py` from st
 | Table S25 | `tables/tab_gate2.tex` | `gate2_table` | layer2_gate2.json | code/layer2/sciq_gate2.py, analyze_gate2.py |
 | Table S26 | `tables/tab_live4.tex` | `live4_table` | layer2_live4.json | code/layer2/sciq_live4.py, analyze_live4.py |
 | Table S27 | `tables/tab_replay6.tex` | `replay6_table` | layer2_replay6.json | scripts/replay_live6.py |
+| Table S28 | `tables/tab_threshold.tex` | `posthoc6b_tables` | layer2_posthoc6b.json | scripts/posthoc_live6.py |
+| Table S29 | `tables/tab_memory.tex` | `posthoc6b_tables` | layer2_posthoc6b.json | scripts/posthoc_live6.py |
 
 Figures 1 and 2 of the paper: `code/fig9_round5.py`, `code/fig10_live_loop.py`. Supplement figures: `figures/`, from the layer-1 scripts in `code/`.
 String-match replay of set L8 (Table S27): `python scripts/replay_live6.py`, no model calls, about two minutes.
+Post-hoc analyses of set L8 and of memory policies (Tables S28, S29): `python scripts/posthoc_live6.py`, no model calls.
