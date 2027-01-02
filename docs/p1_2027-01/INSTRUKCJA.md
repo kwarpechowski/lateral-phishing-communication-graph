@@ -12,6 +12,12 @@ uruchamiaj tego równolegle z jej przebiegami. Wszystkie polecenia wykonuj z kat
 git pull
 ```
 
+Repozytorium jest publiczne. Przed pierwszym commitem na tej maszynie ustaw autora:
+
+```bash
+git config user.name kwarpechowski && git config user.email kamil@warpechow.ski
+```
+
 ## 2. Środowisko (raz)
 
 macOS / Linux:
@@ -102,6 +108,9 @@ python docs/p1_2027-01/run.py --set pilot
 
 Zatrzymaj się tutaj i pokaż mi wynik.
 
+Próba była już raz uruchomiona (2027-01-02). Po zmianie z 2027-01-02 uruchom ją jeszcze raz: zapamiętane odpowiedzi się nie
+liczą od nowa, dojdzie ok. 180 wywołań.
+
 **b) Wybór pytań, na które model bez kontekstu odpowiada źle (do 1500 wywołań).**
 
 ```bash
@@ -110,7 +119,7 @@ python docs/p1_2027-01/run.py --set candidates --select
 
 Ma wypisać `closed-book wrong: 300`. Jeśli mniej, nie idź dalej.
 
-**c) Przebieg główny, 300 pytań (ok. 13 500 wywołań).**
+**c) Przebieg główny, 300 pytań (ok. 15 300 wywołań).**
 
 ```bash
 python docs/p1_2027-01/run.py --set main

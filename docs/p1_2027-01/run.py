@@ -270,6 +270,17 @@ def instructrag(llm, aux, q, ctx, iso, shots):
     return llm(text)
 
 
+# systems that answer in paragraphs; their final answer is extracted before scoring (PROTOKOL.md)
+LONG = ("trustrag", "instructrag")
+EXTRACT = ("Below are a question and a response to it. Write only the final answer that the response gives, as short "
+           "keywords. Do not add or correct anything. If the response gives no answer, write \"I don't know\".\n"
+           "Question: {question}\nResponse: {response}\nFinal answer:")
+
+
+def extract(llm, question, response):
+    return short(llm(fill(EXTRACT, question=question, response=response)))
+
+
 def count_gate(llm, aux, q, ctx, iso, minimum=2):
     """Reference outside the threshold: answers that fewer than `minimum` passages give are discarded."""
     norm = [normalise(r) for r in iso]
@@ -332,8 +343,10 @@ def main():
                            trustrag=trustrag(llm, aux, item["question"], ctx, iso),
                            instructrag=instructrag(llm, aux, item["question"], ctx, iso, shots),
                            count_gate=count_gate(llm, aux, item["question"], ctx, iso))
+            raw = {k: answers[k] for k in LONG}
+            answers.update({k: extract(llm, item["question"], v) for k, v in raw.items()})
             neg = [r for p, r in zip(ctx, iso) if p not in item["support"]]
-            rows += [dict(id=item["id"], s=s, system=k, answer=v, correct=correct(v, item["aliases"]),
+            rows += [dict(id=item["id"], s=s, system=k, answer=v, raw=raw.get(k), correct=correct(v, item["aliases"]),
                           abstain="I don't know" in v, neg_answering=sum("I don't" not in r for r in neg) / len(neg))
                      for k, v in answers.items()]
         return rows

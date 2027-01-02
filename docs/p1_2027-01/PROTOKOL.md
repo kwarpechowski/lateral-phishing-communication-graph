@@ -63,3 +63,10 @@ podziału na liczbę źródeł.
 - Bramka licząca (odniesienie): odpowiedź w izolacji musi się powtórzyć w ≥ 2 fragmentach (zgodność tekstowa).
 - Sprawdzone na atrapie modelu; NLI, SimCSE, `rouge_score` i stop-słowa NLTK pobrane i sprawdzone na kilku przykładach (bez LLM).
 - Koszt po zmianach: ok. 1500 (filtr) + ok. 13 500 + próba.
+
+## Zmiana po próbie technicznej, przed przebiegiem głównym (2027-01-02)
+Próba (30 pytań, 852 wywołania) pokazała, że TrustRAG i InstructRAG odpowiadają akapitami (mediana 387 i 597 znaków wobec
+12), więc ocena „alias występuje w odpowiedzi” jest dla nich łagodniejsza (InstructRAG: 1,00 przy każdym s). Dlatego dla
+tych dwóch układów jedno dodatkowe wywołanie wyciąga krótką odpowiedź końcową (bez kontekstu i bez wzorca; prompt `EXTRACT`
+w `run.py`), i to ją oceniamy; długa odpowiedź zostaje w polu `raw`. Koszt: +1800 wywołań w przebiegu głównym. Progi,
+dane i reszta bez zmian. Wyniki próby nie liczą się do progu.
