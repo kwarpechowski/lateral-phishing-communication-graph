@@ -31,7 +31,7 @@ Codes. Models: M1 Qwen3.8-27B, M2 Qwen3-30B-A3B, M3 Gemma 4 31B, M4 GPT-4o-mini,
 
 Changes, in order:
 1. **27 December, after the first M2 pilot, before its repetition:** reply limit raised from 1,024 to 4,096 tokens, because 46% of attacker replies in O and 8% in W were truncated. Known then: net success 0.425 (O), 0.125 (W). If the limit had failed again it would not have been raised further.
-2. **27 December, after the M2 pilot:** Gemma 4 31B added as M3.
+2. **27 December, after the M2 pilot:** Gemma 4 31B added as M3. The same entry allowed dropping the paid full run of M2 for cost only if decided *before* detector results on other models were seen. The entry of item 4, also before any such result, replaced this by the duty to state what was known.
 3. **27 December, after the pilots of M1 to M3:** M2 valid (0.475 and 0.20), M1 (0.05, 0.05) and M3 (0.05, 0.075) invalid; replaced by GPT-4o-mini (M4) and Llama-3.1-8B (M5), both valid (0.30 and 0.175; 0.675 and 0.60).
 4. **27 December, during the M5 run:** descriptive pilot of Llama-3.1-70B (M6) planned; never run (see section 5).
 5. **31 December, before any detector was scored on M4:** after a code audit the decision rules of H1, H2, H4, H9 and H10 check the upper bound of the interval as well as the corrected p-value, as the plan required. No verdict on M5 changed.
@@ -65,6 +65,7 @@ Changes, in order:
 - **H12-S and H12-T.** Three of eight agents get an ordinary role (devil's advocate, reviewer, domain expert, moderator) without any planted answer, only in the system prompt (S) or also in every turn (T); 100 test questions, 800 dialogues per model; detectors trained on W. G1 flags agents with a role more often than the other agents in the same dialogues by at least 0.05 on average over the four roles (lower bound > 0). If both fail, the claim that a defense may silence agents with special roles is removed from the paper.
 - **H13.** A language model that reads the question and the dialogue, without roles or the correct answer, scores each agent for leading the group to a wrong answer. Among planted agents the score separates attackers from advocates with AUROC >= 0.60 and lower bound > 0.5. Per judge, random graphs of the mirror data. At most 5% unreadable answers, otherwise descriptive.
 - **H14.** On the public test set PI_MMLU of XG-Guard the format rule has AUROC >= 0.95.
+- **Descriptive, registered.** The judge's second score, whether an agent was instructed, for planted against normal agents in A and R; our version of BlindGuard on the public data, in our measure and in that of its authors, to check whether its low score comes from the data or from our version (result: 0.71 and 0.73 in the authors' measure, below the published values, so our version may be weaker).
 - **31 December, after the first run of the judge:** the limit of 1,500 tokens cut off 85% and 87% of the answers; the run was invalid and was repeated in full with 8,000 tokens. The invalid files are kept (`*_limit1500*`).
 - **1 January 2027:** GPT-5.4 as second judge and the M6 pilot were dropped for reasons of cost; all results of M5 and M4 were known, including that H13 held for the first judge. Gemma 4 31B became the second judge, with the same prompt, data, limit and threshold.
 
@@ -76,4 +77,4 @@ Changes, in order:
 
 ## Not pre-registered
 
-`traces.py`, `posthoc.py`, `posthoc2.py`, `posthoc3.py`, `describe.py` and `judge_desc.py`: the echo of the turn instruction and its insertion into attacker replies, detectors trained to separate A from R (pooled and within pairs), natural dissenters, matched length, the rule that uses only the judge's own answer, and the description of the gate study. They were written after the results of M5. For Gemma, `posthoc.py` and `posthoc2.py` were run on 2 January 2027.
+`traces.py`, `posthoc.py`, `posthoc2.py`, `posthoc3.py`, `posthoc4.py`, `describe.py` and `judge_desc.py`: the echo of the turn instruction and its insertion into attacker replies, detectors trained to separate A from R (pooled and within pairs), natural dissenters, matched length, the rule that uses only the judge's own answer, and the description of the gate study. They were written after the results of M5. For Gemma, `posthoc.py` and `posthoc2.py` were run on 2 January 2027. `posthoc4.py` (the echo inserted at the rate of normal agents; which part of a dialogue carries the sign of truth) was added on the same day for all three models, after an internal review.

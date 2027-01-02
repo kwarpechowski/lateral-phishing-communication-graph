@@ -44,6 +44,7 @@ Detectors, from the dialogues (the embedding model all-MiniLM-L6-v2 is downloade
     python judge.py run --judge J1 --data M5                                           # H13
     python public.py fetch DIR; python public.py run DIR                               # H14, downloads the public data
     python traces.py M5; python posthoc.py mirror M5; python posthoc2.py swap M5       # exploratory; also dissent, control, paired
+    python posthoc4.py rate M5; python posthoc4.py source M5                           # exploratory
 
 These commands overwrite files in `results/`. Training is seeded, but library versions change trained detectors slightly (up to 0.009 AUROC in the gate study on a second machine).
 
