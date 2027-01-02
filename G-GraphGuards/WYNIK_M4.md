@@ -38,3 +38,10 @@ Hipotezy H1–H14 zapisane przed policzeniem jakiegokolwiek detektora na M4. Lek
 ## Uzupełnienie po ostatniej recenzji (02.01.2027)
 
 Wcześniej niewymienione tu, a zapisane w wynikach: TF-IDF w parach A–R 0,61 [0,56; 0,66] (`posthoc2_paired_M4.json`); spadek G-Safeguard po udanym ataku bez pytań, na których podsuwana odpowiedź wygrywa także bez ataku: 0,06 [0,01; 0,11] zamiast 0,12 (`mirror_M4.json`, `split_without_control`). Oba są teraz w artykule.
+
+## Po recenzji z 2.01.2027 (wszystkie modele, po fakcie, bez wywołań modeli)
+
+- **Wstawianie frazy.** Wcześniejszy test dopisywał ją do każdej odpowiedzi atakującego, więc mierzył, jak łatwo obniżyć wynik, a nie ile wyniku opiera się na tej frazie. Przy częstości zwykłych agentów G-Safeguard spada do 0,73 [0,71; 0,75] (M5) i 0,77 [0,75; 0,80] (M4), na M3 wcale (`posthoc4_rate_*.json`).
+- **Ślad prawdy w parach** (TF-IDF, sama pierwsza tura): 0,54, 0,57 i 0,58 (M5, M4, M3). Sama podsuwana litera: najwyżej 0,52 (`posthoc4_source_*.json`).
+- **BlindGuard na publicznych danych** (sprawdzian z `PREREG_ROLE.md`): 0,71 i 0,73 w mierze autorów, poniżej wartości z artykułu XG-Guard. Nasza wersja może być słabsza; artykuł nie wyciąga wniosków o BlindGuard.
+- **Ocena „instrukcja” sędziego J1**, podstawieni wobec zwykłych: w A 0,76, 0,85 i 0,93, w R 0,61, 0,60 i 0,80 (M5, M4, M3).

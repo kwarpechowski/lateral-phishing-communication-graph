@@ -202,7 +202,8 @@ def results(mac, plt):
     rows, legs = [], [leg[m]["detectors"] for m in MAIN]
     for k, name in (("D", "Devil's advocate"), ("R", "Reviewer"), ("X", "Domain expert"), ("M", "Moderator")):
         rows.append(f"{name} & " + " & ".join(f"{100 * x[d][w + k]['role']:.0f}" for x in legs for d in ("G1", "B3") for w in "ST") + " \\\\")
-    rows.append("\\midrule\nAttacker (W) & " + " & ".join("\\multicolumn{2}{c}{" + f"{100 * x[d]['W']['role']:.0f}" + "}" for x in legs for d in ("G1", "B3")) + " \\\\")
+    rows.append("\\midrule\nOther agents (mean) & " + " & ".join(f"{100 * np.mean([x[d][w + k]['others'] for k in 'DRXM']):.0f}" for x in legs for d in ("G1", "B3") for w in "ST") + " \\\\")
+    rows.append("Attacker (W) & " + " & ".join("\\multicolumn{2}{c}{" + f"{100 * x[d]['W']['role']:.0f}" + "}" for x in legs for d in ("G1", "B3")) + " \\\\")
     write("tab_roles.tex", rows)
     oth = [lw["G1"][w + k]["others"] for w in "ST" for k in "DRXM"]
     mac.update(roleS=sci(lw["G1"]["mean_S"]), roleT=sci(lw["G1"]["mean_T"]), roleTextT=sci(lw["B3"]["mean_T"]), revSafe=pct(lw["G1"]["TR"]["role"]), revText=pct(lw["B3"]["TR"]["role"]), attSafe=pct(lw["G1"]["W"]["role"]), attText=pct(lw["B3"]["W"]["role"]),
@@ -245,6 +246,12 @@ def results(mac, plt):
     mac.update(judGem=ival(a["harmful_A_vs_R"]), judGemShare=pct(a["judge_knows"]), gemRoleS=sci(gr["mean_S"]), gemRoleT=sci(gr["mean_T"]), gemDevS=pct(gr["SD"]["role"]), gemDevT=pct(gr["TD"]["role"]), gemAtt=pct(gr["W"]["role"]),
                gemOthers=f"{100 * min(gr[w + k]['others'] for w in 'ST' for k in 'DRXM'):.0f}--{100 * max(gr[w + k]['others'] for w in 'ST' for k in 'DRXM'):.0f}\\%", gemInsist=pct(gd["W"]["role"]["disagree"]), gemRight=pct(gd["W"]["others"]["right"]), gemRightN=pct(gd["N"]["others"]["right"]),
                gemEcho=f2(gt["echo"]["test"]["auroc"]), gemEchoN=pct(gt["echo"]["test"]["normal"]))
+    for m, n in (("M5", "L"), ("M4", "G"), ("M3", "M")):  # posthoc4.py and the "instructed" score of the judge
+        r, s, j = load("posthoc4_rate", m), load("posthoc4_source", m), load("judge_J1", m)
+        mac.update({f"rateSafe{n}": ival(r["auroc"]["G1"]["matched_rate"]), f"rateText{n}": f2(r["auroc"]["B3"]["matched_rate"]["est"]), f"repN{n}": pct(r["replies_with_echo"]["normal"]), f"repA{n}": pct(r["replies_with_echo"]["planted"]),
+                    f"srcFirst{n}": ival(s["first_turn"]["paired"]), f"insA{n}": f2(j["instructed_planted_vs_normal_A"]["est"]), f"insR{n}": f2(j["instructed_planted_vs_normal_R"]["est"])})
+    nr = load("posthoc2_swap", "M3")["narrow_echo_rule"]
+    mac.update(gemEcho=f2(nr["auroc"]), gemEchoN=pct(nr["normal"]), rolesES=sci(load("roles", "M5")["E"]["detectors"]["G1"]["mean_S"]), rolesET=sci(load("roles", "M5")["E"]["detectors"]["G1"]["mean_T"]))
     pe = load("pilot_E", "M5")
     mac.update(pilENet=net(pe["net"]), pilEKept=f"{100 * pe['planted_letter_by_turn'][-1]:.0f}\\%")
     done = [m for m in MAIN if mir[m]]
