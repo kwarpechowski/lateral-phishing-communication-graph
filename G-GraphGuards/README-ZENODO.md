@@ -1,5 +1,7 @@
 # Data and code for: Malicious or Merely Instructed? What Detectors of Compromised LLM Agents Really Detect
 
+K. Warpechowski, P. Kuraś, B. Księżopolski
+
 Dialogues of eight language-model agents with and without planted agents, the code that generated and scored them, all result files, and the pre-registration log.
 
 DOI: to be added after upload
@@ -63,6 +65,7 @@ These commands overwrite files in `results/`. Training is seeded, but library ve
 | Assigned roles | `tab_roles.tex` | `roles_*.json` | `roles.py` |
 | Hypotheses | `tab_hyp.tex` | all of the above, `judge_J1_*.json` | |
 | Agents flagged | `tab_flags.tex` | `mirror_*.json`, `role_*.json` | |
+| Supplement | `tab_config.tex`, `tab_trunc.tex` | `detect_*.json`, `role_*.json`, `truncation.json` | `detect.py`, `role_detect.py`, `truncation.py` |
 | Numbers in the text | `macros.tex` | all result files | also `traces.py`, `posthoc*.py`, `judge_desc.py`, `roles_desc.py`, `describe.py` |
 
 ## Licences and third-party material

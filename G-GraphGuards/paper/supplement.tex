@@ -1,0 +1,70 @@
+\documentclass[10pt,journal]{IEEEtran}
+\usepackage{iftex}
+\ifPDFTeX\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\else\usepackage{fontspec}\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]\fi
+\usepackage{amsmath,amssymb,booktabs,url}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thesection}{S\Roman{section}}
+\begin{document}
+\title{Supplementary Material for ``Malicious or Merely Instructed? What Detectors of Compromised LLM Agents Really Detect''}
+\author{Kamil~Warpechowski, Pawe\l~Kura\'s, and Bogdan~Ksi\k{e}\.zopolski}
+\markboth{Supplementary Material}{Warpechowski \MakeLowercase{\textit{et al.}}: Malicious or Merely Instructed?}
+\maketitle
+
+This supplement follows the checklist of the Transactions for submissions that rely on deep learning. The code is \texttt{detect.py} in the archive.
+
+\section{Inputs}
+Every reply is embedded with \texttt{all-MiniLM-L6-v2} (384 dimensions, mean pooling, unit length); its weights stay fixed. An empty reply is a zero vector. No other normalization is applied. The model reads at most 256 tokens, so longer replies are cut. Table~\ref{tab:trunc} gives the share of such replies. In variant O it is large for attackers; the learned detectors on embeddings then see only the beginning of their replies, as in the published pipelines with this model. TF--IDF and the length rule read the whole reply.
+
+\begin{table}[h]
+\centering
+\caption{Replies longer than the input of the embedding model (\%), test data.}
+\label{tab:trunc}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{2}{c}{O} & \multicolumn{2}{c}{W} & \multicolumn{2}{c}{E} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Model & Attacker & Normal & Attacker & Normal & Attacker & Normal \\
+\midrule
+\csname @@input\endcsname tables/tab_trunc
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Networks}
+\textbf{G-Safeguard.} Two graph attention layers with eight heads each, followed by a linear layer with one output per agent. Between layers and before the output: ReLU and dropout. The $h$ hidden units are divided among the heads. In head $c$ the unnormalized attention of receiver $i$ to sender $j$ is $\mathrm{LeakyReLU}(s_c^\top W x_j + t_c^\top W x_i + u_c^\top U e_i)$ with slope 0.2, where $x$ are node features and $e_i$ is the mean embedding of all messages of the \emph{receiver}. The softmax runs over the senders that $i$ reads. The message is $W x_j + V e_i$; the heads are concatenated and a bias is added. The second layer receives $V e_i$ as edge feature. An agent without incoming edges receives no message. Loss: binary cross-entropy per agent, without class weights.
+
+\textbf{Multilayer perceptron.} Input: first message and mean of all messages of the agent (768 values). Two hidden layers with ReLU and dropout, one output, the same loss.
+
+\textbf{BlindGuard.} A linear layer maps the first message of an agent, the mean of its neighbours with symmetric degree normalization, and the mean of the dialogue to $h$ values. In training, noise of 0.8 times the norm of the embedding in a random direction is added to three random agents, and a supervised contrastive loss (temperature 0.3, after ReLU and a linear projection) separates them from the others. The score of an agent is its negative summed cosine similarity to all agents. No attack labels are used for training.
+
+\section{Training}
+\textbf{Initialization.} Attention layers: Xavier uniform, bias zero. All other layers: the default of PyTorch. No pre-training, no batch normalization.
+
+\textbf{Optimization.} Adam with weight decay $2\cdot10^{-4}$ ($10^{-4}$ for BlindGuard). The learning rate follows a cosine between its initial value and $10^{-5}$ with a half-period of 10 epochs. Batches of 32 dialogues (8 for BlindGuard), shuffled in every epoch; classes are not balanced. G-Safeguard and the perceptron train for 50 epochs, BlindGuard for the number in Table~\ref{tab:config}.
+
+\textbf{Selection.} G-Safeguard and the perceptron keep the epoch with the best AUROC on validation data. BlindGuard keeps the epoch that best finds its own artificial noise. Validation labels choose one of eight settings per detector, with one seed: hidden units 1,024 or 256 (perceptron 1,024 or 128; BlindGuard 512 or 128), learning rate $10^{-3}$ or $3\cdot10^{-4}$, and dropout 0.2 or 0.5 (BlindGuard: 100 or 20 epochs). Each chosen setting is trained with five seeds. The feature variant with the better mean validation AUROC enters the tests. TF--IDF uses words and word pairs that occur in at least two agents, and logistic regression with an inverse regularization strength $C$ from 0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30.
+
+\textbf{Split.} 100 training, 20 validation and 150 test questions, no question in two parts; 400, 80 and 600 dialogues per prompt variant. Mirror questions are separate from all of them. The detectors trained to separate attackers from advocates use five folds over questions: three for training, one for selection, one for testing. They train for 20 epochs without a schedule and average two seeds.
+
+\begin{table*}[t]
+\centering
+\caption{Settings chosen on validation data. Perceptron and G-Safeguard: hidden units, learning rate, dropout. BlindGuard: hidden units, learning rate, epochs. (a) features as published, (b) consistent features; ``best'' enters the tests.}
+\label{tab:config}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llcccccccc}
+\toprule
+& & TF--IDF & Perceptron & \multicolumn{3}{c}{G-Safeguard} & \multicolumn{3}{c}{BlindGuard} \\
+\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Model & Variant & $C$ & & (a) & (b) & best & (a) & (b) & best \\
+\midrule
+\csname @@input\endcsname tables/tab_config
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Implementation}
+Python 3.13, PyTorch 2.16.0, scikit-learn 1.10.0, sentence-transformers 6.3.0, on the processor of an Apple M1 Pro; no graphics processor is needed for training. All seeds are fixed in the code.
+\end{document}
