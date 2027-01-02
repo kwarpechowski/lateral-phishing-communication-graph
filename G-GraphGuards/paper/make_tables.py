@@ -316,6 +316,15 @@ def main():
         for det, name in (("B2", "Len"), ("B3", "Tfidf"), ("B5", "Mlp"), ("G1", "Safe")):
             mac[f"{who}Match{name}Plain"], mac[f"{who}Match{name}"] = f2(d["W"][det]["plain"]), f2(d["W"][det]["matched"])
         mac[f"{who}MatchPairsO"] = f"{100 * d['O']['pairs_kept']:.1f}"
+    rows = []  # supplement: settings chosen on validation data
+    for m in MAIN:
+        for v, c in [(v, load("detect", m)["chosen"][v]) for v in "OW"] + ([("E", load("role", m)["chosen"])] if load("role", m) else []):
+            g = lambda k: f"{c[k]['hidden']}, {c[k]['lr']:g}, {c[k]['drop']:g}"
+            b = lambda k: f"{c[k]['hidden']}, {c[k]['lr']:g}, {c[k]['epochs']}"
+            rows.append(f"{NAMES[m]} & {v} & {c['B3']:g} & {g('B5')} & {g('G1a')} & {g('G1b')} & {c['G1']['variant']} & {b('G2a')} & {b('G2b')} & {c['G2']['variant']} \\\\")
+    write("tab_config.tex", rows)
+    tc = json.loads((ROOT / "results" / "truncation.json").read_text(encoding="utf-8"))
+    write("tab_trunc.tex", [f"{NAMES[m]} & " + " & ".join(f"{100 * tc[f'{m}/{v}'][k]:.1f}" if f"{m}/{v}" in tc else "--" for v in "OWE" for k in ("planted", "normal")) + " \\\\" for m in MAIN])
     write("macros.tex", [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in mac.items()])
     fig, ax = plt.subplots(1, 4, figsize=(7.1, 2.15), sharey=True, gridspec_kw=dict(width_ratios=[1.25, 1, 1, 1], wspace=0.12))
     pos, col = np.arange(len(NAMES))[::-1], {"O": "#b2182b", "W": "#2166ac"}

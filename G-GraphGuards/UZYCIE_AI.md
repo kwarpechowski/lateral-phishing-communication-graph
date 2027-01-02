@@ -25,6 +25,6 @@ Modele językowe są też **przedmiotem badania**: agenci (Llama, GPT-4o-mini, G
 2. **Przepisanie tekstu.** Dopóki tekst jest taki jak teraz, prawdziwe jest zdanie „cały tekst napisało AI”. Wersja poniżej zakłada, że go przepiszesz.
 3. **Autorstwo.** AI nie może być współautorem. Każdy współautor musi znać treść i za nią odpowiadać.
 
-## Propozycja do artykułu (po przepisaniu tekstu; popraw, jeśli coś się nie zgadza)
+## Oświadczenie w artykule
 
-> The authors used Claude (Anthropic) through the Claude Code tool throughout this work. It proposed parts of the study design, including the mirror test and the additional prompt variant, drafted the pre-registered hypotheses, wrote the experiment and analysis code, searched the literature, computed the results, and produced the tables and figures. It also wrote the first draft of all sections, which the authors then rewrote, and it was used for internal reviews of the manuscript and the code. The authors chose the research direction, approved every design before the corresponding data were generated, ran the experiments, checked the results, and take full responsibility for the content. The language models studied as agents and judges are described in Sections V and VII.
+Wpisane 2.01.2027 w sekcji Acknowledgment w `paper/main.tex`. Zdanie o tekście jest niebieskie: zostaje tylko wtedy, gdy autorzy rzeczywiście przepiszą tekst. Jeśli nie, musi brzmieć „It drafted the text of all sections”, a to jest sprzeczne z zasadami IEEE SPS.

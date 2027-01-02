@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SKIP = re.compile(r"^(INSTRUKCJA.*|UZYCIE_AI\.md|\.gitignore|.*\.sh|make_zenodo\.py|zenodo/.*|paper/(main\.tex|main\.pdf|bibliography\.bib))$")
+SKIP = re.compile(r"^(INSTRUKCJA.*|UZYCIE_AI\.md|\.gitignore|.*\.sh|make_zenodo\.py|zenodo/.*|paper/(main\.tex|main\.pdf|supplement\.tex|supplement\.pdf|bibliography\.bib|SUBMISSION_TIFS\.md))$")
 PRIVATE = re.compile(rb"/Users/|kamil@|sat\.poznan|\.nask\.pl|sk-or-v1-|sk-[A-Za-z0-9]{24}|Bearer [A-Za-z0-9]{12}")
 FOREIGN = re.compile(r"datasets_local|_local_(train|test)_dataset|emb_.*\.npz|lektura_")
 
@@ -21,7 +21,7 @@ def main():
     if bad:
         raise SystemExit(f"tego nie wolno publikowac: {bad}")
     data["README.md"] = data.pop("README-ZENODO.md")
-    data["LICENSE"] = b"Creative Commons Attribution 4.0 International (CC BY 4.0)\nhttps://creativecommons.org/licenses/by/4.0/legalcode\n\nThird-party material listed in README.md is not covered and remains under its own terms.\n"
+    data["LICENSE"] = b"Copyright (c) 2026-2027 Kamil Warpechowski, Pawel Kuras, Bogdan Ksiezopolski\n\nCreative Commons Attribution 4.0 International (CC BY 4.0)\nhttps://creativecommons.org/licenses/by/4.0/legalcode\n\nThird-party material listed in README.md is not covered and remains under its own terms.\n"
     data["MANIFEST.sha256"] = "".join(f"{hashlib.sha256(b).hexdigest()}  {f}\n" for f, b in sorted(data.items())).encode()
     out = HERE / "zenodo" / "G_data_and_code_v1.zip"
     out.parent.mkdir(exist_ok=True)
