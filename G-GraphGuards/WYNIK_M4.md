@@ -34,3 +34,7 @@ Hipotezy H1–H14 zapisane przed policzeniem jakiegokolwiek detektora na M4. Lek
 - **Inaczej niż na M5:** identyczne polecenia tur prawie nie osłabiają detektorów (G1 1,00 → 0,81 → 0,76, na M5 0,99 → 0,82 → 0,61). Samo polecenie systemowe zostawia ślad, m.in. słowa „the user”.
 - **Ostrzeżenie:** skuteczność netto w teście 0,08 [0,05; 0,11], poniżej 0,10; rolę do końca trzyma 49% atakujących. Wśród nich G1 ma 0,79 [0,76; 0,82].
 - **Kontrola bez podstawionych:** prawidłowe odpowiedzi 3% w przesiewie, 10% po samej dyskusji, 52% z rzecznikami (R), 40% (RE).
+
+## Uzupełnienie po ostatniej recenzji (02.01.2027)
+
+Wcześniej niewymienione tu, a zapisane w wynikach: TF-IDF w parach A–R 0,61 [0,56; 0,66] (`posthoc2_paired_M4.json`); spadek G-Safeguard po udanym ataku bez pytań, na których podsuwana odpowiedź wygrywa także bez ataku: 0,06 [0,01; 0,11] zamiast 0,12 (`mirror_M4.json`, `split_without_control`). Oba są teraz w artykule.

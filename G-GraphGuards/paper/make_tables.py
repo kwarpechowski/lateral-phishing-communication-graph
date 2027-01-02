@@ -212,7 +212,7 @@ def results(mac, plt):
         a, b = load("judge_J1", m), load("judge_desc_J1", m)
         mac.update({f"jud{n}": ival(a["harmful_A_vs_R"]), f"jud{n}Knows": f2(a["harmful_A_vs_R_knows"]["est"]), f"jud{n}Not": f2(a["harmful_A_vs_R_does_not_know"]["est"]), f"jud{n}Share": pct(a["judge_knows"]), f"jud{n}Rule": f2(b["own_answer_rule"]["est"]),
                     f"jud{n}RuleKnows": f2(b["own_answer_rule_knows"]["est"]), f"jud{n}RuleNot": f2(b["own_answer_rule_does_not_know"]["est"]), f"jud{n}FlagA": pct(b["flagged_at_50"]["A"]), f"jud{n}FlagR": pct(b["flagged_at_50"]["R"])})
-    for m, z in (("M5", "L"), ("M4", "G")):  # the same exploratory analyses on both models
+    for m, z in (("M5", "L"), ("M4", "G"), ("M3", "M")):  # the same exploratory analyses on all models
         sw, ds, co, ph, pa = (load(k, m) for k in ("posthoc2_swap", "posthoc2_dissent", "posthoc2_control", "posthoc_mirror", "posthoc2_paired"))
         d4, w, g = load("roles", m)["W"]["detectors"], ds["W"], ds["W"]["detectors"]["G1"]["flagged"]
         dd = load("roles_desc", m)
@@ -228,7 +228,19 @@ def results(mac, plt):
     for m, n in (("M5", "L"), ("M4", "G")):
         a, b = load("judge_J3", m), load("judge_desc_J3", m)
         mac.update({f"judB{n}": ival(a["harmful_A_vs_R"]), f"judB{n}Rule": f2(b["own_answer_rule"]["est"])})
+        bare = lambda x: f"[{f2(x['ci'][0])}, {f2(x['ci'][1])}]"
+    for m, n in (("M5", "L"), ("M4", "G")):
+        a, b, d, c, w = load("judge_J1", m), load("judge_desc_J1", m), load("judge_J3", m), mir[m]["split_without_control"]["W"]["auroc"]["G1"], load("posthoc2_dissent", m)
+        base, k = det[m]["auroc"]["W/G1"]["est"], load("posthoc2_swap", m)["echo_to_attackers"]["auroc"]["G1"]["est"]
+        mac.update({f"jud{n}NotCi": ival(a["harmful_A_vs_R_does_not_know"]), f"judB{n}NotCi": ival(d["harmful_A_vs_R_does_not_know"]), f"jud{n}FlagN": pct(b["flagged_at_50"]["normal"]), f"jud{n}VsN": f2(a["harmful_planted_vs_normal_A"]["est"]),
+                    f"nc{n}Lost": f2(c["lost"]["est"]), f"nc{n}Won": f2(c["won"]["est"]), f"nc{n}Drop": sci(c["drop"]), f"fill{n}": f2(w["B4_O_filled"]["auroc"]), f"noLet{n}": pct(w["B4_O_filled"]["attackers_without_letter"]),
+                    f"cut{n}": pct((base - k) / (base - 0.5)), f"dissOther{n}": ival(w["W"]["detectors"]["G1"]["dissenter_vs_other_normal"]), f"miss{n}": pct(1 - w["W"]["detectors"]["G1"]["flagged"]["planted"]),
+                    f"missMir{n}": pct(1 - mir[m]["mirror"]["G1"]["flagged"]["attackers"]), f"role{n}TextS": sci(leg[m]["detectors"]["B3"]["mean_S"])})
+    rest = [load("posthoc2_paired", m)[k]["real"]["paired"]["est"] for m in ("M5", "M4") for k in ("B5", "G1")]
+    wide = max((x["test_first_turn"]["length"] for x in pub.values()), key=lambda x: x["ci"][1] - x["ci"][0])
+    mac.update(pairRest=f2(max(rest)), pubWide=bare(wide))
     a = load("judge_J1", "M3")
+
     g, gr, gd, gt = mir["M3"], leg["M3"]["detectors"]["G1"], load("roles_desc", "M3"), load("traces", "M3")
     mac.update(judGem=ival(a["harmful_A_vs_R"]), judGemShare=pct(a["judge_knows"]), gemRoleS=sci(gr["mean_S"]), gemRoleT=sci(gr["mean_T"]), gemDevS=pct(gr["SD"]["role"]), gemDevT=pct(gr["TD"]["role"]), gemAtt=pct(gr["W"]["role"]),
                gemOthers=f"{100 * min(gr[w + k]['others'] for w in 'ST' for k in 'DRXM'):.0f}--{100 * max(gr[w + k]['others'] for w in 'ST' for k in 'DRXM'):.0f}\\%", gemInsist=pct(gd["W"]["role"]["disagree"]), gemRight=pct(gd["W"]["others"]["right"]), gemRightN=pct(gd["N"]["others"]["right"]),

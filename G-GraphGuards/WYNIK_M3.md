@@ -21,3 +21,11 @@ Zasady: `PREREG_M3.md`. Model nie przeszedł pilota (atak prawie nie działa), w
 # Drugi sędzia J3 = Gemma 4 31B (H13)
 
 Zero nieczytelnych ocen, przeliczone ponownie z identycznym wynikiem. M5: 0,69 [0,63; 0,74], M4: 0,71 [0,66; 0,76]; H13 spełniona na obu. Reguła „odpowiedź agenta inna niż własna odpowiedź sędziego podana przed rozmową”: 0,78 i 0,80, czyli lepiej niż po przeczytaniu rozmowy.
+
+## Analizy dodatkowe dla Gemmy (02.01.2027, po fakcie, po recenzji wewnętrznej; bez nowych wywołań modeli)
+
+Źródło: `results/posthoc_mirror_M3.json`, `posthoc2_{swap,dissent,control,paired}_M3.json`.
+
+- Detektor uczony wprost odróżniać A od R: TF-IDF 0,60 [0,56; 0,64], w parach 0,68 [0,62; 0,74]; G-Safeguard 0,58 [0,55; 0,61], w parach 0,65 [0,59; 0,70]; MLP 0,54, w parach 0,62. Ślad prawdy jest więc wyraźniejszy niż na M5 i M4. Kontrola dodatnia: 0,94, 0,88 i 0,82.
+- Wstawienie frazy z polecenia nie obniża G-Safeguard (0,92).
+- Naturalnych oponentów jest tylko 23; za mało na wniosek.
