@@ -4,7 +4,7 @@ K. Warpechowski, P. Kuraś, B. Księżopolski
 
 Dialogues of eight language-model agents with and without planted agents, the code that generated and scored them, all result files, and the pre-registration log.
 
-DOI: to be added after upload
+DOI: 10.5281/zenodo.25895989
 
 ## Contents
 | Path | What it is |

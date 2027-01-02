@@ -14,7 +14,7 @@
 | **Żadna sekcja w całości z LLM; LLM nie tworzy większości pracy** | **nie, dopóki autorzy nie przepiszą tekstu** |
 | Kod z LLM sprawdzony | tak (testy, audyt, niezależne przeliczenie); autorzy powinni go też obejrzeć |
 | Szczegóły sieci i uczenia (wytyczne TIFS) | tak, `supplement.pdf` (4 strony, limit ok. 6) |
-| Kod i dane dostępne dla recenzentów | pakiet gotowy, **brak DOI** |
+| Kod i dane dostępne dla recenzentów | DOI 10.5281/zenodo.25895989 (zarezerwowane, czeka na publikację) |
 | Istotność statystyczna | tak, przedziały i poprawka Holma |
 | Nowość wobec najbliższych prac | tak, rozdz. I i II |
 | Badania na ludziach | nie dotyczy |
