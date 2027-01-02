@@ -10,7 +10,7 @@
 | Autorzy i afiliacje na pracy (recenzja jednostronnie anonimowa) | wpisane, do potwierdzenia |
 | ORCID wszystkich autorów | podaje się w systemie; K. Warpechowski: 0009-0007-2538-3123 |
 | Kategorie EDICS | propozycja: IF-ML-AI (Security and forensics for AI), dodatkowo IF-ML-SECY (AI for security and forensics) |
-| Ujawnienie użycia AI w podziękowaniach: narzędzie, zakres, poziom | tak, jedno zdanie (niebieskie) do potwierdzenia |
+| Ujawnienie użycia AI w podziękowaniach: narzędzie, zakres, poziom | kod, recenzje, projekt i literatura: tak; o tekście nic nie mówi, więc pełne dopiero po przepisaniu tekstu |
 | **Żadna sekcja w całości z LLM; LLM nie tworzy większości pracy** | **nie, dopóki autorzy nie przepiszą tekstu** |
 | Kod z LLM sprawdzony | tak (testy, audyt, niezależne przeliczenie); autorzy powinni go też obejrzeć |
 | Szczegóły sieci i uczenia (wytyczne TIFS) | tak, `supplement.pdf` (4 strony, limit ok. 6) |

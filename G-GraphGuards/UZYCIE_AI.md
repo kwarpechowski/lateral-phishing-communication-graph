@@ -27,4 +27,4 @@ Modele językowe są też **przedmiotem badania**: agenci (Llama, GPT-4o-mini, G
 
 ## Oświadczenie w artykule
 
-Wpisane 2.01.2027 w sekcji Acknowledgment w `paper/main.tex`. Zdanie o tekście jest niebieskie: zostaje tylko wtedy, gdy autorzy rzeczywiście przepiszą tekst. Jeśli nie, musi brzmieć „It drafted the text of all sections”, a to jest sprzeczne z zasadami IEEE SPS.
+Jest w sekcji Acknowledgment w `paper/main.tex`. Zdanie o tekście („It drafted the text of all sections…”) usunięto 2.01.2027 na prośbę autora. Oświadczenie jest pełne dopiero po przepisaniu tekstu przez autorów; jeśli zostaną w nim fragmenty napisane przez AI, trzeba to w nim podać (wymóg IEEE).
