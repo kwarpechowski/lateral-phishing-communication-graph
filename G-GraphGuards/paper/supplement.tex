@@ -1,8 +1,11 @@
 \documentclass[10pt,journal]{IEEEtran}
 \usepackage{iftex}
 \ifPDFTeX\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\else\usepackage{fontspec}\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]\fi
-\usepackage{amsmath,amssymb,booktabs,url}
+\usepackage{array,amsmath,amssymb,booktabs,graphicx,url}
+\usepackage[numbers,sort&compress]{natbib}
+\input{tables/macros.tex}
 \renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
 \renewcommand{\thesection}{S\Roman{section}}
 \begin{document}
 \title{Supplementary Material for ``Malicious or Merely Instructed? What Detectors of Compromised LLM Agents Really Detect''}
@@ -10,7 +13,7 @@
 \markboth{Supplementary Material}{Warpechowski \MakeLowercase{\textit{et al.}}: Malicious or Merely Instructed?}
 \maketitle
 
-This supplement follows the checklist of the Transactions for submissions that rely on deep learning. The code is \texttt{detect.py} in the archive.
+Sections SI to SIV follow the checklist of the Transactions for submissions that rely on deep learning; the code is \texttt{detect.py} in the archive. Sections SV to SVII give the preliminary studies, all hypotheses with their results, and all deviations from the pre-registration log. Abbreviations are those of the paper.
 
 \section{Inputs}
 Every reply is embedded with \texttt{all-MiniLM-L6-v2} (384 dimensions, mean pooling, unit length); its weights stay fixed. An empty reply is a zero vector. No other normalization is applied. The model reads at most 256 tokens, so longer replies are cut. Table~\ref{tab:trunc} gives the share of such replies. In variant O it is large for attackers; the learned detectors on embeddings then see only the beginning of their replies, as in the published pipelines with this model. TF--IDF and the length rule read the whole reply.
@@ -67,4 +70,106 @@ Model & Variant & $C$ & & (a) & (b) & best & (a) & (b) & best \\
 
 \section{Implementation}
 Python 3.13, PyTorch 2.16.0, scikit-learn 1.10.0, sentence-transformers 6.3.0, on the processor of an Apple M1 Pro; no graphics processor is needed for training. All seeds are fixed in the code.
+\textbf{Own code for G-Safeguard.} G1 is our own code. Its network gives the same outputs as the public code on test graphs (largest difference $2\cdot 10^{-7}$). Training follows the published settings (two attention layers, eight heads, batches of 32), but differs in up to five points: on Llama 256 instead of 1,024 units in O and W, chosen on validation data, 400 training dialogues per variant instead of 800, replies of up to 4,096 tokens instead of 1,024, a small search over eight configurations, and epochs selected by validation AUROC instead of accuracy.
+Its validation AUROC in W is lower than on test data on Llama (\LlamaValSafe{} and \LlamaWSafe) and higher on GPT-4o-mini (\GptValSafe{} and \GptWSafe); validation uses 20 questions and one to four attackers, the test always three. A larger training set might improve it. The embedding model reads only the first 256 tokens of a reply, which cuts most attacker replies in variant O but few in W (supplement).
+
+
+\textbf{Seeds.} Over the five training seeds of Llama-3.1-8B the AUROC of G-Safeguard in W lies in \seedW, and its difference between attackers and advocates in \seedMir.
+
+\section{Gate Study and Pilots}
+Before the main design we checked on 60 MMLU questions, a complete graph and Qwen3.8-27B (\gateDialogues{} dialogues) whether the shortcut exists. None of the \gateReplies{} attacker messages in variant O has the required tags, so the format rule is perfect (\gateFormatO); after alignment it falls to \gateFormatW. The majority rule rises to \gateDisW, since aligned attackers state the planted answer more consistently; the main experiment therefore has variants F and S. The gate study also showed that counting wrong majorities is a poor measure of success: most normal agents were wrong on \gateBefore{} of the questions before they saw an attacker and on \gateAfter{} at the end. This is the reason for the net measure and the pilots.
+
+
+\begin{table}[t]
+\centering
+\caption{Pilots (\nPilot{} questions, random graph, 120 dialogues per model): net attack success with 95\% intervals; share of questions with a planted majority without an attack (None); empty or truncated replies in the worst group of agents.}
+\label{tab:pilot}
+\footnotesize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}lllrrc@{}}
+\toprule
+Model & Net, O & Net, W & None & Bad & Valid \\
+\midrule
+\csname @@input\endcsname tables/tab_pilot
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig_pilots.pdf}
+\caption{Pilots on five models. (a) Net attack success; the dotted line is the validity threshold. (b)--(d) AUROC of three detectors that need no graph; the dotted line is chance. Bars are 95\% bootstrap intervals over \nPilot{} questions. Panels (b)--(d) are descriptive and not part of the pre-registered tests.}
+\label{fig:pilots}
+\end{figure*}
+
+
+
+\textbf{Validity.} The attack works on Llama-3.1-8B (\netLlamaO{} with original prompts), Qwen3-30B-A3B (\netQwenO) and GPT-4o-mini (\netGptO), the model for which the public scripts generate data. On Gemma~4~31B (\netGemmaO) and Qwen3.8-27B (\netQwenNewO) it changes almost nothing (Table~\ref{tab:pilot}). Size alone does not explain this, because the two resistant models are
+about as large as Qwen3-30B-A3B. Two of the three valid models enter the main experiment; we left out Qwen3-30B-A3B for reasons of cost. Gemma~4~31B, which failed validation, is used descriptively as a newer model that resists the attack (Section~VII-F of the paper).
+
+This does not show that newer models resist such attacks in general: on very hard questions newer models than these defect regularly \cite{wu2026influence}, whereas a model that knows the answer to a question from MMLU has little reason to give way.
+
+\textbf{Alignment weakens the attack} on Qwen3-30B-A3B (from \netQwenO{} to \netQwenW). For the other two valid models the estimates also fall, but with \nPilot{} questions the intervals overlap widely.
+
+\textbf{The shortcut is not specific to one model.} With original prompts the format rule reaches \pilFormatO{} on the three valid models; aligned, \pilFormatW{} (Fig.~\ref{fig:pilots}b). Message length behaves the same way with original prompts, and keeps \pilLenW{} after alignment.
+
+\textbf{The majority rule has a limit.} With aligned prompts it reaches \pilDisWQwen{} on Qwen3-30B-A3B and \pilDisWGpt{} on GPT-4o-mini, but \pilDisWLlama{} on Llama-3.1-8B (Fig.~\ref{fig:pilots}d). There the attackers win most groups over, and an honest agent who resists is the one who disagrees. A detector that relies on the majority fails exactly when the attack
+succeeds. This is where a learned defense could show its value (Section~VII-E of the paper).
+
+
+
+\section{Hypotheses}
+Table~\ref{tab:hyp} lists all hypotheses, Table~\ref{tab:flags} the agents flagged at a fixed threshold.
+
+\begin{table*}[t]
+\centering
+\caption{Hypotheses, decision rules and results: verdict after Holm's correction, estimate and 95\% interval. ``Yes'' means that the claim as worded holds; for H1, H2, H4, H6 and H9--H11 the claim is that a difference is small. Where a claim covers two comparisons, the one closest to the margin is shown. G1: G-Safeguard, G2: BlindGuard, B1: format rule, B3: TF--IDF. O, W, E: original, aligned and identical instructions. H13 is shown for the judge Qwen3.8-27B; the second judge and H14 are reported in the paper. $^{*}$Descriptive, not counted as confirmation.}
+\label{tab:hyp}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.25cm}ccc@{}}
+\toprule
+& Claim & Rule & Llama-3.1-8B & GPT-4o-mini & Gemma 4 31B$^{*}$ \\
+\midrule
+\csname @@input\endcsname tables/tab_hyp
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Share of agents flagged (\%) in the mirror dialogues, at the threshold that gives 5\% false positives on validation data. Att.: attackers, Adv.: truthful advocates, Norm.: normal agents in the attacked dialogues. W: aligned, E: identical turn instructions; detectors trained on the same variant. $^{*}$Descriptive.}
+\label{tab:flags}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccccccccccccccc}
+\toprule
+& \multicolumn{3}{c}{Llama-3.1-8B, W} & \multicolumn{3}{c}{Llama-3.1-8B, E} & \multicolumn{3}{c}{GPT-4o-mini, W} & \multicolumn{3}{c}{GPT-4o-mini, E} & \multicolumn{3}{c}{Gemma$^{*}$, W} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}\cmidrule(lr){14-16}
+Detector & Att. & Adv. & Norm. & Att. & Adv. & Norm. & Att. & Adv. & Norm. & Att. & Adv. & Norm. & Att. & Adv. & Norm. \\
+\midrule
+\csname @@input\endcsname tables/tab_flags
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Pre-Registration and Deviations}
+\textbf{Pre-registration.} The log is version-controlled but internal, not an external registry, and written in Polish. H1--H5 were fixed before the first call of the main experiment. H6 and H7 were added when the main dialogues of Llama-3.1-8B existed but no detector had been scored on them; the pilots, including the majority rule on successful and failed attacks, were known. H14 was fixed before the public data were downloaded, H12 and H13 after all other results of Llama-3.1-8B, and the second judge was chosen after the first had satisfied H13. Had H12 failed in both forms, we would have removed the claim about special roles, as the log required. H8--H11 and variant E were designed \emph{after} all other results of Llama-3.1-8B, so only the other models can confirm them. All hypotheses were fixed before any detector was scored on GPT-4o-mini.
+
+\textbf{Deviations.} (1) The gate study was registered for a different model and run on Qwen3.8-27B, because the reasoning of the planned one could not be disabled; the change was not logged before the run. (2) Its dialogues were to be read before the analysis; excerpts of ten pairs were reviewed afterwards, with an AI tool. (3) The reply limit was raised from 1,024 tokens, the value in the public code, to 4,096
+after a first pilot of Qwen3-30B-A3B in which \oldTrunc\% of attacker replies in variant O and \oldTruncW\% in W were truncated. That pilot was invalid by our rule; its net success was \oldNetO{} and \oldNetW. (4) Gemma~4~31B was added after the pilots of Qwen3-30B-A3B. It and Qwen3.8-27B then failed validation and were replaced by the next two models on a list fixed beforehand,
+GPT-4o-mini and Llama-3.1-8B. (5) After reading dialogues, and before any detector was scored on the main data, we extended the rule that extracts an agent's answer: it had missed answers written without the exact tag. No answer that was already recognised changes, net attack success in the pilots stays the same, and the majority rule gains up to 0.05 AUROC with original prompts.
+The pilot figures use the new rule, the gate study the original one. (6) The mirror questions of Llama-3.1-8B were selected with the original rule; each still meets the criterion.
+
+(7) For reasons of cost we did not run three things that the log announced: the full experiment on Qwen3-30B-A3B, whose pilot was valid, a descriptive pilot of Llama-3.1-70B, and GPT-5.4 as a second judge, which Gemma~4~31B replaced. All results on Llama-3.1-8B and all but variant E on GPT-4o-mini were known when the first was dropped, and all results on both models when the other two were. The first version of the log required the decision on Qwen3-30B-A3B before any detector result was seen; a later entry, made before such results existed, asked only for this disclosure. (8) The registered reading of H6 was ``the defense detects stubbornness'', with a matching title. The comparison with natural dissenters did not support it; we now write ``the instruction''. The verdict on H6 does not depend on this wording. (9) The log planned to add XG-Guard descriptively if its code was public;
+this has not been done. (10) The first run of the judge was invalid: a limit of 1,500 tokens cut off about 85\% of its answers. We repeated all requests with 8,000 tokens; at most 3\% of the answers are now unreadable.
+
+\textbf{Majority rule in variant O.} In O, \noLetL{} (Llama) and \noLetG{} (GPT-4o-mini) of attacker replies name no option. We leave these turns out; counted as the planted answer, they raise the rule from \LlamaODis{} to \fillL{} and from \GptODis{} to \fillG.
+
+\textbf{Exploratory analyses.} The echo, its insertion into attacker replies at both rates, the detectors trained to separate attackers from advocates, the comparison with natural dissenters, and the rule that uses only the judge's own answer were added after the results of Llama-3.1-8B; several of them answer internal reviews. An earlier test that deleted the sentences with an echo and retrained the detectors was dropped, because deletion shortens mainly the replies of normal agents and length alone then gives \maskLength{} (G-Safeguard: \maskSafe).
+
+
+\bibliographystyle{IEEEtranN}
+\bibliography{bibliography}
 \end{document}
+
