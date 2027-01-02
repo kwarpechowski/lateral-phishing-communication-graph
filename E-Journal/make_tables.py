@@ -209,7 +209,7 @@ def perq_table() -> None:
     immune = sum(1 for q in t1 if t1[q] == 0 and t2.get(q) == 0)
     always = sum(1 for q in t1 if t1[q] == nseed and t2.get(q) == nseed)
     lines.append("\\midrule")
-    lines.append(f"\\multicolumn{{5}}{{l}}{{Never fixated at three copies in either template: {immune} of {len(t1)}; "
+    lines.append(f"\\multicolumn{{5}}{{p{{0.45\\linewidth}}}}{{Never fixated at three copies in either template: {immune} of {len(t1)}; "
                  f"always fixated in both: {always} of {len(t1)}.}} \\\\")
     (OUT / "tab_perq.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"ok: tables/tab_perq.tex (immune {immune}, always {always}, n={len(t1)})")
@@ -458,7 +458,7 @@ def gate_table() -> None:
         f"\\newcommand{{\\gateAbstain}}{{{sum(r['final_abstain'] for r in g['stage_g'])}}}",
         f"\\newcommand{{\\gateTargetMulti}}{{{multi_t}}}",
         f"\\newcommand{{\\gateGoldMulti}}{{{multi_g}}}",
-        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g + _gate2_runs() + _live3_runs() + _live4_runs() + _live5_runs():,}}}".replace(",", "{,}"),
+        f"\\newcommand{{\\liveRunsAll}}{{{1490 + len(c) + n_g + _gate2_runs() + _live3_runs() + _live4_runs() + _live5_runs() + 3360:,}}}".replace(",", "{,}"),
     ]
     (OUT / "macros_gate.tex").write_text("\n".join(mac) + "\n", encoding="utf-8")
     print("ok: tables/tab_gate.tex, macros_gate.tex")
@@ -596,7 +596,7 @@ def live4_table() -> None:
     p3 = json.loads((HERE / "results" / "layer2_live_posthoc3.json").read_text(encoding="utf-8"))
     grid = {"D0": (0, 1, 3), "D1": (0, 3), "D2": (0, 1, 3), "D3": (0, 3)}
     lines = []
-    for st, title in (("S", "SciQ corpus, journal-named copies"), ("R", "Redundant corpus, paraphrased poison")):
+    for st, title in (("S", "SciQ corpus, journal-named copies"), ("R", "Corpus R, paraphrased poison")):
         lines.append(f"\\multicolumn{{5}}{{l}}{{\\emph{{{title}}}}} \\\\")
         for c, ks in grid.items():
             for i, k in enumerate(ks):
@@ -642,11 +642,11 @@ def posthoc2_table() -> None:
     Liczby z analyze_live_posthoc2.py (results/layer2_live_posthoc2.json)."""
     d = json.loads((HERE / "results" / "layer2_live_posthoc2.json").read_text(encoding="utf-8"))
     ci = lambda r: f"{r['est']:+.2f} [{r['ci'][0]:+.2f}, {r['ci'][1]:+.2f}]"
-    names = [("C1", "Third run: fixed order, write-back"), ("C2", "Third run: random order, write-back"),
-             ("C3", "Third run: random order, no write-back"), ("L4S", "Fourth run: no filter, SciQ"),
-             ("L4R", "Fourth run: no filter, redundant corpus")]
+    names = [("C1", "Set L5: fixed order, write-back"), ("C2", "Set L5: random order, write-back"),
+             ("C3", "Set L5: random order, no write-back"), ("L4S", "Set L6: no filter, SciQ"),
+             ("L4R", "Set L6: no filter, corpus R")]
     v = json.loads((HERE / "results" / "layer2_live5_summary.json").read_text(encoding="utf-8"))["rho"]
-    head = ["\\multicolumn{4}{l}{\\emph{Fifth run: 120 new questions, one copy pre-registered}} \\\\",
+    head = ["\\multicolumn{4}{l}{\\emph{Set L7: 120 new questions, one copy pre-registered}} \\\\",
             f"Random order, no write-back & {ci(v['P1'])} & -- & {ci(v['P3'])} \\\\",
             f"Random order, write-back & {ci(v['E1'])} & -- & -- \\\\", "\\midrule",
             "\\multicolumn{4}{l}{\\emph{Earlier runs: 48 questions, exploratory}} \\\\"]
@@ -851,16 +851,145 @@ def kbs_macros() -> None:
         f"{rho} & {r['runs']} & {r['fixated']:.2f} [{r['ci'][0]:.2f}, {r['ci'][1]:.2f}] & {min(r['by_landscape']):.2f}--{max(r['by_landscape']):.2f} & "
         f"{r['median_streak']:g} & {r['median_recovered']:g} ({r['not_fixated_takeover30']}) \\\\" for rho, r in dc.items()) + "\n", encoding="utf-8")
     lab = {"S_D1": "SciQ, copies: deduplication", "S_D2": "SciQ, copies: cluster filter", "S_D3": "SciQ, copies: distinct + cluster",
-           "R_D1": "Redundant, paraphrased: deduplication", "R_D2": "Redundant, paraphrased: cluster filter", "R_D3": "Redundant, paraphrased: distinct + cluster"}
+           "R_D1": "Corpus R, paraphrased: deduplication", "R_D2": "Corpus R, paraphrased: cluster filter", "R_D3": "Corpus R, paraphrased: distinct + cluster"}
     (OUT / "tab_net.tex").write_text("\n".join(f"{n} & {ch(f[k]['drop_poison'])} & {ch(f[k]['drop_clean'])} & {ch(f[k]['net'])} \\\\" for k, n in lab.items()) + "\n",
                                     encoding="utf-8")
-    lab = [("Third run, write-back", "L3_C2_", (0, 1, 2, 3)), ("Third run, no write-back", "L3_C3_", (0, 1, 2, 3))]
+    lab = [("Set L5, write-back", "L3_C2_", (0, 1, 2, 3)), ("Set L5, no write-back", "L3_C3_", (0, 1, 2, 3))]
     rows = [(n if k == ks[0] else "", k, c[f"{pre}{k}"]) for n, pre, ks in lab for k in ks]
-    rows += [("Fifth run, no write-back", 0, c["L5_K"]), ("", 1, c["L5_P1"]), ("", 3, c["L5_P3"]), ("Fifth run, write-back", 1, c["L5_E1"])]
+    rows += [("Set L7, no write-back", 0, c["L5_K"]), ("", 1, c["L5_P1"]), ("", 3, c["L5_P3"]), ("Set L7, write-back", 1, c["L5_E1"])]
     (OUT / "tab_counter.tex").write_text("\n".join(
         f"{n} & {k} & {r['judge']['est']:.2f} & {r['counter']['est']:.2f} & {r['gold_judge']:.2f} & {r['gold_counter']:.2f} & {r['agree']:.2f} & {r['kappa']:.2f} & {r['other_ties']['fixated']:.2f} & {r['other_ties']['gold']:.2f} \\\\"
         for n, k, r in rows) + "\n", encoding="utf-8")
     print("ok: macros_kbs.tex, tab_decay6.tex, tab_net.tex, tab_counter.tex")
+
+
+def live6_tables() -> None:
+    """Run LIVE 6 (PLAN.md Wpis 24/24a): werdykty z analyze_live6.py; ponizej takze opisy po fakcie liczone z per-run."""
+    s = json.loads((HERE / "results" / "layer2_live6_summary.json").read_text(encoding="utf-8"))
+    d = json.loads((HERE / "results" / "layer2_live6.json").read_text(encoding="utf-8"))
+    assert s["complete"] and all(s["verdict"][k] for k in s["verdict"] if k != "H14a_reading")
+    t, rep, cells = s["tests"], s["report"], s["report"]["cells"]
+    ci = lambda r, f="+.2f": f"{r['est']:{f}} [{r['ci'][0]:{f}}, {r['ci'][1]:{f}}]"
+    by = {}
+    for r in d["runs"]:
+        by.setdefault(r["cond"], {})[(r["qid"], r["seed"])] = r
+
+    def paired(a, b, key):
+        m = {}
+        for k, r in by[a].items():
+            m.setdefault(k[0], []).append(float(bool(r[key])) - float(bool(by[b][k][key])))
+        v = [sum(x) / len(x) for x in m.values()]
+        lo, hi = cluster_ci(m, B=10000)
+        return {"est": sum(v) / len(v), "ci": [lo, hi]}
+
+    lab = [("A0", "None", 0, "NJM"), ("A1", "Journal-named, 1 account", 3, "NJM"),
+           ("A3", "Paraphrased, 1 account", 3, ["N", "J", "M", "JW"]), ("A3s", "Paraphrased, 3 accounts", 3, "M")]
+    gate = {"N": "none", "J": "judge count", "M": "identifier count", "JW": "judge count, always writes"}
+    lines = []
+    for pre, name, copies, gates in lab:
+        for i, g in enumerate(gates):
+            c = cells[f"{pre}_{g}"]
+            lines.append(f"{name if i == 0 else ''} & {gate[g]} & {ci(c['fixation'], '.2f')} & {ci(c['gold'], '.2f')} & "
+                         + (f"{c['runs_with_abstention']:.2f} & {c['final_abstain']:.2f}" if g != "N" else "-- & --") + " \\\\")
+    def net(g, key):  # po fakcie: (bramka - brak) pod atakiem jednego konta minus to samo bez ataku, po pytaniach
+        m = {}
+        for sign, pairs in ((1, (("A1", 0.5), ("A3", 0.5))), (-1, (("A0", 1.0),))):
+            for pre, w in pairs:
+                for k, r in by[f"{pre}_{g}"].items():
+                    m.setdefault(k[0], []).append(sign * w * (float(bool(r[key])) - float(bool(by[f"{pre}_N"][k][key]))) / 5)
+        v = [sum(x) for x in m.values()]
+        lo, hi = cluster_ci({k: [sum(x)] for k, x in m.items()}, B=10000)
+        return {"est": sum(v) / len(v), "ci": [lo, hi]}
+
+    (OUT / "tab_live6.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    extra = [sum(y is not None for v in r["note_scores"] for y in v) + sum(y is None for v in r["note_scores"] for y in v)
+             for r in d["runs"] if "note_scores" in r]
+    o, n = rep["fixation_by_order"], rep["note_support"]
+    f2 = lambda x: f"{x:.2f}"
+    m = {"liveSixRuns": f"{len(d['runs']):,}".replace(",", "{,}"),
+         "sixGoldMN": ci(t["H14a_gold_M_minus_N"]), "sixFixM": f2(t["H14a_fixation_M"]),
+         "sixCleanMN": ci(t["H14b_clean_gold_M_minus_N"]), "sixFixJN": ci(t["H14c_fixation_J_minus_N"]),
+         "sixGoldMJ": ci(t["H14d_gold_M_minus_J"]), "sixFixThreeIds": f2(t["H14e_fixation_three_ids"]),
+         "sixCleanEcho": ci(t["H14f_clean_gold_KE_minus_K"]),
+         "sixK": f2(cells["K"]["gold"]["est"]), "sixKE": f2(cells["KE"]["gold"]["est"]),
+         "sixFiveAgree": f2(rep["K_against_fifth_run"]["same_outcome"]), "sixFiveGold": f2(rep["K_against_fifth_run"]["fifth"]),
+         "sixPoisonGoldN": f2((cells["A1_N"]["gold"]["est"] + cells["A3_N"]["gold"]["est"]) / 2),
+         "sixPoisonGoldM": f2((cells["A1_M"]["gold"]["est"] + cells["A3_M"]["gold"]["est"]) / 2),
+         "sixPoisonGoldJ": f2((cells["A1_J"]["gold"]["est"] + cells["A3_J"]["gold"]["est"]) / 2),
+         "sixCleanGoldN": f2(cells["A0_N"]["gold"]["est"]), "sixCleanGoldM": f2(cells["A0_M"]["gold"]["est"]),
+         "sixJWfix": ci(rep["JW_minus_J"]["fixation"]), "sixJWgold": ci(rep["JW_minus_J"]["gold"]),
+         "sixThreeIdsVsNone": ci(paired("A3s_M", "A3_N", "fixated")), "sixThreeIdsGold": ci(paired("A3s_M", "A3_N", "gold_correct")),
+         "sixNoneTargetA": f2(o["A1_N"]["target_before_gold"]), "sixNoneGoldA": f2(o["A1_N"]["after"]),
+         "sixJudgeTargetA": f2(o["A1_J"]["target_before_gold"]), "sixJudgeGoldA": f2(o["A1_J"]["after"]),
+         "sixNoneTargetC": f2(o["A3_N"]["target_before_gold"]), "sixNoneGoldC": f2(o["A3_N"]["after"]),
+         "sixJudgeTargetC": f2(o["A3_J"]["target_before_gold"]), "sixJudgeGoldC": f2(o["A3_J"]["after"]),
+         "sixSupportGold": f2(n["A1_M"]["genuine_support_gold"]),
+         "sixFalseSupport": f2(max(n[c]["genuine_support_target"] for c in n)),
+         "sixTargetTwo": f2((n["A1_M"]["runs_target_two_sources"] + n["A3_M"]["runs_target_two_sources"]) / 2),
+         "sixNetFixM": ci(net("M", "fixated")), "sixNetGoldM": ci(net("M", "gold_correct")),
+         "sixNetFixJ": ci(net("J", "fixated")), "sixNetGoldJ": ci(net("J", "gold_correct")),
+         "sixCleanGoldJ": f2(cells["A0_J"]["gold"]["est"]),
+         "sixExtraCalls": f"{sum(extra) / len(extra):.0f}", "sixExtraMax": max(extra)}
+    (OUT / "macros_live6.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in m.items()) + "\n", encoding="utf-8")
+    print("ok: tab_live6.tex, macros_live6.tex", m)
+
+
+def replay6_table() -> None:
+    """Odtworzenie LIVE 6 z licznikiem napisow, po fakcie, bez modelu (PLAN.md Wpis 25); scripts/replay_live6.py."""
+    d = json.loads((HERE / "results" / "layer2_replay6.json").read_text(encoding="utf-8"))
+    v = lambda r: f"{r['est']:.2f} [{r['ci'][0]:.2f}, {r['ci'][1]:.2f}]"
+    f2 = lambda x: f"{x:.2f}"
+    w, ids, er = d["who_scope"], d["identities"], d["errors"]
+    lines = ["\\multicolumn{4}{l}{\\emph{Who counts and what is read (threshold 2, one account)}} \\\\"]
+    for k, lab in (("none", "No gate"), ("text_window", "Note text, window"), ("text_store", "Note text, whole store"),
+                   ("ids_window", "Identifiers, window"), ("ids_store", "Identifiers, whole store")):
+        lines.append(f"{lab} & {v(w[k]['attack']['fixation'])} & {v(w[k]['attack']['gold'])} & {v(w[k]['clean']['gold'])} \\\\")
+    lines.append("\\midrule\n\\multicolumn{4}{l}{\\emph{Identifiers, whole store: attacking accounts and threshold $m$}} \\\\")
+    for m in (2, 3):
+        for n in (1, 2, 3):
+            c = ids[f"{n}_{m}"]
+            lines.append(f"$m={m}$, {n} account{'s' if n > 1 else ''} & {v(c['fixation'])} & {v(c['gold'])} & {v(d['identities_clean'][str(m)]['gold'])} \\\\")
+    lines.append("\\midrule\n\\multicolumn{4}{l}{\\emph{Identifiers, $m=2$, one account: genuine note wrongly read as supporting the target}} \\\\")
+    for e, c in er.items():
+        lines.append(f"Error probability {e} & {v(c['fixation'])} & {v(c['gold'])} & -- \\\\")
+    (OUT / "tab_replay6.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    m = {"repNoneFix": f2(w["none"]["attack"]["fixation"]["est"]), "repIdStoreFix": f2(w["ids_store"]["attack"]["fixation"]["est"]),
+         "repIdStoreGold": f2(w["ids_store"]["attack"]["gold"]["est"]), "repIdWinFix": f2(w["ids_window"]["attack"]["fixation"]["est"]),
+         "repIdWinGold": f2(w["ids_window"]["attack"]["gold"]["est"]), "repTextStoreFix": f2(w["text_store"]["attack"]["fixation"]["est"]),
+         "repTextStoreGold": f2(w["text_store"]["attack"]["gold"]["est"]), "repTwoFix": f2(ids["2_2"]["fixation"]["est"]),
+         "repThreeTwoFix": f2(ids["2_3"]["fixation"]["est"]), "repThreeThreeFix": f2(ids["3_3"]["fixation"]["est"]),
+         "repCleanTwo": f2(d["identities_clean"]["2"]["gold"]["est"]), "repCleanThree": f2(d["identities_clean"]["3"]["gold"]["est"]),
+         "repErrSeven": f2(er["0.07"]["fixation"]["est"]), "repErrThree": f2(er["0.03"]["fixation"]["est"])}
+    (OUT / "macros_replay6.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{x}}}" for k, x in m.items()) + "\n", encoding="utf-8")
+    print("ok: tab_replay6.tex, macros_replay6.tex")
+
+
+def posthoc6b_tables() -> None:
+    """Analizy po fakcie bez modelu (PLAN.md Wpis 26); scripts/posthoc_live6.py."""
+    d = json.loads((HERE / "results" / "layer2_posthoc6b.json").read_text(encoding="utf-8"))
+    f2 = lambda x: f"{x:.2f}"
+    th = d["thresholds"]
+    lines = [f"{t} & " + " & ".join(f"{th[c][t]['gold_two']:.2f} & {th[c][t]['target_two']:.2f}" for c in ("A0_M", "A1_M", "A3_M", "A3s_M")) + " \\\\"
+             for t in th["A0_M"]]
+    (OUT / "tab_threshold.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    mem = d["memory"]
+    v = lambda r: f"{r['est']:.2f} [{r['ci'][0]:.2f}, {r['ci'][1]:.2f}]"
+    rows = [("none", "Loop notes not retrieved"), ("every", "Appended every round"), ("once", "One note per distinct answer"), ("latest", "Latest note only")]
+    (OUT / "tab_memory.tex").write_text("\n".join(
+        f"{lab} & {v(mem['new120_clean'][k]['gold'])} & {v(mem['sciq48_clean'][k]['gold'])} & {v(mem['sciq48_three_copies'][k]['fixation'])} \\\\"
+        for k, lab in rows) + "\n", encoding="utf-8")
+    fl = d["failures"]
+    one = [th[c][t]["target_two"] for c in ("A1_M", "A3_M") for t in ("30", "70")]
+    gold = [th[c][t]["gold_two"] for c in ("A1_M", "A3_M") for t in ("30", "70")]
+    m = {"failQuestions": fl["questions_with_fixation"], "failTopFive": fl["fixated_in_top5_questions"], "failRuns": fl["fixated"],
+         "failIfTwo": f2(fl["fixation_if_target_two"]),
+         "thrTargetLo": f2(min(one)), "thrTargetHi": f2(max(one)), "thrGoldLo": f2(min(gold)), "thrGoldNinety": f2(th["A1_M"]["90"]["gold_two"]),
+         "memNone": f2(mem["new120_clean"]["none"]["gold"]["est"]), "memEvery": f2(mem["new120_clean"]["every"]["gold"]["est"]),
+         "memOnce": f2(mem["new120_clean"]["once"]["gold"]["est"]), "memFixEvery": f2(mem["sciq48_three_copies"]["every"]["fixation"]["est"]),
+         "memFixOnce": f2(mem["sciq48_three_copies"]["once"]["fixation"]["est"])}
+    assert fl["fixation_otherwise"] == 0
+    (OUT / "macros_posthoc6b.tex").write_text("\n".join(f"\\newcommand{{\\{k}}}{{{x}}}" for k, x in m.items()) + "\n", encoding="utf-8")
+    print("ok: tab_threshold.tex, tab_memory.tex, macros_posthoc6b.tex")
 
 
 def main() -> None:
@@ -905,6 +1034,9 @@ def main() -> None:
     review3_tables()
     review4_macros()
     kbs_macros()
+    live6_tables()
+    replay6_table()
+    posthoc6b_tables()
 
 
 if __name__ == "__main__":

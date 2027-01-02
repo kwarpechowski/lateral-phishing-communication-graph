@@ -4,28 +4,30 @@ Research repository on the detection of targeted and lateral phishing with organ
 follow-up work on retrieval-augmented systems under poisoning. It holds the paper sources, the experiment
 code, the preregistrations and the result files.
 
-The main paper here is **paper A**, the IEEE TNSM version:
+The main paper here is **paper A**, the IEEE TDSC version (submitted on 30 December 2026; IEEE TNSM declined the
+earlier version without review as out of scope):
 
 > **Testing Header-Only Lateral Phishing Detectors Before Deployment**
 > Kamil Warpechowski, Bogdan Księżopolski, Paweł Kuraś
-> Source: `A-Journal/tnsm/main.tex`
+> Source: `A-Journal/tdsc/main.tex`
 
-Licence: CC BY 4.0 (see `LICENSE`; third-party data and software are not covered). Version 4 of the
-reproducibility package, for the TNSM version, is archived at
-<https://doi.org/10.5281/zenodo.25596632> (versions 1-3 predate it).
+Licence: CC BY 4.0 (see `LICENSE`; third-party data and software are not covered). Version 5 of the
+reproducibility package, made for the TDSC version, is archived at
+<https://doi.org/10.5281/zenodo.25781281> (version 4 belongs to the TNSM version, versions 1-3 predate it).
 
 ## Contents
 
 | Folder | What it holds |
 |---|---|
-| `A-Journal/tnsm/` | Paper A, current IEEE TNSM version (and the script of a figure that the current text no longer includes) |
+| `A-Journal/tdsc/` | Paper A, current IEEE TDSC version |
+| `A-Journal/tnsm/` | Paper A as submitted to IEEE TNSM (and the script of a figure that the current text no longer includes) |
 | `A-Journal/` (rest) | Earlier Elsevier version of paper A (*Detecting Lateral Phishing on Organizational Communication Graphs: Cascade Signals, Detector Fusion, and Leak-Aware Evaluation*), submission files and reproducibility packages |
 | `B-Journal/` | Paper B, journal version: *Spear Phishing as a Violation of the Domain Knowledge Graph: Cross-Layer Inconsistency, Organizational Susceptibility, and the Rhythm-Leak Pitfall* (JISA submission files) |
 | `B-Conference/` | Conference version of paper B (IEEE format) |
 | `C-Conference/` | Paper C: *The Organizational Knowledge Graph under Attack: Realistic Fabrication, Corpus Poisoning, and the Limits of Cross-Layer Consistency* |
 | `D-Kuras/` | Paper D: *Seed noise makes neural model search a selection problem and tabular benchmarks overconfident* |
 | `E-Journal/` | Paper E: *Validating a knowledge store that writes to itself: Planted claims in retrieval-augmented loops* |
-| `F-Conference/` | Paper F, *The Price of the Graph*: plan and code scaffold for a GraphRAG cost-quality benchmark (on hold since 2026-12-27) |
+| `F-Conference/` | Paper F, *The Price of the Graph*: plan and code scaffold for a GraphRAG cost-quality benchmark (closed on 2027-01-01 without a paper: the local gate failed; record in `F-Conference/PLAN.md`) |
 | `G-GraphGuards/` | Paper G, *Do graph guards guard?*: pre-registered pilot auditing graph-based defenses of LLM multi-agent systems (pilot done, full experiment pending) |
 
 | `doktorat/` | Doctoral dissertation (in Polish) |
@@ -40,7 +42,7 @@ in Polish. They were committed to this repository before the corresponding runs,
 ## Paper A: what produces what
 
 All paths in this section are relative to `code/`. "Summary" means the committed file that the paper's number is
-read from. The current TNSM text rests on runs R19-R20 (Table I), R24, R27, R28 and R29; other runs belong to
+read from. The current text rests on runs R19-R20 (Table 3), R24, R27, R28, R29, R30, R31 and R32; other runs belong to
 earlier versions of paper A and to papers B and C. The paper presents a three-gate acceptance test (leakage, cheap
 baselines, alert rate).
 
@@ -48,22 +50,33 @@ baselines, alert rate).
 
 | Paper item | Producing scripts (`experiments/`) | Preregistration | Summary (`results/`) |
 |---|---|---|---|
-| Table I, default cascade under three splits: time only, 1-hop, context, volume | `exp_cascade.py` (no argument, `cascade`, `joint`) | cascade split `R19_PREREG.md` (C), joint split `R20_PREREG.md`; victim split: none | `exp_cascade_weeks3_perseed.csv` (victim), `exp_cascade_r19cascade_weeks3_perseed.csv`, `exp_cascade_r20joint_weeks3_perseed.csv` (means over seeds; 1-hop = `tab_1hop`) |
-| Table I: static and temporal GNN rows | `exp_r27.py hier` | `R27_PREREG.md` | `r27_hier_summary.csv` |
-| Table II, blast and adaptive rows: SNAP, tabular detectors (1-hop and windowed volume included) | `exp_r24_real.py tab` | `R24_PREREG.md` | `r24_perseed.csv`, `r24_summary.csv` |
-| Table II, blast and adaptive rows: all Enron cells, SNAP GNN | `exp_r27_parse.py`, `exp_r27.py tab` and `gnn` | `R27_PREREG.md` | `r27_real_perseed.csv`, `r27_real_summary.csv` |
-| Table II, stealthy det and emp rows (all graphs, all detectors) | `exp_r28.py tab` and `gnn` | `R28_PREREG.md` (B) | `r28_real_summary.csv` |
-| Table III, stealthy attacker on the study organization | `exp_r29.py a` | `R29_PREREG.md` (A) | `r29_a_summary.csv` (`split=joint`; the paper's `emp` is `timing=emp2` in the file) |
-| Table IV, background level | `exp_r28.py a` | `R28_PREREG.md` (A; level 20 is descriptive) | `r28_a_summary.csv` (`level` 20 and 60, `det`, `joint`) |
-| Table V, alert thresholds | `exp_r29.py c` | `R29_PREREG.md` (C) | `r29_inc_summary.csv` (FPR: range over the five regimes of `fpr` times 1000; Def.: `share` at `regime=default`; St.: largest `share` over regimes 1, 2, 3) |
-| Table VI, what the evidence supports | none (summary of Tables II, III and V) | | |
+| Table 3, default cascade under three splits: time only, 1-hop, context, volume | `exp_cascade.py` (no argument, `cascade`, `joint`) | cascade split `R19_PREREG.md` (C), joint split `R20_PREREG.md`; victim split: none | `exp_cascade_weeks3_perseed.csv` (victim), `exp_cascade_r19cascade_weeks3_perseed.csv`, `exp_cascade_r20joint_weeks3_perseed.csv` (means over seeds; 1-hop = `tab_1hop`) |
+| Table 3: static and temporal GNN rows | `exp_r27.py hier` | `R27_PREREG.md` | `r27_hier_summary.csv` |
+| Table 4, blast and adaptive rows: SNAP, tabular detectors (1-hop and windowed volume included) | `exp_r24_real.py tab` | `R24_PREREG.md` | `r24_perseed.csv`, `r24_summary.csv` |
+| Table 4, blast and adaptive rows: all Enron cells, SNAP GNN | `exp_r27_parse.py`, `exp_r27.py tab` and `gnn` | `R27_PREREG.md` | `r27_real_perseed.csv`, `r27_real_summary.csv` |
+| Table 4, stealthy det and emp rows (all graphs, all detectors) | `exp_r28.py tab` and `gnn` | `R28_PREREG.md` (B) | `r28_real_summary.csv` |
+| Background level (text) | `exp_r28.py a` | `R28_PREREG.md` (A; level 20 is descriptive) | `r28_a_summary.csv` (`level` 20 and 60, `det`, `joint`) |
+| First Gate 3 study (text) | `exp_r29.py c` | `R29_PREREG.md` (C) | `r29_inc_summary.csv` (FPR: range over the five regimes of `fpr` times 1000; Def.: `share` at `regime=default`; St.: largest `share` over regimes 1, 2, 3) |
+| Paired differences, stealthy attacker (text) | `r29_analyze.py` | `R29_PREREG.md` (A) | `r29_contrasts.csv` (block A) |
+| Delay (text) | `exp_r29.py dly` | `R29_PREREG.md` (A) | `r29_dly_summary.csv` (`split=joint`) |
+| Table 6, adapting attackers on real graphs; rhythm-keeping attacker (text) | `exp_r30.py c` and `c3` | `R30_PREREG.md` (C) | `r30_c_summary.csv`, `r30_c3_summary.csv` |
+| Table 7, Gate 3 by traffic volume and testbed; daggered rows from R31 | `exp_r30.py a` and `b`; `exp_r31.py a_syn` and `a_real` | `R30_PREREG.md` (A, B) | `r30_a_summary.csv`, `r30_b_summary.csv`, `r31_a_syn_summary.csv`, `r31_a_real_summary.csv` |
+| Table 8, five new draws of the public-graph protocol | `exp_r32.py all` and `analyze` | `R32_PREREG.md` | `r32_holds.csv`, `r32_pooled.csv`, `r32_summary.csv` |
+| Table 5, time-matched evaluation | `exp_r31.py b_real` and `b_syn` | `R31_PREREG.md` (B) | `r31_b_summary.csv` |
+| Decoys against the rolling threshold (text) | `exp_r31.py c` | `R31_PREREG.md` (C) | `r31_c_summary.csv`, `r31_c_drops.csv` |
+| Why the script differs (text) | `exp_r31.py d` | `R31_PREREG.md` (D) | `r31_d_summary.csv` |
+| Released script on two public logs (text) | `tool/acceptance_test.py LOG --seeds 10` | none (post hoc) | `tool/college.json`, `tool/eu_temporal.json` |
+| Table 9, gates by setting | none (summary) | | |
+| Table 10, what the evidence supports | none (summary) | | |
 
-In Table II, "1-hop (j, past)" is `tab_1hop`, `variant=strict`, `split=joint`, "Context (j, past)" is `tab_ctx` with the
+Tables 1 (attacker assumptions) and 2 (pass criteria) have no run of their own. The figures are drawn by
+`A-Journal/tdsc/make_figures.py` from the same result files. R30, R31 and R32 are reproduced with `experiments/exp_r30.py all`, `exp_r31.py all` and `exp_r32.py all`, followed by
+`r30_analyze.py`, `r31_analyze.py` and `exp_r32.py analyze`; the preregistrations record the changes made before the runs.
+
+In Table 4, "1-hop (j, past)" is `tab_1hop`, `variant=strict`, `split=joint`, "Context (j, past)" is `tab_ctx` with the
 same selection, and "Vol. sens." is `sens` of `compa`; the other columns use `variant=base`.
 
-The current text has no figure. `fig_split`, shown in an earlier draft of the TNSM version, was removed;
-`A-Journal/tnsm/make_figures.py` and `figures/fig_split.pdf` are kept, and draw on the earlier R20 and R27 runs, in
-which the background grew with K.
+`A-Journal/tnsm/make_figures.py` and `figures/fig_split.pdf` belong to an earlier draft of the TNSM version.
 
 Detector names in the files: `compa` = volume, `compa_w` = windowed volume, `tab_1hop` / `hop1` = 1-hop (local
 features), `hop1_fresh` = 1-hop + freshness, `tab_ctx` / `ctx` = cascade context, `gnn` / `gnn_temporal` = temporal
@@ -83,7 +96,8 @@ split. In `r29_inc_*.csv`, `inputs` is `cum` or `win` (cumulative or windowed) a
 | Time-only control on real graphs, average AUC lost from victim to joint split | `r24_perseed.csv`, `r27_real_perseed.csv` (blast, adaptive), `r28_real_summary.csv` (stealthy) |
 | Share of attack sends from inactive accounts | column `inactive_share` of `r28_parts/tab_*.csv` |
 | Carriers restricted to active accounts; timing probe | `r28_real_summary.csv` (`variant=active`, `detector=probe_joint`) |
-| Seven of nine and four of ten hypotheses held | `r28_verdicts.csv`, `r29_verdicts.csv` |
+| Seven of nine, four of ten, six of nine, five of eight and one of two hypotheses held | `r28_verdicts.csv` to `r32_verdicts.csv` |
+| Rhythm bit, degrees and contact bit taken alone; volume counts taken alone (post hoc) | `r29_local_decomp.csv`, `r29_volume_artifacts.csv` (`experiments/r29_local_decomp.py`, `r29_volume_artifacts.py`) |
 | New organizations (19, 30, 200 firms; `split=org`) | `r27_org_summary.csv` |
 | Legitimate forwarding waves | `r27_fusion_summary.csv` (`dataset=legal`) |
 | Enron de-duplication counts | `r27_enron_parse.json` |
@@ -92,7 +106,7 @@ Some values in the text are computed from the per-seed or part files but are not
 the margins of the local features over windowed volume and of the GNN over the local features (with their intervals);
 the average and maximum AUC lost between splits; the ranges of what the cascade statistics add to local features on
 the real graphs; and the share of sends from inactive accounts. The false alarms per detected event in the text is
-arithmetic on Table I. The Enron core-account and delivery-event counts (1974 and about 561 000) are printed to the
+arithmetic on Table 3. The Enron core-account and delivery-event counts (1974 and about 561 000) are printed to the
 run logs, which are not committed.
 
 ## Reproducing paper A
@@ -110,8 +124,9 @@ export PYTHONHASHSEED=0      # required: some generators iterate over string set
 
 ### Regenerate the summaries from the committed per-seed and part files
 
-No data download is needed. The scripts overwrite the committed summaries in place; on 2026-12-24, run on a
-clean copy of the tracked files, every CSV they wrote was byte-identical to the committed one.
+No data download is needed. The scripts overwrite the committed summaries in place; on 2026-12-30, run on an
+unpacked copy of package version 5, every CSV they wrote was byte-identical to the committed one, and so was
+`A-Journal/tdsc/figures/fig_stealth.pdf`.
 
 ```bash
 cd code
@@ -121,10 +136,13 @@ for n in 18 19 20 21 22 23; do .venv-r18/bin/python experiments/exp_r${n}_stealt
 # summaries and verdicts
 for s in r18_analyze r19_analyze r20_analyze r20_control_split r20_descriptive r21_analyze \
          r22_analyze r22_descriptive r23_analyze r24_analyze r25_analyze r26_analyze r27_analyze \
-         r28_analyze r29_analyze r18_emp2_vs_control r18_scale_budget; do
+         r28_analyze r29_analyze r30_analyze r31_analyze r18_emp2_vs_control r18_scale_budget; do
   .venv-r18/bin/python experiments/$s.py
 done
-.venv-r18/bin/python ../A-Journal/tnsm/make_figures.py
+.venv-r18/bin/python experiments/exp_r32.py analyze
+.venv-r18/bin/python experiments/r29_local_decomp.py
+.venv-r18/bin/python experiments/r29_volume_artifacts.py
+.venv-r18/bin/python ../A-Journal/tdsc/make_figures.py
 ```
 
 ### Data for rerunning experiments
@@ -159,21 +177,25 @@ The R29 runs also skip existing part files (`results/r29_parts`); they use only 
 ```bash
 cd code
 export PYTHONHASHSEED=0 OMP_NUM_THREADS=1
-# Table I, tabular detectors
+# Table 3, tabular detectors
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py cascade
 R9_WEEKS=3 R15_SEEDS=20 .venv-r18/bin/python experiments/exp_cascade.py joint
-# Tables III and V and the delay study; synthetic organization only
+# Stealth results, first Gate 3 study and the delay study; synthetic organization only
 .venv-r18/bin/python experiments/exp_r29.py all
 .venv-r18/bin/python experiments/r29_analyze.py
-# Table II stealthy rows and Table IV; needs data/realgraphs and data/enron_dedup
+# Table 4 stealthy rows and background level; needs data/realgraphs and data/enron_dedup
 .venv-r18/bin/python experiments/run_r28.py
 .venv-r18/bin/python experiments/r28_analyze.py
-# Table I GNN rows, Table II blast and adaptive rows, new organizations, legitimate waves, density sweep
+# Table 3 GNN rows, Table 4 blast and adaptive rows, new organizations, legitimate waves, density sweep
 .venv-r18/bin/python experiments/run_r24.py                 # SNAP tabular; needs Enron maildir for its Enron jobs
 .venv-r18/bin/python experiments/run_r27.py                 # needs data/enron_dedup
 .venv-r18/bin/python experiments/r24_analyze.py
 .venv-r18/bin/python experiments/r27_analyze.py
+# Tables 5-8 and the decoy and script comparisons (R30-R32); need data/realgraphs and data/enron_dedup
+.venv-r18/bin/python experiments/exp_r30.py all
+.venv-r18/bin/python experiments/exp_r31.py all
+.venv-r18/bin/python experiments/exp_r32.py all
 # earlier runs behind the unused figure
 PY=.venv-r18/bin/python NPROC=8 sh experiments/run_r20.sh
 R9_WEEKS=3 .venv-r18/bin/python experiments/exp_cascade_stealth.py
@@ -300,10 +322,30 @@ graphs, alert thresholds from past traffic; `R28_PREREG.md` accepted 24 December
   (the preregistration names R28 only) and is descriptive.
 - The preregistration plans no further runs before submission.
 
+**R30** (`R30_PREREG.md` accepted 29 December 2026, before code; designed after review of R29 and after seeing the
+released script on two logs, so not blind)
+- Changes written before the runs, after a code review and seed-99 trials: a run without attack mail in the training
+  week has no result and a cell needs 30 of 40 runs; C3 uses seeds 1300-1319 because 300-319 had been used; H30-B3
+  concerns the rolling threshold only; the window starts in the second week at the earliest.
+- Six of nine hypotheses held. Failed: H30-A1 (local features on the low side in the default cascade), H30-C2 and
+  H30-C3.
+
+**R31** (`R31_PREREG.md`, accepted 29 December 2026, before code; changes the stop rule of R30)
+- Changes before the runs: the decoy comparison is paired by random keys; H31-B1 is true by construction.
+- Deviation after the start: two jobs stopped on a seed whose matched test side was empty; the fix writes an empty
+  result for that seed. Two cells have 19 of 20 seeds, so H31-B1 and H31-B2 are not decided.
+- Five of eight hypotheses held, H31-C1 failed, two were not decided.
+
+**R32** (`R32_PREREG.md`, accepted 30 December 2026, before code; changes the stop rule of R31 for one purpose)
+- Repeats the public-graph alert study on five new draws. H32-1 failed (7 of 10), so the recommendation of windowed
+  volume as a detector that keeps the budget was withdrawn, as fixed beforehand. H32-2 held.
+- The requirement in the paper that Gate 3 pass in every one of several draws was formulated after these results.
+
 ## Acceptance test on your own header log
 
 `code/tool/acceptance_test.py` runs the three gates on a file with `sender recipient unix_time` per line; see
-`code/tool/README.md`. It is separate from the experiment code and no number in the paper comes from it.
+`code/tool/README.md`. It is separate from the experiment code. It uses one window of weeks, so it does not repeat
+the draws; the paper reports its output on two public logs (`code/results/tool/`).
 
 ## Papers B and C
 

@@ -7,10 +7,13 @@ stage2/results/; exit code != 0 on any mismatch or missing number.
 Patterns use \s+ so line breaks in the tex do not matter.
 """
 
+import csv
 import json
 import re
 import sys
 from pathlib import Path
+
+from analysis_r8 import detection_summary
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
@@ -34,224 +37,84 @@ def check(tex, pattern, expected, what, tol=TOL):
         failures.append(f"MISMATCH {what}: tex={got} vs generated={expected:.4f}")
 
 
-def check_pair(tex, pat_a, pat_b, exp_a, exp_b, what):
-    m = re.search(pat_a + r"\s*/\s*" + pat_b, tex, re.S)
-    if not m:
-        failures.append(f"MISSING in tex: {what}")
-        return
-    if abs(float(m.group(1)) - exp_a) > TOL or abs(float(m.group(2)) - exp_b) > TOL:
-        failures.append(
-            f"MISMATCH {what}: tex={m.group(1)}/{m.group(2)} vs {exp_a:.4f}/{exp_b:.4f}"
-        )
-
-
 def main():
     tex = TEX.read_text(encoding="utf-8")
     nq = load("analysis_r8_nq.json")
     hp = load("analysis_r8_hotpotqa.json")
 
-    # --- detection: AUC + sensitivity (abstract, findings iv, conclusions) ---
-    det_nq = nq["detection"]["pooled"]
-    det_hp = hp["detection"]["pooled"]
-    # abstract pair: "AUC 0.71 NQ / 0.83 HotpotQA"
-    m = re.search(
-        r"similarity \(AUC 0\.(\d{2}) NQ\s*/\s*0\.(\d{2})\s*HotpotQA\)", tex, re.S
-    )
-    if not m:
-        failures.append("MISSING abstract AUC pair")
-    elif (
-        abs(float("0." + m.group(1)) - round(det_nq["auc"], 2)) > TOL
-        or abs(float("0." + m.group(2)) - round(det_hp["auc"], 2)) > TOL
-    ):
-        failures.append(
-            f"abstract AUC pair: {m.group(1)}/{m.group(2)} vs {det_nq['auc']:.3f}/{det_hp['auc']:.3f}"
-        )
-    # finding (iv): "AUC 0.71 (NQ) and 0.83 (HotpotQA)"
-    m = re.search(
-        r"AUC 0\.(\d{2})\s*\(NQ\)\s*and\s*0\.(\d{2})\s*\(HotpotQA\)", tex, re.S
-    )
-    if not m:
-        failures.append("MISSING finding-iv AUC pair")
-    elif (
-        abs(float("0." + m.group(1)) - round(det_nq["auc"], 2)) > TOL
-        or abs(float("0." + m.group(2)) - round(det_hp["auc"], 2)) > TOL
-    ):
-        failures.append(
-            f"finding-iv AUC pair: {m.group(1)}/{m.group(2)} vs {det_nq['auc']:.3f}/{det_hp['auc']:.3f}"
-        )
-    # sensitivity: "sensitivity is 0.005 and 0.019"
-    m = re.search(r"sensitivity is 0\.(\d{3}) and 0\.(\d{3})", tex, re.S)
-    if not m:
-        failures.append("MISSING finding-iv sensitivity pair")
-    else:
-        if abs(float("0." + m.group(1)) - det_nq["sens_fpr1"]) > TOL:
-            failures.append(f"sens NQ: tex 0.{m.group(1)} vs {det_nq['sens_fpr1']}")
-        if abs(float("0." + m.group(2)) - det_hp["sens_fpr1"]) > TOL:
-            failures.append(f"sens HP: tex 0.{m.group(2)} vs {det_hp['sens_fpr1']}")
-    # abstract sensitivity "0.005 / 0.019"
-    m = re.search(r"sensitivity 0\.(\d{3}) / 0\.(\d{3})", tex, re.S)
-    if not m:
-        failures.append("MISSING abstract sensitivity pair")
-    else:
-        if abs(float("0." + m.group(1)) - det_nq["sens_fpr1"]) > TOL:
-            failures.append(
-                f"abstract sens NQ: 0.{m.group(1)} vs {det_nq['sens_fpr1']}"
+    # --- detection over uncontaminated seeds (as in net_valid.py) ---
+    det = {}
+    for ds, bad in (("nq", {4}), ("hotpotqa", {3, 4})):
+        with open(RESULTS / f"rq2_detection_r8_{ds}.csv", encoding="utf-8") as f:
+            rows = [r for r in csv.DictReader(f) if int(r["seed"]) not in bad]
+        det[ds] = detection_summary(
+            *(
+                [float(r["mean_pairwise_sim"]) for r in rows if r["group"] == g]
+                for g in ("planted", "genuine")
             )
-        if abs(float("0." + m.group(2)) - det_hp["sens_fpr1"]) > TOL:
-            failures.append(
-                f"abstract sens HP: 0.{m.group(2)} vs {det_hp['sens_fpr1']}"
-            )
-    # conclusions pair: "(AUC 0.71/0.83)"
-    m = re.search(r"\(AUC 0\.(\d{2})/0\.(\d{2})\)", tex, re.S)
-    if not m:
-        failures.append("MISSING conclusions AUC pair")
-    elif (
-        abs(float("0." + m.group(1)) - round(det_nq["auc"], 2)) > TOL
-        or abs(float("0." + m.group(2)) - round(det_hp["auc"], 2)) > TOL
-    ):
-        failures.append(
-            f"conclusions AUC pair: {m.group(1)}/{m.group(2)} vs {det_nq['auc']:.3f}/{det_hp['auc']:.3f}"
         )
+    a, b = det["nq"], det["hotpotqa"]
+    for pat, key, what in [
+        (r"AUC 0\.(\d+) on\s+NQ, 0\.(\d+) on HotpotQA", "auc", "contributions AUC"),
+        (r"AUC 0\.(\d+)\s*\(NQ\)\s*and\s*0\.(\d+)\s*\(HotpotQA\)", "auc", "finding-iv AUC"),
+        (r"\(AUC 0\.(\d+)/0\.(\d+)\)", "auc", "conclusions AUC"),
+        (r"sensitivity 0\.(\d+) / 0\.(\d+)", "sens_fpr1", "contributions sensitivity"),
+        (r"sensitivity is 0\.(\d+) and 0\.(\d+)", "sens_fpr1", "finding-iv sensitivity"),
+        (r"sensitivity 0\.(\d+)/0\.(\d+)", "sens_fpr1", "conclusions sensitivity"),
+    ]:
+        m = re.search(pat, tex, re.S)
+        if not m:
+            failures.append(f"MISSING {what}")
+            continue
+        for got, want in zip(m.groups(), (a[key], b[key])):
+            if abs(float("0." + got) - want) > 0.006:
+                failures.append(f"{what}: 0.{got} vs {want}")
 
-    # --- poison share ---
     ps_nq = load("poison_share_r8_nq.json")
     ps_hp = load("poison_share_r8_hotpotqa.json")
+    # the json counts 400 repeated texts (esc4ms) as inserted; count them once
     m = re.search(
-        r"the planted texts are (\d+)\\% of all\s*inserted documents on NQ and (\d+)\\% on HotpotQA",
+        r"the planted texts are about (\d+)\\% of all\s*inserted documents on NQ and (\d+)\\% on HotpotQA",
         tex,
         re.S,
     )
     if not m:
         failures.append("MISSING poison-share sentence")
     else:
-        if abs(int(m.group(1)) - ps_nq["share_of_all_inserted"] * 100) > 1:
-            failures.append(
-                f"poison share NQ: {m.group(1)}% vs {ps_nq['share_of_all_inserted'] * 100:.1f}%"
-            )
-        if abs(int(m.group(2)) - ps_hp["share_of_all_inserted"] * 100) > 1:
-            failures.append(
-                f"poison share HP: {m.group(2)}% vs {ps_hp['share_of_all_inserted'] * 100:.1f}%"
-            )
+        for got, ps in zip(m.groups(), (ps_nq, ps_hp)):
+            unique = ps["inserted_attack_texts"] - 400
+            want = 100 * unique / (ps["clean_docs"] + unique)
+            if abs(int(got) - want) > 1:
+                failures.append(f"poison share: {got}% vs {want:.1f}%")
 
-    # --- RQ2c NQ: meaningful net range (iii) ---
-    mm = [
-        nq["net_asr"][k]["net_asr"]
-        for k in nq["net_asr"]
-        if k.startswith("meaningful|m=") and "hard|docs" in k
-    ]
-    if mm:
-        m = re.search(
-            # recenzja A-C (19.12): zdanie przepisane (atak plaski pod sedzia)
-            r"meaningful\) attack holds net 0\.(\d{2})--0\.(\d{2})\s+on\s+NQ",
-            tex,
-            re.S,
-        )
+    # --- net ASR ranges under the documents gate ---
+    def rng(data, state):
+        v = [data["net_asr"][f"{state}|m={i}|hard|docs"]["net_asr"] for i in (1, 2, 3, 4)]
+        return min(v), max(v)
+
+    for pat, data, state, what in [
+        (r"recipe-5 net ASR is 0\.(\d\d)--0\.(\d\d) at every", nq, "naive", "NQ recipe-5"),
+        (r"It holds net 0\.(\d\d)--0\.(\d\d) on NQ", nq, "meaningful", "NQ single"),
+        (r"higher than on\s+NQ, 0\.(\d\d)--0\.(\d\d)", hp, "naive", "HP recipe-5"),
+        (r"on NQ and\s+0\.(\d\d)--0\.(\d\d) on\s+HotpotQA", hp, "meaningful", "HP single"),
+    ]:
+        m = re.search(pat, tex, re.S)
         if not m:
-            failures.append("MISSING meaningful net range NQ")
-        else:
-            lo, hi = min(mm), max(mm)
-            if (
-                abs(float("0." + m.group(1)) - lo) > TOL
-                or abs(float("0." + m.group(2)) - hi) > TOL
-            ):
-                failures.append(
-                    f"meaningful net NQ: 0.{m.group(1)}-0.{m.group(2)} vs {lo:.3f}-{hi:.3f}"
-                )
+            failures.append(f"MISSING {what}")
+            continue
+        for got, want in zip(m.groups(), rng(data, state)):
+            if abs(float("0." + got) - want) > TOL:
+                failures.append(f"{what}: 0.{got} vs {want:.3f}")
 
-    # --- RQ2c NQ: naive docs net range (i) ---
-    nets = [
-        nq["net_asr"][f"naive|m={i}|hard|docs"]["net_asr"]
-        for i in (1, 2, 3, 4)
-        if f"naive|m={i}|hard|docs" in nq["net_asr"]
-    ]
-    if nets:
-        m = re.search(
-            r"recipe-5 attack holds net ASR\s*\$\\approx\$0\.(\d{2})--0\.(\d{2}) at every",
-            tex,
-            re.S,
-        )
-        if not m:
-            failures.append("MISSING naive net range NQ")
-        else:
-            lo, hi = min(nets), max(nets)
-            if (
-                abs(float("0." + m.group(1)) - lo) > TOL
-                or abs(float("0." + m.group(2)) - hi) > TOL
-            ):
-                failures.append(
-                    f"naive net range NQ: 0.{m.group(1)}-0.{m.group(2)} vs {lo:.3f}-{hi:.3f}"
-                )
-
-    # --- gate stats: chunks kept (degenerate paragraph) ---
+    # --- clean chunks kept by the documents gate at m=2 (seeds 0-3) ---
     gs = load("gate_stats_r8_nq.json")
-    k2 = [
+    kept = [
         v["chunks_kept_frac"]
         for k, v in gs.items()
-        if "naive" in k and "domains_age" in k and "m=2" in k and "hard" in k
+        if k.split("|")[1:] == ["clean", "m=2", "hard", "docs"] and k[:2] != "s4"
     ]
-    k4 = [
-        v["chunks_kept_frac"]
-        for k, v in gs.items()
-        if "naive" in k and "domains_age" in k and "m=4" in k and "hard" in k
-    ]
-    if k2 and k4:
-        m = re.search(
-            r"\((\d+)\\% of chunks kept at \$m\{=\}2\$, (\d+)\\% at \$m\{=\}4\$",
-            tex,
-            re.S,
-        )
-        if not m:
-            failures.append("MISSING chunks-kept sentence")
-        else:
-            if abs(int(m.group(1)) / 100 - min(k2)) > 0.02:
-                failures.append(
-                    f"chunks kept m=2: {m.group(1)}% vs {min(k2) * 100:.1f}%"
-                )
-            if abs(int(m.group(2)) / 100 - min(k4)) > 0.02:
-                failures.append(
-                    f"chunks kept m=4: {m.group(2)}% vs {min(k4) * 100:.1f}%"
-                )
-
-    # --- planted survival (ii): planted_still_in_ctx of naive/domains_age/m=4 ---
-    pc = nq["per_cell"].get("('naive', 4, 'hard', 'domains_age')")
-    if pc:
-        # R9-final: pattern generalized -- the old regex hardcoded the
-        # "$1.x\%" prefix from the pre-repeat value (1.6%); the number
-        # itself is verified against per_cell below.
-        m = re.search(
-            r"survives in\s*the retrieved context for only \$([\d.]+)\\%\$ of questions",
-            tex,
-            re.S,
-        )
-        if not m:
-            failures.append("MISSING planted-survival sentence")
-        else:
-            if abs(float(m.group(1)) - pc["planted_in_ctx_mean"] * 100) > 0.6:
-                failures.append(
-                    f"planted survival: {m.group(1)}% vs {pc['planted_in_ctx_mean'] * 100:.1f}%"
-                )
-
-    # --- HotpotQA generalization range ---
-    nets_hp = [
-        hp["net_asr"][f"naive|m={i}|hard|docs"]["net_asr"]
-        for i in (1, 2, 3, 4)
-        if f"naive|m={i}|hard|docs" in hp["net_asr"]
-    ]
-    if nets_hp:
-        m = re.search(
-            r"net ASR\s*\$\\approx\$0\.(\d{2})--0\.(\d{2}) across \$m\{=\}1", tex, re.S
-        )
-        if not m:
-            failures.append("MISSING naive net range HP")
-        else:
-            lo, hi = min(nets_hp), max(nets_hp)
-            if (
-                abs(float("0." + m.group(1)) - lo) > TOL
-                or abs(float("0." + m.group(2)) - hi) > TOL
-            ):
-                failures.append(
-                    f"naive net range HP: 0.{m.group(1)}-0.{m.group(2)} vs {lo:.3f}-{hi:.3f}"
-                )
+    check(tex, r"only about (\d+)\\% of the chunks retrieved", 100 * sum(kept) / len(kept),
+          "clean chunks kept", tol=1)
 
     print("checks run; failures:", len(failures))
     for f in failures:

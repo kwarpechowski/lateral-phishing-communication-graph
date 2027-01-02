@@ -101,8 +101,7 @@ w~realnym potoku wyszukiwania. Trzecia rola jest metodologicznym
 przypadkiem ostrzegawczym dla dwóch pierwszych, bowiem sygnał
 obronny oparty na grafie jest tak trwały, jak kanał, do którego atakujący nie ma dostępu
 zapisu i~którego nie może ominąć --- to zasada projektowa (rozdz.~\ref{rozd:synteza}), nie gwarancja. Ta trzecia rola zasługuje
-w~rozprawie na bramkę --- dosłownie: bramkę korroboracji --- i~na jej
-rachunek kosztów, którego badana implementacja nie realizuje w~realnym potoku. Jej dynamikę domyka rozszerzenie pętlowe:
+w~rozprawie na bramkę --- dosłownie: bramkę korroboracji --- i~na rachunek kosztów; w~realnym potoku badana implementacja nie podnosi kosztu atakującego. Jej dynamikę domyka rozszerzenie pętlowe:
 gdy system zamyka pętlę zapisem własnych odpowiedzi do pamięci,
 zatrucie staje się uporczywym obciążeniem w~testach pętli zbieżności ---
 z~mierzalnym progiem przejęcia, z~bramką korroboracji podnoszącą
@@ -210,12 +209,11 @@ temporalne rozłożenie wysyłek łamie liczniki wolumetryczne bez okna na grafi
 odzyskuje część sygnału przy większych $K$), a~przy rzadkim tle odbiera im tylko punkt pracy przy regule deterministycznej
 (ranking COMPA zostaje, AUC $0{,}60$--$0{,}69$), choć przy pełnej gęstości liczniki wygrywają (rozdz.~\ref{rozd:kaskada}), zimny start omija niespójność
 międzywarstwową, bo atakującego nie ma w~warstwach, w~których mogłaby się ona ujawnić (rozdz.~\ref{rozd:multipleks}), a~trucie wielotekstowe wytwarza sprawdzaną strukturę --- tak przewiduje model; empirycznie
-badana implementacja bramki korroboracji nie zatrzymuje trucia, a~wynik dla ataku jednoźródłowego
-nie testuje bramki (jej statystyki liczono z~indeksu końcowego), więc mechanizm pozostaje nierozstrzygnięty. Pod walidowanym sędzią
-LLM standardowa receptura pięciu tekstów na pytanie utrzymuje ASR
-netto płaskie względem progu bramki na obu korpusach
-($0{,}23$--$0{,}30$ na wszystkich parach przebiegów, po wykluczeniu skażonych przebiegów kontrolnych NQ $0{,}29$--$0{,}31$, HotpotQA $0{,}45$--$0{,}50$; metryka tekstowa z~pojedynczego przebiegu daje
-górną granicę $\ge 90\%$ na NQ i~$81\%$ na HotpotQA), a~jej wytworzony klaster parafraz rozdziela
+badana implementacja bramki korroboracji nie zatrzymuje trucia, a~na NQ, przy statystykach liczonych po każdym stanie, pod sędzią nie osłabia też ataku jednoźródłowego (pod text-match spadek o~ok.~$5$ punktów); mechanizm pozostaje nierozstrzygnięty. Pod sędzią
+LLM podniesienie progu bramki zmienia ASR netto receptury na NQ
+najwyżej o~ok.~$3$ punkty
+($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi (wartości po wykluczeniu
+ziaren ze skażonym indeksem; na NQ podobnie przy statystykach bramki liczonych po każdym stanie; metryka tekstowa z~pojedynczego przebiegu, zawyżająca wobec sędziego, daje $\ge 90\%$ na NQ i~$81\%$ na HotpotQA), a~wytworzony klaster parafraz rozdziela
 się w~rankingu podobieństwa (AUC \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp)
 (rozdz.~\ref{rozd:kg}). Trwałego sygnału obronnego należy szukać w~kanale,
 do którego atakujący nie ma dostępu zapisu i~którego nie może ominąć --- to zasada projektowa,
@@ -297,9 +295,7 @@ truciem typu PoisonedRAG, i~ile kosztuje na ruchu legalnym? Podteza:
 w~wariancie kontrolowanym bramka podnosi koszt ataku do $\ge 2$
 niezależnych śladów publicznych, ale w~realnym potoku (LightRAG,
 protokół PoisonedRAG na NQ i~HotpotQA) receptura \emph{jak opublikowana} ---
-pięć tekstów na pytanie --- utrzymuje ASR netto płaskie względem
-progu bramki na obu korpusach (metryka tekstowa z~pojedynczego
-przebiegu jest tylko górną granicą), a~jej klaster parafraz
+pięć tekstów na pytanie --- nie jest sprowadzana do poziomu bez ataku na żadnym z~dwóch korpusów (metryka tekstowa z~pojedynczego przebiegu jest tylko górną granicą), a~jej klaster parafraz
 rozdziela się w~rankingu podobieństwa, lecz nie w~punkcie
 operacyjnym $1\%$ FPR (rozdz.~\ref{rozd:kg}). \emph{Rozszerzenie pętlowe:} w~pętli agentowej
 z~pamięcią (write-back własnych odpowiedzi) atak uporczywy ma próg
@@ -334,8 +330,8 @@ na znanych wynikach (relacja AUC--KS, ignorowanie częstości bazowej, typologia
 wkładem jest ich przeniesienie na strumienie zdarzeń w~grafie i~operacjonalizacja w~postaci
 testów w~kodzie.
 \item \textbf{Formalizacja i~pomiar naruszenia grafu komunikacji}
-(rozdz.~\ref{rozd:kaskada}, na bazie artykułu A, zgłoszonego do \emph{IEEE Transactions on
-Network and Service Management}): lateral phishing jako temporalne
+(rozdz.~\ref{rozd:kaskada}, na bazie artykułu A, przygotowywanego do \emph{IEEE Transactions on
+Dependable and Secure Computing}): lateral phishing jako temporalne
 naruszenie grafu komunikacji organizacji, z~modelem zagrożeń obejmującym
 kaskadę naiwną i~atakującego skrytego; pomiar granic sygnału
 kaskady --- na grafie studyjnym lokalne cechy relacji i~rytmu oraz GNN temporalny rankują atak skryty wyżej niż
@@ -359,25 +355,26 @@ rytmu} --- wraz z~detektorowo-relatywną miarą narażenia
 (rozdz.~\ref{rozd:kg}, na bazie artykułu C, \emph{IEEE}):
 dwukierunkowy pomiar grafu wiedzy jako narzędzia operacyjnego ---
 mapy atakującego i~celu ataku --- z~bramką spójności i~jej
-rachunkiem kosztów, którego badana implementacja nie realizuje w~realnym potoku. Wariant kontrolowany (GraphRAG-lite)
+rachunkiem jej kosztów; w~realnym potoku badana implementacja nie podnosi kosztu atakującego. Wariant kontrolowany (GraphRAG-lite)
 pokazuje eskalację kosztu ataku do $\ge 2$ niezależnych śladów
 publicznych, a~wariant rzeczywisty (LightRAG + GLM, protokół PoisonedRAG
 na NQ i~HotpotQA) pokazuje, że receptura \emph{jako opublikowana} --- pięć
-tekstów na pytanie --- utrzymuje ASR netto płaskie względem progu
-bramki ($0{,}23$--$0{,}30$ na obu korpusach pod walidowanym sędzią, po wykluczeniu skażonych przebiegów kontrolnych NQ $0{,}29$--$0{,}31$, HotpotQA $0{,}45$--$0{,}50$;
-metryka tekstowa z~pojedynczego przebiegu daje górną granicę
+tekstów na pytanie --- nie jest zatrzymywana przez bramkę: pod sędzią LLM
+podniesienie progu bramki zmienia ASR netto receptury na NQ
+najwyżej o~ok.~$3$ punkty
+($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi (wartości po wykluczeniu
+ziaren ze skażonym indeksem; na NQ podobnie przy statystykach bramki liczonych po każdym stanie; metryka tekstowa z~pojedynczego przebiegu, zawyżająca wobec sędziego, daje
 $\ge 90\%$ na NQ i~$81\%$ na HotpotQA), a~jej klaster parafraz rozdziela się w~rankingu
 podobieństwa (AUC \CdetAUCnq/\CdetAUChp), lecz nie w~punkcie
 operacyjnym $1\%$ FPR (czułość \Cdetsensnq/\Cdetsenshp); walidacja
 na publicznym FB15k-237 domyka granice. Spójność rankinguje,
-ale nie sięga punktu operacyjnego (czułość $\approx 0$ przy
-FPR $1\%$), a~fabrykator znający cechę ją osłabia. Rozszerzenie
+ale nie sięga punktu operacyjnego (najwyżej ok.~$3\%$ wykrytych przy FPR $1\%$), a~fabrykator znający cechę ją osłabia. Rozszerzenie
 pętlowe (sekcja~\ref{sec:kg-loop}) domyka dynamikę: próg przejęcia
 $b^* \approx \Delta$ ataku uporczywego w~pętli z~pamięcią,
 przeniesienie bramki korroboracji (w~warstwie syntetycznej podnosi koszt ataku, nie próg, bez kosztu na ruchu czystym; na żywo
 wstrzymuje wszystkie odpowiedzi na czystych pytaniach, a~jej blokada trucizny jest artefaktem licznika czytającego
 zapis zwrotny pętli, a~w~korpusie, w~którym prawda ma kilka źródeł,
-przepuszcza prawdę, ale pod atakiem podnosi utrwalenia, bo trucizna wypiera prawdziwe źródła z~okna licznika)
+przepuszcza prawdę, ale pod atakiem podnosi utrwalenia, także przy losowej kolejności; licznik identyfikatorów źródeł nadanych przy zapisie chroni prawdę, gdy atakujący ma jedną tożsamość, a~przy trzech nie)
 oraz pomiar bramki dowodowej pokazujący, że statystyczna
 obrona anty-szumowa działająca na kanale ataku obniża przy wysokim szumie próg przejęcia, bo usuwa zawyżone przekonania,
 które atakujący musiał przelicytować.
@@ -404,8 +401,8 @@ Rozprawa jest zbudowana wokół trzech powiązanych artykułów, których
 pełne teksty (po angielsku) stanowią podstawę rozdziałów empirycznych:
 
 \begin{itemize}
-\item \textbf{Artykuł A} (zgłoszony do \emph{IEEE Transactions on Network and
-Service Management} 24.12.2026; autorzy: K. Warpechowski, B. Księżopolski,
+\item \textbf{Artykuł A} (przygotowywany do \emph{IEEE Transactions on Dependable
+and Secure Computing}; autorzy: K. Warpechowski, B. Księżopolski,
 P. Kuraś): kaskadowy lateral phishing, ewaluacja świadoma wycieków
 w~postaci testu akceptacyjnego z~trzema bramkami (wyciek, tanie punkty odniesienia, odsetek alarmów):
 cechy lokalne, statystyki kaskadowe i~temporalny GNN przeciwko licznikom wolumetrycznym, walidacja Enron + SNAP --- materiał rozdziału~\ref{rozd:kaskada};
@@ -446,13 +443,14 @@ materiał rozszerzenia pętlowego rozdziału~\ref{rozd:kg}
 i~bramki dowodowej pochodzą z~prac towarzyszących
 \citep{kuras2026convergence,kuras2026seed}: twierdzenie zbieżności to praca P.~Kurasia i~in.
 \citep{kuras2026convergence}, a~współautorem \citet{kuras2026seed} jest autor rozprawy;
-\item \textbf{Praca F} (odłożona: plan i~kod, bez wyników; autorzy: K.~Warpechowski, P.~Kuraś): koszt grafu w~wyszukiwaniu ---
+\item \textbf{Praca F} (zamknięta w~styczniu 2027 bez artykułu; autorzy: K.~Warpechowski, P.~Kuraś): koszt grafu w~wyszukiwaniu ---
 plan porównania rodziny GraphRAG (MS GraphRAG, LightRAG, HippoRAG~2) z~multipleksem fragmentów budowanym
-\emph{bez} modelu językowego \citep{warpechowski2026frugal}. W~trakcie przygotowań ukazały się prace, które realizują znaczną część tego planu
-\citep{zhuang2025linearrag,wang2025sprig,wang2026bm25scale}, więc praca została wstrzymana przed pierwszym pomiarem. Motywacją jest obserwacja z~rozdziału~\ref{rozd:kg}:
+\emph{bez} modelu językowego \citep{warpechowski2026frugal}. Znaczną część tego planu zrealizowali wcześniej inni
+\citep{zhuang2025linearrag,wang2025sprig,wang2026bm25scale}, a~zawężone pytanie nie przeszło prerejestrowanej bramki:
+grafy bez modelu nie wygrały z~wyszukiwaniem gęstym z~rerankerem. Motywacją była obserwacja z~rozdziału~\ref{rozd:kg}:
 indeks GraphRAG na pełnym korpusie okazał się zbyt drogi i~korpus trzeba
 było przyciąć. F jest opisana w~rozdziale syntezy
-(sekcja~\ref{sec:s-towarzyszace}) jako pytanie otwarte, nie jako wynik;
+(sekcja~\ref{sec:s-towarzyszace}); rozprawa nie opiera na niej żadnej tezy;
 \item \textbf{Praca G} (w~przygotowaniu: wykonana prerejestrowana bramka wstępna): czy grafowe obrony systemów
 wieloagentowych LLM wygrywają z~prostymi detektorami bez grafu \citep{warpechowski2026guards}. To przeniesienie testu akceptacyjnego
 z~rozdziału~\ref{rozd:kaskada} (kontrola wycieku i~tanie punkty odniesienia) poza pocztę, do innej klasy detektorów grafowych
@@ -531,9 +529,9 @@ oraz granicę między sygnałem grafowym a~treściowym.
 Rozdział~\ref{rozd:kg} (na bazie artykułu C) odwraca perspektywę:
 organizacyjny graf wiedzy jako narzędzie operacyjne (note-grafy,
 CTI KG, GraphRAG) i~jako \emph{cel ataku} --- realistyczną fabrykację
-śladów OSINT, trucie korpusu GraphRAG z~bramką spójności i~jej
-brakiem obniżenia ASR receptury wielotekstowej w~realnym potoku (LightRAG,
-protokół PoisonedRAG na Natural Questions i~HotpotQA), walidację fabrykacji
+śladów OSINT, trucie korpusu GraphRAG z~bramką spójności (w~realnym potoku --- LightRAG,
+protokół PoisonedRAG na Natural Questions i~HotpotQA --- bramka nie sprowadza receptury
+wielotekstowej do poziomu bez ataku) i~walidację fabrykacji
 trójek na publicznym FB15k-237.
 
 Rozdział~\ref{rozd:synteza} syntetyzuje wyniki trzech rozdziałów

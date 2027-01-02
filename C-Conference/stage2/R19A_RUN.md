@@ -52,3 +52,20 @@ Każdy wiersz wyników ma dodatkowo liczniki relacji w kontekstach: `rel_lines`,
 - Kod wyjścia 2 = brak eksportów per stan dla stanów zindeksowanych wcześniej bez R19 — usuń katalog
   `index_{ds}_s{seed}_r19` i checkpointy `*_r19*` tego ziarna i uruchom ponownie.
 - `PYTHONHASHSEED=0` ustawia launcher.
+
+## Ponowna ocena z rejestrem po całym tekście (spoza prerejestracji)
+
+Domyślny rejestr rozpoznaje dokument po pierwszych 80 znakach, więc teksty recipe-5, które zaczynają
+się od pytania, sklejają się (HotpotQA: 499 tekstów → 182 dokumenty; NQ: 479 → 445). Po ukończeniu
+`r19a_run.py` dla pary (korpus, ziarno) można ją ocenić jeszcze raz, bez indeksowania:
+
+```bash
+python -u r19a_registry.py hotpotqa 0
+```
+
+Ten sam tryb naprawia drugi błąd: bramka szukała fragmentu po surowym prefiksie w liniach JSON,
+więc teksty z cudzysłowem, nową linią lub ukośnikiem w pierwszych 80 znakach przechodziły przy każdym
+progu (NQ: 38 z 479 tekstów recipe-5). W trybie `full` porównywana jest odkodowana treść. Różnica
+między wynikami z sufiksem i bez obejmuje więc obie poprawki naraz. Obie są spoza prerejestracji.
+
+Wyniki mają sufiks `_full`; dotychczasowe pliki zostają. Do commitu: `results/r19_*_full.*`.

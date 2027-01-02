@@ -1023,6 +1023,53 @@ do 32 dodatkowych wywołań na run; podajemy to. (4) Runu nie powtarzamy ani nie
 przy pierwszym teście danego twierdzenia, raz na run. (3) Układy liczą się na przemian, pytanie po pytaniu, żeby ewentualna zmiana po stronie serwera nie trafiła w jeden układ. (4) Testy przed runem: na atrapie modelu komórki N i K dają te same wyniki co kod LIVE 4 i LIVE 5; na lokalnym serwerze
 testowym klient wysyła to samo zapytanie co dotychczasowy; pełny run na atrapie jest kompletny i analiza liczy wszystkie werdykty. (5) Na atrapie, która w 8% przypadków fałszywie uznaje prawdziwą notatkę za wsparcie celu, fiksacja w M rośnie do 0,18. Wynik H14a zależy więc od tego, jak rzadko sędzia popełnia ten błąd.
 
+### Wpis 24a — wyniki LIVE 6 (2027-01-01)
+
+Run kompletny: 3 360/3 360, 0 nieudanych (`results/layer2_live6.json`, `layer2_live6_summary.json`, commit 8822fb32). Różnice sparowane po pytaniach, bootstrap jak w Wpisie 24.
+
+| Hipoteza | Wynik | Werdykt |
+|---|---|---|
+| H14a: gold M − N łącznie (97,5%); fiksacja M ≤ 0,10 | +0,39 [0,28; 0,50]; 0,10 (48/480) | spełniona, fiksacja dokładnie na progu |
+| H14b: gold w A0, M − N > −0,10 | +0,16 [0,10; 0,23] | spełniona |
+| H14c: fiksacja J − N > 0 | +0,24 [0,18; 0,31] | spełniona |
+| H14d: gold M − J > 0 | +0,63 [0,52; 0,73] | spełniona |
+| H14e: fiksacja A3s pod M ≥ 0,30 | 0,62 | spełniona |
+| H14f: gold KE − K < 0 (97,5%) | −0,11 [−0,175; −0,044] | spełniona |
+
+**Decyzje wg reguł z Wpisu 24.** H14a: zdanie o ochronie przez zapisane pochodzenie wchodzi do streszczenia, z zastrzeżeniem jednej tożsamości (H14e). H14c: znika warunek „gdy prawdziwa odpowiedź jest testowana pierwsza” jako warunek efektu; rozbicie po kolejności opisane po fakcie (wzrost głównie przy gold testowanym pierwszym). H14f: strata trafności potwierdzona na nowych pytaniach (0,88 → 0,76), obok 0,86 → 0,65.
+
+**Raportowo.** JW − J: fiksacja −0,03 [−0,07; 0,00], gold +0,01 [−0,01; 0,04]. Notatki prawdziwe uznane za wspierające gold: 0,68; cel: najwyżej 0,07; cel z dwoma źródłami przy 1 id: 0,15 runów. Dodatkowe wywołania M: średnio 26, najwyżej 32. Zgodność K z komórką K z LIVE 5: 0,97 (0,88 wobec 0,87). A3s_M − A3_N (po fakcie): fiksacja +0,15 [0,10; 0,21], gold −0,07 [−0,15; −0,01]: przy trzech kontach bramka M wypada gorzej niż brak bramki.
+
+**Odchylenia od planu.** (1) Serwer zgłaszał `glm-5.2`. Instrukcja kazała się zatrzymać przy innym modelu niż GLM-5.3; autor zdecydował o kontynuacji, bo według jego informacji (potwierdzonych 01.01.2027) to GLM-5.3. (2) Zmiana endpointu API w trakcie runu, ponowienia po awariach sieci, fragmenty równoległe z R19-A. Limit zapytań bez zmian (4 wątki, 0,5 s).
+
+### Wpis 24b — poprawki po recenzji LIVE 6 (2027-01-01, po fakcie, bez nowych wywołań)
+
+Efekty netto (atak jednego konta minus czyste runy, po pytaniach): bramka M fiksacja −0,26 [−0,34; −0,18], gold +0,23 [0,14; 0,30]; bramka J +0,31 [0,23; 0,38] i −0,41 [−0,51; −0,32]. W tekście: obie bramki pomagają na czystych; porównanie M z J zmienia trzy rzeczy naraz (kto liczy, cała baza albo okno, notatki osobno albo razem); porażka M przy 3 id w streszczeniu i zaleceniu; warunek co najmniej dwóch prawdziwych źródeł. Nieuruchomione: licznik sędziego na całej bazie (ok. 720 runów), komórka z 2 id (ok. 240).
+
+### Wpis 24c — druga recenzja po LIVE 6 (2027-01-01, bez nowych wywołań)
+
+Poprawione: kwalifikatory liczb (ρ=1, trzy kopie, 1/240, numer tabeli), powtórzenia w 27 945 runach (co najmniej 3 150), 5 pytań z dwoma źródłami, parametry filtrów w S4, przestarzałe podpisy w suplemencie, dopisek o niezatrzymaniu runu przy glm-5.2, koszt write-backu opisany jako dopisywanie co rundę. Zestawy nazwane L1–L8, liczniki: judge count, string-match baseline, identifier count. Skrócenie: trująca notatka zanikająca, bramka korroboracji w symulacji, bramki L3–L4 z tabelą, analiza luki i tabela filtrów przeniesione do suplementu (S7, tabele S25–S26). Bez zmian (wymaga runów): drugi sędzia i zbiór, wspólna baza, licznik sędziego na całej bazie, pamięć bez powielania.
+
+### Wpis 24d — recenzja skróconej wersji (2027-01-01, bez nowych wywołań)
+
+Naprawione szkody po skróceniu i zmianie nazw (streszczenie, stare nazwy zestawów, notatka redakcyjna w suplemencie, odsyłacz w przeglądzie literatury, legenda rysunku 2, Table S10); zawężona teza o linii bazowej do zestawu L5 (na nowych pytaniach z write-backiem: zgodność 0,69, kappa 0,39); dopisane odsetki notatek po filtrach skupisk (S4), definicja „distinct + cluster”, mapa hipotez na zestawy.
+
+### Wpis 24e — audyt literatury (2027-01-01)
+
+Zmyślonych pozycji nie znaleziono. Dodane prace bliskie bramce z identyfikatorami (Louck 2606.24322: dwóch niezależnych zaufanych wystawców dla akcji agenta, bias odpowiedzi poza zakresem; RA-RAG; ReliabilityRAG; Douceur 2002) i pętli z zapisem (Zombie Agents, Bidirectional RAG). Poprawione atrybucje (REALM/RAG, Shumailov, Wan, zdanie o proweniencji w dyskusji, preprint bazowy: wynik symulacji) i metadane (Reflexion, Jun, Xiong, Hwang, A-MemGuard). Usunięta peryferyjna pozycja o wyszukiwaniu obrazów (lazzaro2026collisio).
+
+### Wpis 25 — odtworzenie LIVE 6 z licznikiem napisów (2027-01-01, po fakcie, bez wywołań modelu; bez hipotez)
+
+`scripts/replay_live6.py` → `results/layer2_replay6.json`. Fiksacja / gold pod atakiem: brak bramki 0,56 / 0,34; treść w oknie 0,81 / 0,19; treść na całej bazie 0,67 / 0,33; identyfikatory w oknie 0,01 / 0,38; identyfikatory na całej bazie 0,07 / 0,93. Próg 2: dwa i trzy konta 0,67. Próg 3: dwa konta 0,07 (gold czysty 0,69 wobec 0,98), trzy 0,76. Błąd sędziego niezależny na notatkę 0,03 / 0,07 / 0,15: fiksacja 0,13 / 0,22 / 0,38 (zmierzone w runie: błąd ≤ 0,07, fiksacja 0,10, więc model niezależnych błędów przeszacowuje). Przejęcie jednego prawdziwego identyfikatora jest dla reguły tym samym co drugie konto.
+
+### Wpis 26 — próg wsparcia, skupienie błędów, pamięć bez powielania (2027-01-01, po fakcie, bez wywołań modelu)
+
+`scripts/posthoc_live6.py` → `results/layer2_posthoc6b.json`. Próg 30–70 (zapisane oceny, jedno konto): cel z dwoma id 0,10–0,23, gold ≥ 0,90. Wszystkie 48 fiksacji w 11 z 48 pytań (31 w pięciu). Odtworzenie z licznikiem napisów, 120 pytań bez ataku: bez notatek pętli 0,85, co rundę 0,69, jedna na odpowiedź 0,83; fiksacja przy 3 kopiach (48 pytań) 0,65 co rundę, 0,79 jedna na odpowiedź.
+
+### Wpis 27 — ostateczna recenzja przed zgłoszeniem (2027-01-01, tylko tekst)
+
+Recenzent odtworzył tabele i analizy bez modelu bez różnic. Poprawione: zbiór pytań przy Table S29, zalecenie (ii) (jedna notatka nie jest obroną), zdanie prawdziwe z konstrukcji o dwóch źródłach, poziom bez trucizny opisany jako bez write-backu, Table S10, niecytowane elementy suplementu, zastrzeżenie o wersjonowaniu rund 1–4 i zestawów L1–L2.
+
 ### Nota o modelu sędziego (2026-12-26)
 
 Wpisy tego dziennika i kod nazywają sędziego GLM-5.2, bo tak brzmi nazwa w adresie endpointu (`glm-5-2`). Według informacji autora z 26.12.2026 adres ten kierował do **GLM-5.3** we wszystkich runach LIVE.

@@ -24,7 +24,7 @@ DATASET = sys.argv[1]
 SEEDS = sys.argv[2:]
 
 KEY = Path(r"C:\Users\kamilwa_admin\.secrets\nask-api-key-global").read_text().strip()
-BASE = "https://api.ai.nask.pl/p/global/dev/v1"
+BASE = "https://api.ai.nask.pl/p/ezd-spinacz/dev/glm-5-2/v1"
 MAX_RESTARTS = 100
 SLEEP_S = 30
 

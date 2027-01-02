@@ -9,10 +9,11 @@ python acceptance_test.py LOG --seeds 5 --json report.json
 ```
 
 Options: `--candidate {volume,local,context}`, `--weeks` (window length, at least 4), `--budget`, `--tolerance`
-(gate 3), `--margin` (gate 2), `--control-margin` (gate 1). Choose them before looking at the output.
+(gate 3), `--margin` (gate 2), `--control-margin` (gate 1: the whole interval of the time-only control must lie within
+0.5 plus or minus this value). Choose them before looking at the output.
 
 Limits: attacks are injected, so this says how detectors behave on your traffic under this attack model, not how they
 detect real intrusions. Tabular detectors only (no graph network). It uses six weeks by default (`--weeks`, at least 4): history, then one
 week of training, one of calibration and one of operation.
-This script is separate from the experiment code that produced the figures in the paper, and its output is not
-reported there.
+This script is separate from the experiment code that produced the paper's main figures. Its reports on two public logs
+(`code/results/tool/`, 10 seeds) are summarized in the TDSC version of the paper.

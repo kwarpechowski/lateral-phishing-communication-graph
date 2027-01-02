@@ -18,7 +18,7 @@ for cond, name, col, mk in (("C2", "write-back", "#b2182b", "o"), ("C3", "no wri
     y = [r["judge"]["est"] for r in c]
     err = [[r["judge"]["est"] - r["judge"]["ci"][0] for r in c], [r["judge"]["ci"][1] - r["judge"]["est"] for r in c]]
     ax[0].errorbar(x, y, yerr=err, color=col, marker=mk, ms=4.5, capsize=3, lw=1.6, label=f"LLM judge, {name}")
-    ax[0].plot(x, [r["counter"]["est"] for r in c], color=col, marker=mk, ms=3.5, mfc="white", ls="--", lw=1, label=f"string counter, {name}")
+    ax[0].plot(x, [r["counter"]["est"] for r in c], color=col, marker=mk, ms=3.5, mfc="white", ls="--", lw=1, label=f"string-match baseline, {name}")
     ax[1].plot(x, [r["gold_judge"] for r in c], color=col, marker=mk, ms=4.5, lw=1.6)
     ax[1].plot(x, [r["gold_counter"] for r in c], color=col, marker=mk, ms=3.5, mfc="white", ls="--", lw=1)
 for a, t in zip(ax, ("(a) planted answer adopted", "(b) true answer adopted")):

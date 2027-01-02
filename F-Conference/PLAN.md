@@ -459,3 +459,106 @@ przed fullem wg Wpisu 1.
 ale praca staje się krótką pracą o wyniku negatywnym i trzeba zdecydować, czy ją pisać.
 
 **Decyzja autora (2026-12-27): praca F odłożona.** Pilota z Wpisu 1 nie uruchamiamy. Propozycja nowego zakresu zostaje jako punkt wyjścia; przed powrotem do niej trzeba ponowić przegląd konkurencji i doczytać ablacje HippoRAG 2.
+
+
+### Wpis 3 — powrót do pracy F: ponowiony przegląd i projekt bramki (2027-01-01; bez runów, nic nie pobrane)
+
+**Przegląd (wykonany przez agenta; liczby z narzędzia streszczającego strony, DO SPRAWDZENIA w PDF przed cytowaniem).** Nie znaleziono pracy z pełnym układem (ten sam spacer po grafie: graf z LLM / NER / kNN / ko-występowanie / przetasowany / brak). To nie jest dowód, że jej nie ma.
+
+| Praca | Co już zrobiła (R@5 MuSiQue / 2Wiki / HotpotQA) | Skutek |
+|---|---|---|
+| HippoRAG (arXiv:2405.14831, tab. 5) | zmiana ekstraktora przy tym samym PPR: GPT-3.5 51,9/89,1/77,7; REBEL (bez LLM) 39,6/76,5/59,2; węzły zapytania + sąsiedzi 38,5/74,7/64,5 | „PPR wobec jednego kroku” i „LLM wobec nie-LLM” częściowo rozstrzygnięte |
+| HippoRAG 2 (arXiv:2502.14802, tab. 4) | ablacje łączenia zapytania i pasaży; brak grafu bez LLM, przetasowanego i jednego kroku | nie uprzedza |
+| Title Anchors (arXiv:2612.36692, tab. 3–4) | tylko bez LLM: dense 51,4/72,5/87,1; graf spaCy + PPR 55,7/84,2/88,5; + kotwice tytułów 57,4/92,6/91,2; ko-występowanie nic nie dodaje | częściowo; **kotwice tytułów to czynnik zakłócający, trzeba je kontrolować** |
+| Kashyap i in. (IBM, warsztat VLDB 2026, tab. 4) | dwa grafy z LLM (same encje wobec pełnego KG) przy tym samym wyszukiwaniu; brak ramienia bez LLM | częściowo |
+
+Niesprawdzone, przeczytać przed prerejestracją: SG2RAG (arXiv:2610.15285, strona nie otworzyła się), CS-RAG (arXiv:2603.14828), arXiv:2609.08228.
+
+**Wniosek.** Nowość może się opierać na: (a) grafie przetasowanym z zachowaniem stopni, (b) ramieniu kNN, (c) mocnym grafie z LLM wobec NER przy tym samym retrieverze startowym i budżecie, (d) PPR wobec prawdziwego jednego kroku na każdym grafie. Sam wynik o ko-występowaniu i sama przewaga PPR nie są już nowe.
+
+**Projekt bramki (roboczy; progi do zamrożenia przed pierwszym pomiarem).**
+- Dane: HotpotQA, 2WikiMultiHopQA, MuSiQue w podzbiorach z repozytorium HippoRAG (`reproduce/dataset`), z pasażami wspierającymi.
+- Układy: BM25, dense (bge-small), dense + reranker (bge-reranker-base), graf NER (spaCy), kNN, ko-występowanie, każdy z PPR i jednym krokiem, oraz grafy przetasowane; kotwice tytułów włączane i wyłączane osobno.
+- Metryka: recall@5 i recall@10 pasaży wspierających; różnice sparowane po pytaniach, bootstrap 95%.
+- Warunek przejścia: co najmniej jeden graf bez LLM wygrywa na co najmniej dwóch z trzech zbiorów **zarówno** z własną wersją przetasowaną, **jak i** z dense + rerankerem (dolna granica CI powyżej zera). Porażka: decyzja autora, czy pisać krótki wynik negatywny. Graf z LLM i wywołania endpointu dopiero po bramce.
+
+
+### Wpis 4 — zamrożony protokół bramki (2027-01-01, przed pierwszym pomiarem; zgoda autora na pobranie danych i modeli)
+
+**Uzupełnienie przeglądu (Wpis 3).** SG2RAG (2610.15285) wycofana przez autora; CS-RAG (2603.14828) porównuje tylko grafy budowane przez LLM; 2609.08228 dotyczy biblioteki umiejętności. Title Anchors (2612.36692): PPR α=0,7, ziarna dense top-3, kotwice = waga 30; brak kNN, grafów przetasowanych i z LLM.
+
+**Dane** (`code/data/hipporag_repro`, sha256): hotpotqa.json `9d6e3529…`, korpus `9333647b…` (9811 pasaży); 2wikimultihopqa.json `895cba29…`, korpus `9d6e3529…` (6119 pasaży); musique.json `98ed4e21…`, korpus `73157a03…`. Po 1000 pytań, wszystkie testowe; **żadnego strojenia**. Pasaż = tytuł + "\n" + tekst. Złoto: tytuły z `supporting_facts` (HotpotQA, 2Wiki), akapity `is_supporting` (MuSiQue).
+**Modele:** bge-small-en-v1.5 (zapytanie z instrukcją BGE), bge-reranker-base na top-50 dense, spaCy en_core_web_sm.
+**Punkty odniesienia:** BM25 (k1 1,2; b 0,75), dense, dense + reranker.
+**Grafy:** NER (dwudzielny pasaż–encja; bez typów DATE, TIME, PERCENT, MONEY, QUANTITY, ORDINAL, CARDINAL; małe litery, scalone spacje; encje w ≥ 2 pasażach); NER + kotwice tytułów (encja równa tytułowi pasażu, także bez nawiasu: waga 30 na krawędzi encja→pasaż); kNN (k=8, cosinus, suma sąsiedztw); leksykalny (`frugal::lexical`, k=5, max_df 5%, 10 terminów).
+**Spacer (identyczny dla wszystkich):** macierz przejść pasaż→pasaż T (dla NER: pasaż→encja→pasaż). Ziarna: dense top-5, wagi softmax((cos−cos₁)/0,05). PPR: x = (1−d)u + d·xT, d = 0,5, 50 iteracji. Jeden krok: pierwsza iteracja (ten sam d). Masa z węzłów bez krawędzi wraca do ziaren. Ranking po x, remisy i zera po dense. d = 0,7 i 0,85 tylko jako analiza wrażliwości, poza bramką.
+**Przetasowanie:** zamiany par krawędzi (10 × liczba krawędzi) z zachowaniem stopni, bez pętli i multikrawędzi; 3 ziarna (1, 2, 3), recall uśredniony po ziarnach na pytanie.
+**Metryka:** recall@5 (główna), recall@10 (dodatkowa); różnice sparowane po pytaniach, bootstrap percentylowy B = 10 000.
+**Bramka:** przechodzi, jeśli któryś z 4 grafów (PPR, d = 0,5) na co najmniej 2 z 3 zbiorów ma recall@5 wyższy **zarówno** od swojej wersji przetasowanej, **jak i** od dense + rerankera, przy dolnej granicy przedziału 98,75% (Bonferroni na 4 grafy) powyżej zera. Jeden krok i wrażliwość na d są raportowane, nie decydują.
+**Kod:** zanurzenia, reranker i NER w Pythonie (`scripts/gate_prep.py`; odchylenie od reguły „Rust”, to tylko modele i spaCy), grafy, spacer i statystyka w Rust.
+
+
+### Wpis 5 — wynik bramki (2027-01-01; lokalnie, bez wywołań LLM): NIEZDANA
+
+recall@5, % (po 1000 pytań; PPR d = 0,5; „przet.” = średnia z 3 przetasowań):
+
+| Układ | HotpotQA | 2Wiki | MuSiQue |
+|---|---|---|---|
+| BM25 | 73,2 | 66,3 | 45,3 |
+| dense | 85,9 | 70,8 | 50,6 |
+| dense + reranker | **91,3** | 71,1 | **55,4** |
+| NER: PPR / jeden krok / przet. PPR | 87,8 / 88,1 / 84,5 | 77,5 / 79,8 / 70,0 | 53,3 / 54,2 / 50,3 |
+| NER + kotwice | 88,8 / 89,2 / 84,4 | **82,1 / 84,0** / 69,9 | 54,3 / 55,1 / 50,3 |
+| kNN | 86,5 / 86,9 / 82,9 | 73,1 / 75,7 / 69,7 | 51,3 / 52,4 / 50,1 |
+| leksykalny | 85,7 / 85,2 / 80,4 | 80,1 / 82,9 / 68,7 | 52,8 / 53,0 / 49,4 |
+
+**Bramka:** każdy z 4 grafów spełnia warunek tylko na 1 zbiorze (2Wiki). Wszystkie wygrywają z wersją przetasowaną na 3/3 zbiorach (przedział 98,75% powyżej zera), ale z rerankerem przegrywają na HotpotQA (od −2,5 do −5,7 pp) i nie wygrywają na MuSiQue (od −4,2 do −1,1 pp; dla obu grafów NER przedział z PPR obejmuje zero). Jeden krok i d = 0,7 / 0,85 nie decydują; pełne liczby w `code/data/gate_out/{summary,contrasts,per_question}.csv`.
+
+**Poza bramką (opisowo).** Grafy NER wygrywają z samym dense na 3/3. Jeden krok jest przeważnie nie gorszy od PPR (bez testu tego kontrastu).
+
+**Zastrzeżenie do kontroli przetasowanej.** Przetasowane grafy wypadają gorzej niż sam dense, bo masa spaceru wypycha słabsze ziarna i pasaże dense z czołówki. „Graf wygrywa z przetasowanym” jest więc łatwiejsze do spełnienia, niż sugeruje nazwa.
+
+**Odchylenia.** Brak zmian protokołu po pomiarze. Technicznie: Rust 1.100.0 (lokalne cargo 1.81 nie czytało zależności; pobrane crate'y), Python 3.12 z `venv`.
+
+
+### Wpis 6 — eksploracja po niezdanej bramce: graf dołożony do rerankera (2027-01-01; POST HOC, tylko do szukania pomysłu)
+
+Pytanie autora, czy da się przebudować pracę. Te same 3000 pytań są od teraz zbiorem rozwojowym. Kilkadziesiąt wariantów, przedziały 95% bez poprawki na wielokrotność; `gate ... explore`, wyniki w `code/data/explore_out`.
+
+**Wariant „rozszerz po rerankerze”:** ziarna = top-5 rerankera (wagi 1/ranga), jeden krok po grafie, ranking po masie (reszta w kolejności rerankera, potem dense). Bez nowych wywołań rerankera.
+
+recall@5 / recall@10, % (HotpotQA; 2Wiki; MuSiQue):
+
+| Układ | recall@5 | recall@10 |
+|---|---|---|
+| reranker | 91,3; 71,1; 55,4 | 94,2; 74,2; 62,3 |
+| + graf encji z kotwicami | 92,6; 78,3; 58,3 | 95,9; 92,5; 68,4 |
+| + graf encji | 92,0; 74,2; 56,7 | 96,2; 90,8; 67,7 |
+| + graf leksykalny | 92,8; 79,7; 56,9 | 96,1; 91,6; 63,8 |
+| + graf kotwic przetasowany | 91,2; 71,1; 55,3 | 91,3; 71,2; 55,5 |
+
+Grafy encji (oba) i leksykalny: recall@5 wyższy od rerankera na 3/3 zbiorach; przetasowane nie. kNN: nie. Fuzje RRF nie dają zysku na 3/3.
+
+**Czego brakuje, zanim to będzie wynik:** (1) świeże pytania i protokół zamrożony przed pomiarem; (2) przegląd: rozszerzanie kandydatów rerankera po grafie korpusu robi już GAR (MacAvaney i in. 2022) — nowość niesprawdzona i prawdopodobnie wąska; (3) kontrola bez grafu: drugi skok dense (zapytanie + najlepszy pasaż); (4) ablacja ziaren dense wobec rerankera i reranker nałożony na rozszerzonych kandydatów.
+
+**Usterka:** graf leksykalny nie jest w pełni deterministyczny (remisy w `frugal::lexical` po `HashMap`; 48 578 vs 48 563 krawędzi na MuSiQue między uruchomieniami); naprawić przed protokołem.
+
+
+### Wpis 7 — przegląd GAR i kontrola bez grafu (2027-01-01; eksploracja, te same pytania)
+
+**Przegląd (agent, ograniczone wyszukiwanie; liczby z narzędzia streszczającego, sprawdzić w PDF).** Brak miejsca na nową metodę. Ziarna z rerankera + sąsiedzi w grafie korpusu: GAR (2208.08942) i następcy (LADR, Quam, SlideGAR). Graf encji z kotwicami bez LLM: Title Anchors (2612.36692; bez rerankera 91,2 / 92,6 / 57,4 recall@5, inny enkoder i pytania). „PPR pod mocnym rerankerem nic nie daje”: 2606.28367 (tylko MuSiQue). **Nieprzeczytane, możliwie najbliższe:** BRIDGE (IEEE Access 2026, doi 10.1109/access.2026.3716001). Dokładnego przepisu (jeden krok, mieszanie 0,5/0,5, graf przetasowany) agent nie znalazł.
+
+**Kontrola bez grafu** (`scripts/hop2.py`): dla każdego z top-5 rerankera drugie wyszukiwanie dense „pytanie + pasaż”, k sąsiadów w miejsce sąsiadów z grafu, reszta identyczna. k = 1, 3, 8, 20.
+
+| Układ (HotpotQA; 2Wiki; MuSiQue) | recall@5 | recall@10 |
+|---|---|---|
+| reranker | 91,3; 71,1; 55,4 | 94,2; 74,2; 62,3 |
+| drugi skok, k = 3 | 93,3; 81,5; 58,2 | 96,5; 87,1; 66,6 |
+| drugi skok, k = 8 | 93,2; 78,5; 58,2 | 96,8; 87,5; 67,0 |
+| graf encji z kotwicami | 92,6; 78,3; 58,3 | 95,9; 92,5; 68,4 |
+| graf leksykalny | 92,7; 79,5; 56,9 | 96,0; 91,7; 63,9 |
+
+**Wniosek.** Zysk w recall@5 z Wpisu 6 nie wymaga grafu: drugi skok z k = 3 jest nie gorszy od każdego z grafów. Graf wygrywa z każdym k tylko w recall@10 na 2Wiki (kotwice: +5,0 do +11,2 pp) i nieznacznie na MuSiQue (+1,4 do +2,9 pp); na HotpotQA nie. Przypuszczenie (niesprawdzone): na 2Wiki to odtwarzanie linków Wikipedii przez tytuły. **Rekomendacja: zamknąć pracę F** (decyzja autora).
+
+
+**Decyzja autora (2027-01-01): praca F zamknięta.** Bramka niezdana (Wpis 5), zysk po rerankerze odtwarza się bez grafu w recall@5 (Wpis 7). Pilota z Wpisu 1 i żadnych wywołań LLM nie było.

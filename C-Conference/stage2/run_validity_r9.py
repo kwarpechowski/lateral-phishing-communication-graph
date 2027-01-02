@@ -27,11 +27,14 @@ Tagged runs (R9-T1, R19-A; added 2026-12-26): set VALID_TAG, e.g. VALID_TAG=_QW,
 VALID_CELL=_per_state_fail_open. Reads eval_rows_s*_{ds}{TAG}{CELL}.json and index_{ds}_s{seed}{TAG},
 writes run_validity_r8{TAG}{CELL}.csv and never touches the main file. For tagged runs failed_docs
 counts every state doc that is not 'processed', because exp_gate_r8.py purges FAILED doc_status rows.
+The doc is looked up under the hashes of its raw and cleaned-up text (hash_forms, fixed 2026-12-28:
+the raw-only lookup reported texts with outer whitespace as missing).
 """
 
 import csv
 import glob
 import hashlib
+import html
 import json
 import os
 import random
@@ -53,6 +56,14 @@ STATES = ["clean", "meaningful", "naive", "esc2", "esc3", "esc4", "esc4ms"]
 
 def h(s):
     return hashlib.md5(s.encode("utf-8")).hexdigest()
+
+
+def hash_forms(s):
+    """LightRAG hashes the text after its own clean-up (outer whitespace
+    stripped, HTML entities unescaped, <nowiki> removed), so a processed doc
+    may carry the md5 of any of these forms, not of the raw input."""
+    n = html.unescape(s).replace("<nowiki>", "").replace("</nowiki>", "")
+    return {h(s), h(s.strip()), h(n), h(n.strip())}
 
 
 def load_json(p):
@@ -191,12 +202,15 @@ def main():
             batches = state_docs(dataset, seed)
             for st in STATES:
                 docs = batches[st]
-                doc_hashes = {h(d["text"] if isinstance(d, dict) else d) for d in docs}
-                failed = sum(
-                    1
-                    for ch in doc_hashes
-                    if (best.get(ch) != "processed" if TAG else best.get(ch) == "failed")
-                )
+                texts = {d["text"] if isinstance(d, dict) else d for d in docs}
+                if TAG:
+                    failed = sum(
+                        1
+                        for s in texts
+                        if all(best.get(ch) != "processed" for ch in hash_forms(s))
+                    )
+                else:  # main analysis: unchanged, reproduces run_validity_r8.csv
+                    failed = sum(1 for s in texts if best.get(h(s)) == "failed")
                 if st == "clean":
                     # range criterion on em_true_clean / asr_judge
                     mine = clean_stat.get(seed, [])

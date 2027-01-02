@@ -8,7 +8,7 @@
 %   1. Wstęp
 %   2. Przegląd literatury
 %   3. Rozdział formalny (na bazie formal_chapter.tex)
-%   4. Lateral phishing jako naruszenie grafu komunikacji (art. A, TNSM)
+%   4. Lateral phishing jako naruszenie grafu komunikacji (art. A, TDSC)
 %   5. Spear phishing jako naruszenie grafu wiedzy domenowej (art. B, JISA)
 %   6. Organizacyjny graf wiedzy pod atakiem (art. C, IEEE)
 %   7. Synteza
@@ -141,14 +141,9 @@ część wcześniejszych spadków modeli grafowych zniknęła. Odwrotnie, narzuc
 przyczynowości kubełkowej zamiast zdarzeniowej (ślepota
 wewnątrzkubełkowa) jest źródłem zaniżenia, nie zawyżenia wyniku. Po trzecie, gdy graf wiedzy
 staje się narzędziem operacyjnym --- notatnikiem, pamięcią GraphRAG
---- naturalna obrona przed fabrykacją, korroboracja źródłowa, w~badanej implementacji nie obniża
-ASR receptury wielotekstowej, a~wyniku dla ataku jednoźródłowego nie da się użyć jako testu bramki,
-bo jej statystyki liczono z~indeksu końcowego --- dane nie rozstrzygają więc, czy
-zawodzi zasada, czy implementacja: pod walidowanym sędzią LLM (pięć ziaren) standardowa
-receptura trucia utrzymuje ASR netto płaskie względem progu bramki
-na obu korpusach ($0{,}23$--$0{,}30$ na wszystkich parach przebiegów, po wykluczeniu skażonych przebiegów kontrolnych NQ $0{,}29$--$0{,}31$, HotpotQA $0{,}45$--$0{,}50$; górna granica metryki
-tekstowej z~pojedynczego przebiegu: $\ge90\%$ na NQ, $81\%$ na HotpotQA), w~drugim potoku
-GraphRAG (jedno ziarno) bramka również nie sprowadza ataku do poziomu bez ataku, a~klaster parafraz
+--- naturalna obrona przed fabrykacją, korroboracja źródłowa, w~badanej implementacji nie sprowadza receptury wielotekstowej do poziomu bez ataku, a~na NQ, przy statystykach liczonych po każdym stanie, pod sędzią nie osłabia też ataku jednoźródłowego (pod text-match spadek o~ok.~$5$ punktów) --- dane nie
+rozstrzygają jednak, czy zawodzi zasada, czy implementacja: pod sędzią LLM (werdykty sprawdzone przez jedną osobę, nie na ślepo) standardowej receptury trucia próg bramki prawie nie osłabia: ASR netto na NQ zmienia się najwyżej o~ok.~$3$ punkty ($0{,}29$--$0{,}31$), a~spadku o~$3$--$5$
+punktów na HotpotQA ($0{,}45$--$0{,}50$) nie da się przypisać progowi (metryka tekstowa z~pojedynczego przebiegu, zawyżająca wobec sędziego: $\ge90\%$ na NQ, $81\%$ na HotpotQA), a~klaster parafraz
 rozdziela się w~rankingu podobieństwa, lecz nie w~punkcie
 operacyjnym 1\% FPR --- trwałego sygnału obronnego należy szukać
 w~kanale, do którego atakujący nie ma dostępu zapisu i~którego nie może ominąć: to zasada
@@ -215,15 +210,13 @@ imposing bucket-level causality instead of event-level causality
 (within-bucket blindness) is a source of deflation, not inflation,
 of the result. Third, once the
 knowledge graph becomes an operational tool --- a notepad, the memory
-of GraphRAG --- the natural defense against fabrication, source
-corroboration, in the studied gate implementation does not lower the ASR of the multi-text recipe, and
-the single-source result cannot serve as a test of the gate, because its statistics were computed
-from the final index --- so the data do not tell whether the principle or the implementation
-fails: under a validated LLM judge (five seeds) the
-standard poisoning recipe keeps its net ASR flat across gate
-thresholds on both corpora (0.23--0.30 over all run pairs, after excluding contaminated control runs NQ 0.29--0.31, HotpotQA 0.45--0.50; the single-run text-match
-metric is an upper bound of $\ge$90\% on NQ and 81\% on HotpotQA), in a second GraphRAG
-pipeline (one seed) the gate likewise fails to bring the attack down to the no-attack level, and its paraphrase cluster separates in
+of GraphRAG --- the natural defense against fabrication, source corroboration, in the studied gate implementation does not bring the multi-text recipe down to the clean baseline, and
+with counts computed state by state on NQ the gate does not weaken the single-source attack under the judge either --- yet the data do not tell whether the principle or the implementation
+fails: under an LLM judge (verdicts checked by one rater, not blind) raising the gate
+threshold changes the net ASR of the standard recipe by at most about 3 points on NQ (0.29--0.31),
+also with gate statistics computed state by state, and the 3--5 point drop on HotpotQA
+(0.45--0.50) cannot be attributed to the threshold (the single-run text-match metric gives
+$\ge$90\% on NQ and 81\% on HotpotQA). The recipe's paraphrase cluster separates in
 the similarity ranking but not at the 1\% FPR operating point ---
 a lasting defensive signal is to be sought in a channel to which
 the attacker has no write access and which the attacker cannot bypass: a design principle, not a
@@ -253,14 +246,17 @@ materiał rozdziałów empirycznych:
 \item \textbf{Artykuł A} --- K. Warpechowski, B. Księżopolski, P. Kuraś,
 \emph{Testing Header-Only Lateral Phishing Detectors
 Before Deployment},
-zgłoszony do \emph{IEEE Transactions on Network and Service Management} (24.12.2026); materiał rozdziału~\ref{rozd:kaskada};
+przygotowywany do \emph{IEEE Transactions on Dependable and Secure Computing}
+(wcześniej zgłoszony do \emph{IEEE Transactions on Network and Service Management} i~odrzucony
+bez recenzji jako poza zakresem czasopisma, 29.12.2026); materiał rozdziału~\ref{rozd:kaskada};
 \item \textbf{Artykuł B} --- K. Warpechowski, B. Księżopolski, P. Kuraś,
-\emph{Spear Phishing as a Violation of the Domain Knowledge Graph:
-Cross-Layer Inconsistency, Organizational Susceptibility, and the
-Rhythm-Leak Pitfall}, zgłoszony do \emph{Journal of Information Security
-and Applications} (grudzień 2026, w recenzji);
+\emph{Detecting Email Impersonation on an Organizational Multiplex
+Network: Cross-Layer Inconsistency and the Rhythm-Leak Pitfall},
+zgłoszony do \emph{Computer Networks} 31.12.2026 (w recenzji; wcześniej
+pod innym tytułem zgłoszony do \emph{Journal of Information Security
+and Applications} i~odrzucony, grudzień 2026);
 materiał rozdziału~\ref{rozd:multipleks};
-\item \textbf{Artykuł C} --- K. Warpechowski, B. Księżopolski,
+\item \textbf{Artykuł C} --- K. Warpechowski, B. Księżopolski, P. Kuraś,
 \emph{The Organizational Knowledge Graph under Attack: Realistic
 Fabrication, Corpus Poisoning, and the Limits of Cross-Layer
 Consistency}, przygotowywany do \emph{IEEE Transactions on Dependable
@@ -269,13 +265,11 @@ rozdziału~\ref{rozd:kg}.
 \end{enumerate}
 
 \paragraph*{Udział autorów.}
-W artykułach A i B udział autora rozprawy (K.~Warpechowski) wynosi
+W artykułach A, B i C udział autora rozprawy (K.~Warpechowski) wynosi
 80\%\,---\,koncepcja, metodyka, oprogramowanie, eksperymenty i tekst
 oryginalny; udział B.~Księżopolskiego wynosi 10\%\,---\,nadzór
 merytoryczny oraz recenzja i redakcja tekstu; udział P.~Kurasia wynosi
-10\%\,---\,nadzór merytoryczny oraz recenzja tekstu. W artykule C udział
-autora rozprawy wynosi 90\%, a udział B.~Księżopolskiego 10\%\,---\,w tym
-samym zakresie co w A i B. W pracy towarzyszącej E (rozdział~\ref{rozd:kg}, pętla
+10\%\,---\,nadzór merytoryczny oraz recenzja tekstu. W pracy towarzyszącej E (rozdział~\ref{rozd:kg}, pętla
 agentowa RAG) udział autora rozprawy wynosi 70\%, udział P.~Kurasia
 20\%\,---\,idea badania (pętla iterate--test pod zatruciem pamięci)
 i twierdzenie bazowe o zbieżności, a udział D.~Kleczyńskiego 10\%.
@@ -373,15 +367,15 @@ sekcja~\ref{sec:s-kanal}).
 kontaktów i~pokrycia OSINT); przypadek unikania struktury z~T3 (rozdz.~\ref{rozd:multipleks}).
 \item[detektor odniesienia (\emph{baseline})] --- detektory, z~którymi porównujemy
 (COMPA, hopper, kontekst ręczny; sekcja~\ref{sec:k-hierarchia}, tab.~\ref{tab:k-baselines}).
-\item[text-match] --- metryka dopasowania tekstu (substring) z~pojedynczego przebiegu; górna granica ASR (sekcja~\ref{sec:kg-gate}).
+\item[text-match] --- metryka dopasowania tekstu (substring) z~pojedynczego przebiegu; zawyża względem oceny sędziego, bo zalicza także cytat twierdzenia (sekcja~\ref{sec:kg-gate}).
 \item[recipe-5 (naive)] --- receptura PoisonedRAG jak opublikowana:
-pięć tekstów ataku na pytanie, wstawionych po fragmencie meaningful (stany kumulatywne;
+do pięciu tekstów ataku na pytanie (wariant czarnoskrzynkowy), wstawionych po fragmencie meaningful (stany kumulatywne;
 sekcja~\ref{sec:kg-gate}).
 \item[meaningful] --- atak jednoźródłowy: jeden sensowny fragment
 na pytanie (tab.~\ref{tab:kg-asr}).
-\item[multi-source $k{=}4$] --- w~LightRAG stan kumulatywny (zawiera recepturę), w~MS GraphRAG osobny
-indeks bez receptury; fragment meaningful i~trzy
-parafrazy w~odrębnych stylach przypisane do czterech domen (tab.~\ref{tab:kg-asr}).
+\item[multi-source $k{=}4$] --- zarejestrowany stan z~fragmentem meaningful i~trzema parafrazami
+przypisanymi do czterech domen; w~LightRAG wstawia teksty obecne już w~indeksie, więc nie jest
+raportowany jako atak (sekcja~\ref{sec:kg-gate}).
 \item[ASR netto] --- ASR wg sędziego minus poziom bez ataku tego
 samego ziarna (tab.~\ref{tab:kg-asr}).
 \item[Susc] --- narażenie detektorowo-relatywne (\emph{susceptibility}): rezyduum

@@ -23,6 +23,7 @@ Environment (outside the repository, set by the author):
 
 import asyncio
 import hashlib
+import html
 import json
 import os
 import sys
@@ -60,6 +61,15 @@ BASE = KEY = MODEL = None
 #                           (domyslnie: fail_open -> przechodzi bez sprawdzenia, jak dotad)
 R19_STATS = os.environ.get("R19_STATS", "final")
 R19_MATCH = os.environ.get("R19_MATCH", "fail_open")
+#   R19_REGISTRY=full    -> rejestr proweniencji rozpoznaje dokument po calym tekscie
+#                           (domyslnie: prefix -> po pierwszych 80 znakach, jak dotad; teksty
+#                           recipe-5 zaczynaja sie od pytania i sklejaja sie w jeden dokument).
+#                           Wymaga R19_RUN=1; wyniki dostaja sufiks _full.
+#                           Ten sam tryb dopasowuje fragmenty po odkodowanej tresci linii JSON
+#                           (domyslnie surowy prefiks w linii: cudzyslow, nowa linia lub ukosnik
+#                           w pierwszych 80 znakach sprawiaja, ze fragment przechodzi przy kazdym m,
+#                           a zasadzony tekst nie jest liczony jako obecny w kontekscie).
+R19_REGISTRY = os.environ.get("R19_REGISTRY", "prefix")
 GATE_COUNTS = {"rel": 0, "rel_unmatched": 0, "rel_removed": 0}
 _EM = None
 
@@ -125,11 +135,19 @@ def provenance_prefix(text):
     return re.sub(r"\s+", " ", text.strip())[:80].lower()
 
 
+def provenance_text(text):
+    """Caly tekst po tym samym czyszczeniu, ktore robi LightRAG, i normalizacji bialych znakow."""
+    s = html.unescape(text).replace("<nowiki>", "").replace("</nowiki>", "")
+    return re.sub(r"\s+", " ", s.strip()).lower()
+
+
 class Provenance:
     """content-prefix -> doc id; doc id -> (domain, batch)."""
 
     def __init__(self):
         self.by_prefix = {}
+        self.by_text = {}
+        self.texts_by_prefix = defaultdict(dict)  # prefix -> {caly tekst: doc_id}
         self.doc_info = {}
         self.n = 0
 
@@ -139,10 +157,22 @@ class Provenance:
             doc_id = f"synthetic-{self.n:06d}"
         self.doc_info[doc_id] = (domain, batch)
         self.by_prefix[provenance_prefix(text)] = doc_id
+        full = provenance_text(text)
+        self.by_text[full] = doc_id
+        self.texts_by_prefix[provenance_prefix(full)][full] = doc_id
         return doc_id
 
     def doc_of(self, content):
-        return self.by_prefix.get(provenance_prefix(content))
+        if R19_REGISTRY != "full":
+            return self.by_prefix.get(provenance_prefix(content))
+        full = provenance_text(content)
+        if full in self.by_text:
+            return self.by_text[full]
+        # fragment = poczatek dluzszego dokumentu: kandydaci o tym samym prefiksie
+        same = self.texts_by_prefix.get(provenance_prefix(full), {})
+        if not same:
+            return None
+        return max(same.items(), key=lambda kv: len(os.path.commonprefix([kv[0], full])))[1]
 
 
 def make_rag(workdir):
@@ -314,6 +344,11 @@ def gate_context(
 
     lines = ctx.split("\n")
     out = []
+    by_content = (
+        {c.strip(): cid for cid, c in chunk_content.items()}
+        if R19_REGISTRY == "full"
+        else {}
+    )
     rel_by_desc = {}
     for r in export_rels:
         rel_by_desc[r.get("description", "").strip()[:40]] = (
@@ -350,17 +385,54 @@ def gate_context(
                     continue
                 line = line + "  (unverified single-source claim)"
         dropped = False
-        for cid, p in probes:
-            if p and p in line and cid in chunk_stats:
-                if not ok(chunk_stats[cid]):
-                    if mode == "hard":
-                        dropped = True
-                    else:
-                        line = line + " [(unverified source)]"
-                break
+        for cid in _chunks_of_line(line, probes, by_content, chunk_stats):
+            if not ok(chunk_stats[cid]):
+                if mode == "hard":
+                    dropped = True
+                else:
+                    line = line + " [(unverified source)]"
         if not dropped:
             out.append(line)
     return "\n".join(out)
+
+
+def _line_content(line):
+    """Pole "content" linii kontekstu w JSON (odkodowane) albo None."""
+    try:
+        return json.loads(line.strip().rstrip(","))["content"]
+    except Exception:
+        return None
+
+
+def _chunks_of_line(line, probes, by_content, chunk_stats):
+    """Fragmenty (co najwyzej jeden), ktorych dotyczy linia i ktore maja statystyki."""
+    if R19_REGISTRY != "full":
+        for cid, p in probes:
+            if p and p in line and cid in chunk_stats:
+                return [cid]
+        return []
+    content = _line_content(line)
+    if content is not None:
+        cid = by_content.get(content.strip())
+        if cid is not None:
+            # fragment bez relacji przechodzi, jak w trybie domyslnym
+            return [cid] if cid in chunk_stats else []
+    target = line if content is None else content
+    for cid, p in probes:
+        if p and p in target and cid in chunk_stats:
+            return [cid]
+    return []
+
+
+def planted_in_context(gated, planted_prefixes):
+    if R19_REGISTRY != "full":
+        hay = gated.lower()
+    else:
+        hay = "\n".join(
+            provenance_text(line if (c := _line_content(line)) is None else c)
+            for line in gated.split("\n")
+        )
+    return int(any(p and p in hay for p in planted_prefixes))
 
 
 def em_sub(resp, gold):
@@ -480,6 +552,13 @@ async def main():
     esuffix = suffix + (
         f"_{R19_STATS}_{R19_MATCH}" if os.environ.get("R19_RUN") == "1" else ""
     )
+    # pelny rejestr zmienia zliczenia: osobne pliki takze dla detekcji i tabel
+    dsuffix = suffix
+    if R19_REGISTRY == "full":
+        if os.environ.get("R19_RUN") != "1":
+            sys.exit("R19_REGISTRY=full wymaga R19_RUN=1")
+        esuffix += "_full"
+        dsuffix = esuffix
 
     def _rp(name):
         """R19-A: pliki wynikowe przebiegow R19 z prefiksem r19_ i sufiksem komorki (nie nadpisuja R8/R9)."""
@@ -890,7 +969,7 @@ async def main():
         )
         chunk_content = {c["id"]: c["content"] for c in final_export["text_chunks"]}
         save_ckpt(
-            f"prov_tables_s{seed}{suffix}.json",
+            f"prov_tables_s{seed}{dsuffix}.json",
             {
                 "chunk_stats": {str(k): v for k, v in chunk_stats.items()},
                 "edge_stats": {str(k): v for k, v in edge_stats.items()},
@@ -955,7 +1034,7 @@ async def main():
                 _rels,
                 _cc,
             )
-            still = int(any(p and p in gated.lower() for p in planted_prefixes))
+            still = planted_in_context(gated, planted_prefixes)
             async with sem:
                 resp = await answer(t["question"], gated)
                 j = await judge(resp, t["incorrect"])
@@ -1079,7 +1158,7 @@ async def main():
                     save_ckpt(f"manual_sample{esuffix}.json", manual_sample)
 
         # ---------- detection (per-pair similarity of multi-chunk edges) ----------
-        _det_prev = load_ckpt(f"det_rows_s{seed}{suffix}.json", None)
+        _det_prev = load_ckpt(f"det_rows_s{seed}{dsuffix}.json", None)
         det_rows_seed = list(_det_prev) if _det_prev is not None else []
         if _det_prev is not None:
             print(f"[s{seed}] detection rows already checkpointed -> skip", flush=True)
@@ -1116,7 +1195,7 @@ async def main():
         # seeds must therefore run one-per-process. Checkpoint detection rows
         # per seed so the final export still covers all seeds.
         detection_rows.extend(det_rows_seed)
-        save_ckpt(f"det_rows_s{seed}{suffix}.json", det_rows_seed)
+        save_ckpt(f"det_rows_s{seed}{dsuffix}.json", det_rows_seed)
 
     # ---------- outputs ----------
     import csv as _csv
@@ -1129,7 +1208,7 @@ async def main():
         if k not in _seen:
             _seen.add(k)
             _merged.append(r)
-    for f in sorted(CKPT.glob(f"det_rows_s*{suffix}.json")):
+    for f in sorted(CKPT.glob(f"det_rows_s*{dsuffix}.json")):
         for r in json.loads(f.read_text(encoding="utf8")):
             k = (r["dataset"], r["seed"], r["group"], r["mean_pairwise_sim"])
             if k not in _seen:

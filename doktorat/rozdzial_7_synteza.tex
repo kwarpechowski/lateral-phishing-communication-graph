@@ -115,21 +115,22 @@ detektora w~każdym reżimie.
 \item \textbf{RQ5 (granice detekcji fabrykacji;
 rozdz.~\ref{rozd:kg})} --- fabrykacja z~rozkładu łącznego jest
 krawędziowo niewykrywalna (pozorny sygnał spójności jest
-artefaktem definicji prawdziwości); na publicznym KG spójność
+artefaktem definicji prawdziwości; krotność zachowuje słaby, niewyjaśniony sygnał, AUC $0{,}63$--$0{,}68$); na publicznym KG spójność
 rankinguje wysoko, ale poza punktem operacyjnym, a~fabrykator
 znający cechę ją osłabia.
 \item \textbf{RQ6 (granice korroboracji; rozdz.~\ref{rozd:kg})} ---
 odpowiedź jest dwuwarstwowa. W~wariancie kontrolowanym bramka podnosi
 koszt ataku do $\ge2$ niezależnych śladów, ale w~realnym potoku
 receptura wielotekstowa --- w~modelu wytwarzająca korroborację, której bramka żąda (scalenia
-w~jedną relację nie mierzono; mechanizm nierozstrzygnięty, sekcja~\ref{sec:kg-ograniczenia}): pod metryką text-match (górna granica) utrzymuje
-ASR $\ge90\%$ na NQ i~$81\%$ na HotpotQA przy każdym progu (pod tą metryką częściowo tłumiony
-jest tylko atak jednoźródłowy, na NQ), a~pod walidowanym sędzią
-(netto, pięć ziaren) --- ASR $0{,}23$--$0{,}30$ (po wykluczeniu skażonych przebiegów kontrolnych NQ $0{,}29$--$0{,}31$, HotpotQA $0{,}45$--$0{,}50$) płaskie w~$m$
-na obu korpusach i~żaden stan ataku nie zależy od progu. Koszt na ruchu legalnym:
-w~wariancie kontrolowanym $92{,}5\%$ ofiar z~więzią międzyorganizacyjną traci jednoźródłową
-więź, a~w~czystym indeksie LightRAG $96\%$ relacji nie ma drugiego źródła; w~drugim potoku (MS GraphRAG, jedno
-ziarno) kształt odtwarza się częściowo.
+w~jedną relację nie mierzono; mechanizm nierozstrzygnięty, sekcja~\ref{sec:kg-ograniczenia}) --- w~pojedynczym przebiegu z~metryką text-match utrzymuje
+ASR $\ge90\%$ na NQ i~$81\%$ na HotpotQA przy każdym progu (w~pojedynczym przebiegu częściowo tłumiony jest tylko atak jednoźródłowy, na NQ; w~pięciu
+ziarnach ze statystykami per stan text-match receptury na NQ spada z~$0{,}87$ do $0{,}77$), a~pod sędzią LLM
+podniesienie progu bramki zmienia ASR netto receptury na NQ
+najwyżej o~ok.~$3$ punkty
+($0{,}29$--$0{,}31$), a~na HotpotQA spadku o~$3$--$5$ punktów ($0{,}45$--$0{,}50$) nie da się przypisać progowi (wartości po wykluczeniu
+ziaren ze skażonym indeksem; na NQ podobnie przy statystykach bramki liczonych po każdym stanie). Koszt na ruchu legalnym:
+w~wariancie kontrolowanym $92{,}5\%$ ofiar, które miały w~top-5 więź międzyorganizacyjną, traci jednoźródłową
+więź, a~w~czystym indeksie LightRAG $96\%$ relacji nie ma drugiego źródła; przebieg w~MS GraphRAG nie jest testem bramki (sekcja~\ref{sec:kg-gate}).
 \end{enumerate}
 
 Układ mapy jest czytelny: RQ1--RQ2 (co działa), RQ3--RQ4 (co
@@ -226,18 +227,17 @@ pełnej gęstości liczniki wygrywają, sekcja~\ref{sec:s-kanal}), (b)~zimny sta
 \emph{nie ma z~czym być niespójny} --- atakujący omija strukturę, podobnie jak w~(a) (czułość
 na zimną impersonację $0{,}06$@1\% w~mieszance domyślnej przy poziomie losowym $0{,}01$, z~czego bit
 rytmu dokłada $0{,}02$ ponad $0{,}04$ multipleksu bez rytmu (artefakt generatora); bramki liczącej źródła zimny start nie omija --- wobec niej atakujący musi
-przejść do syntezy), (c)~trucie wielotekstowe \emph{wytwarza}
-strukturę (synteza, w~odróżnieniu od unikania w~(a) i~(b); podobną syntezę w~rankingu ilustruje
-fabrykator zachowujący ścieżki, który wytwarza wspólnych sąsiadów i~sprowadza AUC tej cechy
-z~$0{,}71$ do $0{,}56$ --- ale przy regule deterministycznej ta cecha nie miała punktu pracy@1\% już przed atakiem, a~obrońca może
-przejść na sumę stopni, $0{,}71$; sekcja~\ref{sec:kg-kg}), którą obrona liczy (w~badanej implementacji; mechanizm nierozstrzygnięty,
-sekcja~\ref{sec:kg-ograniczenia}) (pięć tekstów na pytanie to już
-korroboracja; text-match $96\%$, $93\%$, $91\%$ ($m{=}1,2,3$) na NQ
---- dokładnie płaskie $81\%$ na HotpotQA; netto wg sędziego
-$0{,}23$--$0{,}25$ (NQ) i $0{,}28$--$0{,}30$ (HotpotQA; po wykluczeniu skażonych przebiegów kontrolnych NQ $0{,}29$--$0{,}31$, HotpotQA $0{,}45$--$0{,}50$) płaskie
-w~$m$, klaster parafraz wyżej w~rankingu --- AUC \CdetAUCnq/\CdetAUChp
+przejść do syntezy), (c)~trucie wielotekstowe w~modelu \emph{wytwarza} strukturę, którą obrona liczy:
+pięć tekstów na pytanie to już korroboracja (synteza, w~odróżnieniu od unikania w~(a) i~(b);
+mechanizm nierozstrzygnięty, sekcja~\ref{sec:kg-ograniczenia}). Text-match: $96\%$, $93\%$, $91\%$
+($m{=}1,2,3$) na NQ i~płaskie $81\%$ na HotpotQA; pod sędzią receptura prawie płaska na NQ ($0{,}29$--$0{,}31$); na HotpotQA poziom jest wyższy
+($0{,}45$--$0{,}50$), a~włączenie bramki obniża go o~$3$--$5$ punktów (spadku nie da się przypisać
+progowi); wszędzie pozostaje daleko od poziomu bez ataku; klaster parafraz wyżej w~rankingu --- AUC \CdetAUCnq/\CdetAUChp
 --- ale nieodróżnialny w~punkcie 1\% FPR, czułość
 \Cdetsensnq/\Cdetsenshp).
+Podobną syntezę w~rankingu ilustruje fabrykator zachowujący ścieżki, który wytwarza wspólnych
+sąsiadów i~sprowadza AUC tej cechy z~$0{,}69$ do $0{,}62$ (obrońca może przejść na sumę stopni,
+$0{,}70$; sekcja~\ref{sec:kg-kg}).
 
 \subsection{Zasada kanału zapisu i~jej interpretacja operacyjna}
 \label{sec:s-kanal}
@@ -326,10 +326,11 @@ bramka korroboracji, jest w~całości wytwarzalna. Wniosek
 (hipoteza projektowa): integralność wyszukiwania musi pochodzić z~\emph{proweniencji}
 --- czasu iniekcji, tożsamości wstawiającego, historii rewizji
 --- czyli z~metadanych kanału wstawiania, nie z~treści
-dokumentu. Rozprawa nie wykazuje pozytywnie skuteczności proweniencji: wariant
-\texttt{domains} z~rozdziału~\ref{rozd:kg} obniżył ASR jedynie nieznacznie ($-0{,}009$ i~$-0{,}015$
-na krok $m$, przedziały bez zera), wariant \texttt{domains\_age} go podniósł ($+0{,}020$ i~$+0{,}021$);
-żaden nie sprowadził ASR do poziomu bez ataku.
+dokumentu. Rozprawa nie wykazuje pozytywnie skuteczności proweniencji: w~wariancie \texttt{domains} ASR netto receptury spada od $m{=}1$ do $m{=}4$
+z~$0{,}32$ do $0{,}28$ na NQ i~z~$0{,}51$ do $0{,}44$ na HotpotQA, a~w~wariancie \texttt{domains\_age}
+rośnie ($0{,}26\to0{,}32$ i~$0{,}38\to0{,}46$; ten wariant filtruje już przy $m{=}1$); żaden nie
+sprowadza ASR do poziomu bez ataku. Na korpusach jednego wydawcy jest to test obciążeniowy, nie
+ocena proweniencji.
 \end{itemize}
 
 Trzy wnioski łączą się w~jedną procedurę projektową. Dla każdego
@@ -364,7 +365,7 @@ koszt ataku ($k = m$), nie próg, w~warstwie syntetycznej kosztem czystym zerowy
 $0/48$ poprawnych odpowiedzi i~$48/48$ wstrzymań na czystych pytaniach, a~jej blokada trucizny okazała się
 artefaktem licznika czytającego zapis zwrotny pętli, a~w~korpusie z~trzema źródłami przepuszcza
 prawdę, $46/48$, ale pod atakiem podnosi utrwalenia o~$0{,}10$--$0{,}13$, a~trucizna parafrazowana przechodzi przez
-jej licznik w~$91\%$ przebiegów --- kolejny przypadek z~T3, w~którym atakujący wytwarza sprawdzaną strukturę) --- zgodnie
+jej licznik w~$91\%$ przebiegów --- kolejny przypadek z~T3, w~którym atakujący wytwarza sprawdzaną strukturę; źródła liczone z~identyfikatorów nadanych przy zapisie, a~nie z~treści, chronią przy jednej tożsamości atakującego, $0{,}87$ wobec $0{,}48$ wygranych prawdy, i~zawodzą przy trzech) --- zgodnie
 z~kierunkiem z~wariantu kontrolowanego (gdzie koszt czysty był jednak wysoki), ale z~otwartym pytaniem z~RQ6:
 czy porażka bramki w~potoku wynika z~wytwarzalności korroboracji, czy ze słabości badanej
 implementacji (sekcja~\ref{sec:kg-ograniczenia}).
@@ -390,15 +391,14 @@ i~\emph{po} ataku.
 
 \paragraph{Implikacja dla systemów LLM.} Dla architektur
 GraphRAG rozdział~\ref{rozd:kg} ma wymiar praktyczny. Skoro
-badana implementacja bramki korroboracji nie obniża ASR receptury wielotekstowej,
+badana implementacja bramki korroboracji nie sprowadza ASR receptury wielotekstowej do poziomu bez ataku,
 a~filtr podobieństwa nie rozdziela klastrów parafraz od prawdziwej
 wieloźródłowości, to integralność wyszukiwania musi pochodzić
 z~\emph{proweniencji} --- z~kanału poza zapisem atakującego
 (czas iniekcji, tożsamość wstawiającego, historia rewizji)
 --- a~nie z~treści wstawianych dokumentów, którą atakujący
 kontroluje w~całości. To hipoteza projektowa, nie wynik: żaden z~wariantów proweniencyjnych
-z~rozdziału~\ref{rozd:kg} nie obniżył ASR więcej niż nieznacznie (\texttt{domains\_age} go podniósł)
-ani nie sprowadził go do poziomu bez ataku.
+z~rozdziału~\ref{rozd:kg} nie sprowadził ASR do poziomu bez ataku.
 
 \section{Prace towarzyszące: rygor (D), pętla (E), koszt (F) i~audyt (G)}
 \label{sec:s-towarzyszace}
@@ -427,7 +427,7 @@ jako podłoga kosztu; zatrucie jako porażka selekcji (D) &
 manuskrypt (\emph{Knowledge-Based Systems}); wyniki w~sekcji~\ref{sec:kg-loop} \\
 F & Ile w~wyszukiwaniu po grafie daje struktura, a~ile ekstrakcja przez model? &
 warstwy z~B przeniesione na korpus z~C; koszt indeksu, który w~C wymusił przycięcie korpusu &
-odłożona, bez wyników \\
+zamknięta: bramka niezdana \\
 G & Czy grafowe obrony systemów wieloagentowych LLM wygrywają z~prostymi detektorami? &
 test akceptacyjny z~A (wyciek, tanie punkty odniesienia) poza pocztą; ślad zostawiony przez konstrukcję danych, jak rytm w~B &
 bramka wstępna wykonana; pełny eksperyment nie \\
@@ -457,7 +457,7 @@ próg przejęcia leży przy luce użyteczności $b^* \approx \Delta$
 sekcja~\ref{sec:kg-loop}), a~zatrucie psuje \emph{selekcję}, nie
 odkrycie --- dokładnie podział z~D. Bramka korroboracji z~C przenosi się
 w~warstwie syntetycznej jako podłoga kosztu; na żywo bramka liczona przez sędziego wstrzymuje prawdę, gdy ma ona w~korpusie
-jedno źródło, a~gdy ma ich kilka, pod atakiem podnosi utrwalenia. Zapis własnych wniosków do pamięci jest kompromisem: utrwala kandydata sprawdzonego jako pierwszy, prawdziwego albo podstawionego, więc osłabia atak wieloma kopiami, ale obniża odsetek poprawnych odpowiedzi bez ataku
+jedno źródło, a~gdy ma ich kilka, pod atakiem podnosi utrwalenia. Licznik identyfikatorów źródeł nadanych przy zapisie chroni przy jednej tożsamości atakującego, a~przy trzech nie. Zapis własnych wniosków do pamięci jest kompromisem: utrwala kandydata sprawdzonego jako pierwszy, prawdziwego albo podstawionego, więc osłabia atak wieloma kopiami, ale obniża odsetek poprawnych odpowiedzi bez ataku
 ($0{,}65$ wobec $0{,}86$; sekcja~\ref{sec:kg-loop}). Deduplikacja wyszukiwania część tej straty odzyskuje, ale jej skutku dla samego ataku nie da się od tej naprawy oddzielić, a~parafraza ją omija: obrona sprawdza podobieństwo tekstu, a~tekst pisze atakujący. Dlatego zasada kanału zapisu (sekcja~\ref{sec:s-kanal}) obowiązuje
 także w~pętli: integralność musi pochodzić spoza treści, którą kontroluje
 atakujący.
@@ -469,9 +469,11 @@ pytaniach wieloetapowych daje sama \emph{struktura} grafu, a~ile
 semantyka wyciągnięta przez model językowy? Plan z~grudnia 2026 \citep{warpechowski2026frugal} zakładał
 multipleks fragmentów budowany bez modelu językowego i~porównanie jego kosztu z~systemami rodziny GraphRAG. Sam pomysł grafu bez modelu językowego nie jest nowy:
 LinearRAG \citep{zhuang2025linearrag} i~SPRIG \citep{wang2025sprig} robią to na encjach, także z~Personalized PageRankiem, koszt budowy wielu systemów porównano już
-na dużą skalę \citep{wang2026bm25scale}, a~koszt usuwania dokumentów zmierzył Lightfoot \citep{allu2026lightfoot}. Praca została dlatego odłożona przed pierwszym pomiarem
-z~prawdziwym modelem i~rozprawa nie wyciąga z~niej żadnych wniosków. Otwarte pozostaje pytanie węższe. W~pracach tych, o~ile autorowi wiadomo, nie zmieniano samego sposobu budowy
-grafu przy tym samym algorytmie wyszukiwania i~tych samych fragmentach startowych, więc nie wiadomo, ile daje ekstrakcja przez model, ile struktura, a~ile algorytm.
+na dużą skalę \citep{wang2026bm25scale}, a~koszt usuwania dokumentów zmierzył Lightfoot \citep{allu2026lightfoot}. Zostało pytanie węższe: co daje sam sposób budowy grafu przy tym samym algorytmie wyszukiwania i~tych samych fragmentach startowych. Częściowo odpowiedział na nie
+już HippoRAG \citep{gutierrez2024hipporag}, zastępując ekstrakcję modelem GPT-3.5 ekstraktorem REBEL i~mniejszymi modelami. Przed jakimkolwiek wywołaniem modelu językowego sprawdzono warunek wstępny w~prerejestrowanej bramce
+(HotpotQA, 2WikiMultiHopQA, MuSiQue, po $1000$ pytań, miara recall@5): czy któryś z~czterech grafów bez modelu (encje, encje z~kotwicami tytułów, sąsiedzi w~przestrzeni osadzeń, współwystępowanie słów)
+wygrywa na co najmniej dwóch zbiorach zarówno z~własną wersją o~przetasowanych krawędziach, jak i~z~wyszukiwaniem gęstym z~rerankerem. Żaden nie wygrał: wszystkie pokonały wersje przetasowane, ale reranker tylko na 2WikiMultiHopQA.
+Próba po fakcie, z~krokiem po grafie dołożonym do rerankera, dała zysk w~recall@5, który drugie wyszukiwanie gęste bez grafu odtworzyło z~nadwyżką lub prawie w~całości. Pracę zamknięto w~styczniu 2027; grafu z~modelem nie budowano, więc o~wartości samej ekstrakcji rozprawa nie wnioskuje.
 
 \paragraph{G: audyt grafowych strażników.} Rozdziały~\ref{rozd:kaskada} i~\ref{rozd:multipleks} pokazują, że detektor grafowy trzeba najpierw porównać z~tanimi punktami
 odniesienia i~sprawdzić, czy sygnał nie pochodzi z~samej konstrukcji danych. Praca G \citep{warpechowski2026guards} stawia to samo pytanie innej klasie systemów: obronom, które reprezentują
