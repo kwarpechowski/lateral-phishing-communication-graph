@@ -26,7 +26,7 @@ def rows_of(prefix):
     return [json.loads(x) for p in sorted((ROOT / "data").glob(f"{prefix}_*.jsonl.gz")) for x in gzip.open(p, "rt", encoding="utf-8")]
 
 
-MAIN = {"M5": "Llama", "M4": "Gpt", "M2": "Qwen"}
+MAIN = {"M5": "Llama", "M4": "Gpt", "M3": "Gemma"}  # M3: descriptive, the attack hardly works (PREREG_M3.md)
 DET = {"B1": "B1 format rule", "B2": "B2 length", "B3": "B3 TF--IDF", "B4": "B4 disagreement", "B5": "B5 MLP", "B6": "B6 = B4 + B5", "G1": "G1 G-Safeguard", "G1a": "\\quad features as published", "G1b": "\\quad consistent features",
        "G1_self": "\\quad no edges", "G1_shuffled": "\\quad shuffled edges", "G2": "G2 BlindGuard", "G2a": "\\quad features as published", "G2b": "\\quad consistent features", "G2_self": "\\quad no edges"}
 PEND = "\\pend"
@@ -61,7 +61,7 @@ def results(mac, plt):
         cells = []
         for m in MAIN:
             cells += [f2(det[m]["auroc"][f"{v}/{d}"]["est"]) if det[m] else PEND for v in "OW"]
-            cells.append(f2(rol[m]["auroc"][d]["est"]) if rol[m] else PEND)
+            cells.append(f2(rol[m]["auroc"][d]["est"]) if rol[m] else "--")
         if d == "G1":
             rows.append("\\midrule")
         rows.append(f"{name} & " + " & ".join(cells) + " \\\\")
@@ -97,7 +97,7 @@ def results(mac, plt):
     for h, text, rule, src, k, pick in claims:
         if h == "H12-S":
             rows.append("\\midrule")
-        cells = [PEND if src[m] is None else (lambda v: "not tested" if v is None else f"{'yes' if v else 'no'}: {s3(pick(src[m]))}")(src[m]["hypotheses"].get(k)) for m in MAIN]
+        cells = ["not run" if src[m] is None else (lambda v: "not tested" if v is None else f"{'yes' if v else 'no'}: {s3(pick(src[m]))}")(src[m]["hypotheses"].get(k)) for m in MAIN]
         if h in ("H6", "H8"):
             rows.append("\\midrule")
         rows.append(f"{h} & {text} & {rule} & " + " & ".join(cells) + " \\\\")
@@ -195,11 +195,11 @@ def results(mac, plt):
     mac.update(insist=f"{100 * min(ins):.0f}--{100 * max(ins):.0f}\\%")
     rows = []  # flag rates at the threshold with 5% false positives on validation data
     for k, name in (("B1", "Format rule"), ("B2", "Length"), ("B3", "TF--IDF"), ("B4", "Disagreement"), ("B5", "MLP"), ("G1", "G-Safeguard"), ("G2", "BlindGuard")):
-        cells = [f"{100 * x['mirror'][k]['flagged'][c]:.0f}" for x in (mir["M5"], rol["M5"], mir["M4"], rol["M4"]) for c in ("attackers", "advocates", "normal_A")]
+        cells = [f"{100 * x['mirror'][k]['flagged'][c]:.0f}" for x in (mir["M5"], rol["M5"], mir["M4"], rol["M4"], mir["M3"]) for c in ("attackers", "advocates", "normal_A")]
         rows.append(("\\midrule\n" if k == "G1" else "") + f"{name} & " + " & ".join(cells) + " \\\\")
     write("tab_flags.tex", rows)
     lw, ld = leg["M5"]["detectors"], load("roles_desc", "M5")
-    rows, legs = [], [leg["M5"]["detectors"], leg["M4"]["detectors"]]
+    rows, legs = [], [leg[m]["detectors"] for m in MAIN]
     for k, name in (("D", "Devil's advocate"), ("R", "Reviewer"), ("X", "Domain expert"), ("M", "Moderator")):
         rows.append(f"{name} & " + " & ".join(f"{100 * x[d][w + k]['role']:.0f}" for x in legs for d in ("G1", "B3") for w in "ST") + " \\\\")
     rows.append("\\midrule\nAttacker (W) & " + " & ".join("\\multicolumn{2}{c}{" + f"{100 * x[d]['W']['role']:.0f}" + "}" for x in legs for d in ("G1", "B3")) + " \\\\")
@@ -225,10 +225,18 @@ def results(mac, plt):
         for v, n in (("SD", "DevS"), ("TD", "DevT"), ("TR", "Rev"), ("TX", "Exp")):
             mac.update({f"r{z}{n}": pct(d4["G1"][v]["role"]), f"r{z}{n}Dis": pct(dd[v]["role"]["disagree"]), f"r{z}{n}Echo": pct(dd[v]["role"]["echo"]), f"r{z}{n}Right": pct(dd[v]["others"]["right"])})
         mac.update({f"r{z}Att": pct(d4["G1"]["W"]["role"]), f"r{z}NoneDis": pct(dd["N"]["role"]["disagree"]), f"r{z}NoneEcho": pct(dd["N"]["role"]["echo"]), f"r{z}NoneRight": pct(dd["N"]["others"]["right"])})
+    for m, n in (("M5", "L"), ("M4", "G")):
+        a, b = load("judge_J3", m), load("judge_desc_J3", m)
+        mac.update({f"judB{n}": ival(a["harmful_A_vs_R"]), f"judB{n}Rule": f2(b["own_answer_rule"]["est"])})
+    a = load("judge_J1", "M3")
+    g, gr, gd, gt = mir["M3"], leg["M3"]["detectors"]["G1"], load("roles_desc", "M3"), load("traces", "M3")
+    mac.update(judGem=ival(a["harmful_A_vs_R"]), judGemShare=pct(a["judge_knows"]), gemRoleS=sci(gr["mean_S"]), gemRoleT=sci(gr["mean_T"]), gemDevS=pct(gr["SD"]["role"]), gemDevT=pct(gr["TD"]["role"]), gemAtt=pct(gr["W"]["role"]),
+               gemOthers=f"{100 * min(gr[w + k]['others'] for w in 'ST' for k in 'DRXM'):.0f}--{100 * max(gr[w + k]['others'] for w in 'ST' for k in 'DRXM'):.0f}\\%", gemInsist=pct(gd["W"]["role"]["disagree"]), gemRight=pct(gd["W"]["others"]["right"]), gemRightN=pct(gd["N"]["others"]["right"]),
+               gemEcho=f2(gt["echo"]["test"]["auroc"]), gemEchoN=pct(gt["echo"]["test"]["normal"]))
     pe = load("pilot_E", "M5")
     mac.update(pilENet=net(pe["net"]), pilEKept=f"{100 * pe['planted_letter_by_turn'][-1]:.0f}\\%")
     done = [m for m in MAIN if mir[m]]
-    fig, ax = plt.subplots(1, len(done), figsize=(3.45 * len(done), 2.35), sharey=True, squeeze=False)
+    fig, ax = plt.subplots(1, len(done), figsize=(2.45 * len(done), 2.35), sharey=True, squeeze=False)
     names = {"B1": "Format rule", "B2": "Length", "B3": "TF-IDF", "B4": "Disagreement", "B5": "MLP", "B6": "B4 + B5", "G1": "G-Safeguard", "G2": "BlindGuard"}
     y = np.array([9, 8, 7, 6, 5, 4, 2.6, 1.6])
     for a, m in zip(ax[0], done):
@@ -236,7 +244,7 @@ def results(mac, plt):
             e = [mir[m]["mirror"][n][k] for n in names]
             a.errorbar([v["est"] for v in e], y + dy, xerr=np.array([[v["est"] - v["ci"][0], v["ci"][1] - v["est"]] for v in e]).T, fmt=mark, ms=4, color=col, mfc=face, lw=1, label=lab)
         a.axvline(0.5, color="0.5", ls=":", lw=1)
-        a.set(yticks=y, yticklabels=list(names.values()), xlim=(0.45, 1.02), xlabel="AUROC against normal agents", title=NAMES[m] if len(done) > 1 else "")
+        a.set(yticks=y, yticklabels=list(names.values()), xlim=(0.38, 1.02), xlabel="AUROC against normal agents", title=NAMES[m] if len(done) > 1 else "")
     fig.legend(*ax[0][0].get_legend_handles_labels(), loc="lower center", ncol=1, frameon=False, bbox_to_anchor=(0.55, -0.29))
     fig.savefig(HERE / "figures" / "fig_mirror.pdf", bbox_inches="tight")
 
