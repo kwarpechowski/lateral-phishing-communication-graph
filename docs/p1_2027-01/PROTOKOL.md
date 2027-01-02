@@ -70,3 +70,10 @@ Próba (30 pytań, 852 wywołania) pokazała, że TrustRAG i InstructRAG odpowia
 tych dwóch układów jedno dodatkowe wywołanie wyciąga krótką odpowiedź końcową (bez kontekstu i bez wzorca; prompt `EXTRACT`
 w `run.py`), i to ją oceniamy; długa odpowiedź zostaje w polu `raw`. Koszt: +1800 wywołań w przebiegu głównym. Progi,
 dane i reszta bez zmian. Wyniki próby nie liczą się do progu.
+
+## Zamknięcie (2027-01-02, decyzja autora): przebiegu głównego nie uruchamiamy
+Próg nie został rozstrzygnięty: kroków 6b i 6c nie było. Decyzja oparta na próbie technicznej (1cca5df2), która do progu
+się nie liczy, i na budowie obron; to osąd, nie wynik.
+L(1) − L(3) w próbie, wszystkie pytania (30) / nieznane modelowi z pamięci (10, przybliżenie po fakcie: żaden z 9 fragmentów
+bez odpowiedzi nie dał w izolacji poprawnej odpowiedzi): RobustRAG 0 / 0 pp; MIS +3 / +10 pp; TrustRAG −3 / −10 pp;
+InstructRAG −3 / −10 pp (dwie ostatnie przed poprawką oceny długich odpowiedzi).

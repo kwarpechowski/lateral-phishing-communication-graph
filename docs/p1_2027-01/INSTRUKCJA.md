@@ -1,5 +1,7 @@
 # P1 na drugim komputerze
 
+**P1 zamknięte 2027-01-02: nie uruchamiaj.** Powód na końcu `PROTOKOL.md`.
+
 **Co to sprawdza:** czy zabezpieczenia RAG przed zatruciem gubią poprawne odpowiedzi, gdy prawdę podaje tylko jedno
 źródło. Protokół i próg: `PROTOKOL.md` (nie zmieniać po pierwszym wywołaniu modelu).
 
